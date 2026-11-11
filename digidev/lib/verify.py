@@ -1,0 +1,229 @@
+"""Re-check what digidev wrote, probe the repo, and say so in a few lines. Never a verdict.
+
+For each file the store mirrors under this repo: present with the mirrored
+bytes (`ok`), edited or replaced (`changed`), or gone (`missing`). Then the
+probes, the review gate where it applies, and optionally a planted-fault run of
+the gate. A clean run means "nothing moved since digidev wrote it", a fact about
+bytes; whether the setup works is the cold read.
+
+Every finding is `{check, state, detail, path}`. States: ok, changed, missing,
+fail (a probe or the gate), skipped (does not apply here).
+
+`verify` writes nothing into the repo. `gate_mutation` uses a scratch directory
+under ~/.digidev/tmp, so it is off unless asked for.
+"""
+
+import hashlib
+import json
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+
+import gate
+import probes
+import store
+
+OK, CHANGED, MISSING, FAIL, SKIPPED = "ok", "changed", "missing", "fail", "skipped"
+ARTIFACT = "artifact"
+_QUIET = (OK, SKIPPED)
+
+
+def finding(check, state, detail, path=""):
+    return {"check": check, "state": state, "detail": detail, "path": str(path)}
+
+
+def _short(value):
+    return (value or "unknown")[:12]
+
+
+def _sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def is_repo(repo):
+    return (Path(repo) / ".git").exists()
+
+
+def check_artifact(path):
+    """One mirrored file, checked against the disk. Always exactly one finding."""
+    path = Path(path)
+    recorded = store.mirror(path).read_bytes()
+    if path.is_dir():
+        return finding(ARTIFACT, CHANGED, "a directory sits here now, not the file digidev wrote", path)
+    try:
+        actual = path.read_bytes()
+    except OSError:
+        return finding(ARTIFACT, MISSING, "not present; moved or deleted since digidev wrote it", path)
+    lines = len(actual.decode("utf-8", "replace").splitlines())
+    if actual == recorded:
+        return finding(ARTIFACT, OK, f"unchanged ({lines} lines, {len(actual)} bytes)", path)
+    return finding(ARTIFACT, CHANGED,
+                   f"edited since digidev wrote it ({_short(_sha(recorded))} -> {_short(_sha(actual))})", path)
+
+
+def _store_findings(repo):
+    out = []
+    for row in store.runs():
+        if row["state"] == "crashed":
+            out.append(finding("store", FAIL, f"run {row['run']} crashed; `digidev undo {row['run']}`", store.home()))
+    files = store.mirrored(repo)
+    if not files:
+        out.append(finding("store", MISSING, f"digidev has written nothing under {repo}", store.home()))
+    elif store.answer(repo, "working_mode") is None:
+        out.append(finding("working_mode", MISSING, "no working mode recorded; found should not start without one",
+                           store.home() / store.ANSWERS))
+    return out, files
+
+
+def _gate(repo):
+    """The gate, where it applies. A missing record is not a failure.
+
+    The review record is written by a review and is keyed to HEAD, so a repo
+    with no record is the normal state between reviews. Reporting that as a
+    failure every time would train the developer to ignore the line.
+    """
+    record = Path(repo) / gate.RECORD
+    if not is_repo(repo):
+        return [finding("gate", SKIPPED, "not a git repository, so the gate has no HEAD", repo)]
+    if not record.is_file():
+        return [
+            finding("gate", SKIPPED, f"no review record at {gate.RECORD}; nothing to check", record)
+        ]
+    code, message = gate.check(repo)
+    return [finding("gate", OK if code == 0 else FAIL, message, record)]
+
+
+def _git(repo, *args):
+    try:
+        result = subprocess.run(
+            ["git", "-C", str(repo), "-c", "user.name=digidev", "-c", "user.email=digidev@localhost", *args],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return result.returncode == 0
+
+
+def gate_mutation():
+    """Prove the gate can fail: plant an unresolved `high`, then resolve it.
+
+    A gate that has never been seen to fail is a gate nobody knows the state of,
+    so this plants the exact fault the rules name and checks both outcomes.
+
+    It runs in a throwaway repository under $DIGIDEV_HOME, never in the
+    developer's repo: verify must not write into a repo, and a real review
+    record must never be overwritten to test the gate. That scratch directory is
+    why this is opt-in rather than part of every `verify` call.
+    """
+    scratch = Path(tempfile.mkdtemp(prefix="gate-mutation-", dir=_scratch_root()))
+    record = None
+    try:
+        repo = scratch / "repo"
+        repo.mkdir()
+        (repo / "README.md").write_text("# scratch\n", encoding="utf-8")
+        if not (_git(repo, "init", "-q") and _git(repo, "add", ".") and _git(repo, "commit", "-qm", "scratch")):
+            return finding(
+                "gate-mutation",
+                SKIPPED,
+                "could not make a scratch git repository, so the gate was not exercised",
+                scratch,
+            )
+        head = gate.head_sha(repo)
+        if not head:
+            return finding("gate-mutation", SKIPPED, "the scratch repository has no HEAD", scratch)
+
+        record = repo / gate.RECORD
+        record.parent.mkdir(parents=True)
+        record.write_text(
+            json.dumps({"head": head, "findings": [{"id": "m1", "severity": "high", "disposition": ""}]}),
+            encoding="utf-8",
+        )
+        planted, _ = gate.check(repo)
+        if planted == 0:
+            return finding(
+                "gate-mutation",
+                FAIL,
+                "the gate exited 0 on a planted unresolved `high`; it cannot fail",
+                record,
+            )
+
+        record.write_text(
+            json.dumps(
+                {"head": head, "findings": [{"id": "m1", "severity": "high", "disposition": f"fixed {head[:7]}"}]}
+            ),
+            encoding="utf-8",
+        )
+        resolved, message = gate.check(repo)
+        if resolved != 0:
+            return finding(
+                "gate-mutation", FAIL, f"the gate rejected a resolved record: {message}", record
+            )
+        return finding(
+            "gate-mutation",
+            OK,
+            "a planted unresolved `high` exited 1; resolving it exited 0",
+            record,
+        )
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def _scratch_root():
+    path = store.home() / "tmp"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def grade(answer, key):
+    """Grade a cold-read answer where code can: the recorded test command, verbatim.
+
+    The other four answers are judged by the agent; a regex over "where does work
+    go" would be a guess wearing a verdict.
+    """
+    if not key:
+        return [finding("cold-read", SKIPPED, "no test command recorded, so the definition of done cannot be checked")]
+    text = str(answer or "")
+    if not text.strip():
+        return [finding("cold-read", FAIL, "the answer is empty")]
+    if str(key).strip() not in text:
+        return [finding("cold-read", FAIL, f"the answer does not contain the recorded test command verbatim: {key!r}")]
+    return [finding("cold-read", OK, "the answer contains the recorded test command verbatim; the rest is the agent's call")]
+
+
+def verify(repo, answer=None, mutation=False):
+    """Every finding for one repo. Never raises on missing state."""
+    repo = str(Path(repo).expanduser().absolute())
+    out, files = _store_findings(repo)
+    out.extend(check_artifact(path) for path in files)
+    for item in probes.run(repo):
+        out.append(finding(item["probe"], FAIL, f"{item['severity']}: {item['message']}", item["path"]))
+    out.extend(_gate(repo))
+    if mutation:
+        out.append(gate_mutation())
+    if answer is not None:
+        out.extend(grade(answer, store.answer(repo, "test_command")))
+    return out
+
+
+def problems(findings):
+    """The findings that are not `ok` or `skipped`. The caller decides what that is worth."""
+    return [item for item in findings if item["state"] not in _QUIET]
+
+
+def render(findings):
+    """What a person reads. It may not say the setup is good: only counts, and what moved."""
+    artifacts = [item for item in findings if item["check"] == ARTIFACT]
+    counts = {state: sum(1 for item in artifacts if item["state"] == state) for state in (OK, CHANGED, MISSING)}
+    lines = [f"digidev verify: {len(artifacts)} file(s) - "
+             f"{counts[OK]} ok, {counts[CHANGED]} changed, {counts[MISSING]} missing"]
+    for item in artifacts:
+        lines.append(f"  {item['state']:<8} {item['path']}  {item['detail']}")
+    checks = [item for item in findings if item["check"] != ARTIFACT]
+    if checks:
+        lines.append("checks:")
+        for item in checks:
+            lines.append(f"  {item['check']} [{item['state']}]: {item['detail']}".replace("\n", " "))
+    return "\n".join(lines)

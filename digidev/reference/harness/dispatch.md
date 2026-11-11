@@ -1,0 +1,13 @@
+<!-- EXAMPLE — how a child is dispatched, per harness. Copy to <repo>/docs/agents/dispatch.md. -->
+# Dispatch per harness
+
+The brief and the return line are the same everywhere; only the primitive differs.
+
+| Harness | A child runs as | Consequence |
+|---|---|---|
+| Claude | the `Agent` tool | a subagent inherits the session; brief it as a child |
+| Codex | `spawn_agent` | child threads, same brief format |
+| Cursor | a background agent | a background agent is a thread, not a subagent |
+| Grok | nothing | orchestrator mode falls back to manual threads, same brief |
+
+A harness with no subagent changes nothing about the brief, only where the work runs.

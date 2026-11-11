@@ -1,0 +1,45 @@
+# Changelog
+
+All notable changes to digidev. Versions are `MAJOR.MINOR.PATCH`; until 1.0 the kit was a
+moving draft and had no changelog.
+
+## 1.0.0 — 11 November 2026
+
+The v1 rebuild: seven commands, a git store, and consent that lives in the conversation.
+
+### Added
+
+- `digidev log [RUN] [--limit N]` — every run digidev made, the paths it touched, and when.
+- `digidev undo --all` and `digidev undo --path PATH` — reverse every run newest first, or take
+  back a single path from the newest run that touched it.
+- `lib/store.py`: `~/.digidev` is a git repository. Each run is two commits, `pre <run>` and
+  `run <run>`, with `Mode:`, `Move:`, `Inode:` and `Created-dir:` trailers; `undo <run>` is a
+  third. Moves are recorded as trailers and their bytes go to `archive/`, because a repo with
+  `.git` and `node_modules` does not belong in git.
+- `--version` on the CLI.
+
+### Changed
+
+- `apply` replaces `propose` + `do`. `apply PLAN --dry-run` prints one line per file and stamps
+  the plan with what is on disk; `apply PLAN` performs exactly that plan and refuses a plan whose
+  dry run was not recorded, or a target that changed since.
+- Consent is the conversation. No cards and no hashes in chat: the dry-run diffstat the agent put
+  in its last message is the consent record.
+- `facts` absorbs `forge`, `connectors`, `identity` and `secrets`, with `--only` to narrow it.
+- `audit` absorbs `owners`; it reports which instruction files another generator owns.
+- `verify` absorbs `report`: one command, counts and per-file states, never a verdict.
+- The review gate is an ordinary `write` in the plan instead of a command.
+
+### Removed
+
+- `render`, `research check`, `ledger backfill`, and `gate` as a command.
+- `lib/journal.py`, `lib/ledger.py`, `lib/report.py`, `lib/reference.py`, `lib/research.py`, and
+  the per-fact modules folded into `facts.py`.
+- The consent hash, single-use bookkeeping, backups and the write journal.
+- 80 tests covering the removed mechanics. The suite is 479 tests, not padded.
+
+### Safety
+
+- A write whose bytes are flagged as a credential is refused before it can be mirrored.
+- A write over 256 KB is refused.
+- `undo` never clobbers: a file that changed after the run is reported blocked.
