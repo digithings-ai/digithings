@@ -400,3 +400,33 @@ class TestRender:
     def test_render_handles_no_findings_at_all(self):
         text = verify.render([])
         assert "0 file(s) - 0 ok, 0 changed, 0 missing" in text
+
+
+class TestBaseline:
+    """`verify --record` makes the playbook's exit-0 promise reachable.
+
+    A Fix on a repo that already has model pins or an ungated rule reports them
+    every run, so exit 0 was impossible. The baseline records what was already
+    there; only what is new fails.
+    """
+
+    def test_a_recorded_finding_is_not_new(self):
+        f = verify.finding("pins", "fail", "model pinned", "/r/CLAUDE.md")
+        assert verify.new_problems([f], {verify._key(f)}) == []
+
+    def test_a_finding_absent_from_the_baseline_is_new(self):
+        old = verify.finding("pins", "fail", "model pinned", "/r/CLAUDE.md")
+        fresh = verify.finding("gated", "fail", "ungated rule", "/r/.cursor/rules/a.mdc")
+        new = verify.new_problems([old, fresh], {verify._key(old)})
+        assert [f["check"] for f in new] == ["gated"]
+
+    def test_the_key_ignores_the_message(self):
+        a = verify.finding("pins", "fail", "said this yesterday", "/r/C.md")
+        b = verify.finding("pins", "fail", "says this today", "/r/C.md")
+        assert verify._key(a) == verify._key(b)
+
+    def test_save_and_load_round_trip(self, home):
+        repo = make_repo(home)
+        f = verify.finding("pins", "fail", "model pinned", "/r/C.md")
+        verify.save_baseline(repo, [f])
+        assert verify.load_baseline(repo) == {verify._key(f)}
