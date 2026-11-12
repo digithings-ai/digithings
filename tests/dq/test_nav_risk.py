@@ -11,6 +11,8 @@ from digiquant.stats import (
     nav_risk_metrics,
 )
 
+pytestmark = pytest.mark.unit
+
 A = [100.0, 102.0, 99.0, 101.0, 97.0, 103.0, 104.0, 100.0]
 B = [
     100.0,

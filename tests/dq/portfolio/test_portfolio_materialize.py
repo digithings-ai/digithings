@@ -720,7 +720,7 @@ class TestPortfolioMetricsWriter:
         assert row["pnl_pct"] is not None
 
     def test_metrics_golden_values_unchanged(self) -> None:
-        """Characterization pin: the legacy hand-rolled math and nav_risk agree."""
+        """Characterization pin: stored portfolio_metrics risk values via nav_risk."""
         nav_rows = [{"date": f"2026-05-{d:02d}", "nav": v} for d, v in enumerate(_B, start=1)]
         client = FakeSupabaseClient(canned_reads={"nav_history": nav_rows})
         _upsert_portfolio_metrics(client=client, run_date=date(2026, 5, 20))
