@@ -208,6 +208,36 @@ def verify(repo, answer=None, mutation=False):
     return out
 
 
+BASELINE = ".digidev/baseline.json"
+
+
+def _key(item):
+    """A finding's identity: what it is about, not what it said this time."""
+    return f"{item['check']}|{item['path']}"
+
+
+def load_baseline(repo):
+    """Findings that were already there before digidev touched the repo."""
+    try:
+        return set(json.loads((Path(repo) / BASELINE).read_text(encoding="utf-8")))
+    except Exception:
+        return set()
+
+
+def save_baseline(repo, findings):
+    """Record today's findings as the floor. Only what comes after is digidev's fault."""
+    path = Path(repo) / BASELINE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    keys = sorted({_key(item) for item in problems(findings)})
+    path.write_text(json.dumps(keys, indent=2) + "\n", encoding="utf-8")
+    return keys
+
+
+def new_problems(findings, baseline):
+    """Problems the repo did not already have when the baseline was taken."""
+    return [item for item in problems(findings) if _key(item) not in baseline]
+
+
 def problems(findings):
     """The findings that are not `ok` or `skipped`. The caller decides what that is worth."""
     return [item for item in findings if item["state"] not in _QUIET]

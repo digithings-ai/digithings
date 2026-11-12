@@ -376,7 +376,14 @@ def cmd_log(args):
 
 def cmd_verify(args):
     findings = verify_mod.verify(args.repo, mutation=args.mutation)
-    problems = verify_mod.problems(findings)
+    if getattr(args, "record", False):
+        keys = verify_mod.save_baseline(args.repo, findings)
+        print(f"recorded {len(keys)} baseline finding(s) in {verify_mod.BASELINE}")
+        return 0
+    baseline = verify_mod.load_baseline(args.repo)
+    if baseline:
+        print(f"baseline: {len(baseline)} finding(s) were already here", file=sys.stderr)
+    problems = verify_mod.new_problems(findings, baseline)
     if args.json:
         _print_json({
             "repo": str(Path(args.repo).expanduser().absolute()),
@@ -433,6 +440,7 @@ def build_parser():
     u.set_defaults(func=cmd_undo)
 
     v = sub.add_parser("verify", help="re-check what digidev wrote and probe the repo; changes nothing")
+    v.add_argument("--record", action="store_true", help="record today as the baseline; later runs fail only on new findings")
     v.add_argument("--repo", default=".")
     v.add_argument("--mutation", action="store_true", help="also prove the gate fails on a planted fault")
     v.add_argument("--json", action="store_true")
