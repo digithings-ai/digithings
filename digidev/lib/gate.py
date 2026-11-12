@@ -24,7 +24,11 @@ import subprocess
 import sys
 from pathlib import Path
 
-RECORD = ".agent-tmp/digidev/review.json"
+RECORD = ".digidev/review.json"
+# The old path lived under .agent-tmp, which several setups prune on a timer,
+# so a record written there could vanish and the gate could never pass. Read it
+# if it is what a repo already has; write the new path.
+LEGACY_RECORD = ".agent-tmp/digidev/review.json"
 SEVERITIES = ("blocker", "high", "medium", "low", "nit")
 MUST_FIX = ("blocker", "high")
 
@@ -44,6 +48,10 @@ def head_sha(repo):
 
 def load(repo):
     path = Path(repo) / RECORD
+    if not path.is_file():
+        legacy = Path(repo) / LEGACY_RECORD
+        if legacy.is_file():
+            path = legacy
     if not path.is_file():
         return None, f"no review record at {RECORD}; run a review first"
     try:

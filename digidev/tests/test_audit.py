@@ -78,7 +78,7 @@ def clean_repo(tmp_path):
         "Read far more than you write. Report paths and line numbers.\n"
     ))
     write(repo, ".mcp.json", '{"mcpServers": {"docs": {"command": "npx"}}}\n')
-    write(repo, ".agent-tmp/digidev/review.json", '{"head": "abc", "findings": []}\n')
+    write(repo, ".digidev/review.json", '{"head": "abc", "findings": []}\n')
     write(repo, "Makefile", ".PHONY: test\ntest:\n\tpytest -q\n")
     return repo
 
@@ -92,7 +92,7 @@ class TestClean:
         data = audit.audit(clean_repo(tmp_path))
         assert data["exists"] is True
         assert set(by_path(data)) == {
-            ".agent-tmp/digidev/review.json",
+            ".digidev/review.json",
             ".claude/agents/reviewer.md",
             ".claude/rules/tests.md",
             ".cursor/rules/python.mdc",

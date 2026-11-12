@@ -52,7 +52,7 @@ FILE_PATTERNS = (
     ".opencode/agent/*.md",
     ".opencode/skills/*/SKILL.md",
     ".mcp.json",
-    ".agent-tmp/digidev/**/*",
+    ".agent-tmp/digidev/**/*", ".digidev/review.json",
 )
 
 # A rule is a file a harness loads without being asked, so its gate matters.
