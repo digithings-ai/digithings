@@ -1,4 +1,4 @@
-# @digithings-ai/digichat-ui — architecture
+# @digithings-ai/ui/digichat-ui — architecture
 
 Shared digichat helpers and CSS. digichat **2.0** renders the session through
 assistant-ui (stock Thread in `apps/digichat` (CliThread removed)). This package is **not** a

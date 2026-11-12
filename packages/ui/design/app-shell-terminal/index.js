@@ -1,5 +1,5 @@
 /* ==========================================================================
-   @digithings-ai/design — app-shell-terminal
+   @digithings-ai/ui/design/app-shell-terminal
    --------------------------------------------------------------------------
    Claude-Code-style app chrome: collapsible sidebar, main slot, top bar,
    terminal-like input bar, Cmd+K palette, slash command registry.

@@ -11,7 +11,7 @@ Canon: [`BLEND.md`](BLEND.md) · [`packages/ui/DESIGN.md`](../ui/DESIGN.md) · r
 | Surface | Path | Follows digiweb tokens + grammar |
 |---------|------|----------------------------------|
 | design-reference | `apps/digiweb/` | **Phase 0 — now** |
-| `@digithings-ai/design` tokens | `packages/ui/design/tokens.css` | **Phase 0 — now** |
+| `@digithings-ai/ui/design` tokens | `packages/ui/design/tokens.css` | **Phase 0 — now** |
 | `@digithings-ai/ui` shared sheets | `packages/ui/src/styles/` | Phase 1 |
 | digithings.ai | `apps/digithings-web/` | **Phase 2 — this branch** |
 | digiquant.io | `apps/digiquant-web/` | **Phase 2 — this branch** |

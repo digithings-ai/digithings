@@ -219,7 +219,7 @@ web:
   # that script). None of those is a lint or a typecheck.
   #
   # It rides the `web` lane rather than a lane of its own because test-web.yml already
-  # pays the root `npm ci` that wires the @digithings-ai/design and @digithings-ai/ui symlinks
+  # pays the root `npm ci` that wires the @digithings-ai/ui symlinks (design and digichat-ui subpaths)
   # this workspace declares; a separate workflow would duplicate that install to run two
   # commands.
   #

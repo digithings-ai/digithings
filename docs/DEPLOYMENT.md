@@ -175,7 +175,7 @@ deploys it — `deploy-digichat-cloudflare-container.yml`, on a manual dispatch 
 
 ### digithings.ai — static landing page
 
-- **Source:** `apps/digithings-web/` (Next.js static export; and shared `packages/ui/design/`, `packages/ui/`, `packages/digichat-ui/` assets). Those four are the app's transitive workspace closure, and `tests/scripts/test_deploy_build_inputs.py` asserts the deploy build check watches all of them.
+- **Source:** `apps/digithings-web/` (Next.js static export; and shared `packages/ui/design/`, `packages/ui/`, `packages/ui/src/digichat-ui/` assets). Those four are the app's transitive workspace closure, and `tests/scripts/test_deploy_build_inputs.py` asserts the deploy build check watches all of them.
 - **Deployment:** **Cloudflare Pages** via `scripts/build-digithings.sh` (CI: Cloudflare Pages project `digithings-ai`).
 - **Legacy:** the `static.yml` GitHub Pages workflow and the pre-migration `cloudflare/digithings/` static HTML tree were both **removed** — the former in the 2026-06 workflow cleanup, the latter in #1240 once `apps/digithings-web` (Next.js) fully replaced it as the build source; do not use GitHub Pages for this domain.
 - **Nav link:** the landing page links to `/chat` (today the Pages shell that iframes digichat `/embed`; after the cutover, the app).

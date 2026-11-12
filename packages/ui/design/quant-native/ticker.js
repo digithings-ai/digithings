@@ -1,5 +1,5 @@
 /* ==========================================================================
-   @digithings-ai/design — quant-native/ticker
+   @digithings-ai/ui/design/quant-native/ticker
    --------------------------------------------------------------------------
    JS-driven horizontal ticker. No CSS marquee — we translate on a RAF loop
    so the cadence is deterministic and pause-on-hover is trivial.

@@ -19,7 +19,7 @@ packages/ui/
 ├── MANIFEST.json          generated machine index of every digiweb + kit component
 ├── scripts/
 │   └── build-manifest.mjs regenerates MANIFEST.json from the digiweb + kit sources
-├── design/                @digithings-ai/design — tokens.css + CSS primitives
+├── design/                @digithings-ai/ui/design — tokens.css + CSS primitives
 │   ├── BLEND.md           utilitarian-terminal preference ledger (v0.1 locked)
 │   ├── ROLLOUT.md         phased apply across digiweb → all product frontends
 │   └── references/        external north-star scans (Cursor, herdr, …)
@@ -32,11 +32,11 @@ packages/ui/
     └── README.md          what the app is and how it stays honest
 ```
 The app is the **reference**, not a pattern dump: it renders the current
-generation from `@digithings-ai/design` tokens, the `@digithings-ai/ui` kit and the
+generation from `@digithings-ai/ui/design` tokens, the `@digithings-ai/ui` kit and the
 `@digithings-ai/ui/hero-banner` definitions (folded under `src/hero-banner/`). The old fifteen-family specimen gallery
 (`apps/reference`) was deleted in October 2026.
 
-Live apps import `@digithings-ai/design` tokens and `@digithings-ai/ui` primitives —
+Live apps import `@digithings-ai/ui/design` tokens and `@digithings-ai/ui` primitives —
 they do not fork a second look. Phase 3 product-local fights on this branch:
 digichat shadcn `--radius` pinned to 0, dashboard `.glass-card` retired, leftover
 `rounded-*` chrome stripped. Marketing Fraunces heroes are gone (Phase 2).
@@ -48,7 +48,7 @@ is irrelevant to resolution — every other frontend imports them the same way:
 
 | Package | Directory | Provides |
 | ------- | --------- | -------- |
-| `@digithings-ai/design` | `design/` | `tokens.css` — the palette/type/motion tokens every surface uses |
+| `@digithings-ai/ui/design` | `design/` | `tokens.css` — the palette/type/motion tokens every surface uses |
 | `@digithings-ai/ui` | `web/` | shared React layer (NavShell, `SocialRow` / `DIGITHINGS_SOCIALS`, DocsLayout/CodeTabs/EndpointDoc, Pricing/PricingMatrix, NumberedStages, PerfMetrics/StatCounter, TerminalManifest, RepoActivity, the chat family including `DigichatLauncher`, the vendored shadcn kit `ui/` (**the only primitive source**, `dress` axis), the conviction primitives, Terminal, emblems, graph, ThemeProvider, MotionProvider, `AuthCard`, module data) + `styles/web-theme.css`, **the single `@theme inline` Tailwind bridge** |
 
 `SocialRow` (`web/src/components/SocialRow.tsx`, dress in `./styles/nav-shell.css`)
@@ -172,7 +172,7 @@ thumbs, token-bridged to the accent mechanic), **EmptyState**, **Skeleton**
 (+ `SkeletonGroup`), **RadioGroup**/**Radio**, **Field**, **IconButton**, and
 **SegmentedControl**. Every live consumer was repointed — the canon specimens
 (`apps/digiweb/components/controls/*`), the dashboard's empty-state/skeleton/
-icon-button/segmented-control files, `packages/digichat-ui`, and
+icon-button/segmented-control files, `packages/ui/src/digichat-ui`, and
 `packages/ui/src/components/ThemeProvider.tsx`. The controls copies stayed in
 place and kept exporting until the retirement batch; only the reference's local
 `.sl-input` mechanic was deleted. The promote-from-controls recipe is

@@ -214,7 +214,7 @@
   <div class="grid g3">
     <div class="card tight"><h4 style="margin-top:0">Product code</h4><p class="soft" style="margin:0"><code>apps/digichat/</code> — the Next.js app: routes, the BFF, persistence, deploy config.</p></div>
     <div class="card tight"><h4 style="margin-top:0">Shared UI</h4><p class="soft" style="margin:0"><code>packages/ui/</code> — the chat Thread, the skin kit, and every stylesheet.</p></div>
-    <div class="card tight"><h4 style="margin-top:0">Design system</h4><p class="soft" style="margin:0"><code>packages/ui/design/</code> tokens + <code>packages/digichat-ui/</code> chat CSS &amp; helpers.</p></div>
+    <div class="card tight"><h4 style="margin-top:0">Design system</h4><p class="soft" style="margin:0"><code>packages/ui/design/</code> tokens + <code>packages/ui/src/digichat-ui/</code> chat CSS &amp; helpers.</p></div>
   </div>
 </section>
 
@@ -236,11 +236,11 @@
         <td><strong>The shared UI layer.</strong> The first-party chat <em>Thread</em> (<code>chat/gallery-thread/</code>), the boot loader, the launcher, <code>DotMatrix</code>, and <em>every</em> stylesheet digichat uses (<code>src/styles/</code>). Also the generic component kit (<code>ui/</code>) and the finance/docs/deck components other products share.</td>
       </tr>
       <tr>
-        <td><code>packages/digichat-ui</code></td><td><code>@digithings-ai/digichat-ui</code></td>
+        <td><code>packages/ui/src/digichat-ui</code></td><td><code>@digithings-ai/ui/digichat-ui</code></td>
         <td>Chat-specific shared bits: the wordmark, <code>MiniMarkdown</code>, the canonical activity rows, transcript-to-markdown serialisation, the slash-command definitions, and the <code>cursor.css</code> / <code>session.css</code> sheets. Deliberately <em>not</em> a session shell.</td>
       </tr>
       <tr>
-        <td><code>packages/ui/design</code></td><td><code>@digithings-ai/design</code></td>
+        <td><code>packages/ui/design</code></td><td><code>@digithings-ai/ui/design</code></td>
         <td>The design tokens — the <code>--bg / --surface / --ink / --hair / --term-*</code> palette, dark and light, plus per-module accents. Everything visual resolves back to this file.</td>
       </tr>
       <tr>

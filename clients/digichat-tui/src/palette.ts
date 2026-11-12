@@ -1,6 +1,6 @@
 /**
  * Slash palette for the digichat thread. Same commands as
- * packages/digichat-ui slash-commands.ts. Pref values match the web
+ * packages/ui/src/digichat-ui/slash-commands.ts. Pref values match the web
  * session-prefs / view-modes schema (C7); send applies them as DigiChat
  * BFF headers on `/api/v1/chat`.
  */

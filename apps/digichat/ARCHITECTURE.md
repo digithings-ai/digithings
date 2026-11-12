@@ -34,7 +34,7 @@ selected per **deployment config** (`digichat.yaml` / env overlay;
 [`docs/architecture/digichat-renderer-contract.md`](../../docs/architecture/digichat-renderer-contract.md),
 and [ADR-0018](../../docs/adr/0018-digichat-path-routing.md).
 
-**Turn / thread markdown export (#3465).** Shared serializer lives in `@digithings-ai/digichat-ui` (`serializeAssistantMarkdown` / `serializeThreadMarkdown` / `copyMarkdownWithFallback`). `ChatPanel` and embed session both use it — clipboard first, embed falls back to `.md` download (never a silent no-op). Citations prefer `source-*` parts (`citationHits` from `@digithings-ai/digichat-ui`).
+**Turn / thread markdown export (#3465).** Shared serializer lives in `@digithings-ai/ui/digichat-ui` (`serializeAssistantMarkdown` / `serializeThreadMarkdown` / `copyMarkdownWithFallback`). `ChatPanel` and embed session both use it — clipboard first, embed falls back to `.md` download (never a silent no-op). Citations prefer `source-*` parts (`citationHits` from `@digithings-ai/ui/digichat-ui`).
 
 **Last-turn regen + edit (#3466 / #3475).** Digigraph and Foundry surfaces expose **regen** on the last settled assistant and **edit** on the last user turn. Clients send `X-Digi-Turn-Mode: send | regenerate | edit_last_user` and optional `X-Digi-Run-Id` on `POST /api/chat`. Digigraph replays the **full workflow** on the same session from the truncated client transcript (tools re-run; digistore may accumulate — not “as if it never happened”). Foundry mutates conversation items (delete trailing assistant / user+assistant, then `responses.create` with no new input) via `@azure/ai-projects` OpenAI client; without an item API the BFF returns **501 `not_supported`**. Concurrent runs on the same session → **409 `run_in_progress`**; duplicate run ids → **409 `run_id_replay`**. Edit that shortens a persisted thread must set `allowTruncate: true` on the next PUT. `X-Digi-Force-Tool` is send-only.
 
@@ -174,7 +174,7 @@ fallback when the deployment is missing or not `light`) and the matching
 `themeInitScript` re-points both pre-paint (`dt-theme` localStorage key, shared
 with the marketing sites) and a `MutationObserver` (`ThemeClassSync` in
 `providers.tsx`) mirrors every later `[data-theme]` flip onto the `.dark`/`.light`
-classes for the Tailwind `dark:` variant. The old `@digithings-ai/digichat-ui`
+classes for the Tailwind `dark:` variant. The old `@digithings-ai/ui/digichat-ui`
 `tokens-shadcn-bridge.css` (shadcn vars → token names, the reverse direction) was
 deleted in WS5 (export + file removed — it was imported nowhere); `/embed` sets
 `[data-theme]` on the root from the effective
@@ -188,7 +188,7 @@ theme with a `MutationObserver` on `html[data-theme]` (guarded write, so the
 observer never loops), so a mid-session OS light↔dark flip can't silently
 override a parent- or tenant-forced theme (#1434). Composer send (imported
 `.dc-send` plus the authenticated ↵ kbd) is overridden locally to an ink/paper
-rect because `@digithings-ai/digichat-ui` session.css still ships an 8px
+rect because `@digithings-ai/ui/digichat-ui` session.css still ships an 8px
 accent-tinted pill.
 
 **Shared controls layer** (`src/components/ui/*` — #1419, wave-3 re-point,
@@ -830,7 +830,7 @@ already follows, one for the model chip and one for this one.
   backend shows no chip at all. The tenant's `showByok` gate flag — the
   one that decides whether the `/byok` slash command is offered
   (`src/lib/product-slash-commands.ts`; the command itself is defined in
-  `packages/digichat-ui/src/slash-commands.ts`) — decides only what the
+  `packages/ui/src/digichat-ui/slash-commands.ts`) — decides only what the
   chip is: where BYOK is on the table the chip is a button that opens the
   provider menu, and where it is not the same label renders as a static
   span, so a surface that does not offer BYOK still shows the house
@@ -1303,7 +1303,7 @@ enforces the directive its own way:
   the outgoing input text, resent on every turn since Foundry (not this
   adapter) holds conversation history.
 
-**Embed slash commands (#3418 / #3511 / #3556 / #3733 / #3736).** `@digithings-ai/digichat-ui` `slash-commands.ts`
+**Embed slash commands (#3418 / #3511 / #3556 / #3733 / #3736).** `@digithings-ai/ui/digichat-ui` `slash-commands.ts`
 owns the public palette. The first-party `digichat` Thread mounts assistant-ui
 `ComposerTriggerPopover` + `unstable_useSlashCommandAdapter` whenever session prefs
 are present (embed, modal popup, and full-app). The product host does not
@@ -1411,7 +1411,7 @@ opened on another page. Coming back from a provider form lands on the provider
 row the user opened, not on the connected one.
 
 **View-level wording has one home (DIG-4665).** Decision: the view-level **wording**
-is owned by `@digithings-ai/digichat-ui` `slash-commands.ts` (`VIEW_LABELS`, exported,
+is owned by `@digithings-ai/ui/digichat-ui` `slash-commands.ts` (`VIEW_LABELS`, exported,
 and re-exported from the package index). The composer menu's `/view` page reads
 that shared map for the wording it prints beside each level, and the shared
 package builds the palette's `/view` choice options from the same map
@@ -1443,7 +1443,7 @@ aliases folded forward on read, kept dependency-free so server config code can
 use it), the palette's own `VIEW_CODES` in the same shared package, and the
 prefs twin `ViewMode` / `normalizeViewPref` in `@digithings-ai/ui/chat/stock`
 (`skin-types.ts`), which is what types `api.prefs.view`; the palette ids are
-exported from the `@digithings-ai/digichat-ui` index and the prefs twin from the
+exported from the `@digithings-ai/ui/digichat-ui` index and the prefs twin from the
 `@digithings-ai/ui/chat/stock` index, so a host can compare the twin with its
 own contract — the normaliser and the alias map — instead of trusting that
 they agree. The label map is keyed

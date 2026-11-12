@@ -6,7 +6,7 @@ utilitarian, dark-first aesthetic with per-module accent colors.
 
 This document describes the token package. `docs/design/CURRENT_UI_LANGUAGE.md` is the current description of the shipped language; where the two disagree, `tokens.css` wins. The canonical implementation
 lives in `packages/ui/design/tokens.css` and `packages/ui/design/site/site.css`,
-packaged as the `@digithings-ai/design` npm workspace. Consumers
+packaged as the `@digithings-ai/ui/design` npm export. Consumers
 import the package (or reference the files via relative paths for the
 static sites).
 
