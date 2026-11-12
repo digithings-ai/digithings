@@ -139,7 +139,6 @@ digichat:
   # page-context sanitizer (apps/digichat/src/lib/byok-providers.ts and
   # page-context-sanitize.ts), so an edit there changes what digichat ships.
   - packages/catalog/**
-  - packages/digichat-ui/**
   - packages/ui/**
   - packages/ui/design/**
   - package.json
@@ -200,7 +199,6 @@ web:
   # apps/digithings-web/lib/openapiCatalog.ts imports @digithings-ai/catalog's
   # openapi and byok-providers exports, so the catalog is a build input here too.
   - packages/catalog/**
-  - packages/digichat-ui/**
   - packages/ui/**
   - packages/ui/design/**
   # Derived brand kit (avatars, OG cards, social headers). --check runs in

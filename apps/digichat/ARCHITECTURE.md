@@ -2373,7 +2373,7 @@ Healthcheck: `curl -sf http://127.0.0.1:3000/api/health`.
 ### Dockerfile stages
 
 Three-stage build:
-1. `deps` (node:22-alpine): `npm ci` from the root lockfile. `@digithings-ai/design`, `@digithings-ai/ui` and `@digithings-ai/digichat-ui` are unpacked from tarballs (`scripts/package_r5_image_inputs.py`), not copied as sibling trees.
+1. `deps` (node:22-alpine): `npm ci` from the root lockfile. `@digithings-ai/ui` (design + digichat-ui subpaths included) and `@digithings-ai/catalog` are unpacked from tarballs (`scripts/package_r5_image_inputs.py`), not copied as sibling trees.
 2. `builder` (node:22-alpine): copies deps, unpacks those tarballs, copies `apps/digichat` and `config/byok-providers.json`, runs `next build`. `NEXT_TELEMETRY_DISABLED=1`. The product `chrome.skin: digichat` sheet lives in the package (`packages/ui/src/styles/chat-digichat.css`), so no gallery COPY is needed — the old `apps/reference/…/chatbot.css` COPY closed with WS1 (#3717).
 3. `runner` (node:22-alpine): copies only `public/`, `.next/standalone/`, `.next/static/`. Adds `curl` for the Compose healthcheck. Runs as non-root `nextjs` user (uid 1001). `next.config.ts` sets `output: "standalone"` to enable this. Both this Dockerfile and `infra/docker/Dockerfile.digichat-cloudflare` write `/etc/digichat-version` from `package.json` (or `ARG DIGICHAT_VERSION`) and set `ENV DIGICHAT_VERSION`. The default push host is `registry.cloudflare.com`.
 
