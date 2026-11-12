@@ -155,7 +155,7 @@ connection pool. Six tables: `tenants`, `user_tenants`, `api_keys`, `conversatio
 
 **Design-canon theming** (`src/app/(digichat)/globals.css`, `src/app/(digichat)/layout.tsx`,
 `src/components/providers.tsx` — #1403, Phase 3 utilitarian-terminal v0.1):
-the app runs on the shared digithings token canon. `@digithings-ai/design/tokens.css`
+the app runs on the shared digithings token canon. `@digithings-ai/ui/design/tokens.css`
 defines `[data-theme="dark"|"light"]` semantic tokens; `@digithings-ai/ui/styles/web-theme.css`
 is the single Tailwind `@theme inline` bridge for token-named utilities;
 digichat's `globals.css` derives the shadcn variable set from those tokens under
@@ -1633,7 +1633,7 @@ Allowlisted attributes are presentation/a11y (`class`, `id`, `role`, `aria-*`,
 entirely so values cannot leak.
 
 **Site theme and rails.** `/chat` (product, `chrome.mode: app`) and `/chat/tenantb`
-(top-level embed document) use `packages/design/tokens.css` — the same custom
+(top-level embed document) use `packages/ui/design/tokens.css` — the same custom
 properties as digithings.ai — and the shared `LayoutLines` rails (`--frame-w`,
 `--page-pad`, `--hair-2`, column width inlined so a host that does not scan the
 kit utility still insets them). The thread portal mirror in `chat-aui.css`

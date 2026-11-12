@@ -420,16 +420,16 @@ export function SecretRow({
 }
 
 export const ACCENT_SWATCH_PRESETS = [
-  { name: "digigraph", hex: "#e5b765" }, // canon-allow: pins canon --accent-digigraph hex (packages/design/tokens.css)
-  { name: "digiquant", hex: "#3dd6c4" }, // canon-allow: pins canon --accent-digiquant hex (packages/design/tokens.css)
-  { name: "digisearch", hex: "#5aa3c4" }, // canon-allow: pins canon --accent-digisearch hex (packages/design/tokens.css)
-  { name: "digichat", hex: "#e2708a" }, // canon-allow: pins canon --accent-digichat hex (packages/design/tokens.css)
-  { name: "digikey", hex: "#d97a5a" }, // canon-allow: pins canon --accent-digikey hex (packages/design/tokens.css)
-  { name: "digismith", hex: "#6fa3a3" }, // canon-allow: pins canon --accent-digismith hex (packages/design/tokens.css)
-  { name: "digibot", hex: "#b87840" }, // canon-allow: pins canon --accent-digibot hex (packages/design/tokens.css)
-  { name: "digibase", hex: "#9ea0a5" }, // canon-allow: pins canon --accent-digibase hex (packages/design/tokens.css)
-  { name: "digistore", hex: "#7b7fc7" }, // canon-allow: pins canon --accent-digistore hex (packages/design/tokens.css)
-  { name: "digivault", hex: "#9d8fc9" }, // canon-allow: pins canon --accent-digivault hex (packages/design/tokens.css)
+  { name: "digigraph", hex: "#e5b765" }, // canon-allow: pins canon --accent-digigraph hex (packages/ui/design/tokens.css)
+  { name: "digiquant", hex: "#3dd6c4" }, // canon-allow: pins canon --accent-digiquant hex (packages/ui/design/tokens.css)
+  { name: "digisearch", hex: "#5aa3c4" }, // canon-allow: pins canon --accent-digisearch hex (packages/ui/design/tokens.css)
+  { name: "digichat", hex: "#e2708a" }, // canon-allow: pins canon --accent-digichat hex (packages/ui/design/tokens.css)
+  { name: "digikey", hex: "#d97a5a" }, // canon-allow: pins canon --accent-digikey hex (packages/ui/design/tokens.css)
+  { name: "digismith", hex: "#6fa3a3" }, // canon-allow: pins canon --accent-digismith hex (packages/ui/design/tokens.css)
+  { name: "digibot", hex: "#b87840" }, // canon-allow: pins canon --accent-digibot hex (packages/ui/design/tokens.css)
+  { name: "digibase", hex: "#9ea0a5" }, // canon-allow: pins canon --accent-digibase hex (packages/ui/design/tokens.css)
+  { name: "digistore", hex: "#7b7fc7" }, // canon-allow: pins canon --accent-digistore hex (packages/ui/design/tokens.css)
+  { name: "digivault", hex: "#9d8fc9" }, // canon-allow: pins canon --accent-digivault hex (packages/ui/design/tokens.css)
 ] as const;
 
 /**

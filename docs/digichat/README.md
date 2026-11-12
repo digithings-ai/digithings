@@ -40,4 +40,4 @@ Any other version number in these guides is drift — fix it, don't work around 
 Historical plans under `docs/superpowers/plans/` and dated notes under `docs/reviews/`
 are point-in-time records — read them as history, don't update them to current versions.
 `docs/openapi/digichat.json` carries its own API spec version (not the app version).
-`packages/design/releases.json` is owned by the design-release feed.
+`packages/ui/design/releases.json` is owned by the design-release feed.

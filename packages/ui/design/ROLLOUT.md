@@ -11,7 +11,7 @@ Canon: [`BLEND.md`](BLEND.md) · [`packages/ui/DESIGN.md`](../ui/DESIGN.md) · r
 | Surface | Path | Follows digiweb tokens + grammar |
 |---------|------|----------------------------------|
 | design-reference | `apps/digiweb/` | **Phase 0 — now** |
-| `@digithings-ai/design` tokens | `packages/design/tokens.css` | **Phase 0 — now** |
+| `@digithings-ai/design` tokens | `packages/ui/design/tokens.css` | **Phase 0 — now** |
 | `@digithings-ai/ui` shared sheets | `packages/ui/src/styles/` | Phase 1 |
 | digithings.ai | `apps/digithings-web/` | **Phase 2 — this branch** |
 | digiquant.io | `apps/digiquant-web/` | **Phase 2 — this branch** |
@@ -24,7 +24,7 @@ Same atoms everywhere: **radius 0 · mono voice · white/ink loud CTA · tonal s
 
 digiweb is a **shared library**, not a screenshot to copy. Live surfaces wire:
 
-1. `@digithings-ai/design/tokens.css` — palette, type, radius, section rhythm
+1. `@digithings-ai/ui/design/tokens.css` — palette, type, radius, section rhythm
 2. `@digithings-ai/ui` React primitives + family CSS — NavShell, Button, Card, TabStrip, chat, finance, …
 
 So the design-reference + `@digithings-ai/ui` restyle **is** the product restyle for every import. Phases 2–3 exist only to **strip product-local fights** that still override the library: Fraunces/`--serif` in marketing `globals.css` (Phase 2, stripped), digichat shadcn `--radius-*` / local `@theme`, dashboard `.glass-card`, page-level `rounded-*` that never went through a shared component.

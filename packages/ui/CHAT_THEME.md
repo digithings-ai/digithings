@@ -15,7 +15,7 @@ a second chat root; the old gallery `/chatbot` route was deleted with
 list. Its options are the shared cycle (default dark, default light, then
 each palette). Catalog skins are not restyled. A tenant-pinned embed hides
 `/theme`; the pin script clears `data-palette` so a stored palette cannot
-recolour that document. The palette sheet is `packages/design/palettes.css`.
+recolour that document. The palette sheet is `packages/ui/design/palettes.css`.
 
 ## How it is themed
 

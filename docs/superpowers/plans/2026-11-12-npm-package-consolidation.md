@@ -36,7 +36,7 @@
 | Path | After consolidation |
 |------|---------------------|
 | `packages/ui/` | Sole digithings UI package; `name: @digithings-ai/ui`; exports for `.`, `./design/*`, `./hero-banner`, `./digichat-ui`, styles |
-| `packages/design/` | Removed after content moved under `packages/ui` (or thin private re-export stub deleted in same PR wave) |
+| `packages/ui/design/` (folded) | Removed after content moved under `packages/ui` (or thin private re-export stub deleted in same PR wave) |
 | `packages/hero-banner/` | Folded into `packages/ui` |
 | `packages/digichat-ui/` | Folded into `packages/ui` |
 | `packages/catalog/` | `name: @digithings-ai/catalog` |
@@ -79,9 +79,9 @@
 
 ### Task 4: Wave D — fold `design` into `ui`
 
-**Deliverable:** Design tokens/CSS under `@digithings-ai/ui/design/*` (and/or existing `./styles/*`); delete `packages/design`.
+**Deliverable:** Design tokens/CSS under `@digithings-ai/ui/design/*` (and/or existing `./styles/*`); delete `packages/ui/design`.
 
-- [ ] Move `packages/design` tree into `packages/ui` without breaking CSS path consumers
+- [ ] Move `packages/ui/design` tree into `packages/ui` without breaking CSS path consumers
 - [ ] Update `ui` internal deps (remove workspace dep on design)
 - [ ] Rewrite `globals.css` / `@import` paths across apps
 - [ ] Forgejo PR

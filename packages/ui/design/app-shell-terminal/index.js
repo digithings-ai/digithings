@@ -5,8 +5,8 @@
    terminal-like input bar, Cmd+K palette, slash command registry.
 
    Usage:
-     import { initAppShell } from '@digithings-ai/design/app-shell-terminal';
-     import '@digithings-ai/design/app-shell-terminal/styles.css';
+     import { initAppShell } from '@digithings-ai/ui/design/app-shell-terminal';
+     import '@digithings-ai/ui/design/app-shell-terminal/styles.css';
 
      const shell = initAppShell({
        hostId: 'app',
@@ -21,7 +21,7 @@
      - For dynamic text, escape with escapeHtml() before concatenating into a slot string.
      - Never pass unsanitized user/network input into mountTrustedHtml.
 
-   export { escapeHtml, mountTrustedHtml } from '@digithings-ai/design/html-escape.js';
+   export { escapeHtml, mountTrustedHtml } from '@digithings-ai/ui/design/html-escape.js';
    ========================================================================== */
 
 import { SlashCommandRegistry } from './slash-commands.js';

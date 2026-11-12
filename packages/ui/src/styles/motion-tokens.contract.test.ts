@@ -2,12 +2,12 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
-// `packages/design/motion.json` is the one source of motion timing (ADR D6,
+// `packages/ui/design/motion.json` is the one source of motion timing (ADR D6,
 // docs/surfaces/adr-surfaces-1-0.md). tokens.css hand-writes the CSS view of
 // it; this pins the two together. The `linear()` spring twin inside
 // `@supports` is a rendering of `ease.house`, not a token, so it is skipped.
 const here = __dirname;
-const designDir = path.resolve(here, "../../../design");
+const designDir = path.resolve(here, "../../design");
 
 type Motion = {
   ease: { house: [number, number, number, number] };

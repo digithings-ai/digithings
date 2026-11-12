@@ -90,5 +90,5 @@ and so on. Pipeline steps are now named for their job.
 ## Links
 
 - Scope: docs/plans/2026-08-30-product-rebrand-scope.md
-- Copy: [packages/design/COPY_GUIDE.md](../../packages/design/COPY_GUIDE.md)
+- Copy: [packages/ui/design/COPY_GUIDE.md](../../packages/ui/design/COPY_GUIDE.md)
 - Supersedes product-name claims in ADR-0014 / 0015 / 0019 without rewriting those files

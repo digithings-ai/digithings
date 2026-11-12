@@ -13,7 +13,7 @@
    unlayered ON PURPOSE so they keep outranking plain utilities.
 
      @import "tailwindcss";
-     @import "@digithings-ai/design/tokens.css";
+     @import "@digithings-ai/ui/design/tokens.css";
      @import "@digithings-ai/ui/styles/web-theme.css";
      @import "@digithings-ai/ui/styles/data-layout.css";
      @source "<path-to>/packages/ui/src/components/data-layout";

@@ -1,4 +1,4 @@
-# `@digithings-ai/design/site` — shared CSS foundation
+# `@digithings-ai/ui/design/site` — shared CSS foundation
 
 `site.css` is imported directly by `apps/digithings-web/app/globals.css`
 and `apps/digiquant-web/app/globals.css` — the live Next.js marketing
@@ -152,7 +152,7 @@ visible class:
 ```
 
 ```js
-// Option A — vanilla pages: packages/design/scroll-trigger.js
+// Option A — vanilla pages: packages/ui/design/scroll-trigger.js
 import { initScrollTrigger } from '../scroll-trigger.js';
 initScrollTrigger({ activateSelector: '.reveal-up', activationLineRatio: 0.8 });
 // toggles .active on .reveal-up elements as they cross the scroll line

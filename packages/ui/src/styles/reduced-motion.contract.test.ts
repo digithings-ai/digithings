@@ -23,8 +23,8 @@ import { describe, expect, it } from "vitest";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
-/** `packages/design/site/site.css` — the shared site sheet the apps import. */
-const SITE_SHEET = join(here, "..", "..", "..", "design", "site", "site.css");
+/** `packages/ui/design/site/site.css` — the shared site sheet the apps import. */
+const SITE_SHEET = join(here, "..", "..", "design", "site", "site.css");
 
 /** Comments stripped, so a selector named in prose cannot satisfy an assertion. */
 function stripComments(css: string): string {
@@ -85,7 +85,7 @@ function sheets(): { name: string; css: string }[] {
       name: `packages/ui/src/styles/${file}`,
       css: readFileSync(join(here, file), "utf8"),
     }));
-  return [...kit, { name: "packages/design/site/site.css", css: readFileSync(SITE_SHEET, "utf8") }];
+  return [...kit, { name: "packages/ui/design/site/site.css", css: readFileSync(SITE_SHEET, "utf8") }];
 }
 
 describe("kit motion honours prefers-reduced-motion", () => {

@@ -3,8 +3,7 @@ import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Repo root — the narrowest dir that holds both apps/digiweb and the shared
-// packages (@digithings-ai/ui, @digithings-ai/design) it
-// transpiles.
+// packages (@digithings-ai/ui, including ./design/*) it transpiles.
 const monorepoRoot = join(here, "..", "..");
 
 /** @type {import('next').NextConfig} */
@@ -17,11 +16,7 @@ const nextConfig = {
   // One root layout now, so `app/not-found.tsx` is a page body under the
   // shared document. `output: "export"` emits out/404.html from it.
   trailingSlash: true,
-  transpilePackages: [
-    "@digithings-ai/ui",
-    "@digithings-ai/perf-math",
-    "@digithings-ai/design",
-  ],
+  transpilePackages: ["@digithings-ai/ui", "@digithings-ai/perf-math"],
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   turbopack: {
     root: monorepoRoot,

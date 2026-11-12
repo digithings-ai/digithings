@@ -36,13 +36,13 @@ digithings' core, truthful differentiator: an **open-core, self-hostable stack**
 
 ## Capabilities and Constraints
 
-- **Tokens, never literals** — all colour comes from `@digithings-ai/design/tokens.css`; no ad-hoc hex/rgb in surface code.
+- **Tokens, never literals** — all colour comes from `@digithings-ai/ui/design/tokens.css`; no ad-hoc hex/rgb in surface code.
 - **Monochrome is the default livery** — colour is opt-in per product, not a baseline choice.
 - **Money colours** (`--up` / `--down`) are P&L-only and never follow a livery override.
 - **Motion is deliberate, not one moment per surface** — the landing runs a hero-rise stagger, a continuous pixel field, per-cell build/glint and scroll reveals; every animation honors `prefers-reduced-motion`.
 - **Token-backed Tailwind utilities + semantic classes** are preferred over ad-hoc CSS values, so spacing/colour stay consistent across both domains.
 - Digi product/module names are always lowercase in prose and UI copy (e.g. digithings, digiquant, digichat) — see the repo's `CLAUDE.md` naming table; this is a hard constraint on any UI copy digiweb work touches.
-- `packages/design/` and `**.css` are a preview-driven surface — design work here iterates live via preview servers, with review as the quality gate.
+- `packages/ui/design/` and `**.css` are a preview-driven surface — design work here iterates live via preview servers, with review as the quality gate.
 
 ## Brand Commitments
 

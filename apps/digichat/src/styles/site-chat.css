@@ -1,5 +1,5 @@
 /* Site chat surfaces (/chat product app, top-level /chat/tenantb) paint with
-   packages/design/tokens.css — the same source as digithings.ai.
+   packages/ui/design/tokens.css — the same source as digithings.ai.
    Framed embeds (dashboard modal, customer hosts) opt out below so importing
    that sheet does not restyle them. */
 

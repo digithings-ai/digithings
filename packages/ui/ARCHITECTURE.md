@@ -120,7 +120,7 @@ print-grade SVG tearsheet grammar (`.ts-*`) promoted from
 
 Engine ruling: canvas families are for screen-only dashboards; any surface
 with a PDF export composes finance-tearsheet — see [CHARTS.md](CHARTS.md).
-`@digithings-ai/design/tearsheet/styles.css` is deprecated in favour of the
+`@digithings-ai/ui/design/tearsheet/styles.css` is deprecated in favour of the
 family sheet (kept only until digiquant-web/dashboard swap their imports).
 
 The family's **performance math is not in this package.** `live-performance-kpis`
@@ -356,7 +356,7 @@ deploy path**, all updated in the relocation commit: `scripts/ci_paths.yaml`
 (regenerating the `ci.yml` filter block via `scripts/generate_ci_path_filters.py`)
 + the two Cloudflare deploy workflows + `agent-claude-review.yml`,
 `scripts/score.py` (skip list + a per-file rule), `scripts/gen-api-vault.ts`
-(a relative `../packages/ui/...` import), the `packages/design/**`
+(a relative `../packages/ui/...` import), the `packages/ui/design/**`
 invariant in `CLAUDE.md`, and doc links checked by `make doc-check`. Consumers
 build unchanged.
 
@@ -486,7 +486,7 @@ and run `make agents-init` (CI enforces idempotence).
 - **New design family (page)** → add `reference/app/<family>/page.tsx` +
   `<family>.css`, register it in the nav (`reference/components/site-nav.tsx`)
   and the contents overview, then update this map and the reference README.
-- **New token** → lives in `@digithings-ai/design/tokens.css` (the shared package);
+- **New token** → lives in `@digithings-ai/ui/design/tokens.css` (the shared package);
   reference it, never hardcode the literal.
 - **Contrast contract** → `styles/contrast.contract.test.ts` pins the
   canon-audit S2 pairs (money tokens as text, the accent-as-text mix, the
@@ -504,7 +504,7 @@ stop: default dark, default light, then each palette in dark and then light.
 `/theme` is one entry in the existing slash list and uses that same list.
 The tables are generated from
 `digivoice/hammerspoon/theme_registry.json` by
-`scripts/generate_platform_palettes.py` (`packages/design/palettes.css`,
+`scripts/generate_platform_palettes.py` (`packages/ui/design/palettes.css`,
 `palette-registry.ts`, `themeInit.ts`). `default` leaves `tokens.css` in
 charge. The dashboard keeps its own provider and never writes `dt-palette`.
 TUIs read the same ids from `@digithings-ai/ui/theme/tui` and share
@@ -616,7 +616,7 @@ all" would overstate it. `scripts/check_frontend_canon.py` (the unconditional
 vocabulary and colour literals. What it does *not* scan here is new CSS class
 families: digiweb is exempt from that census by design, because the reference is
 where new families are supposed to be born. (The former `make score` lane also
-reached this directory, with only `packages/design/` in its skip list, while its
+reached this directory, with only `packages/ui/design/` in its skip list, while its
 CI path filter excluded `apps/**` and `packages/**` (#1310) — both the tool and
 the lane were removed in #4868.)
 

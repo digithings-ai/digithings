@@ -5,8 +5,8 @@
    so the cadence is deterministic and pause-on-hover is trivial.
 
    Usage:
-     import { initTicker } from '@digithings-ai/design/quant-native';
-     import '@digithings-ai/design/quant-native/styles.css';
+     import { initTicker } from '@digithings-ai/ui/design/quant-native';
+     import '@digithings-ai/ui/design/quant-native/styles.css';
 
      initTicker({
        elementId: 'ticker',

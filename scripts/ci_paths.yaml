@@ -141,7 +141,7 @@ digichat:
   - packages/catalog/**
   - packages/digichat-ui/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   - package.json
   - package-lock.json
   - .github/workflows/test-digichat.yml
@@ -158,7 +158,7 @@ dashboard:
   # page-context sanitizer, so a change there changes the dashboard's output.
   - packages/catalog/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   # DIG-5212: lib/tui-preview.ts takes the recorded-frame type and its guard
   # from @digithings-ai/tui-frame, so a change there changes what the preview
   # accepts and labels.
@@ -202,7 +202,7 @@ web:
   - packages/catalog/**
   - packages/digichat-ui/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   # Derived brand kit (avatars, OG cards, social headers). --check runs in
   # test-web.yml after npm ci (Geist + sharp). A header-only edit must redden
   # this lane, not merge as an untested PNG.
@@ -481,7 +481,7 @@ digithings_site:
   - apps/digithings-web/**
   - packages/catalog/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   - packages/surface-config/**
   - scripts/build-digithings.sh
   - scripts/write-build-info.sh

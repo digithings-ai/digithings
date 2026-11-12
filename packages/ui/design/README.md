@@ -5,7 +5,7 @@ The shared visual language for every digithings public surface:
 utilitarian, dark-first aesthetic with per-module accent colors.
 
 This document describes the token package. `docs/design/CURRENT_UI_LANGUAGE.md` is the current description of the shipped language; where the two disagree, `tokens.css` wins. The canonical implementation
-lives in `packages/design/tokens.css` and `packages/design/site/site.css`,
+lives in `packages/ui/design/tokens.css` and `packages/ui/design/site/site.css`,
 packaged as the `@digithings-ai/design` npm workspace. Consumers
 import the package (or reference the files via relative paths for the
 static sites).
@@ -30,7 +30,7 @@ for the layout rationale.
 ## Tokens
 
 All tokens are declared as CSS custom properties on `:root` in
-`packages/design/tokens.css`.
+`packages/ui/design/tokens.css`.
 
 ### Base palette (dark)
 
@@ -236,8 +236,8 @@ belong in `apps/digiweb`.
 ### `quant-native/` — blueprint grid, ticker, metric + chart utilities
 
 ```js
-import { initTicker } from '@digithings-ai/design/quant-native';
-import '@digithings-ai/design/quant-native/styles.css';
+import { initTicker } from '@digithings-ai/ui/design/quant-native';
+import '@digithings-ai/ui/design/quant-native/styles.css';
 
 initTicker({
   elementId: 'ticker',
@@ -266,8 +266,8 @@ padding; up/down colors unchanged.
 
 ```js
 import { initAppShell, SlashCommandRegistry }
-  from '@digithings-ai/design/app-shell-terminal';
-import '@digithings-ai/design/app-shell-terminal/styles.css';
+  from '@digithings-ai/ui/design/app-shell-terminal';
+import '@digithings-ai/ui/design/app-shell-terminal/styles.css';
 
 const registry = new SlashCommandRegistry();
 registry.register('route', {
@@ -329,16 +329,16 @@ workspace consumes.
 Consumers import by subpath:
 
 ```ts
-import "@digithings-ai/design/tokens.css";
-import { designTokens } from "@digithings-ai/design/tokens";
+import "@digithings-ai/ui/design/tokens.css";
+import { designTokens } from "@digithings-ai/ui/design/tokens";
 ```
 
 A CSS or plain-JS import needs no bundler configuration. A Next.js app that
-imports the TypeScript entry (`@digithings-ai/design/tokens`) must list the package
+imports the TypeScript entry (`@digithings-ai/ui/design/tokens`) must list the package
 in `transpilePackages`:
 
 ```js
 const nextConfig = {
-  transpilePackages: ["@digithings-ai/design"],
+  transpilePackages: [],
 };
 ```

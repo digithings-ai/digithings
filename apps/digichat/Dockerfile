@@ -1,7 +1,7 @@
 # digichat — Next.js standalone.
 # Build from the REPO ROOT (compose: context '.', dockerfile apps/digichat/Dockerfile):
-# the root lockfile pins the install. @digithings-ai/design and @digithings-ai/ui
-# come from tarballs (digichat-ui and hero-banner live under ui)
+# the root lockfile pins the install. @digithings-ai/ui (design tokens included)
+# comes from tarballs (digichat-ui and hero-banner live under ui)
 # (scripts/package_r5_image_inputs.py), not from a sibling-tree COPY. The only
 # app tree copied is apps/digichat.
 FROM node:22-alpine AS deps
@@ -9,7 +9,6 @@ WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json ./
 COPY apps/digichat/package.json apps/digichat/
-COPY image-packages/digichat/manifests/design/package.json packages/design/package.json
 COPY image-packages/digichat/manifests/ui/package.json packages/ui/package.json
 COPY image-packages/digichat/manifests/catalog/package.json packages/catalog/package.json
 COPY image-packages/digichat/manifests/dashboard/package.json /tmp/dashboard-package.json
@@ -33,8 +32,7 @@ COPY image-packages/digichat/npm/ /tmp/digi-npm/
 # Unpack the published package trees over the manifests npm ci linked.
 # Grammar moved into the package (WS1): chat-digichat.css ships with
 # packages/ui, so no gallery COPY is needed anymore (#3717 closed).
-RUN tar -xzf /tmp/digi-npm/digithings-ai-design-*.tgz -C packages/design --strip-components=1 \
- && tar -xzf /tmp/digi-npm/digithings-ai-ui-*.tgz -C packages/ui --strip-components=1 \
+RUN tar -xzf /tmp/digi-npm/digithings-ai-ui-*.tgz -C packages/ui --strip-components=1 \
  && tar -xzf /tmp/digi-npm/digithings-ai-catalog-*.tgz -C packages/catalog --strip-components=1
 COPY apps/digichat ./apps/digichat
 COPY tsconfig.base.json ./tsconfig.base.json

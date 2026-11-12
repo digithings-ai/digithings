@@ -36,7 +36,6 @@ A Next.js consumer must therefore transpile it — add the package (and its
 const nextConfig = {
   transpilePackages: [
     "@digithings-ai/ui",
-    "@digithings-ai/design",
     "@digithings-ai/perf-math",
   ],
 };

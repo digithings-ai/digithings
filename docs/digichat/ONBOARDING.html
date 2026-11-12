@@ -214,7 +214,7 @@
   <div class="grid g3">
     <div class="card tight"><h4 style="margin-top:0">Product code</h4><p class="soft" style="margin:0"><code>apps/digichat/</code> — the Next.js app: routes, the BFF, persistence, deploy config.</p></div>
     <div class="card tight"><h4 style="margin-top:0">Shared UI</h4><p class="soft" style="margin:0"><code>packages/ui/</code> — the chat Thread, the skin kit, and every stylesheet.</p></div>
-    <div class="card tight"><h4 style="margin-top:0">Design system</h4><p class="soft" style="margin:0"><code>packages/design/</code> tokens + <code>packages/digichat-ui/</code> chat CSS &amp; helpers.</p></div>
+    <div class="card tight"><h4 style="margin-top:0">Design system</h4><p class="soft" style="margin:0"><code>packages/ui/design/</code> tokens + <code>packages/digichat-ui/</code> chat CSS &amp; helpers.</p></div>
   </div>
 </section>
 
@@ -240,7 +240,7 @@
         <td>Chat-specific shared bits: the wordmark, <code>MiniMarkdown</code>, the canonical activity rows, transcript-to-markdown serialisation, the slash-command definitions, and the <code>cursor.css</code> / <code>session.css</code> sheets. Deliberately <em>not</em> a session shell.</td>
       </tr>
       <tr>
-        <td><code>packages/design</code></td><td><code>@digithings-ai/design</code></td>
+        <td><code>packages/ui/design</code></td><td><code>@digithings-ai/design</code></td>
         <td>The design tokens — the <code>--bg / --surface / --ink / --hair / --term-*</code> palette, dark and light, plus per-module accents. Everything visual resolves back to this file.</td>
       </tr>
       <tr>
@@ -398,7 +398,7 @@
   <p class="soft">This is the part that confuses people. There are several sheets; they are layered, not alternatives.</p>
 
   <div class="stack">
-    <div class="layer l1"><div class="lbl">① <code>packages/design/tokens.css</code></div><div class="sub">The palette itself: <code>--bg --surface --ink --hair --term-* --accent</code>, dark and light, keyed on <code>[data-theme]</code>. Nothing renders without this.</div></div>
+    <div class="layer l1"><div class="lbl">① <code>packages/ui/design/tokens.css</code></div><div class="sub">The palette itself: <code>--bg --surface --ink --hair --term-* --accent</code>, dark and light, keyed on <code>[data-theme]</code>. Nothing renders without this.</div></div>
     <div class="layer l2"><div class="lbl">② <code>packages/ui/styles/web-theme.css</code></div><div class="sub">The Tailwind v4 <code>@theme inline</code> bridge: maps those tokens onto utility names (<code>--color-background: var(--bg)</code>, <code>--color-card: var(--surface)</code>…). <em>inline</em> is load-bearing — it keeps utilities resolving at the use site so a scoped theme flip works.</div></div>
     <div class="layer l3"><div class="lbl">③ <code>packages/ui/styles/chat-aui.css</code></div><div class="sub">The digichat skin palette. Declares the dark values on <code>.digichat-thread</code> and the light values behind <code>:root[data-theme="light"] .digichat-thread</code>, plus the assistant-ui variable bridge and the thread-list/attachment/tool rhythm.</div></div>
     <div class="layer l4"><div class="lbl">④ <code>packages/ui/styles/chat-digichat.css</code> — the reference app imports it back</div><div class="sub">The <strong>real</strong> first-party grammar — welcome copy, composer, block caret, markdown, reasoning, tool UI, portal mirrors — scoped to <code>:is(.aui-theme-stage, [data-thread-skin="digichat"])</code>. Source of truth lives in the package (WS1).</div></div>
@@ -792,7 +792,7 @@ npm run build --workspace digichat</pre>
       <tr><td>Operator runbook</td><td><code>apps/digichat/OPERATIONS.md</code></td></tr>
       <tr><td>Branch model &amp; release process</td><td><code>BRANCHING.md</code>, <code>RELEASES.md</code></td></tr>
       <tr><td>Product vision &amp; roadmap</td><td><code>docs/vision/digichat.md</code>, <code>ROADMAP.md</code></td></tr>
-      <tr><td>Design tokens</td><td><code>packages/design/tokens.css</code></td></tr>
+      <tr><td>Design tokens</td><td><code>packages/ui/design/tokens.css</code></td></tr>
     </tbody>
   </table>
   </div>

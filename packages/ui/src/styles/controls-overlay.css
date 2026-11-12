@@ -8,7 +8,7 @@
    Sheet, Tooltip (Collapsible is an unstyled passthrough and needs no CSS).
    Import AFTER the token bridge, in the app's globals.css:
      @import "tailwindcss";
-     @import "@digithings-ai/design/tokens.css";
+     @import "@digithings-ai/ui/design/tokens.css";
      @import "@digithings-ai/ui/styles/web-theme.css";
      @import "@digithings-ai/ui/styles/controls-overlay.css";
      @source "<path-to>/packages/ui/src/components/controls";

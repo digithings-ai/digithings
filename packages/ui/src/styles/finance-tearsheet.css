@@ -2,7 +2,7 @@
    @digithings-ai/ui — finance-tearsheet family CSS (#1463)
    The print-grade tearsheet grammar (.ts-*): SVG charts, KPI strip, returns
    matrix, trade log, library card, live badge — promoted from
-   @digithings-ai/design/tearsheet/styles.css (screen grammar, now deprecated in
+   @digithings-ai/ui/design/tearsheet/styles.css (screen grammar, now deprecated in
    favour of this sheet) + apps/digiquant-web/app/globals.css (the
    @media print grammar, canon §17). Consumes the [data-theme] semantic
    tokens so the whole surface works in light AND dark; positive P&L wears
@@ -23,7 +23,7 @@
 
    Wiring (consuming app globals.css):
      @import "tailwindcss";
-     @import "@digithings-ai/design/tokens.css";
+     @import "@digithings-ai/ui/design/tokens.css";
      @import "@digithings-ai/ui/styles/web-theme.css";
      @import "@digithings-ai/ui/styles/finance-tearsheet.css";
      @source "<path-to>/packages/ui/src/components/finance-tearsheet";

@@ -1,10 +1,10 @@
 import "./foundations.css";
-import { designTokens } from "@digithings-ai/design/tokens";
+import { designTokens } from "@digithings-ai/ui/design/tokens";
 
 /**
  * Foundations — the language's roles, read from the generated token table.
  *
- * `designTokens` is generated from `packages/design/tokens.css`, so this page
+ * `designTokens` is generated from `packages/ui/design/tokens.css`, so this page
  * cannot disagree with the shipped values: a token change reaches it without
  * an edit here. Both themes are shown side by side because the role, not the
  * hex, is the contract.
@@ -103,7 +103,7 @@ export default function FoundationsPage() {
           Roles before <em>hexes.</em>
         </h1>
         <p>
-          Every value below is generated from <code>packages/design/tokens.css</code> into{" "}
+          Every value below is generated from <code>packages/ui/design/tokens.css</code> into{" "}
           <code>designTokens</code>. The table is the shipped palette, not a sample: dark and light
           are the same roles in two polarities.
         </p>

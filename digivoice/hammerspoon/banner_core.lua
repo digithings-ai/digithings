@@ -594,7 +594,7 @@ M.SNAP_PX = 36
 --- Dark ground is the digiquant remock canvas (docs/dashboard-mocks/canvas/mock.css
 --- on the remock branch): --bg #000, --ink #ededed, --hair white at 0.16.
 --- That sheet is dark-only. Light ground is the paired ivory paper for
---- digithings.ai / digiquant in packages/design/spec/index.html
+--- digithings.ai / digiquant in packages/ui/design/spec/index.html
 --- (--paper #F9F8F6, --paper-ink #141413, --paper-hair #E8E6DC).
 --- Neither pair is the live tokens.css canvas (#0A0E0C / #FBFBF9).
 M.CHROME = {

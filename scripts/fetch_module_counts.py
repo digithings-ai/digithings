@@ -23,7 +23,7 @@ Sources:
   * versions — the version each module declares for itself: `version` in its
     `pyproject.toml`, or `version` in `apps/digichat/package.json`. This is the
     only honest per-module version source. The changelog in
-    `packages/design/releases.json` tracks releases, and release-please only
+    `packages/ui/design/releases.json` tracks releases, and release-please only
     cuts them for digichat and digiskills, so a ledger built from it would list
     two modules and silently omit the rest.
 

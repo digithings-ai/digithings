@@ -57,7 +57,6 @@ runs:
         missing=0
         for path in \
           image-packages/digichat/npm \
-          image-packages/digichat/manifests/design/package.json \
           image-packages/digichat/manifests/ui/package.json \
           image-packages/digichat/manifests/dashboard/package.json \
           image-packages/digichat/manifests/catalog/package.json

@@ -15,7 +15,7 @@ describe("generated design tokens", () => {
   });
 
   it("publishes the dark ink as hex and a 24-bit value", () => {
-    const source = readFileSync(path.join(repoRoot, "packages/design/tokens.ts"), "utf8");
+    const source = readFileSync(path.join(repoRoot, "packages/ui/design/tokens.ts"), "utf8");
     expect(source).toContain('"ink": {');
     expect(source).toContain('"hex": "#ECEEF0"');
     expect(source).toContain('"rgb24": 15527664');

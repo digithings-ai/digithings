@@ -11,7 +11,7 @@
 > trust-strip + ProductFrame + 4-module bento (#1210/#1211), digiquant hero CTAs +
 > trust-strip + stat row + feature bento (#1213/#1214), the closing-CTA wiring on
 > both sites (#1227), the digichat `/welcome` route (#1218), and the dashboard status
-> dot (#1231). The shared CSS/JS **primitives below still exist** in `packages/design/`
+> dot (#1231). The shared CSS/JS **primitives below still exist** in `packages/ui/design/`
 > (unused except by `/#pricing`); the checklist marks reflect what was *built*, not
 > what is currently wired live. See #1308.
 
@@ -233,7 +233,7 @@ Add to `tokens.css` when implementing primitives:
 
 ---
 
-## 6. Primitives to build (shared `packages/design/`)
+## 6. Primitives to build (shared `packages/ui/design/`)
 
 | Primitive | Purpose | References |
 |-----------|---------|------------|
@@ -250,9 +250,9 @@ Add to `tokens.css` when implementing primitives:
 
 **Implementation order:** `ProductFrame` → `BentoGrid` → `TrustStrip` → `ScrollyFeatures` refactor → `StatCounter`.
 
-> **ScrollyFeatures landed as a React hook, not vanilla `packages/design/`.** #1205's
-> original spec ("shared module JS+CSS under `packages/design/`, built on
-> `scroll-trigger.js`") predated the finding that the vanilla `packages/design/site/*.js`
+> **ScrollyFeatures landed as a React hook, not vanilla `packages/ui/design/`.** #1205's
+> original spec ("shared module JS+CSS under `packages/ui/design/`, built on
+> `scroll-trigger.js`") predated the finding that the vanilla `packages/ui/design/site/*.js`
 > layer + `scroll-trigger.js` are dead (removed in #1240; zero importers) and both live
 > marketing sites are React. The only two hand-rolled scrollies —
 > `ScrollyGraph` (`@digithings-ai/ui`) and digiquant-web's `PipelineScene` — are React, so

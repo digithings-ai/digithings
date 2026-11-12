@@ -182,8 +182,8 @@ family; flag the duplicates rather than copying them again.
 
 | family | count | source |
 |---|---:|---|
-| platform palettes | 32 | `packages/design/palettes.css:1` |
-| livery accents | 18 | `packages/design/tokens.css:8-25` |
+| platform palettes | 32 | `packages/ui/design/palettes.css:1` |
+| livery accents | 18 | `packages/ui/design/tokens.css:8-25` |
 | livery scope classes | 14 | `tokens.css:53-66` |
 | dark/light | 2 | `tokens.css:68,124` |
 | chat catalog skins | 11 | `docs/digichat/DESIGN-THEMES.md:41` |
