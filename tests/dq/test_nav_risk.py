@@ -88,6 +88,9 @@ def test_nav_risk_metrics_none_on_non_finite():
 
 def test_nav_risk_metrics_none_when_fewer_than_two_returns():
     assert nav_risk_metrics([0.0] * 19 + [100.0]) is None
+    # Exactly one usable return (not zero): still gated to None.
+    assert len(daily_simple_returns([0.0] * 18 + [100.0, 110.0])) == 1
+    assert nav_risk_metrics([0.0] * 18 + [100.0, 110.0]) is None
 
 
 def test_convention_differs_from_nautilus_on_purpose():
