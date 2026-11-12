@@ -134,7 +134,7 @@ Quality bar is **review** ([CODE_REVIEW_POLICY.md](docs/agents/CODE_REVIEW_POLIC
 
 1. **Pre-push**: local `pre-push` hook blocks pushes to non-origin remotes, pushes to `main` without `ALLOW_MAIN_PUSH=1`, and live-trading-path pushes without a `Human-Approved-By:` trailer.
 2. **CI on open**: lint, unit tests, optional score job, doc-link check, agents-init drift check.
-3. **Review**: invoke `/review` on your own PR — it fans out into fresh-context lens subagents (correctness, claim accuracy, regression, security, CI/deploy), not a single fixed `pr-reviewer` subagent (there is deliberately no standing one; see AGENTS.md § Model & subagent policy). Prefer Cursor Bugbot (`bugbot run`) when it's available. Then merge when merge-ready ([AGENTS.md § Merge-when-ready](AGENTS.md#merge-when-ready)).
+3. **Review**: invoke `/review` on your own PR — it fans out into fresh-context lens subagents (correctness, claim accuracy, regression, security, CI/deploy), not a single fixed `pr-reviewer` subagent (there is deliberately no standing one). Prefer Cursor Bugbot (`bugbot run`) when it's available. Then merge when merge-ready ([Merging](docs/agents/source-control.md#merging)).
 4. **CI red?** `/triage <N>` buckets failures by type and proposes minimal fix commands.
 5. **Security-sensitive changes**: run `/security-review` on the branch before requesting review.
 

@@ -2,7 +2,7 @@
 
 Use this when driving **Cursor** or similar tools that support delegated tasks. Map the situation to a sub-agent type so work stays parallel and token-efficient.
 
-**Subagent model rule:** best model for the job; prefer the token-efficient choice that still clears the bar; do **not** use fast mode (`*-fast` Cursor slugs). See [AGENTS.md § Model & subagent policy](../../AGENTS.md#model--subagent-policy).
+**Subagent model rule:** best model for the job; prefer the token-efficient choice that still clears the bar, and name the model explicitly — an unset `model:` silently inherits the session's, which is how three seats quietly ran the same model. Do **not** use fast mode (`*-fast` Cursor slugs).
 
 ## When you are stuck on *where* code lives
 

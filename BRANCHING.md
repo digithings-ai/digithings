@@ -16,7 +16,7 @@ is unguarded.
 
 ## Draft branches
 
-Draft work stays on a local branch cut from `develop`. It is not part of the taxonomy below. Promoting a draft means copying its tip onto a `task/` or `release/` branch and opening a pull request. See [AGENTS.md](AGENTS.md#github-promotion).
+Draft work stays on a local branch cut from `develop`. It is not part of the taxonomy below. Promoting a draft means copying its tip onto a `task/` or `release/` branch and opening a pull request. See [Source control](docs/agents/source-control.md#the-local-forge-first).
 
 ## Two-tier branching model
 

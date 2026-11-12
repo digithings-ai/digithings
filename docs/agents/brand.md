@@ -1,0 +1,29 @@
+# Brand and design
+
+Both start from the same running app, digiweb. Do not hand-draw a logo, a wordmark, a token or a
+tile: change the studio, the preset or the live code that documents them.
+
+```bash
+npm run dev --workspace @digithings/digiweb -- --port 4013
+# brand studio  http://127.0.0.1:4013/brand/
+# design reference  http://127.0.0.1:4013/
+```
+
+## Brand work
+
+`/brand` composes the logo and the 4×4 hero wordmark, previews every upload format, exports PNG and SVG,
+and renders all 15 module banners from `packages/hero-banner/src/definitions/index.ts`.
+`packages/brand/` is the canonical upload kit; `packages/brand/README.md` is the map of it.
+
+## Design work
+
+`/` is the **baseline design document**: the eight rules the shipped surfaces already follow, each
+with a live witness and a specimen in the real tile grammar. `/foundations` is the token table,
+`/components` the kit index, and `/rtl` the direction proof. Read it before restyling a surface, and
+change it only by changing the live code it documents.
+
+The backlog of elements still to absorb is
+[`docs/design/live-ui-inventory.md`](../design/live-ui-inventory.md) — every shipped surface, with
+what digiweb already carries marked. And pointer cursors are kit-level here: an app-local `cursor-*`
+utility is refused by the canon guard (`apps/digiweb` excepted), so a missing cursor means a missing
+kit part rather than a missing utility.
