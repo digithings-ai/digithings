@@ -22,7 +22,7 @@ function position(ticker: string, weightActual: number): Position {
   };
 }
 
-describe("@digithings-ai/contract boundary", () => {
+describe("@digiquant-io/contract boundary", () => {
   it("keeps shared modules free of app-relative imports and React", () => {
     const dir = new URL(".", import.meta.url).pathname;
     const sources = readdirSync(dir).filter(

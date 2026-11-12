@@ -128,7 +128,7 @@ The family's **performance math is not in this package.** `live-performance-kpis
 [`@digithings-ai/perf-math`](../perf-math/README.md), which has no React, DOM or
 `@digithings-ai/*` dependency. `finance-tearsheet/index.ts` re-exports every symbol
 from `@digithings-ai/perf-math/live-performance-kpis`, so `@digithings-ai/ui` imports
-keep working — but framework-free consumers (`@digithings-ai/contract`, Worker
+keep working — but framework-free consumers (`@digiquant-io/contract`, Worker
 bundles) import `@digithings-ai/perf-math` directly so they never pull this
 package and its React tree. Do not re-add the math here: a React edge on that
 module is what the split exists to prevent.
