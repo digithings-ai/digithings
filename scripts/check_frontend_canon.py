@@ -182,7 +182,7 @@ CENSUS_APP_DIRS = {
     "digiquant-web": "apps/digiquant-web",
     "dashboard": "apps/dashboard",
     "digichat": "apps/digichat",
-    "digichat-ui": "packages/digichat-ui",
+    "digichat-ui": "packages/ui/src/digichat-ui",
 }
 CLASS_DEF = re.compile(r"^\.([a-z][a-z0-9]+)(?:-|\s|:|\.|,|\{)", re.M)
 

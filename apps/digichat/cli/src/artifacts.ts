@@ -7,7 +7,7 @@
  * - the paths are the ones the web panel builds (pinned by a source-conformance test
  *   against `packages/ui/src/components/chat/stock/artifacts-panel.tsx`);
  * - the command name and hint are the shared slash registry's `artifacts` entry
- *   (pinned against `packages/digichat-ui/src/slash-commands.ts`);
+ *   (pinned against `packages/ui/src/digichat-ui/slash-commands.ts`);
  * - **open vs download is decided by the server's per-row `viewable` flag**, which the
  *   web panel also trusts. There is no media-type list in this file, on purpose.
  *

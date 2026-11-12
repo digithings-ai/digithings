@@ -3,11 +3,11 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+const root = dirname(fileURLToPath(import.meta.url));
 
-describe("@digithings-ai/digichat-ui package surface", () => {
+describe("@digithings-ai/ui/digichat-ui package surface", () => {
   it("exports session styles", () => {
-    const css = readFileSync(join(root, "src/styles/session.css"), "utf8");
+    const css = readFileSync(join(root, "styles/session.css"), "utf8");
     expect(css).toContain(".dc-session");
     expect(css).toContain(".dc-thread");
     // NOT .dc-mermaid: MermaidBlock moved to @digithings-ai/ui's ChatMermaidBlock
@@ -16,8 +16,8 @@ describe("@digithings-ai/digichat-ui package surface", () => {
   });
 
   it("session chrome is zero-radius ink/paper (utilitarian-terminal v0.1)", () => {
-    const session = readFileSync(join(root, "src/styles/session.css"), "utf8");
-    const cursor = readFileSync(join(root, "src/styles/cursor.css"), "utf8");
+    const session = readFileSync(join(root, "styles/session.css"), "utf8");
+    const cursor = readFileSync(join(root, "styles/cursor.css"), "utf8");
     expect(session).not.toMatch(/border-radius:\s*(?:[1-9]|999)/);
     expect(cursor).not.toMatch(/border-radius:\s*999px/);
     // Zero radius is the rule for the whole chrome, so it is declared once for
@@ -33,8 +33,8 @@ describe("@digithings-ai/digichat-ui package surface", () => {
   });
 
   it("names tokens and roles that exist in the canon", () => {
-    const session = readFileSync(join(root, "src/styles/session.css"), "utf8");
-    const cursor = readFileSync(join(root, "src/styles/cursor.css"), "utf8");
+    const session = readFileSync(join(root, "styles/session.css"), "utf8");
+    const cursor = readFileSync(join(root, "styles/cursor.css"), "utf8");
     expect(`${session}${cursor}`).not.toContain("--bg-term");
     // `--down` is a market direction; the state red is `--danger`.
     expect(`${session}${cursor}`).not.toMatch(/var\(--down/);
@@ -42,7 +42,7 @@ describe("@digithings-ai/digichat-ui package surface", () => {
   });
 
   it("leaves focus to the global outline instead of disabling it locally", () => {
-    const session = readFileSync(join(root, "src/styles/session.css"), "utf8");
+    const session = readFileSync(join(root, "styles/session.css"), "utf8");
     expect(session).not.toMatch(/outline:\s*none/);
     // The composer's focus state is the canon outline, not a 1px wash and not
     // nothing: removing `outline: none` alone would fall back to the UA ring.
@@ -57,14 +57,14 @@ describe("@digithings-ai/digichat-ui package surface", () => {
     // The canonical wordmark lives in @digithings-ai/ui (Wordmark /
     // TerminalWordmark). This package carried a `.dc-wordmark` copy with its own
     // accent suffix: no consumers, and it drifted from the canon grammar.
-    const index = readFileSync(join(root, "src/index.ts"), "utf8");
-    const cursor = readFileSync(join(root, "src/styles/cursor.css"), "utf8");
+    const index = readFileSync(join(root, "index.ts"), "utf8");
+    const cursor = readFileSync(join(root, "styles/cursor.css"), "utf8");
     expect(index).not.toContain("DigiChatWordmark");
     expect(cursor).not.toContain(".dc-wordmark");
   });
 
   it("print transcript hides chrome but keeps turn text + sources (#3510)", () => {
-    const css = readFileSync(join(root, "src/styles/session.css"), "utf8");
+    const css = readFileSync(join(root, "styles/session.css"), "utf8");
     expect(css).toContain("@media print");
     const printBlock = css.slice(css.indexOf("@media print"));
     for (const selector of [

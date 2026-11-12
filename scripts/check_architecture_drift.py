@@ -84,7 +84,7 @@ MODULE_INTERFACE_PATTERNS: dict[str, tuple[str, ...]] = {
         "src/app/**/route.ts",
         "src/app/**/layout.tsx",
     ),
-    "packages/digichat-ui": ("package.json", "src/index.ts", "src/**/index.ts"),
+    "packages/ui/src/digichat-ui": ("index.ts", "**/index.ts"),
     # Pre-move this was `cloudflare/digiweb` and covered both the kit
     # (`web/src/**`) and the reference app (`reference/app/**/page.tsx`) in one
     # module root. The #4306 move split them: the kit is `packages/ui`, and the

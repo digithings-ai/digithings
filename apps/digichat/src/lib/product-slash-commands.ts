@@ -1,6 +1,6 @@
 /**
  * Product-skin slash commands for the assistant-ui trigger popover (#3733 / #3736).
- * Command *data* comes from `@digithings-ai/digichat-ui`; execute closures live here.
+ * Command *data* comes from `@digithings-ai/ui/digichat-ui`; execute closures live here.
  */
 
 import type { Unstable_SlashCommand } from "@assistant-ui/react";
@@ -19,7 +19,7 @@ import {
   type SlashVisibility,
   SLASH_CATEGORIES,
   SLASH_COMMANDS,
-} from "@digithings-ai/digichat-ui";
+} from "@digithings-ai/ui/digichat-ui";
 import {
   FEATURED_LANGUAGE_CODES,
   LANGUAGES,

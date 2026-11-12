@@ -11,7 +11,7 @@ import {
   type MenuRow,
 } from "./embed-composer-menu";
 import { VIEW_MODES } from "@/lib/view-modes";
-import { VIEW_LABELS } from "@digithings-ai/digichat-ui";
+import { VIEW_LABELS } from "@digithings-ai/ui/digichat-ui";
 import {
   DEFAULT_EMBED_CHAT_PREFS,
   EmbedChatPrefsProvider,

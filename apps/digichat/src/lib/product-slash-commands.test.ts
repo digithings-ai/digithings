@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SLASH_COMMANDS, slashHelpText } from "@digithings-ai/digichat-ui";
+import { SLASH_COMMANDS, slashHelpText } from "@digithings-ai/ui/digichat-ui";
 import {
   DEFAULT_EMBED_CHAT_PREFS,
   type EmbedChatPrefsApi,

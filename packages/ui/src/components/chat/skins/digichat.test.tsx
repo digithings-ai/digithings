@@ -53,7 +53,7 @@ vi.mock("@digithings-ai/ui/chat/thread", () => ({
   ),
 }));
 
-vi.mock("@digithings-ai/digichat-ui", () => ({
+vi.mock("@digithings-ai/ui/digichat-ui", () => ({
   copyMarkdownWithFallback: vi.fn(),
   downloadMarkdown: vi.fn(),
   serializeAssistantMarkdown: () => "",

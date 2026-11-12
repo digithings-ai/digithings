@@ -6,7 +6,7 @@
 import {
   isEffortCode,
   isSearchEngine,
-} from "@digithings-ai/digichat-ui";
+} from "@digithings-ai/ui/digichat-ui";
 import { asRecord } from "@digithings-ai/ui/lib/record";
 import type { EmbedChatPrefsApi } from "@digithings-ai/ui/chat/stock";
 import {

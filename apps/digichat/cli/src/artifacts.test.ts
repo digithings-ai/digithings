@@ -24,11 +24,11 @@ const API_KEY: DigichatCliAuth = { kind: "api_key", apiKey: "digi_live_test_key"
 const BASE = "https://digichat.example.com";
 const CONVERSATION = "11111111-2222-3333-4444-555555555555";
 
-/** Repo root = the nearest ancestor holding `packages/digichat-ui`. Resolved from cwd. */
+/** Repo root = the nearest ancestor holding digichat-ui under `packages/ui`. Resolved from cwd. */
 function repoRoot(): string {
   let dir = process.cwd();
   for (let i = 0; i < 8; i += 1) {
-    if (existsSync(resolve(dir, "packages/digichat-ui/src/slash-commands.ts"))) return dir;
+    if (existsSync(resolve(dir, "packages/ui/src/digichat-ui/slash-commands.ts"))) return dir;
     const parent = resolve(dir, "..");
     if (parent === dir) break;
     dir = parent;
@@ -227,7 +227,7 @@ describe("open/download dispatch - the non-vacuity control", () => {
 describe("parity with the web leaf - source conformance, no duplicate registry", () => {
   it("uses the command name and hint the shared slash registry defines", () => {
     const src = readFileSync(
-      resolve(repoRoot(), "packages/digichat-ui/src/slash-commands.ts"),
+      resolve(repoRoot(), "packages/ui/src/digichat-ui/slash-commands.ts"),
       "utf8",
     );
     // Firing control: the matcher must find a known def too, or every assert below is vacuous.

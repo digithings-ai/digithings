@@ -8,7 +8,7 @@ import {
   paneDraftForId,
   parseSlashInput,
   SLASH_COMMANDS,
-} from "@digithings-ai/digichat-ui";
+} from "@digithings-ai/ui/digichat-ui";
 import { extraSlashDefs, slashSubmitAction } from "./product-slash-commands";
 import { DEFAULT_EMBED_CHAT_PREFS, type EmbedChatPrefsApi } from "@digithings-ai/ui/chat/stock";
 

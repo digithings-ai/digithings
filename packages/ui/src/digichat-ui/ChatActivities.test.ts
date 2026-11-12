@@ -4,7 +4,7 @@ import { describe, it, expect } from "vitest";
 import type {
   DigiChatActivity,
   VaultHitSummary,
-} from "@digithings-ai/ui/chat/transcript";
+} from "../components/chat/transcript";
 
 function assertNever(x: never): never {
   throw new Error(`unexpected: ${JSON.stringify(x)}`);

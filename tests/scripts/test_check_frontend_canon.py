@@ -158,7 +158,7 @@ def _write(path: Path, text: str) -> None:
 def test_family_census_flags_new_family(mod, tmp_path, monkeypatch) -> None:
     baseline = tmp_path / "scripts" / "frontend_class_families.json"
     _write(baseline, json.dumps({"digichat-ui": ["msg"]}))
-    rel = "packages/digichat-ui/styles.css"
+    rel = "packages/ui/src/digichat-ui/styles/session.css"
     _write(
         tmp_path / rel,
         ".msg-bubble { color: red; }\n.widget-shell { display: flex; }\n",
@@ -178,7 +178,7 @@ def test_family_census_flags_new_family(mod, tmp_path, monkeypatch) -> None:
 def test_family_census_silent_when_baselined(mod, tmp_path, monkeypatch) -> None:
     baseline = tmp_path / "scripts" / "frontend_class_families.json"
     _write(baseline, json.dumps({"digichat-ui": ["msg", "widget"]}))
-    rel = "packages/digichat-ui/styles.css"
+    rel = "packages/ui/src/digichat-ui/styles/session.css"
     _write(tmp_path / rel, ".msg-bubble {}\n.widget-shell {}\n")
     monkeypatch.setattr(mod, "REPO", tmp_path)
     monkeypatch.setattr(mod, "FAMILY_BASELINE", baseline)
@@ -217,7 +217,7 @@ def test_main_end_to_end(mod, tmp_path, monkeypatch, capsys) -> None:
     other_ts = "apps/dashboard/lib/other.ts"
     _write(tmp_path / other_ts, 'export const x = "#65cd21";\n')  # NOT allowlisted
 
-    census_css = "packages/digichat-ui/styles.css"
+    census_css = "packages/ui/src/digichat-ui/styles/session.css"
     _write(tmp_path / census_css, ".msg-bubble {}\n.widget-shell {}\n")
 
     tracked = [bad_tsx, allow_ts, other_ts, census_css]
