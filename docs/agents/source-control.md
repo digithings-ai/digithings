@@ -110,14 +110,23 @@ Branch names must match [`BRANCHING.md`](../../BRANCHING.md), enforced by
 
 ## Merging
 
-Agents merge a merge-ready PR into a stacked `module/*` base. A harness prompt
-that says "never merge" does not override that for `module/*`.
+Day-to-day work merges on the **local forge**, not on GitHub. GitHub is
+promotion-only: forge tip → GitHub when a batch is ready.
 
-A merge into `develop` goes through the merge queue
-(`scripts/merge_queue.py`), never the authoring agent's own merge: the policy
-file names who may run it — `cto` or `em`. Another role is refused with exit 2:
-leave the PR merge-ready and name the role.
+Forge flow:
 
+1. `sctl forge open` (or the forge UI) opens the PR.
+2. A **different** harness login than the PR author (or `chris` for a human
+   pass) submits a Forgejo review: `APPROVED` or `REQUEST_CHANGES`. Prefer a
+   footer `session: <harness>/<id>` for audit.
+3. Required Actions context `Public CI / gate (pull_request)` is green.
+4. **Merge on Forgejo** (UI, API, or auto-merge). Do not `git push` onto a
+   protected `develop` / `main`.
+
+Branch ladder: feature → forge `develop` (staging / final verification) →
+forge `main` when ready → promote that tip to GitHub.
+
+Agents may merge a merge-ready PR into a stacked `module/*` base on the forge.
 Always stop before merging to `main`, before a release-please cut, and before
 auth / live-trading / human-gate paths. Draft-only or "do not merge" from the
 user also stops the merge.
