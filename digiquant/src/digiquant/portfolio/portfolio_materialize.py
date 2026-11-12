@@ -30,7 +30,6 @@ same house date is a no-op-equivalent.
 from __future__ import annotations
 
 import logging
-import math
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import (
@@ -58,16 +57,12 @@ from digiquant.research.supabase_io import (
     query_price_deltas,
 )
 from digiquant.scalars import is_cash, opt_float
+from digiquant.stats import MIN_NAV_HISTORY_ROWS, nav_risk_metrics
 
 logger = logging.getLogger(__name__)
 
 # Seed value for the normalized NAV index on the first ever run.
 _SEED_NAV = 100.0
-
-# Minimum NAV history rows for Sharpe / vol / max-drawdown / alpha to be meaningful.
-# Matches the gate in refresh_performance_metrics.py. Below this threshold, risk
-# metrics are written as NULL (not 0) so the dashboard shows "insufficient history".
-_MIN_NAV_HISTORY_ROWS = 20
 
 # Benchmark ticker for portfolio alpha computation.
 _ALPHA_BENCHMARK = "SPY"
@@ -289,14 +284,12 @@ def _upsert_portfolio_metrics(
     """Compute and persist ``portfolio_metrics`` risk stats from ``nav_history``.
 
     Fills sharpe, volatility, max_drawdown, and alpha columns that were
-    previously left NULL (#953). Mirrors the math in
-    ``refresh_performance_metrics._risk_metrics_from_nav_history`` (annualized
-    Sharpe = mean/std * sqrt(252), vol = std * sqrt(252) * 100, max-drawdown
-    from the equity curve). Alpha = portfolio total return - SPY total return
-    over the same window.
+    previously left NULL (#953). Risk math lives in :mod:`digiquant.stats.nav_risk`.
+    Alpha = portfolio total return - SPY total return over the same window.
 
-    When ``nav_history`` has fewer than ``_MIN_NAV_HISTORY_ROWS`` rows the risk
-    metrics are NULL (not 0) — the dashboard shows "insufficient history".
+    When ``nav_history`` has fewer than ``MIN_NAV_HISTORY_ROWS`` rows (or a
+    non-finite NAV) the risk metrics are NULL (not 0) — the dashboard shows
+    "insufficient history".
 
     ``pnl_pct`` is the day-over-day NAV return (latest NAV pair).
 
@@ -369,36 +362,11 @@ def _upsert_portfolio_metrics(
         # First day — return vs seed (100).
         pnl_pct = round((navs[0] - _SEED_NAV) / _SEED_NAV * 100.0, 4)
 
-    sharpe: float | None = None
-    volatility: float | None = None
-    max_drawdown: float | None = None
-    alpha: float | None = None
-
-    if len(navs) >= _MIN_NAV_HISTORY_ROWS:
-        # Daily simple returns.
-        returns = [
-            (navs[i] - navs[i - 1]) / navs[i - 1] for i in range(1, len(navs)) if navs[i - 1] > 0
-        ]
-        if len(returns) >= 2:
-            mean_r = sum(returns) / len(returns)
-            var_r = sum((r - mean_r) ** 2 for r in returns) / len(returns)
-            std_r = math.sqrt(var_r)
-            sharpe = round((mean_r / std_r) * math.sqrt(252), 6) if std_r > 0 else 0.0
-            volatility = round(std_r * math.sqrt(252) * 100.0, 6)
-
-            # Max drawdown from the equity curve.
-            peak = navs[0]
-            worst_dd = 0.0
-            for n in navs:
-                if n > peak:
-                    peak = n
-                if peak > 0:
-                    dd = (n - peak) / peak
-                    if dd < worst_dd:
-                        worst_dd = dd
-            max_drawdown = round(worst_dd * 100.0, 6)
-
-        alpha = performance_returns.relative_return_pct
+    risk = nav_risk_metrics(navs)
+    sharpe = risk.sharpe if risk else None
+    volatility = risk.volatility_pct if risk else None
+    max_drawdown = risk.max_drawdown_pct if risk else None
+    alpha = performance_returns.relative_return_pct if len(navs) >= MIN_NAV_HISTORY_ROWS else None
 
     row: dict[str, Any] = {
         "workspace_id": workspace_id,

@@ -62,6 +62,14 @@ The 2.x series introduced an async-first API surface with breaking changes to `B
 **Linux CI crash (SIGABRT / exit 134) — tracked in #42:**
 `BacktestEngine.run()` registers C++-level SIGTERM/SIGINT handlers in its Rust runtime. On Linux, `uvicorn[standard]` installs `uvloop` and sets it as the global asyncio event loop policy, which also claims those POSIX signal handlers via libuv. When both runtimes attempt to own signal handling, a C-level assertion fires → SIGABRT. Mitigation: `tests/dq/conftest.py` resets the asyncio policy to `DefaultEventLoopPolicy` before the dq suite runs, preventing uvloop from conflicting with Nautilus's signal registration. The three integration tests that run a real `BacktestEngine` are skipped on Linux CI (`CI=true`) until the per-component test suite (#43) re-enables pytest and the fix is confirmed green on Ubuntu.
 
+### Performance metric ownership
+
+Each performance number has exactly one owner; do not recompute it elsewhere.
+
+- **Nautilus balance path** (`nautilus_runner._balance_path_metrics`) owns strategy and tearsheet KPIs, inside the honesty envelope.
+- **`digiquant.stats.nav_risk`** owns `portfolio_metrics` Sharpe, volatility and max drawdown, computed on the daily accounting NAV (population std, flat series → Sharpe `0.0`, NULL on insufficient or non-finite history).
+- **`@digithings-ai/perf-math`** (TypeScript, edge) owns live Brief KPIs; they are not computed in digiquant.
+
 ### Pipeline Ownership
 
 digiquant owns the ordered quant workflow internally via a LangGraph `StateGraph` in `digiquant/src/digiquant/graph/pipeline.py`. This graph is not the same as digigraph's supervisor — it is a local, synchronous, domain-specific pipeline that ensures validate runs before backtest, backtest before optimize, and optimize before export. digigraph is the external orchestration hub that decides *when* to call digiquant, not *how* digiquant sequences its own steps.

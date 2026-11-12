@@ -651,6 +651,12 @@ class TestBookIntegrity:
         assert tlt["invalidation"]
 
 
+_B = [
+    100.0, 101.0, 99.5, 102.0, 100.5, 103.0, 101.5, 104.0, 102.5, 105.0,
+    103.5, 106.0, 104.5, 107.0, 105.5, 108.0, 106.5, 109.0, 107.5, 110.0,
+]  # fmt: skip
+
+
 @pytest.mark.unit
 class TestPortfolioMetricsWriter:
     """#953 — portfolio_metrics rows must compute sharpe/vol/drawdown/alpha
@@ -712,6 +718,43 @@ class TestPortfolioMetricsWriter:
         assert row["relative_return_pct"] is None
         # pnl_pct should still be populated (day return)
         assert row["pnl_pct"] is not None
+
+    def test_metrics_golden_values_unchanged(self) -> None:
+        """Characterization pin: the legacy hand-rolled math and nav_risk agree."""
+        nav_rows = [{"date": f"2026-05-{d:02d}", "nav": v} for d, v in enumerate(_B, start=1)]
+        client = FakeSupabaseClient(canned_reads={"nav_history": nav_rows})
+        _upsert_portfolio_metrics(client=client, run_date=date(2026, 5, 20))
+        row = client.store["portfolio_metrics"][0]
+        assert (row["sharpe"], row["volatility"], row["max_drawdown"]) == (
+            4.403795,
+            29.779489,
+            -1.485149,
+        )
+
+    def test_metrics_null_when_nav_non_finite(self) -> None:
+        """A non-finite NAV must yield NULL risk metrics, never ``nan``."""
+        navs = [*_B[:-1], "nan"]
+        nav_rows = [{"date": f"2026-05-{d:02d}", "nav": v} for d, v in enumerate(navs, start=1)]
+        client = FakeSupabaseClient(canned_reads={"nav_history": nav_rows})
+        _upsert_portfolio_metrics(client=client, run_date=date(2026, 5, 20))
+        row = client.store["portfolio_metrics"][0]
+        assert row["sharpe"] is None
+        assert row["volatility"] is None
+        assert row["max_drawdown"] is None
+
+    def test_alpha_written_when_risk_metrics_undefined(self) -> None:
+        """Alpha is gated on row count alone, not on the risk metrics being defined."""
+        navs = [0.0] * 19 + [100.0]
+        nav_rows = [{"date": f"2026-05-{d:02d}", "nav": v} for d, v in enumerate(navs, start=1)]
+        spy = [
+            {"date": f"2026-05-{d:02d}", "ticker": "SPY", "close": 400.0 + d} for d in range(1, 21)
+        ]
+        client = FakeSupabaseClient(canned_reads={"nav_history": nav_rows, "price_history": spy})
+        _upsert_portfolio_metrics(client=client, run_date=date(2026, 5, 20))
+        row = client.store["portfolio_metrics"][0]
+        assert row["sharpe"] is None
+        assert row["max_drawdown"] is None
+        assert row["alpha"] == row["relative_return_pct"]
 
     def test_metrics_idempotent_upsert_on_workspace_date(self) -> None:
         """Re-running on the same date produces an upsert (on_conflict='workspace_id,date')."""
