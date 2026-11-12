@@ -26,33 +26,49 @@ Do **not** unpublish `@digithings-ai/perf-math` while `@digithings-ai/ui` and
 unpublish breaks later installs of those public packages. Leave the registry
 copy until the Nautilus / KPI-math thread removes those dependencies.
 
-## Unpublish when mirrors have caught up
+Wave E marks perf-math `private: true` in-tree (flag-only). ui and contract pin
+`0.1.0`, which stays on the registry.
 
-After Waves A–E land on GitHub `develop` and consumers use the umbrella names, **deprecate then unpublish** these orphan registry names (exact list may vary by what was ever published):
+## Orphans when mirrors have caught up
 
-| Orphan npm name | Replacement |
-|-----------------|-------------|
-| `@digithings-ai/design` | `@digithings-ai/ui/design/*` |
-| `@digithings-ai/hero-banner` | `@digithings-ai/ui/hero-banner` (+ `./definitions`, `./web`) |
-| `@digithings-ai/digichat-ui` | `@digithings-ai/ui/digichat-ui` (+ style subpaths) |
-| `@digithings-ai/tui-frame` | workspace-only (do not republish) |
-| `@digithings-ai/contract` (if it existed) | `@digiquant-io/contract` |
+After Waves A–E land on GitHub `develop` and consumers use the umbrella names:
+
+| Orphan npm name | Action | Replacement |
+|-----------------|--------|-------------|
+| `@digithings-ai/design` | **deprecate only — do not unpublish** | `@digithings-ai/ui/design/*` |
+| `@digithings-ai/hero-banner` | **deprecate only — do not unpublish** | `@digithings-ai/ui/hero-banner` (+ `./definitions`, `./web`) |
+| `@digithings-ai/digichat-ui` | deprecate; unpublish only after `npm view` shows no dependents | `@digithings-ai/ui/digichat-ui` (+ style subpaths) |
+| `@digithings-ai/tui-frame` | deprecate; unpublish only after dependents check | workspace-only (do not republish) |
+| `@digithings-ai/contract` (if it existed) | deprecate then unpublish when clear | `@digiquant-io/contract` |
+
+Why design / hero-banner stay published: registry `@digithings-ai/ui@0.1.0`
+still depends on `@digithings-ai/design@0.1.0`, `@digithings-ai/hero-banner@0.1.0`,
+and `@digithings-ai/perf-math@0.1.0`. npm refuses to unpublish a package that is
+a dependency of another published package.
 
 Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions exist, follow the same replacement column.
 
 ### Pre-flight
 
 - [ ] Confirm GitHub `develop` matches forge stack through Wave E
-- [ ] Split-repo cutover PRs (R3/R4) bumped to umbrella imports (optional before unpublish)
-- [ ] `npm view <name> versions` for each orphan — note last version to unpublish
-- [ ] Publish (or republish) `@digithings-ai/ui`, `@digithings-ai/catalog`, `@digiquant-io/contract` **before** removing orphans consumers might still resolve
+- [ ] **Create the `@digiquant-io` npm org** (scope is E404 today; required before first `contract` publish)
+- [ ] **Bump `@digithings-ai/ui` to `0.2.0` before publish** — `0.1.0` is already on npm and still depends on the folded packages. catalog can stay `0.1.0` unless its contents changed
+- [ ] Split-repo cutover PRs (R3/R4) bumped to umbrella imports (optional before deprecate)
+- [ ] `npm view <name> versions` / `dependencies` for each orphan — note what still points at them
+- [ ] Publish `@digithings-ai/ui@0.2.0`, `@digithings-ai/catalog`, `@digiquant-io/contract` **before** deprecating orphans
 - [ ] Confirm no public package still depends on a name you are about to unpublish (`npm view <pkg> dependencies`)
 
-### Unpublish (per package, when ready)
+### Deprecate (preferred for design / hero-banner)
 
 ```bash
-# Example — run only after the replacement is live on npm
-npm unpublish @digithings-ai/design --force   # only if no external consumers remain
+npm deprecate @digithings-ai/design@0.1.0 "use @digithings-ai/ui/design/*"
+npm deprecate @digithings-ai/hero-banner@0.1.0 "use @digithings-ai/ui/hero-banner"
+npm deprecate @digithings-ai/digichat-ui@0.1.0 "use @digithings-ai/ui/digichat-ui"
 ```
 
-Use npm deprecation (`npm deprecate <pkg>@<range> "use @digithings-ai/ui/design/*"`) as a softer step before full unpublish.
+### Unpublish (only when dependents are gone)
+
+```bash
+# Example — never for design/hero-banner while ui@0.1.0 remains on the registry
+npm unpublish @digithings-ai/digichat-ui --force   # only if no dependents remain
+```
