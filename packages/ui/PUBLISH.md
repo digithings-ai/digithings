@@ -39,7 +39,7 @@ After Waves A–E land on GitHub `develop` and consumers use the umbrella names:
 | `@digithings-ai/hero-banner` | **deprecate only — do not unpublish** | `@digithings-ai/ui/hero-banner` (+ `./definitions`, `./web`) |
 | `@digithings-ai/digichat-ui` | deprecate; unpublish only after `npm view` shows no dependents | `@digithings-ai/ui/digichat-ui` (+ style subpaths) |
 | `@digithings-ai/tui-frame` | deprecate; unpublish only after dependents check | workspace-only (do not republish) |
-| `@digithings-ai/contract` (if it existed) | deprecate then unpublish when clear | `@digiquant-io/contract` |
+| `@digithings-ai/contract` (`0.0.0-stage`, `0.1.0` on npm) | deprecate then unpublish when clear | `@digiquant-io/contract` |
 
 Why design / hero-banner stay published: registry `@digithings-ai/ui@0.1.0`
 still depends on `@digithings-ai/design@0.1.0`, `@digithings-ai/hero-banner@0.1.0`,
@@ -52,7 +52,8 @@ Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions e
 
 - [ ] Confirm GitHub `develop` matches forge stack through Wave E
 - [ ] **Create the `@digiquant-io` npm org** (scope is E404 today; required before first `contract` publish)
-- [ ] **Bump `@digithings-ai/ui` to `0.2.0` before publish** — `0.1.0` is already on npm and still depends on the folded packages. catalog can stay `0.1.0` unless its contents changed
+- [ ] **Bump `@digithings-ai/ui` to `0.2.0` before publish** — `0.1.0` is already on npm and still depends on the folded packages
+- [ ] **Bump `@digithings-ai/catalog` before republish** — Wave E changed its contents, so npm will reject republishing `0.1.0` (pick `0.1.1` or `0.2.0`)
 - [ ] Split-repo cutover PRs (R3/R4) bumped to umbrella imports (optional before deprecate)
 - [ ] `npm view <name> versions` / `dependencies` for each orphan — note what still points at them
 - [ ] Publish `@digithings-ai/ui@0.2.0`, `@digithings-ai/catalog`, `@digiquant-io/contract` **before** deprecating orphans
@@ -60,11 +61,16 @@ Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions e
 
 ### Deprecate (preferred for design / hero-banner)
 
+Deprecate **every** published version (including `0.0.0-stage` if present), not only `0.1.0`:
+
 ```bash
-npm deprecate @digithings-ai/design@0.1.0 "use @digithings-ai/ui/design/*"
-npm deprecate @digithings-ai/hero-banner@0.1.0 "use @digithings-ai/ui/hero-banner"
-npm deprecate @digithings-ai/digichat-ui@0.1.0 "use @digithings-ai/ui/digichat-ui"
+npm deprecate "@digithings-ai/design@*" "use @digithings-ai/ui/design/*"
+npm deprecate "@digithings-ai/hero-banner@*" "use @digithings-ai/ui/hero-banner"
+npm deprecate "@digithings-ai/digichat-ui@*" "use @digithings-ai/ui/digichat-ui"
+npm deprecate "@digithings-ai/contract@*" "use @digiquant-io/contract"
 ```
+
+This file is a **repo checklist** (not shipped in the npm tarball); follow it from the monorepo, not from npmjs.com package pages.
 
 ### Unpublish (only when dependents are gone)
 
