@@ -12,9 +12,19 @@ Agents maintain `package.json` flags and this checklist. Only Chris runs `npm pu
 
 Subpath map for the umbrella UI release: [`README.md`](README.md#subpath-map).
 
-## Workspace-only (never publish)
+## Workspace-only (never publish from this repo)
 
 `private: true` — includes `@digithings-ai/perf-math`, `tui-frame`, `surface-config`, `durable-object-reconnect`, and all `apps/*` / `clients/*`.
+
+`private: true` only stops a **new** publish from this tree. It does not remove an
+existing registry copy.
+
+### Keep `@digithings-ai/perf-math` on the registry
+
+Do **not** unpublish `@digithings-ai/perf-math` while `@digithings-ai/ui` and
+`@digiquant-io/contract` still declare `"@digithings-ai/perf-math": "…"`. An
+unpublish breaks later installs of those public packages. Leave the registry
+copy until the Nautilus / KPI-math thread removes those dependencies.
 
 ## Unpublish when mirrors have caught up
 
@@ -26,7 +36,6 @@ After Waves A–E land on GitHub `develop` and consumers use the umbrella names,
 | `@digithings-ai/hero-banner` | `@digithings-ai/ui/hero-banner` (+ `./definitions`, `./web`) |
 | `@digithings-ai/digichat-ui` | `@digithings-ai/ui/digichat-ui` (+ style subpaths) |
 | `@digithings-ai/tui-frame` | workspace-only (do not republish) |
-| `@digithings-ai/perf-math` | workspace-only; live KPI math may move external (separate thread) |
 | `@digithings-ai/contract` (if it existed) | `@digiquant-io/contract` |
 
 Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions exist, follow the same replacement column.
@@ -37,6 +46,7 @@ Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions e
 - [ ] Split-repo cutover PRs (R3/R4) bumped to umbrella imports (optional before unpublish)
 - [ ] `npm view <name> versions` for each orphan — note last version to unpublish
 - [ ] Publish (or republish) `@digithings-ai/ui`, `@digithings-ai/catalog`, `@digiquant-io/contract` **before** removing orphans consumers might still resolve
+- [ ] Confirm no public package still depends on a name you are about to unpublish (`npm view <pkg> dependencies`)
 
 ### Unpublish (per package, when ready)
 
