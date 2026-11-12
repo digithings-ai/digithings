@@ -3,14 +3,14 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render } from "@testing-library/react";
 import * as React from "react";
 
-// Test-env only: packages/hero-banner ships no tsconfig, so vitest compiles
+// Test-env only: packages/ui/src/hero-banner ships no tsconfig, so vitest compiles
 // its JSX with the classic runtime while production (Next.js) uses automatic.
 (globalThis as unknown as Record<string, unknown>).React ??= React;
 
 /** Every set of props the banner branch handed the hero banner. */
 const handed = vi.hoisted(() => [] as Array<{ replayLoading?: boolean }>);
 
-vi.mock("@digithings-ai/hero-banner/web", () => ({
+vi.mock("@digithings-ai/ui/hero-banner/web", () => ({
   HeroBanner: (props: { replayLoading?: boolean }) => {
     handed.push(props);
     return <div data-testid="hero-banner" />;

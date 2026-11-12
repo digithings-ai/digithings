@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIFETCH } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { liveFetch, type FetchState } from "../src/animations/fetch";
-import type { Frame } from "../src/types";
+import { DIGIFETCH } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { liveFetch, type FetchState } from "../animations/fetch";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIFETCH);
 const state = preparedBanner(DIGIFETCH).state as FetchState;

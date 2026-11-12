@@ -5,10 +5,10 @@
 import { testRender } from "@opentui/react/test-utils";
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { streamPass, type ScrambleState } from "../../../packages/hero-banner/src/animations/scramble";
-import { BANNERS } from "../../../packages/hero-banner/src/definitions";
-import { preparedBanner } from "../../../packages/hero-banner/src/engine";
-import type { BannerDefinition } from "../../../packages/hero-banner/src/types";
+import { streamPass, type ScrambleState } from "../../../packages/ui/src/hero-banner/animations/scramble";
+import { BANNERS } from "../../../packages/ui/src/hero-banner/definitions";
+import { preparedBanner } from "../../../packages/ui/src/hero-banner/engine";
+import type { BannerDefinition } from "../../../packages/ui/src/hero-banner/types";
 import { HeroBanner } from "./hero-banner";
 
 let current: Awaited<ReturnType<typeof testRender>> | null = null;

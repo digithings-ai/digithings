@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "bun:test";
-import { DIGIQUANT } from "../../../packages/hero-banner/src/definitions/index.ts";
-import { PIXEL_7X10 } from "../../../packages/hero-banner/src/font.ts";
+import { DIGIQUANT } from "../../../packages/ui/src/hero-banner/definitions/index.ts";
+import { PIXEL_7X10 } from "../../../packages/ui/src/hero-banner/font.ts";
 import {
   GLINT_EVERY_MS,
   GLINT_MS,
@@ -20,7 +20,7 @@ import {
 } from "./mark";
 
 test("the terminal hero uses the web DIGIQUANT cells", () => {
-  // The web hero and the terminal mark read one definition (packages/hero-banner,
+  // The web hero and the terminal mark read one definition (packages/ui/src/hero-banner,
   // #4986). Reading the definition, not the component's JSX, is the contract: the
   // component only renders `DIGIQUANT`, so a cell change there reaches the web
   // without a terminal edit — and this test says so.

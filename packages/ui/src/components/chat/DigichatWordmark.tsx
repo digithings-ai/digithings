@@ -1,10 +1,10 @@
 "use client";
 
-import { DIGICHAT } from "@digithings-ai/hero-banner/definitions";
-import { HeroBanner } from "@digithings-ai/hero-banner/web";
+import { DIGICHAT } from "@digithings-ai/ui/hero-banner/definitions";
+import { HeroBanner } from "@digithings-ai/ui/hero-banner/web";
 
 /** Square-pixel DIGICHAT mark, drawn from the shared hero-banner definition
- *  (`packages/hero-banner`, `DIGICHAT`: scramble 80/240/180 with a 960 hold,
+ *  (`packages/ui/src/hero-banner`, `DIGICHAT`: scramble 80/240/180 with a 960 hold,
  *  settled at 2000 ms, seed 0). Plays once per tab — the session claim lives
  *  inside `HeroBanner`, so header remounts keep the settled mark instead of
  *  replaying. `live={false}` keeps the replaced component's settled behavior

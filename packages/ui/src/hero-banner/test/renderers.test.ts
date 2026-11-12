@@ -6,12 +6,12 @@
  */
 import { describe, expect, test } from "bun:test";
 
-import { paintFrame } from "../src/canvas";
-import { BANNERS, DIGIVOICE_BASELINE as DIGIVOICE } from "../src/definitions";
-import { sampleBanner } from "../src/engine";
-import { settledFrame, settledSvg } from "../src/ssr";
-import { halfBlocks } from "../src/tui";
-import type { BannerDefinition, Frame } from "../src/types";
+import { paintFrame } from "../canvas";
+import { BANNERS, DIGIVOICE_BASELINE as DIGIVOICE } from "../definitions";
+import { sampleBanner } from "../engine";
+import { settledFrame, settledSvg } from "../ssr";
+import { halfBlocks } from "../tui";
+import type { BannerDefinition, Frame } from "../types";
 
 const DEFS: [string, BannerDefinition][] = [...Object.entries(BANNERS), ["digivoice-baseline", DIGIVOICE]];
 const LIT = (frame: Frame, x: number, y: number) => (frame.pixels[y * frame.width + x]?.alpha ?? 0) > 0;

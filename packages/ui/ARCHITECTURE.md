@@ -33,7 +33,7 @@ packages/ui/
 ```
 The app is the **reference**, not a pattern dump: it renders the current
 generation from `@digithings-ai/design` tokens, the `@digithings-ai/ui` kit and the
-`@digithings-ai/hero-banner` definitions. The old fifteen-family specimen gallery
+`@digithings-ai/ui/hero-banner` definitions (folded under `src/hero-banner/`). The old fifteen-family specimen gallery
 (`apps/reference`) was deleted in October 2026.
 
 Live apps import `@digithings-ai/design` tokens and `@digithings-ai/ui` primitives —

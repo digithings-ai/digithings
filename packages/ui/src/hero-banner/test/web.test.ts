@@ -4,10 +4,10 @@ import { describe, expect, test } from "bun:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
-import { DIGICHAT, DIGIQUANT } from "../src/definitions";
-import { HeroBanner } from "../src/web";
+import { DIGICHAT, DIGIQUANT } from "../definitions";
+import { HeroBanner } from "../web";
 
-const SRC = readFileSync(new URL("../src/web.tsx", import.meta.url), "utf8");
+const SRC = readFileSync(new URL("../web.tsx", import.meta.url), "utf8");
 
 /** What the server - and a page with JavaScript off - actually ships. */
 describe("server render and no-JS fallback", () => {

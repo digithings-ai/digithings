@@ -6,13 +6,13 @@
  */
 import { describe, expect, test } from "bun:test";
 
-import { heroWordmarkLines } from "../../ui/src/components/chat/digichat-wordmark";
-import type { BuildState } from "../src/animations/build";
-import type { RiseState } from "../src/animations/rise";
-import { scrambleAnimation } from "../src/animations/scramble";
-import { DIGICHAT, DIGICHAT_SCRAMBLE, DIGIQUANT, DIGITHINGS, DIGIVOICE_BASELINE as DIGIVOICE } from "../src/definitions";
-import { preparedBanner } from "../src/engine";
-import { bannerLines, type TermCell, type TermColor } from "../src/tui";
+import { heroWordmarkLines } from "../../components/chat/digichat-wordmark";
+import type { BuildState } from "../animations/build";
+import type { RiseState } from "../animations/rise";
+import { scrambleAnimation } from "../animations/scramble";
+import { DIGICHAT, DIGICHAT_SCRAMBLE, DIGIQUANT, DIGITHINGS, DIGIVOICE_BASELINE as DIGIVOICE } from "../definitions";
+import { preparedBanner } from "../engine";
+import { bannerLines, type TermCell, type TermColor } from "../tui";
 import { LEGACY_DIGIQUANT } from "./legacy/digiquant-cells";
 import { LEGACY_DIGITHINGS } from "./legacy/digithings-cells";
 // @ts-expect-error untyped legacy JS

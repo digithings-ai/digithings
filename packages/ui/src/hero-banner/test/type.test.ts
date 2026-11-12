@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIDEV } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { liveEvent, type TypeState } from "../src/animations/type";
-import type { Frame } from "../src/types";
+import { DIGIDEV } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { liveEvent, type TypeState } from "../animations/type";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIDEV);
 const state = preparedBanner(DIGIDEV).state as TypeState;

@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGILLM } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import type { RouteState } from "../src/animations/route";
-import type { Frame } from "../src/types";
+import { DIGILLM } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import type { RouteState } from "../animations/route";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGILLM);
 const state = preparedBanner(DIGILLM).state as RouteState;

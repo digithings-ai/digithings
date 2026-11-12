@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIVOICE, DIGIVOICE_VARIANTS } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { speechLevel, type SpeakState } from "../src/animations/speak";
-import type { BannerDefinition, Frame } from "../src/types";
+import { DIGIVOICE, DIGIVOICE_VARIANTS } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { speechLevel, type SpeakState } from "../animations/speak";
+import type { BannerDefinition, Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIVOICE);
 const state = preparedBanner(DIGIVOICE).state as SpeakState;

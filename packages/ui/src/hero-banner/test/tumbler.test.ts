@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIKEY } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import type { TumblerState } from "../src/animations/tumbler";
-import type { Frame } from "../src/types";
+import { DIGIKEY } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import type { TumblerState } from "../animations/tumbler";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIKEY);
 const state = preparedBanner(DIGIKEY).state as TumblerState;

@@ -1,9 +1,9 @@
 import { RGBA } from "@opentui/core";
 import { useEffect, useState } from "react";
 
-import { DIGICHAT } from "../../../packages/hero-banner/src/definitions";
-import { nextTickMs, resolveLive, resolveMotion } from "../../../packages/hero-banner/src/engine";
-import { colorModeFrom, compactLines, type TermColor } from "../../../packages/hero-banner/src/tui";
+import { DIGICHAT } from "../../../packages/ui/src/hero-banner/definitions";
+import { nextTickMs, resolveLive, resolveMotion } from "../../../packages/ui/src/hero-banner/engine";
+import { colorModeFrom, compactLines, type TermColor } from "../../../packages/ui/src/hero-banner/tui";
 
 /**
  * The devkit header mark: the universal digichat hero banner, packed into

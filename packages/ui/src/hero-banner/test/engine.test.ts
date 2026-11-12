@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { paintFrame } from "../src/canvas";
-import { BANNERS, DIGICHAT, DIGITHINGS, DIGIVOICE_BASELINE as DIGIVOICE } from "../src/definitions";
+import { paintFrame } from "../canvas";
+import { BANNERS, DIGICHAT, DIGITHINGS, DIGIVOICE_BASELINE as DIGIVOICE } from "../definitions";
 import {
   assertDefinition,
   claimLoading,
@@ -11,10 +11,10 @@ import {
   resolveLive,
   resolveMotion,
   sampleBanner,
-} from "../src/engine";
-import { PIXEL_7X10 } from "../src/font";
-import { bannerLines, nearestCube, toAnsi, toPlain } from "../src/tui";
-import type { BannerDefinition, Frame } from "../src/types";
+} from "../engine";
+import { PIXEL_7X10 } from "../font";
+import { bannerLines, nearestCube, toAnsi, toPlain } from "../tui";
+import type { BannerDefinition, Frame } from "../types";
 // @ts-expect-error untyped legacy JS
 import { wordmarkText as legacyVoiceText } from "./legacy/digivoice-hero.js";
 

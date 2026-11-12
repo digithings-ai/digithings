@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIGRAPH } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import type { TraverseState } from "../src/animations/traverse";
-import type { Frame } from "../src/types";
+import { DIGIGRAPH } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import type { TraverseState } from "../animations/traverse";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIGRAPH);
 const state = preparedBanner(DIGIGRAPH).state as TraverseState;

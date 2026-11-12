@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIBASE } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import type { StackState } from "../src/animations/stack";
-import type { Frame } from "../src/types";
+import { DIGIBASE } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import type { StackState } from "../animations/stack";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIBASE);
 const state = preparedBanner(DIGIBASE).state as StackState;

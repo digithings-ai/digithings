@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { DigichatWordmark } from "./DigichatWordmark";
 import * as React from "react";
 
-// Test-env only: packages/hero-banner ships no tsconfig, so vitest compiles
+// Test-env only: packages/ui/src/hero-banner ships no tsconfig, so vitest compiles
 // its web.tsx with classic JSX while production (Next.js) uses automatic.
 // The free `React` name resolves here at render time.
 (globalThis as unknown as Record<string, unknown>).React ??= React;

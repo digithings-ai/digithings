@@ -6,7 +6,7 @@
 import { createCliRenderer } from "@opentui/core";
 import { createRoot, useKeyboard, useTerminalDimensions } from "@opentui/react";
 
-import { BANNERS, DIGIVOICE_VARIANTS } from "../../../packages/hero-banner/src/definitions";
+import { BANNERS, DIGIVOICE_VARIANTS } from "../../../packages/ui/src/hero-banner/definitions";
 import { HeroBanner } from "./hero-banner";
 
 /** Shipped banners, plus the variations kept for review. */
