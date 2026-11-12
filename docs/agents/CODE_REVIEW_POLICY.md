@@ -16,39 +16,33 @@ Prefer **in-session** review on a **fresh-context subagent** (author session mus
 | digithings / Cursor | Same `/review` path (or equivalent fresh-context subagent). Optional: Bugbot / security-review when they fit. **Not** the CodeRabbit Cursor plugin `code-review` / `code-reviewer` skills. |
 | client_repo / other org repos | Same idea: fresh subagent + findings posted on the PR |
 
-Post findings as **Forgejo review comments**. The merge authority is a native
-Forgejo review (`APPROVED` / `REQUEST_CHANGES`) from a **different harness
-login** than the PR author (or from `chris` for a human pass), plus green
-`Public CI / gate`. Comment markers and the old merge queue are **not** merge
-gates.
+Post findings as **Forgejo review comments** when you review. Review is
+**encouraged by instruction**, not required by branch protection. Merge
+authority on the forge is green `Public CI / gate` (and honouring an open
+`REQUEST_CHANGES` if someone filed one). Comment markers, harness identity,
+and the old merge queue are **not** merge gates.
 
-### Session footer (convention, not a gate)
+### Traceability (convention, not a gate)
 
-When submitting the Forgejo review, prefer one footer line so an audit can open
-the reviewing session later:
+Use per-harness forge logins when posting so the record shows which harness
+acted. When submitting a Forgejo review, prefer one footer line so an audit
+can open the reviewing session later:
 
 ```
 session: <harness>/<session-or-thread-id>
 ```
 
 Examples: `session: t3-code/da975bab-…`, `session: claude-code/<session-id>`.
-Missing the footer does not block merge.
-
-## Review identity
-
-- Each harness uses its own forge token (`t3-code`, `claude-agent`, Codex /
-  Copilot / OpenCode users as provisioned).
-- Forgejo refuses same-login self-approval.
-- Shared `reviewer` is bootstrap/fallback only.
-- No Paperclip independence gate; no `<!-- digithings-review -->` merge key.
+Missing the footer does not block merge. No Paperclip independence gate; no
+`<!-- digithings-review -->` merge key.
 
 ## Blocking verdicts
 
-Posting findings is **not** the same as delivering the verdict. A blocking
-verdict **must** be a Forgejo review with state `REQUEST_CHANGES`, not only a
-comment. An approve must be an `APPROVED` review from a non-author login.
-Forgejo branch protection dismisses stale approvals on new pushes and blocks
-on rejected reviews.
+Posting findings is **not** the same as delivering a blocking verdict. If the
+review should stop the merge, submit a Forgejo review with state
+`REQUEST_CHANGES` (not only a comment). Approvals are optional for merge;
+identity does not gate merge. Branch protection still blocks on an open
+rejected review and requires green `Public CI / gate`.
 
 
 The comment is where the evidence lives. The review state is what the gate can
@@ -168,7 +162,7 @@ The inverse also holds: a finding labelled Low whose failure mode is fatal on a 
 - Do not re-review the same commit with a paid bot after trivial push-ups.
 - Do not treat `risk:low` as “someone read it.”
 - Do not skip review when Bugbot/CodeRabbit are unavailable — run in-session instead.
-- Do not skip review coverage just to merge faster. Use **`/review` / in-session / `review-and-ship`** when a hatch is required; skip a full pass on a typo-only one-liner if another hatch already applies. After CI is green and threads are triaged, **merge** the task PR into its base ([Merging](source-control.md#merging)) — a `develop` or stacked base on the forge after a non-author approval and green `Public CI / gate`.
+- Do not skip review coverage just to merge faster. Use **`/review` / in-session / `review-and-ship`** when a hatch is required; skip a full pass on a typo-only one-liner if another hatch already applies. After CI is green and threads are triaged, **merge** the task PR into its base ([Merging](source-control.md#merging)) — a `develop` or stacked base on the forge after green `Public CI / gate` (review encouraged, not required).
 
 ## After review: merge
 

@@ -116,9 +116,10 @@ promotion-only: forge tip → GitHub when a batch is ready.
 Forge flow:
 
 1. `sctl forge open` (or the forge UI) opens the PR.
-2. A **different** harness login than the PR author (or `chris` for a human
-   pass) submits a Forgejo review: `APPROVED` or `REQUEST_CHANGES`. Prefer a
-   footer `session: <harness>/<id>` for audit.
+2. **Review is encouraged** (fresh-context `/review` or equivalent), not a
+   merge gate. Post findings as a Forgejo review when you do review. Prefer a
+   footer `session: <harness>/<id>` (and the harness login) for traceability
+   only — identity does not gate merge.
 3. Required Actions context `Public CI / gate (pull_request)` is green.
 4. **Merge on Forgejo** (UI, API, or auto-merge). Do not `git push` onto a
    protected `develop` / `main`.
