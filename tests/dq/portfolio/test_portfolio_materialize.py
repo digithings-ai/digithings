@@ -744,7 +744,9 @@ class TestPortfolioMetricsWriter:
 
     def test_alpha_written_when_risk_metrics_undefined(self) -> None:
         """Alpha is gated on row count alone, not on the risk metrics being defined."""
-        navs = [0.0] * 19 + [100.0]
+        # Positive first/last NAV → relative_return_pct is non-None; zeros in the
+        # middle leave <2 usable returns so risk metrics stay NULL.
+        navs = [100.0] + [0.0] * 18 + [110.0]
         nav_rows = [{"date": f"2026-05-{d:02d}", "nav": v} for d, v in enumerate(navs, start=1)]
         spy = [
             {"date": f"2026-05-{d:02d}", "ticker": "SPY", "close": 400.0 + d} for d in range(1, 21)
@@ -754,6 +756,8 @@ class TestPortfolioMetricsWriter:
         row = client.store["portfolio_metrics"][0]
         assert row["sharpe"] is None
         assert row["max_drawdown"] is None
+        assert row["relative_return_pct"] is not None
+        assert row["alpha"] is not None
         assert row["alpha"] == row["relative_return_pct"]
 
     def test_metrics_idempotent_upsert_on_workspace_date(self) -> None:

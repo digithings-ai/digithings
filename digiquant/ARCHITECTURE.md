@@ -66,7 +66,7 @@ The 2.x series introduced an async-first API surface with breaking changes to `B
 
 Each performance number has exactly one owner; do not recompute it elsewhere.
 
-- **Nautilus balance path** (`nautilus_runner._balance_path_metrics`) owns strategy and tearsheet KPIs, inside the honesty envelope.
+- **Nautilus balance path** (`nautilus_runner._balance_path_metrics`) owns strategy and tearsheet KPIs.
 - **`digiquant.stats.nav_risk`** owns `portfolio_metrics` Sharpe, volatility and max drawdown, computed on the daily accounting NAV (population std, flat series → Sharpe `0.0`, NULL on insufficient or non-finite history).
 - **`@digithings-ai/perf-math`** (TypeScript, edge) owns live Brief KPIs; they are not computed in digiquant.
 
