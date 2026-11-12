@@ -190,3 +190,36 @@ jobs:
       - name: Public digisearch tests without Chroma
         run: |
           uv run --frozen --no-sync pytest tests/ds -m unit --tb=short -o addopts="" -q
+
+  # Single required context for forge branch protection (and a stable name if
+  # GitHub ever re-enables Actions). Aggregates the public jobs; monorepo
+  # checkouts skip those jobs via `scope`, so gate succeeds when they are
+  # skipped as well as when they succeed.
+  gate:
+    needs: [scope, lint, secrets, unit, no-chroma]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require public jobs success or skip
+        run: |
+          set -euo pipefail
+          for pair in \
+            "scope:${{ needs.scope.result }}" \
+            "lint:${{ needs.lint.result }}" \
+            "secrets:${{ needs.secrets.result }}" \
+            "unit:${{ needs.unit.result }}" \
+            "no-chroma:${{ needs.no-chroma.result }}"
+          do
+            name="${pair%%:*}"
+            result="${pair##*:}"
+            echo "$name=$result"
+            case "$result" in
+              success|skipped) ;;
+              *)
+                echo "gate failed: $name is $result" >&2
+                exit 1
+                ;;
+            esac
+          done
+          echo "gate ok"
