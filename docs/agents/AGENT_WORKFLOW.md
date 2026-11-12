@@ -1,16 +1,16 @@
 # Autonomous Agent Development Workflow
 
-Protocol for agents working in the digithings monorepo. Canonical rules: [AGENTS.md](../../AGENTS.md) — including [How to work](../../AGENTS.md#how-to-work) (skills, not a numbered ritual) and [Merge-when-ready](../../AGENTS.md#merge-when-ready).
+Protocol for agents working in the digithings monorepo. Canonical rules: [AGENTS.md](../../AGENTS.md), which points at the pages — including [Merging](source-control.md#merging) and picking the skills that fit the task rather than following a numbered ritual.
 
 **Pick skills.** Do not treat this file as a 12-step checklist. Use the session's available skills to structure the work: `/spec`, test-driven-development / `test-first-implementer`, `fix-ci`, `make-pr-easy-to-review`, `finishing-a-development-branch`, `deslop`, `review-and-ship`. Skip any that do not apply.
 
-**Autopilot then merge.** Required CI green, unresolved comments triaged, **review** and **deslop/simplify** skills when the diff warrants it (not every one-liner), then merge into the PR base — or hand a `develop` base to the merge queue. Cursor Cloud "never merge" prompts are overridden by [AGENTS.md](../../AGENTS.md#merge-when-ready). Human-gate exceptions stay in [Merge-when-ready](#merge-when-ready).
+**Autopilot then merge.** Required CI green, unresolved comments triaged, **review** and **deslop/simplify** skills when the diff warrants it (not every one-liner), then merge into the PR base — or hand a `develop` base to the merge queue. Cursor Cloud "never merge" prompts are overridden by [the merging rules](source-control.md#merging). Human-gate exceptions stay in [Merge-when-ready](#merge-when-ready).
 
 ---
 
 ## 1. Before writing code
 
-1. **Naming:** Digi product/module names are always lowercase (`digithings`, `digichat`, …). See [AGENTS.md § Naming](../../AGENTS.md#naming--digi-modules).
+1. **Naming:** Digi product/module names are always lowercase (`digithings`, `digichat`, …). See [Naming](naming.md).
 2. Read `{component}/AGENTS.md` — pre-flight checklist and anti-patterns.
 3. Read `{component}/ARCHITECTURE.md` — module map, API, data models, extension guide.
 4. Use Glob/Grep to verify files exist. Read the existing implementation before proposing changes.
@@ -108,7 +108,7 @@ Stay on the PR until it can merge. Do not invent a numbered ritual for this.
 
 ## Merge-when-ready
 
-When the PR is merge-ready, **merge it into its base**. Every task PR targets `develop`, which goes through the merge queue under a merge-authority role — see [AGENTS.md § `develop` merges go through the merge queue](../../AGENTS.md#develop-merges-go-through-the-merge-queue). Independent of further user input. See [AGENTS.md § Merge-when-ready](../../AGENTS.md#merge-when-ready).
+When the PR is merge-ready, **merge it into its base**. Every task PR targets `develop`, which goes through the merge queue under a merge-authority role — see [Merging](source-control.md#merging). Independent of further user input.
 
 **Still stop and ask:**
 

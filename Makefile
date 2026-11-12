@@ -1,7 +1,7 @@
 # Digi Ecosystem – common targets (Phase 0+)
 # Use: make build, make test, make test-e2e, make up, make down
 
-.PHONY: build up down test test-unit test-e2e test-baseline doc-check adr-check vault-check package up-core up-chat up-trace up-edge up-all proxy-validate up-heartbeat up-digichat down-digichat digichat-release-up digichat-release-down digichat-profile-a-up digichat-profile-a-down digichat-profile-a-bundle-up digichat-profile-a-bundle-down digichat-dev digichat-health digichat-config-check stack-local stack-local-stop up-digichat-db down-digichat-db seed-digisearch-local export-edgar-digisearch-dev seed-digisearch-edgar-dev seed-digisearch-edgar-dev-host edgar-digisearch-dev agents-init model-catalog model-catalog-check config-contract config-contract-check clean-imports find-stale commit pr task new-task status batch-candidates parse-error up-observability down-observability answer-integrity-check seed-local seed-local-no-r2
+.PHONY: build up down test test-unit test-e2e test-baseline doc-check review-gate adr-check vault-check package up-core up-chat up-trace up-edge up-all proxy-validate up-heartbeat up-digichat down-digichat digichat-release-up digichat-release-down digichat-profile-a-up digichat-profile-a-down digichat-profile-a-bundle-up digichat-profile-a-bundle-down digichat-dev digichat-health digichat-config-check stack-local stack-local-stop up-digichat-db down-digichat-db seed-digisearch-local export-edgar-digisearch-dev seed-digisearch-edgar-dev seed-digisearch-edgar-dev-host edgar-digisearch-dev agents-init model-catalog model-catalog-check config-contract config-contract-check clean-imports find-stale commit pr task new-task status batch-candidates parse-error up-observability down-observability answer-integrity-check seed-local seed-local-no-r2
 build:
 	docker compose build
 
@@ -65,6 +65,10 @@ test-e2e:
 # Internal markdown links (agent-facing docs). Same check as CI workflow docs.yml.
 doc-check:
 	python3 scripts/check_doc_links.py
+
+# digidev quality gate over the staged diff (requires a prior review record).
+review-gate:
+	python3 .digidev/gate.py
 
 # moved-paths-guard is the monorepo's extraction guard: it is not part of
 # this repository and there is no target for it here.
