@@ -159,6 +159,13 @@ class TestSurface:
     def test_no_subcommand_exits_2(self, cli):
         assert cli().returncode == 2
 
+    def test_playbook_flag_prints_the_installed_playbook(self, cli):
+        result = cli("--playbook")
+        assert result.returncode == 0
+        path = Path(result.stdout.strip())
+        assert path.name == "PLAYBOOK.md"
+        assert path.is_file()
+
     def test_version_comes_from_the_version_file(self, cli):
         expected = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
         result = cli("--version")

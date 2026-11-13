@@ -566,6 +566,10 @@ def build_parser():
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--playbook" in argv:
+        print(Path(__file__).resolve().parents[1] / "PLAYBOOK.md")
+        return 0
     args = _bind_repo(build_parser().parse_args(argv))
     try:
         return args.func(args)

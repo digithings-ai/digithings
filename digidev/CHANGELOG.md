@@ -9,6 +9,7 @@
 - Follow digidev's own moves during verify, accept probe findings only on files digidev does not
   own, and run the planted-fault check against the installed workspace gate when one exists.
 - Keep later board tasks in place when a task only records status or evidence.
+- Publish the kit as `@digithings-ai/digidev`. `digidev --playbook` prints the playbook path.
 - Establish workspace ownership before drafts; review composed plans and pilot before rollout;
   keep cleanup independent and route blockers back to their owner.
 

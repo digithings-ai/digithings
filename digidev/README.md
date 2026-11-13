@@ -24,22 +24,20 @@ and receipts. The judgement is the agent's, and yours when you disagree.
 
 ## Getting started
 
-Clone the kit out of the digithings repository:
+Install it once. Python 3.11 or newer must be available as `python3`.
 
 ```bash
-git clone --filter=blob:none --sparse https://github.com/digithings-ai/digithings.git ~/digidev-kit
-cd ~/digidev-kit
-git sparse-checkout set digidev
-python3 digidev/bin/digidev --version
+npm install -g @digithings-ai/digidev
+digidev --version
+digidev --playbook
 ```
 
-Python 3.11 or newer is required. Then, in any agent session:
+Then, in any agent session:
 
-> Read ~/digidev-kit/digidev/PLAYBOOK.md and set up this workspace.
+> Read the file `digidev --playbook` prints, and set up this workspace.
 
-The playbook is the product. Read it if you want to know what the agent will do before you
-run it. There is no installer: `bin/digidev` is a Python 3.11+ script with no dependencies beyond
-the standard library, and the agent calls it as it works.
+The playbook is the product. `bin/digidev` is a Python script with no dependencies beyond
+the standard library. The npm package is the installer: it puts that script on your PATH.
 
 ## The pieces
 
