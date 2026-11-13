@@ -27,7 +27,11 @@ Guided visits section profiles; Detailed expands every applicable child, with pe
 Use cards with a recommended choice. “Skip” explicitly means use recommendation, keep existing,
 or leave unspecified. Leave unspecified emits no new rule. Silence never confirms an answer.
 
-For each freeform answer, extract proposed preferences with short supporting excerpts. Separate
+For each freeform answer, extract proposed instruction summaries; keep raw transcripts and supporting excerpts private.
+Store only the proposed instruction summary in the description field. A section acceptance confirms
+that summary for rendering; unconfirmed text stays out. Optional description cards accept
+`{"skip": true}` to skip. Use `profile accept-recommendations STATE` for bulk defaults with
+recommended provenance; it preserves explicit answers and still requires final scenario confirmation. Separate
 examples, aspirations, negation, and inferred intent from explicit requirements. Validate before
 activation; an inference never creates authorization to spend, publish, merge, or access credentials.
 

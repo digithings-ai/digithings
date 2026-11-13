@@ -116,3 +116,14 @@ and nothing over 256 KB.
 ## Licence
 
 MIT.
+
+### Profile acceptance fixes
+
+Confirmed section descriptions contain approved instruction summaries and are rendered. Keep raw
+transcripts and evidence excerpts outside those fields. Unconfirmed summaries remain proposals.
+`profile next` offers optional description cards in expanded sections; answer with `{"skip": true}`
+to decline. `profile accept-recommendations STATE` accepts remaining defaults with `recommended`
+provenance, preserves explicit choices, and leaves final playback confirmation pending.
+Multi-select questions accept either legacy scalar IDs or a JSON list of option IDs. Runtime
+`next_best` fallback resolves a capable alternative live within authorized provider and spending
+boundaries. The profile chooses no concrete model implicitly.

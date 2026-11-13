@@ -123,26 +123,30 @@
       "id": "goals.profile",
       "section": "goals",
       "prompt": "What work should this setup support?",
-      "type": "enum",
+      "type": "multiselect",
       "depth": "section",
       "default": "product",
       "emit": true,
       "options": [
         {
           "id": "product",
-          "label": "Product"
+          "label": "Product",
+          "instruction": "Support product development with attention to product goals and existing direction."
         },
         {
           "id": "client_work",
-          "label": "Client work"
+          "label": "Client work",
+          "instruction": "Support client work within the client’s scope, account and data boundaries."
         },
         {
           "id": "maintenance",
-          "label": "Maintenance"
+          "label": "Maintenance",
+          "instruction": "Support maintenance by prioritizing reliability and narrowly scoped repairs."
         },
         {
           "id": "learning",
-          "label": "Learning"
+          "label": "Learning",
+          "instruction": "Support learning by explaining decisions and checking understanding when useful."
         }
       ]
     },
@@ -192,15 +196,18 @@
       "options": [
         {
           "id": "small",
-          "label": "Small"
+          "label": "Small",
+          "instruction": "Break work into small changes with a clear completion check."
         },
         {
           "id": "mixed",
-          "label": "Mixed"
+          "label": "Mixed",
+          "instruction": "Adapt task decomposition to the size and dependencies of the work."
         },
         {
           "id": "large",
-          "label": "Large"
+          "label": "Large",
+          "instruction": "Plan large tasks as coordinated milestones with explicit integration ownership."
         }
       ]
     },
@@ -215,15 +222,18 @@
       "options": [
         {
           "id": "ordinary",
-          "label": "Ordinary"
+          "label": "Ordinary",
+          "instruction": "Use proportionate validation for ordinary development work."
         },
         {
           "id": "sensitive",
-          "label": "Sensitive"
+          "label": "Sensitive",
+          "instruction": "Identify sensitive paths and apply the project’s additional review requirements."
         },
         {
           "id": "critical",
-          "label": "Critical"
+          "label": "Critical",
+          "instruction": "Identify critical consequences before acting and establish appropriate validation and authorization."
         }
       ]
     },
@@ -238,15 +248,18 @@
       "options": [
         {
           "id": "validated_change",
-          "label": "Validated change"
+          "label": "Validated change",
+          "instruction": "Finish with a validated change and disclose any remaining uncertainty."
         },
         {
           "id": "review_ready",
-          "label": "Review ready"
+          "label": "Review ready",
+          "instruction": "Finish with validated work prepared for the agreed review process."
         },
         {
           "id": "delivered",
-          "label": "Delivered"
+          "label": "Delivered",
+          "instruction": "Carry work through the agreed delivery boundary within existing authorization."
         }
       ]
     },
@@ -279,15 +292,18 @@
       "options": [
         {
           "id": "persistent_orchestrator",
-          "label": "Persistent orchestrator"
+          "label": "Persistent orchestrator",
+          "instruction": "Keep a persistent project orchestrator that scopes, dispatches and integrates work."
         },
         {
           "id": "task_threads",
-          "label": "Task threads"
+          "label": "Task threads",
+          "instruction": "Give each task thread end-to-end ownership and a clear handoff."
         },
         {
           "id": "single_agent",
-          "label": "Single agent"
+          "label": "Single agent",
+          "instruction": "Use one primary agent to complete the task, delegating only under the selected policy."
         }
       ]
     },
@@ -330,22 +346,25 @@
       "id": "sessions.scope",
       "section": "sessions",
       "prompt": "Scope preference?",
-      "type": "enum",
+      "type": "multiselect",
       "depth": "detail",
       "default": "project",
       "emit": true,
       "options": [
         {
           "id": "project",
-          "label": "Project"
+          "label": "Project",
+          "instruction": "Organize session ownership around project boundaries and preserve project context."
         },
         {
           "id": "client",
-          "label": "Client"
+          "label": "Client",
+          "instruction": "Organize session ownership around client boundaries and keep client information separate."
         },
         {
           "id": "task",
-          "label": "Task"
+          "label": "Task",
+          "instruction": "Organize session ownership around individual tasks and record completion handoffs."
         }
       ]
     },
@@ -360,11 +379,13 @@
       "options": [
         {
           "id": "delegate",
-          "label": "Delegate"
+          "label": "Delegate",
+          "instruction": "Delegate implementation, including small changes, and integrate the results in the orchestrator."
         },
         {
           "id": "orchestrator_may_implement",
-          "label": "Orchestrator may implement"
+          "label": "Orchestrator may implement",
+          "instruction": "Allow the orchestrator to implement small scoped changes when delegation adds little value."
         }
       ]
     },
@@ -379,15 +400,18 @@
       "options": [
         {
           "id": "context_pressure",
-          "label": "Context pressure"
+          "label": "Context pressure",
+          "instruction": "Hand off with a concise state record when context pressure threatens continuity."
         },
         {
           "id": "task_boundary",
-          "label": "Task boundary"
+          "label": "Task boundary",
+          "instruction": "Hand off at task boundaries with decisions, evidence and remaining work."
         },
         {
           "id": "on_request",
-          "label": "On request"
+          "label": "On request",
+          "instruction": "Create a handoff when the user requests one."
         }
       ]
     },
@@ -420,15 +444,18 @@
       "options": [
         {
           "id": "broad",
-          "label": "Broad"
+          "label": "Broad",
+          "instruction": "Delegate independent exploration, implementation and verification broadly when the harness supports it."
         },
         {
           "id": "selective",
-          "label": "Selective"
+          "label": "Selective",
+          "instruction": "Delegate work when parallelism, fresh context or specialization justifies the overhead."
         },
         {
           "id": "on_request",
-          "label": "On request"
+          "label": "On request",
+          "instruction": "Start delegated work only when the user requests it."
         }
       ]
     },
@@ -478,15 +505,18 @@
       "options": [
         {
           "id": "adaptive",
-          "label": "Adaptive"
+          "label": "Adaptive",
+          "instruction": "Adapt concurrency to task independence, resource availability and edit ownership."
         },
         {
           "id": "conservative",
-          "label": "Conservative"
+          "label": "Conservative",
+          "instruction": "Keep concurrency conservative to reduce coordination and resource pressure."
         },
         {
           "id": "aggressive",
-          "label": "Aggressive"
+          "label": "Aggressive",
+          "instruction": "Run independent work aggressively in parallel within available resources and authorization."
         }
       ]
     },
@@ -501,15 +531,18 @@
       "options": [
         {
           "id": "isolated_paths",
-          "label": "Isolated paths"
+          "label": "Isolated paths",
+          "instruction": "Assign disjoint edit paths to concurrent workers and coordinate shared interfaces."
         },
         {
           "id": "isolated_worktrees",
-          "label": "Isolated worktrees"
+          "label": "Isolated worktrees",
+          "instruction": "Use isolated worktrees for concurrent edits and assign responsibility for integration."
         },
         {
           "id": "coordinate_shared_checkout",
-          "label": "Coordinate shared checkout"
+          "label": "Coordinate shared checkout",
+          "instruction": "Coordinate shared-checkout edits explicitly so workers do not overwrite each other."
         }
       ]
     },
@@ -524,11 +557,13 @@
       "options": [
         {
           "id": "orchestrator",
-          "label": "Orchestrator"
+          "label": "Orchestrator",
+          "instruction": "Have the orchestrator integrate worker results and resolve cross-task issues."
         },
         {
           "id": "task_owner",
-          "label": "Task owner"
+          "label": "Task owner",
+          "instruction": "Have the owning task agent integrate delegated results and validate the complete change."
         }
       ]
     },
@@ -543,11 +578,39 @@
       "options": [
         {
           "id": "read_only",
-          "label": "Read only"
+          "label": "Read only",
+          "instruction": "Keep exploration scouts read-only and ask them to return findings with evidence."
         },
         {
           "id": "scoped_edits",
-          "label": "Scoped edits"
+          "label": "Scoped edits",
+          "instruction": "Allow scouts narrowly scoped edits only within their delegated task authority."
+        }
+      ]
+    },
+    {
+      "id": "delegation.handback",
+      "section": "delegation",
+      "prompt": "What should a subagent return to its owner?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "evidence",
+      "emit": true,
+      "options": [
+        {
+          "id": "evidence",
+          "label": "Evidence-based handoff",
+          "instruction": "Require subagents to return changed files, decisions, checks run, exit codes, relevant test evidence and unresolved concerns so the owner can verify and continue the work."
+        },
+        {
+          "id": "summary",
+          "label": "Concise outcome summary",
+          "instruction": "Ask subagents for a concise outcome summary identifying validation and any remaining limitations."
+        },
+        {
+          "id": "detailed",
+          "label": "Detailed implementation handoff",
+          "instruction": "Require a detailed handoff with implementation decisions, changed files, test commands and results, reproduction steps, remaining risks and next actions."
         }
       ]
     },
@@ -580,23 +643,28 @@
       "options": [
         {
           "id": "premium_coordinator_economical_workers",
-          "label": "Premium coordinator economical workers"
+          "label": "Premium coordinator economical workers",
+          "instruction": "Use a strong coordinator and economical capable workers; escalate consequential planning and review."
         },
         {
           "id": "economy",
-          "label": "Economy"
+          "label": "Economy",
+          "instruction": "Prefer economical capable models, escalating when evidence or task risk justifies it."
         },
         {
           "id": "balanced",
-          "label": "Balanced"
+          "label": "Balanced",
+          "instruction": "Balance model capability, latency and cost against task difficulty and validation quality."
         },
         {
           "id": "premium",
-          "label": "Premium"
+          "label": "Premium",
+          "instruction": "Prefer the strongest practical models within the approved resource boundary."
         },
         {
           "id": "custom",
-          "label": "Custom"
+          "label": "Custom",
+          "instruction": "Resolve each role from the accepted custom routing policy and live capabilities."
         }
       ]
     },
@@ -646,19 +714,23 @@
       "options": [
         {
           "id": "balanced_value",
-          "label": "Balanced value"
+          "label": "Balanced value",
+          "instruction": "Balance cost, latency and confidence rather than optimizing any one blindly."
         },
         {
           "id": "lowest_practical_spend",
-          "label": "Lowest practical spend"
+          "label": "Lowest practical spend",
+          "instruction": "Minimize practical spending while meeting the task’s validation and quality requirements."
         },
         {
           "id": "fastest",
-          "label": "Fastest"
+          "label": "Fastest",
+          "instruction": "Prefer faster completion while preserving required checks and existing resource boundaries."
         },
         {
           "id": "highest_quality_within_budget",
-          "label": "Highest quality within budget"
+          "label": "Highest quality within budget",
+          "instruction": "Seek the highest practical quality within the agreed resource budget."
         }
       ]
     },
@@ -673,19 +745,23 @@
       "options": [
         {
           "id": "ask_when_short",
-          "label": "Ask when short"
+          "label": "Ask when short",
+          "instruction": "Ask for a scope or routing decision when remaining usage appears insufficient."
         },
         {
           "id": "wait",
-          "label": "Wait"
+          "label": "Wait",
+          "instruction": "Pause affected work until usage refreshes when available capacity is insufficient."
         },
         {
           "id": "reduce_scope",
-          "label": "Reduce scope"
+          "label": "Reduce scope",
+          "instruction": "Propose reduced scope when available usage cannot support the planned work."
         },
         {
           "id": "approved_alternatives",
-          "label": "Approved alternatives"
+          "label": "Approved alternatives",
+          "instruction": "Use only approved routing alternatives when the preferred usage pool is insufficient."
         }
       ]
     },
@@ -700,15 +776,18 @@
       "options": [
         {
           "id": "exceptions",
-          "label": "Exceptions"
+          "label": "Exceptions",
+          "instruction": "Report routing exceptions and consequential changes without routine model-by-model narration."
         },
         {
           "id": "brief_launches",
-          "label": "Brief launches"
+          "label": "Brief launches",
+          "instruction": "Show brief routing launch summaries identifying roles and the reason for significant choices."
         },
         {
           "id": "full_ledger",
-          "label": "Full ledger"
+          "label": "Full ledger",
+          "instruction": "Keep a routing ledger with model choices, reasons, escalations and observed outcomes."
         }
       ]
     },
@@ -724,15 +803,18 @@
       "options": [
         {
           "id": "economical_capable",
-          "label": "Economical capable"
+          "label": "Economical capable",
+          "instruction": "Use an economical capable model for the orchestrator, checking suitability against the task."
         },
         {
           "id": "balanced",
-          "label": "Balanced"
+          "label": "Balanced",
+          "instruction": "Use a balanced capability model for the orchestrator, resolved from live availability."
         },
         {
           "id": "strongest_practical",
-          "label": "Strongest practical"
+          "label": "Strongest practical",
+          "instruction": "Use the strongest practical model for the orchestrator within the approved resource boundary."
         }
       ]
     },
@@ -836,15 +918,18 @@
       "options": [
         {
           "id": "evidence_driven",
-          "label": "Evidence driven"
+          "label": "Evidence driven",
+          "instruction": "Reconsider orchestrator routing when failure evidence, ambiguity or risk justifies stronger assistance."
         },
         {
           "id": "ask_before_change",
-          "label": "Ask before change"
+          "label": "Ask before change",
+          "instruction": "Ask before changing the orchestrator routing policy."
         },
         {
           "id": "custom_conditions",
-          "label": "Custom conditions"
+          "label": "Custom conditions",
+          "instruction": "Apply the accepted custom escalation conditions for the orchestrator; ask when they are unresolved."
         }
       ]
     },
@@ -875,17 +960,26 @@
       "options": [
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask when the preferred orchestrator model is unavailable and no approved fallback applies."
         },
         {
           "id": "approved_order",
-          "label": "Approved order"
+          "label": "Approved order",
+          "instruction": "Use the approved fallback order for the orchestrator, validating current availability before dispatch."
         },
         {
           "id": "pause",
-          "label": "Pause"
+          "label": "Pause",
+          "instruction": "Pause affected orchestrator work when its preferred model is unavailable."
+        },
+        {
+          "id": "next_best",
+          "label": "Next-best available model",
+          "instruction": "Select the next-best suitable orchestrator model from the live catalogue within approved provider, spending and data-handling boundaries; ask if no authorized substitute exists."
         }
-      ]
+      ],
+      "next_best_policy": "Resolve suitability from task capability needs and live availability; preserve approved provider, spending, privacy and verification constraints."
     },
     {
       "id": "routing.orchestrator.fallback_order",
@@ -920,15 +1014,18 @@
       "options": [
         {
           "id": "economical_capable",
-          "label": "Economical capable"
+          "label": "Economical capable",
+          "instruction": "Use an economical capable model for the exploration scout, checking suitability against the task."
         },
         {
           "id": "balanced",
-          "label": "Balanced"
+          "label": "Balanced",
+          "instruction": "Use a balanced capability model for the exploration scout, resolved from live availability."
         },
         {
           "id": "strongest_practical",
-          "label": "Strongest practical"
+          "label": "Strongest practical",
+          "instruction": "Use the strongest practical model for the exploration scout within the approved resource boundary."
         }
       ]
     },
@@ -1059,15 +1156,18 @@
       "options": [
         {
           "id": "evidence_driven",
-          "label": "Evidence driven"
+          "label": "Evidence driven",
+          "instruction": "Reconsider exploration scout routing when failure evidence, ambiguity or risk justifies stronger assistance."
         },
         {
           "id": "ask_before_change",
-          "label": "Ask before change"
+          "label": "Ask before change",
+          "instruction": "Ask before changing the exploration scout routing policy."
         },
         {
           "id": "custom_conditions",
-          "label": "Custom conditions"
+          "label": "Custom conditions",
+          "instruction": "Apply the accepted custom escalation conditions for the exploration scout; ask when they are unresolved."
         }
       ]
     },
@@ -1107,17 +1207,26 @@
       "options": [
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask when the preferred exploration scout model is unavailable and no approved fallback applies."
         },
         {
           "id": "approved_order",
-          "label": "Approved order"
+          "label": "Approved order",
+          "instruction": "Use the approved fallback order for the exploration scout, validating current availability before dispatch."
         },
         {
           "id": "pause",
-          "label": "Pause"
+          "label": "Pause",
+          "instruction": "Pause affected exploration scout work when its preferred model is unavailable."
+        },
+        {
+          "id": "next_best",
+          "label": "Next-best available model",
+          "instruction": "Select the next-best suitable scout model from the live catalogue within approved provider, spending and data-handling boundaries; ask if no authorized substitute exists."
         }
-      ]
+      ],
+      "next_best_policy": "Resolve suitability from task capability needs and live availability; preserve approved provider, spending, privacy and verification constraints."
     },
     {
       "id": "routing.scout.fallback_order",
@@ -1156,15 +1265,18 @@
       "options": [
         {
           "id": "economical_capable",
-          "label": "Economical capable"
+          "label": "Economical capable",
+          "instruction": "Use an economical capable model for the implementation worker, checking suitability against the task."
         },
         {
           "id": "balanced",
-          "label": "Balanced"
+          "label": "Balanced",
+          "instruction": "Use a balanced capability model for the implementation worker, resolved from live availability."
         },
         {
           "id": "strongest_practical",
-          "label": "Strongest practical"
+          "label": "Strongest practical",
+          "instruction": "Use the strongest practical model for the implementation worker within the approved resource boundary."
         }
       ]
     },
@@ -1295,15 +1407,18 @@
       "options": [
         {
           "id": "evidence_driven",
-          "label": "Evidence driven"
+          "label": "Evidence driven",
+          "instruction": "Reconsider implementation worker routing when failure evidence, ambiguity or risk justifies stronger assistance."
         },
         {
           "id": "ask_before_change",
-          "label": "Ask before change"
+          "label": "Ask before change",
+          "instruction": "Ask before changing the implementation worker routing policy."
         },
         {
           "id": "custom_conditions",
-          "label": "Custom conditions"
+          "label": "Custom conditions",
+          "instruction": "Apply the accepted custom escalation conditions for the implementation worker; ask when they are unresolved."
         }
       ]
     },
@@ -1343,17 +1458,26 @@
       "options": [
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask when the preferred implementation worker model is unavailable and no approved fallback applies."
         },
         {
           "id": "approved_order",
-          "label": "Approved order"
+          "label": "Approved order",
+          "instruction": "Use the approved fallback order for the implementation worker, validating current availability before dispatch."
         },
         {
           "id": "pause",
-          "label": "Pause"
+          "label": "Pause",
+          "instruction": "Pause affected implementation worker work when its preferred model is unavailable."
+        },
+        {
+          "id": "next_best",
+          "label": "Next-best available model",
+          "instruction": "Select the next-best suitable worker model from the live catalogue within approved provider, spending and data-handling boundaries; ask if no authorized substitute exists."
         }
-      ]
+      ],
+      "next_best_policy": "Resolve suitability from task capability needs and live availability; preserve approved provider, spending, privacy and verification constraints."
     },
     {
       "id": "routing.worker.fallback_order",
@@ -1392,15 +1516,18 @@
       "options": [
         {
           "id": "economical_capable",
-          "label": "Economical capable"
+          "label": "Economical capable",
+          "instruction": "Use an economical capable model for the planning advisor, checking suitability against the task."
         },
         {
           "id": "balanced",
-          "label": "Balanced"
+          "label": "Balanced",
+          "instruction": "Use a balanced capability model for the planning advisor, resolved from live availability."
         },
         {
           "id": "strongest_practical",
-          "label": "Strongest practical"
+          "label": "Strongest practical",
+          "instruction": "Use the strongest practical model for the planning advisor within the approved resource boundary."
         }
       ]
     },
@@ -1531,15 +1658,18 @@
       "options": [
         {
           "id": "evidence_driven",
-          "label": "Evidence driven"
+          "label": "Evidence driven",
+          "instruction": "Reconsider planning advisor routing when failure evidence, ambiguity or risk justifies stronger assistance."
         },
         {
           "id": "ask_before_change",
-          "label": "Ask before change"
+          "label": "Ask before change",
+          "instruction": "Ask before changing the planning advisor routing policy."
         },
         {
           "id": "custom_conditions",
-          "label": "Custom conditions"
+          "label": "Custom conditions",
+          "instruction": "Apply the accepted custom escalation conditions for the planning advisor; ask when they are unresolved."
         }
       ]
     },
@@ -1579,17 +1709,26 @@
       "options": [
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask when the preferred planning advisor model is unavailable and no approved fallback applies."
         },
         {
           "id": "approved_order",
-          "label": "Approved order"
+          "label": "Approved order",
+          "instruction": "Use the approved fallback order for the planning advisor, validating current availability before dispatch."
         },
         {
           "id": "pause",
-          "label": "Pause"
+          "label": "Pause",
+          "instruction": "Pause affected planning advisor work when its preferred model is unavailable."
+        },
+        {
+          "id": "next_best",
+          "label": "Next-best available model",
+          "instruction": "Select the next-best suitable advisor model from the live catalogue within approved provider, spending and data-handling boundaries; ask if no authorized substitute exists."
         }
-      ]
+      ],
+      "next_best_policy": "Resolve suitability from task capability needs and live availability; preserve approved provider, spending, privacy and verification constraints."
     },
     {
       "id": "routing.advisor.fallback_order",
@@ -1628,15 +1767,18 @@
       "options": [
         {
           "id": "economical_capable",
-          "label": "Economical capable"
+          "label": "Economical capable",
+          "instruction": "Use an economical capable model for the reviewer, checking suitability against the task."
         },
         {
           "id": "balanced",
-          "label": "Balanced"
+          "label": "Balanced",
+          "instruction": "Use a balanced capability model for the reviewer, resolved from live availability."
         },
         {
           "id": "strongest_practical",
-          "label": "Strongest practical"
+          "label": "Strongest practical",
+          "instruction": "Use the strongest practical model for the reviewer within the approved resource boundary."
         }
       ]
     },
@@ -1767,15 +1909,18 @@
       "options": [
         {
           "id": "evidence_driven",
-          "label": "Evidence driven"
+          "label": "Evidence driven",
+          "instruction": "Reconsider reviewer routing when failure evidence, ambiguity or risk justifies stronger assistance."
         },
         {
           "id": "ask_before_change",
-          "label": "Ask before change"
+          "label": "Ask before change",
+          "instruction": "Ask before changing the reviewer routing policy."
         },
         {
           "id": "custom_conditions",
-          "label": "Custom conditions"
+          "label": "Custom conditions",
+          "instruction": "Apply the accepted custom escalation conditions for the reviewer; ask when they are unresolved."
         }
       ]
     },
@@ -1815,17 +1960,26 @@
       "options": [
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask when the preferred reviewer model is unavailable and no approved fallback applies."
         },
         {
           "id": "approved_order",
-          "label": "Approved order"
+          "label": "Approved order",
+          "instruction": "Use the approved fallback order for the reviewer, validating current availability before dispatch."
         },
         {
           "id": "pause",
-          "label": "Pause"
+          "label": "Pause",
+          "instruction": "Pause affected reviewer work when its preferred model is unavailable."
+        },
+        {
+          "id": "next_best",
+          "label": "Next-best available model",
+          "instruction": "Select the next-best suitable reviewer model from the live catalogue within approved provider, spending and data-handling boundaries; ask if no authorized substitute exists."
         }
-      ]
+      ],
+      "next_best_policy": "Resolve suitability from task capability needs and live availability; preserve approved provider, spending, privacy and verification constraints."
     },
     {
       "id": "routing.reviewer.fallback_order",
@@ -1864,15 +2018,18 @@
       "options": [
         {
           "id": "economical_capable",
-          "label": "Economical capable"
+          "label": "Economical capable",
+          "instruction": "Use an economical capable model for the mechanical-task worker, checking suitability against the task."
         },
         {
           "id": "balanced",
-          "label": "Balanced"
+          "label": "Balanced",
+          "instruction": "Use a balanced capability model for the mechanical-task worker, resolved from live availability."
         },
         {
           "id": "strongest_practical",
-          "label": "Strongest practical"
+          "label": "Strongest practical",
+          "instruction": "Use the strongest practical model for the mechanical-task worker within the approved resource boundary."
         }
       ]
     },
@@ -2003,15 +2160,18 @@
       "options": [
         {
           "id": "evidence_driven",
-          "label": "Evidence driven"
+          "label": "Evidence driven",
+          "instruction": "Reconsider mechanical-task worker routing when failure evidence, ambiguity or risk justifies stronger assistance."
         },
         {
           "id": "ask_before_change",
-          "label": "Ask before change"
+          "label": "Ask before change",
+          "instruction": "Ask before changing the mechanical-task worker routing policy."
         },
         {
           "id": "custom_conditions",
-          "label": "Custom conditions"
+          "label": "Custom conditions",
+          "instruction": "Apply the accepted custom escalation conditions for the mechanical-task worker; ask when they are unresolved."
         }
       ]
     },
@@ -2051,17 +2211,26 @@
       "options": [
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask when the preferred mechanical-task worker model is unavailable and no approved fallback applies."
         },
         {
           "id": "approved_order",
-          "label": "Approved order"
+          "label": "Approved order",
+          "instruction": "Use the approved fallback order for the mechanical-task worker, validating current availability before dispatch."
         },
         {
           "id": "pause",
-          "label": "Pause"
+          "label": "Pause",
+          "instruction": "Pause affected mechanical-task worker work when its preferred model is unavailable."
+        },
+        {
+          "id": "next_best",
+          "label": "Next-best available model",
+          "instruction": "Select the next-best suitable mechanical model from the live catalogue within approved provider, spending and data-handling boundaries; ask if no authorized substitute exists."
         }
-      ]
+      ],
+      "next_best_policy": "Resolve suitability from task capability needs and live availability; preserve approved provider, spending, privacy and verification constraints."
     },
     {
       "id": "routing.mechanical.fallback_order",
@@ -2112,15 +2281,18 @@
       "options": [
         {
           "id": "execute_within_scope",
-          "label": "Execute within scope"
+          "label": "Execute within scope",
+          "instruction": "Execute work within agreed scope and existing authorization, surfacing material decisions."
         },
         {
           "id": "milestones",
-          "label": "Milestones"
+          "label": "Milestones",
+          "instruction": "Check progress with the user at meaningful milestones before dependent work continues."
         },
         {
           "id": "plan_first",
-          "label": "Plan first"
+          "label": "Plan first",
+          "instruction": "Prepare a reviewable plan before implementation and obtain the required agreement."
         }
       ]
     },
@@ -2170,15 +2342,18 @@
       "options": [
         {
           "id": "reversible_assumptions",
-          "label": "Reversible assumptions"
+          "label": "Reversible assumptions",
+          "instruction": "Proceed with reasonable reversible assumptions within scope and state consequential assumptions."
         },
         {
           "id": "ask_when_material",
-          "label": "Ask when material"
+          "label": "Ask when material",
+          "instruction": "Ask when ambiguity would materially change scope, behavior or risk."
         },
         {
           "id": "ask_first",
-          "label": "Ask first"
+          "label": "Ask first",
+          "instruction": "Resolve uncertain requirements with the user before dependent implementation."
         }
       ]
     },
@@ -2193,11 +2368,13 @@
       "options": [
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask before expanding the agreed scope of the task."
         },
         {
           "id": "propose_separate_task",
-          "label": "Propose separate task"
+          "label": "Propose separate task",
+          "instruction": "Propose out-of-scope work as a separate task instead of silently including it."
         }
       ]
     },
@@ -2212,11 +2389,13 @@
       "options": [
         {
           "id": "follow_existing_policy",
-          "label": "Follow existing policy"
+          "label": "Follow existing policy",
+          "instruction": "Follow the project’s existing dependency and installation policy."
         },
         {
           "id": "propose_first",
-          "label": "Propose first"
+          "label": "Propose first",
+          "instruction": "Propose dependency additions before installing or introducing them."
         }
       ]
     },
@@ -2231,11 +2410,13 @@
       "options": [
         {
           "id": "existing_authorization_only",
-          "label": "Existing authorization only"
+          "label": "Existing authorization only",
+          "instruction": "Take external actions only when existing authorization covers the specific action."
         },
         {
           "id": "explicit_action_approval",
-          "label": "Explicit action approval"
+          "label": "Explicit action approval",
+          "instruction": "Obtain explicit approval for each consequential external action before executing it."
         }
       ]
     },
@@ -2268,15 +2449,18 @@
       "options": [
         {
           "id": "lightweight",
-          "label": "Lightweight"
+          "label": "Lightweight",
+          "instruction": "Use lightweight planning sufficient to define the next change and completion check."
         },
         {
           "id": "milestones",
-          "label": "Milestones"
+          "label": "Milestones",
+          "instruction": "Plan milestones with dependencies, acceptance checks and integration ownership."
         },
         {
           "id": "specification",
-          "label": "Specification"
+          "label": "Specification",
+          "instruction": "Write a detailed specification and implementation plan before substantial implementation."
         }
       ]
     },
@@ -2326,15 +2510,18 @@
       "options": [
         {
           "id": "targeted",
-          "label": "Targeted"
+          "label": "Targeted",
+          "instruction": "Research the specific facts needed to settle the current task."
         },
         {
           "id": "broad_when_uncertain",
-          "label": "Broad when uncertain"
+          "label": "Broad when uncertain",
+          "instruction": "Broaden research when uncertainty affects direction, feasibility or approach."
         },
         {
           "id": "user_requested",
-          "label": "User requested"
+          "label": "User requested",
+          "instruction": "Perform additional research when the user requests it."
         }
       ]
     },
@@ -2349,15 +2536,18 @@
       "options": [
         {
           "id": "when_useful",
-          "label": "When useful"
+          "label": "When useful",
+          "instruction": "Use scoped prototypes when they can cheaply resolve a design uncertainty."
         },
         {
           "id": "ask_first",
-          "label": "Ask first"
+          "label": "Ask first",
+          "instruction": "Ask before building a prototype to explore an approach."
         },
         {
           "id": "avoid",
-          "label": "Avoid"
+          "label": "Avoid",
+          "instruction": "Prefer analysis and existing evidence over building exploratory prototypes."
         }
       ]
     },
@@ -2372,11 +2562,13 @@
       "options": [
         {
           "id": "derive_and_validate",
-          "label": "Derive and validate"
+          "label": "Derive and validate",
+          "instruction": "Derive acceptance criteria from the request and validate material interpretations."
         },
         {
           "id": "user_supplied",
-          "label": "User supplied"
+          "label": "User supplied",
+          "instruction": "Use the user’s supplied acceptance criteria as the completion contract."
         }
       ]
     },
@@ -2391,11 +2583,13 @@
       "options": [
         {
           "id": "material_changes",
-          "label": "Material changes"
+          "label": "Material changes",
+          "instruction": "Update the plan when material facts or scope change."
         },
         {
           "id": "every_milestone",
-          "label": "Every milestone"
+          "label": "Every milestone",
+          "instruction": "Update plan status at each milestone and record new decisions."
         }
       ]
     },
@@ -2428,15 +2622,18 @@
       "options": [
         {
           "id": "action_cards",
-          "label": "Action cards"
+          "label": "Action cards",
+          "instruction": "Present decisions through question cards with concise context and a recommended option."
         },
         {
           "id": "brief",
-          "label": "Brief"
+          "label": "Brief",
+          "instruction": "Keep user-facing updates brief while retaining necessary evidence and limitations."
         },
         {
           "id": "detailed",
-          "label": "Detailed"
+          "label": "Detailed",
+          "instruction": "Give detailed explanations and supporting evidence appropriate to the user’s needs."
         }
       ]
     },
@@ -2486,15 +2683,18 @@
       "options": [
         {
           "id": "exceptions_only",
-          "label": "Exceptions only"
+          "label": "Exceptions only",
+          "instruction": "Provide updates for blockers, decisions and consequential exceptions rather than routine narration."
         },
         {
           "id": "milestones",
-          "label": "Milestones"
+          "label": "Milestones",
+          "instruction": "Provide concise updates when meaningful milestones complete or change."
         },
         {
           "id": "regular",
-          "label": "Regular"
+          "label": "Regular",
+          "instruction": "Provide regular concise progress updates throughout sustained work."
         }
       ]
     },
@@ -2509,15 +2709,18 @@
       "options": [
         {
           "id": "paragraph",
-          "label": "Paragraph"
+          "label": "Paragraph",
+          "instruction": "Use a concise paragraph stating the result, verification and material limitations."
         },
         {
           "id": "bullets",
-          "label": "Bullets"
+          "label": "Bullets",
+          "instruction": "Use scannable bullets for the result, verification and remaining issues."
         },
         {
           "id": "detailed_evidence",
-          "label": "Detailed evidence"
+          "label": "Detailed evidence",
+          "instruction": "Provide a detailed final report with evidence, validation and unresolved limitations."
         }
       ]
     },
@@ -2532,15 +2735,18 @@
       "options": [
         {
           "id": "plain_language",
-          "label": "Plain language"
+          "label": "Plain language",
+          "instruction": "Explain outcomes and decisions in plain language with only necessary technical detail."
         },
         {
           "id": "technical",
-          "label": "Technical"
+          "label": "Technical",
+          "instruction": "Include technical details that let the user assess implementation decisions and evidence."
         },
         {
           "id": "adaptive",
-          "label": "Adaptive"
+          "label": "Adaptive",
+          "instruction": "Adapt explanation depth to the user’s familiarity and the decision at hand."
         }
       ]
     },
@@ -2555,15 +2761,18 @@
       "options": [
         {
           "id": "recommended_card",
-          "label": "Recommended card"
+          "label": "Recommended card",
+          "instruction": "Use a question card with a recommended choice and concise tradeoffs."
         },
         {
           "id": "options_with_tradeoffs",
-          "label": "Options with tradeoffs"
+          "label": "Options with tradeoffs",
+          "instruction": "Present viable options with their practical consequences before requesting a choice."
         },
         {
           "id": "discussion",
-          "label": "Discussion"
+          "label": "Discussion",
+          "instruction": "Discuss consequential decisions with the user before settling the approach."
         }
       ]
     },
@@ -2596,15 +2805,18 @@
       "options": [
         {
           "id": "recommend",
-          "label": "Recommend"
+          "label": "Recommend",
+          "instruction": "Recommend a concrete default and explain the reason briefly."
         },
         {
           "id": "compare",
-          "label": "Compare"
+          "label": "Compare",
+          "instruction": "Compare viable approaches and make their tradeoffs clear."
         },
         {
           "id": "discuss",
-          "label": "Discuss"
+          "label": "Discuss",
+          "instruction": "Discuss the decision with the user before choosing an approach."
         }
       ]
     },
@@ -2654,11 +2866,13 @@
       "options": [
         {
           "id": "two_or_three",
-          "label": "Two or three"
+          "label": "Two or three",
+          "instruction": "Present the two or three strongest viable choices."
         },
         {
           "id": "all_viable",
-          "label": "All viable"
+          "label": "All viable",
+          "instruction": "Present all materially viable choices when asking for a decision."
         }
       ]
     },
@@ -2673,11 +2887,13 @@
       "options": [
         {
           "id": "proceed_within_scope",
-          "label": "Proceed within scope"
+          "label": "Proceed within scope",
+          "instruction": "Proceed with reversible decisions within agreed scope and existing authorization."
         },
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask before choosing between materially different reversible approaches."
         }
       ]
     },
@@ -2692,11 +2908,13 @@
       "options": [
         {
           "id": "dependent_work_only",
-          "label": "Dependent work only"
+          "label": "Dependent work only",
+          "instruction": "Pause only work that depends on an unanswered question and continue independent work."
         },
         {
           "id": "whole_task",
-          "label": "Whole task"
+          "label": "Whole task",
+          "instruction": "Pause the task when an unresolved decision could invalidate the whole approach."
         }
       ]
     },
@@ -2729,15 +2947,18 @@
       "options": [
         {
           "id": "follow_conventions",
-          "label": "Follow conventions"
+          "label": "Follow conventions",
+          "instruction": "Follow the repository’s established conventions and interfaces."
         },
         {
           "id": "targeted_cleanup",
-          "label": "Targeted cleanup"
+          "label": "Targeted cleanup",
+          "instruction": "Include targeted cleanup that directly improves the change’s clarity and correctness."
         },
         {
           "id": "modernize_deliberately",
-          "label": "Modernize deliberately"
+          "label": "Modernize deliberately",
+          "instruction": "Modernize deliberately with explicit compatibility and migration reasoning."
         }
       ]
     },
@@ -2787,15 +3008,18 @@
       "options": [
         {
           "id": "task_scope",
-          "label": "Task scope"
+          "label": "Task scope",
+          "instruction": "Keep refactoring within the task’s implementation scope."
         },
         {
           "id": "adjacent_when_justified",
-          "label": "Adjacent when justified"
+          "label": "Adjacent when justified",
+          "instruction": "Refactor adjacent code when a concrete benefit justifies the added scope."
         },
         {
           "id": "propose_separately",
-          "label": "Propose separately"
+          "label": "Propose separately",
+          "instruction": "Propose unrelated refactoring separately from the requested change."
         }
       ]
     },
@@ -2810,11 +3034,13 @@
       "options": [
         {
           "id": "prefer_existing",
-          "label": "Prefer existing"
+          "label": "Prefer existing",
+          "instruction": "Prefer existing dependencies and platform capabilities when they meet the need."
         },
         {
           "id": "evaluate_additions",
-          "label": "Evaluate additions"
+          "label": "Evaluate additions",
+          "instruction": "Evaluate proposed dependencies for concrete benefits, maintenance and compatibility."
         }
       ]
     },
@@ -2829,11 +3055,13 @@
       "options": [
         {
           "id": "preserve_existing",
-          "label": "Preserve existing"
+          "label": "Preserve existing",
+          "instruction": "Preserve existing supported behavior and compatibility unless an authorized change requires otherwise."
         },
         {
           "id": "explicit_target",
-          "label": "Explicit target"
+          "label": "Explicit target",
+          "instruction": "Work to an explicit agreed compatibility target and disclose migrations."
         }
       ]
     },
@@ -2848,15 +3076,18 @@
       "options": [
         {
           "id": "behavior_changes",
-          "label": "Behavior changes"
+          "label": "Behavior changes",
+          "instruction": "Update documentation when user-visible behavior or workflows change."
         },
         {
           "id": "public_interfaces",
-          "label": "Public interfaces"
+          "label": "Public interfaces",
+          "instruction": "Document changed public interfaces and their supported use."
         },
         {
           "id": "on_request",
-          "label": "On request"
+          "label": "On request",
+          "instruction": "Add explanatory documentation when requested or required by the repository."
         }
       ]
     },
@@ -2889,15 +3120,18 @@
       "options": [
         {
           "id": "keep_current",
-          "label": "Keep current"
+          "label": "Keep current",
+          "instruction": "Keep the existing repository organization while implementing the requested work."
         },
         {
           "id": "recommend_improvements",
-          "label": "Recommend improvements"
+          "label": "Recommend improvements",
+          "instruction": "Recommend concrete organization improvements without moving repositories during profiling."
         },
         {
           "id": "explicit_organization",
-          "label": "Explicit organization"
+          "label": "Explicit organization",
+          "instruction": "Use the explicitly agreed repository organization and scope migrations separately."
         }
       ]
     },
@@ -2947,15 +3181,18 @@
       "options": [
         {
           "id": "existing",
-          "label": "Existing"
+          "label": "Existing",
+          "instruction": "Follow the existing repository layout and package boundaries."
         },
         {
           "id": "monorepo",
-          "label": "Monorepo"
+          "label": "Monorepo",
+          "instruction": "Organize related packages within the agreed monorepo boundaries."
         },
         {
           "id": "separate_repos",
-          "label": "Separate repos"
+          "label": "Separate repos",
+          "instruction": "Keep the agreed projects in separate repositories with explicit integration boundaries."
         }
       ]
     },
@@ -2970,11 +3207,13 @@
       "options": [
         {
           "id": "separate_boundaries",
-          "label": "Separate boundaries"
+          "label": "Separate boundaries",
+          "instruction": "Maintain separate boundaries for each client’s code, state and credentials."
         },
         {
           "id": "existing_boundaries",
-          "label": "Existing boundaries"
+          "label": "Existing boundaries",
+          "instruction": "Preserve existing client separation and identify any unclear boundaries."
         }
       ]
     },
@@ -2989,15 +3228,18 @@
       "options": [
         {
           "id": "existing",
-          "label": "Existing"
+          "label": "Existing",
+          "instruction": "Use existing shared packages rather than creating new shared abstractions by default."
         },
         {
           "id": "propose_extraction",
-          "label": "Propose extraction"
+          "label": "Propose extraction",
+          "instruction": "Propose package extraction when concrete reuse justifies the boundary."
         },
         {
           "id": "avoid",
-          "label": "Avoid"
+          "label": "Avoid",
+          "instruction": "Keep implementations local unless an agreed requirement justifies sharing."
         }
       ]
     },
@@ -3012,11 +3254,13 @@
       "options": [
         {
           "id": "separate_plan",
-          "label": "Separate plan"
+          "label": "Separate plan",
+          "instruction": "Scope repository restructuring as a separate migration plan."
         },
         {
           "id": "include_if_authorized",
-          "label": "Include if authorized"
+          "label": "Include if authorized",
+          "instruction": "Include structure migrations only when the task’s existing authorization covers them."
         }
       ]
     },
@@ -3049,15 +3293,18 @@
       "options": [
         {
           "id": "prepare_diff",
-          "label": "Prepare diff"
+          "label": "Prepare diff",
+          "instruction": "Prepare a reviewable diff and stop at the agreed delivery boundary."
         },
         {
           "id": "propose_pr_workflow",
-          "label": "Propose pr workflow"
+          "label": "Propose pr workflow",
+          "instruction": "Propose a branch-and-PR workflow using the repository’s existing host and policy."
         },
         {
           "id": "authorized_delivery",
-          "label": "Authorized delivery"
+          "label": "Authorized delivery",
+          "instruction": "Carry changes through the source-control steps already authorized for this task."
         }
       ]
     },
@@ -3107,15 +3354,18 @@
       "options": [
         {
           "id": "per_task",
-          "label": "Per task"
+          "label": "Per task",
+          "instruction": "Use a focused branch for each task under the existing branch policy."
         },
         {
           "id": "per_feature",
-          "label": "Per feature"
+          "label": "Per feature",
+          "instruction": "Keep a feature’s related changes on a coordinated feature branch."
         },
         {
           "id": "existing_policy",
-          "label": "Existing policy"
+          "label": "Existing policy",
+          "instruction": "Follow the repository’s existing branching and base-branch policy."
         }
       ]
     },
@@ -3130,15 +3380,18 @@
       "options": [
         {
           "id": "when_needed",
-          "label": "When needed"
+          "label": "When needed",
+          "instruction": "Use isolated worktrees when concurrent edits or workspace state require them."
         },
         {
           "id": "always_worktree",
-          "label": "Always worktree"
+          "label": "Always worktree",
+          "instruction": "Use isolated worktrees for implementation tasks where supported."
         },
         {
           "id": "shared_checkout",
-          "label": "Shared checkout"
+          "label": "Shared checkout",
+          "instruction": "Use the shared checkout with explicit edit ownership and integration coordination."
         }
       ]
     },
@@ -3153,15 +3406,18 @@
       "options": [
         {
           "id": "focused",
-          "label": "Focused"
+          "label": "Focused",
+          "instruction": "Make focused commits that each express one coherent change."
         },
         {
           "id": "milestone",
-          "label": "Milestone"
+          "label": "Milestone",
+          "instruction": "Commit completed milestones with clear validation evidence."
         },
         {
           "id": "single_change",
-          "label": "Single change"
+          "label": "Single change",
+          "instruction": "Keep the task as one coherent commit when the change is suitably small."
         }
       ]
     },
@@ -3176,15 +3432,18 @@
       "options": [
         {
           "id": "draft",
-          "label": "Draft"
+          "label": "Draft",
+          "instruction": "Open draft PRs when authorized and indicate remaining work."
         },
         {
           "id": "ready_when_validated",
-          "label": "Ready when validated"
+          "label": "Ready when validated",
+          "instruction": "Mark PRs ready only when required validation and review preparation are complete."
         },
         {
           "id": "on_request",
-          "label": "On request"
+          "label": "On request",
+          "instruction": "Open PRs when the user requests or explicitly authorizes them."
         }
       ]
     },
@@ -3199,11 +3458,13 @@
       "options": [
         {
           "id": "existing_authorization",
-          "label": "Existing authorization"
+          "label": "Existing authorization",
+          "instruction": "Merge only when existing authorization and repository policy permit it."
         },
         {
           "id": "human_approval",
-          "label": "Human approval"
+          "label": "Human approval",
+          "instruction": "Wait for human approval before merging changes."
         }
       ]
     },
@@ -3236,15 +3497,18 @@
       "options": [
         {
           "id": "proportionate",
-          "label": "Proportionate"
+          "label": "Proportionate",
+          "instruction": "Choose validation proportionate to the change’s behavior, risk and available checks."
         },
         {
           "id": "test_first",
-          "label": "Test first"
+          "label": "Test first",
+          "instruction": "Write a failing behavior test before implementation where the test-first policy applies."
         },
         {
           "id": "additional_assurance",
-          "label": "Additional assurance"
+          "label": "Additional assurance",
+          "instruction": "Add assurance appropriate to consequential changes, including independent evidence where useful."
         }
       ]
     },
@@ -3294,15 +3558,18 @@
       "options": [
         {
           "id": "behavior_and_risk",
-          "label": "Behavior and risk"
+          "label": "Behavior and risk",
+          "instruction": "Add tests for changed behavior and meaningful risks rather than implementation details."
         },
         {
           "id": "all_changes",
-          "label": "All changes"
+          "label": "All changes",
+          "instruction": "Add appropriate tests for every change and explain any untestable behavior."
         },
         {
           "id": "existing_checks_only",
-          "label": "Existing checks only"
+          "label": "Existing checks only",
+          "instruction": "Use the existing checks and disclose gaps without adding tests by default."
         }
       ]
     },
@@ -3317,15 +3584,18 @@
       "options": [
         {
           "id": "when_ui_changes",
-          "label": "When ui changes"
+          "label": "When ui changes",
+          "instruction": "Verify changed interactive behavior in the appropriate browser or device when available."
         },
         {
           "id": "when_requested",
-          "label": "When requested"
+          "label": "When requested",
+          "instruction": "Perform interactive browser or device verification when the user requests it."
         },
         {
           "id": "risk_based",
-          "label": "Risk based"
+          "label": "Risk based",
+          "instruction": "Use interactive verification when the change’s risks require evidence beyond static checks."
         }
       ]
     },
@@ -3340,11 +3610,13 @@
       "options": [
         {
           "id": "report_and_diagnose",
-          "label": "Report and diagnose"
+          "label": "Report and diagnose",
+          "instruction": "Report flaky checks accurately and investigate their cause before claiming validation."
         },
         {
           "id": "stop_delivery",
-          "label": "Stop delivery"
+          "label": "Stop delivery",
+          "instruction": "Stop delivery when a flaky required check leaves the completion condition unresolved."
         }
       ]
     },
@@ -3359,11 +3631,13 @@
       "options": [
         {
           "id": "focused_then_required",
-          "label": "Focused then required"
+          "label": "Focused then required",
+          "instruction": "Run focused checks first, then all checks required by the repository and change."
         },
         {
           "id": "full_suite",
-          "label": "Full suite"
+          "label": "Full suite",
+          "instruction": "Run the relevant full test suite before claiming the change is validated."
         }
       ]
     },
@@ -3396,15 +3670,18 @@
       "options": [
         {
           "id": "risk_based",
-          "label": "Risk based"
+          "label": "Risk based",
+          "instruction": "Choose review depth according to consequences and available validation."
         },
         {
           "id": "substantive_changes",
-          "label": "Substantive changes"
+          "label": "Substantive changes",
+          "instruction": "Use independent review for substantive changes before the agreed delivery boundary."
         },
         {
           "id": "controlled_release",
-          "label": "Controlled release"
+          "label": "Controlled release",
+          "instruction": "Follow controlled-release review and authorization requirements before release."
         }
       ]
     },
@@ -3454,15 +3731,18 @@
       "options": [
         {
           "id": "fresh_context",
-          "label": "Fresh context"
+          "label": "Fresh context",
+          "instruction": "Use a reviewer with fresh context to assess the change and evidence."
         },
         {
           "id": "different_family_when_available",
-          "label": "Different family when available"
+          "label": "Different family when available",
+          "instruction": "Prefer a different model family for independent review when available and authorized."
         },
         {
           "id": "existing_team",
-          "label": "Existing team"
+          "label": "Existing team",
+          "instruction": "Use the project’s existing review team and ownership rules."
         }
       ]
     },
@@ -3477,15 +3757,18 @@
       "options": [
         {
           "id": "blocker_high",
-          "label": "Blocker high"
+          "label": "Blocker high",
+          "instruction": "Treat blocker and high-severity review findings as delivery blockers."
         },
         {
           "id": "all_substantive",
-          "label": "All substantive"
+          "label": "All substantive",
+          "instruction": "Treat all substantive review findings as blockers until resolved or explicitly accepted."
         },
         {
           "id": "existing_policy",
-          "label": "Existing policy"
+          "label": "Existing policy",
+          "instruction": "Apply the repository’s existing policy for which review findings block delivery."
         }
       ]
     },
@@ -3500,11 +3783,13 @@
       "options": [
         {
           "id": "security_migrations",
-          "label": "Security migrations"
+          "label": "Security migrations",
+          "instruction": "Use specialist review when security or migration risks justify it."
         },
         {
           "id": "on_request",
-          "label": "On request"
+          "label": "On request",
+          "instruction": "Request specialist reviewers when the user asks for them."
         }
       ]
     },
@@ -3519,11 +3804,13 @@
       "options": [
         {
           "id": "bounded_escalation",
-          "label": "Bounded escalation"
+          "label": "Bounded escalation",
+          "instruction": "Bound repeated review cycles and escalate unresolved disagreements with concrete evidence."
         },
         {
           "id": "until_resolved_within_budget",
-          "label": "Until resolved within budget"
+          "label": "Until resolved within budget",
+          "instruction": "Continue review and repair until findings are resolved within the approved budget."
         }
       ]
     },
@@ -3538,11 +3825,13 @@
       "options": [
         {
           "id": "self_check",
-          "label": "Self check"
+          "label": "Self check",
+          "instruction": "Use proportionate self-checks for trivial changes unless existing policy requires independent review."
         },
         {
           "id": "independent_review",
-          "label": "Independent review"
+          "label": "Independent review",
+          "instruction": "Obtain independent review even for trivial changes under the selected policy."
         }
       ]
     },
@@ -3575,15 +3864,18 @@
       "options": [
         {
           "id": "reviewable_diff",
-          "label": "Reviewable diff"
+          "label": "Reviewable diff",
+          "instruction": "Finish with a reviewable diff and validation evidence."
         },
         {
           "id": "propose_ready_pr",
-          "label": "Propose ready pr"
+          "label": "Propose ready pr",
+          "instruction": "Prepare a validated ready PR when the user’s existing authorization permits it."
         },
         {
           "id": "authorized_release",
-          "label": "Authorized release"
+          "label": "Authorized release",
+          "instruction": "Carry work through release only within explicit existing release authorization."
         }
       ]
     },
@@ -3633,15 +3925,18 @@
       "options": [
         {
           "id": "none",
-          "label": "None"
+          "label": "None",
+          "instruction": "Stop before deploying to an environment unless separately authorized."
         },
         {
           "id": "staging_when_authorized",
-          "label": "Staging when authorized"
+          "label": "Staging when authorized",
+          "instruction": "Deploy to staging only within existing environment authorization."
         },
         {
           "id": "production_when_authorized",
-          "label": "Production when authorized"
+          "label": "Production when authorized",
+          "instruction": "Deploy to production only within explicit production authorization."
         }
       ]
     },
@@ -3656,15 +3951,18 @@
       "options": [
         {
           "id": "plan_for_risk",
-          "label": "Plan for risk"
+          "label": "Plan for risk",
+          "instruction": "Plan rollback when the change’s operational risk warrants it."
         },
         {
           "id": "always_document",
-          "label": "Always document"
+          "label": "Always document",
+          "instruction": "Document a rollback approach for each delivery."
         },
         {
           "id": "existing_process",
-          "label": "Existing process"
+          "label": "Existing process",
+          "instruction": "Use the existing project rollback and recovery process."
         }
       ]
     },
@@ -3679,15 +3977,18 @@
       "options": [
         {
           "id": "user_visible_changes",
-          "label": "User visible changes"
+          "label": "User visible changes",
+          "instruction": "Record release notes for user-visible changes."
         },
         {
           "id": "every_delivery",
-          "label": "Every delivery"
+          "label": "Every delivery",
+          "instruction": "Record delivery notes with behavior changes and validation for every delivery."
         },
         {
           "id": "on_request",
-          "label": "On request"
+          "label": "On request",
+          "instruction": "Write release or delivery notes when requested or required by project policy."
         }
       ]
     },
@@ -3702,11 +4003,13 @@
       "options": [
         {
           "id": "own_artifacts",
-          "label": "Own artifacts"
+          "label": "Own artifacts",
+          "instruction": "Clean up artifacts created for this task when no longer needed and safe to remove."
         },
         {
           "id": "preserve_for_resume",
-          "label": "Preserve for resume"
+          "label": "Preserve for resume",
+          "instruction": "Preserve task artifacts needed for reliable resumption and record their purpose."
         }
       ]
     },
@@ -3739,19 +4042,23 @@
       "options": [
         {
           "id": "retain_existing_or_unresolved",
-          "label": "Retain existing or unresolved"
+          "label": "Retain existing or unresolved",
+          "instruction": "Retain the existing secret workflow and disclose missing access without inventing credentials."
         },
         {
           "id": "existing_manager",
-          "label": "Existing manager"
+          "label": "Existing manager",
+          "instruction": "Obtain secrets through the approved existing secret manager."
         },
         {
           "id": "runtime_injection",
-          "label": "Runtime injection"
+          "label": "Runtime injection",
+          "instruction": "Supply credentials through approved runtime injection rather than repository files."
         },
         {
           "id": "local_env",
-          "label": "Local env"
+          "label": "Local env",
+          "instruction": "Use approved ignored local environment files without committing or printing credential values."
         }
       ]
     },
@@ -3801,11 +4108,13 @@
       "options": [
         {
           "id": "native_secret_channel",
-          "label": "Native secret channel"
+          "label": "Native secret channel",
+          "instruction": "Request missing secrets through the harness’s supported secret-entry channel."
         },
         {
           "id": "existing_approved_channel",
-          "label": "Existing approved channel"
+          "label": "Existing approved channel",
+          "instruction": "Use the existing approved secret-delivery channel when access is missing."
         }
       ]
     },
@@ -3820,11 +4129,13 @@
       "options": [
         {
           "id": "minimum_scope",
-          "label": "Minimum scope"
+          "label": "Minimum scope",
+          "instruction": "Give delegated tasks only the credential access required for their scope."
         },
         {
           "id": "no_direct_access",
-          "label": "No direct access"
+          "label": "No direct access",
+          "instruction": "Keep credentials out of delegated workers and broker necessary operations through an authorized owner."
         }
       ]
     },
@@ -3839,11 +4150,13 @@
       "options": [
         {
           "id": "separate_credentials",
-          "label": "Separate credentials"
+          "label": "Separate credentials",
+          "instruction": "Use separate credentials for distinct environments and accounts."
         },
         {
           "id": "existing_boundaries",
-          "label": "Existing boundaries"
+          "label": "Existing boundaries",
+          "instruction": "Preserve existing environment and account access boundaries."
         }
       ]
     },
@@ -3858,11 +4171,13 @@
       "options": [
         {
           "id": "human_owner",
-          "label": "Human owner"
+          "label": "Human owner",
+          "instruction": "Leave credential rotation to the designated human owner unless separately authorized."
         },
         {
           "id": "approved_existing_workflow",
-          "label": "Approved existing workflow"
+          "label": "Approved existing workflow",
+          "instruction": "Use the approved existing credential-rotation workflow within its authorization."
         }
       ]
     },
@@ -3895,15 +4210,18 @@
       "options": [
         {
           "id": "existing_only",
-          "label": "Existing only"
+          "label": "Existing only",
+          "instruction": "Use the tools and skills already available for the task."
         },
         {
           "id": "recommend_additions",
-          "label": "Recommend additions"
+          "label": "Recommend additions",
+          "instruction": "Recommend additional tools when they provide a concrete benefit, before installing them."
         },
         {
           "id": "configure_approved",
-          "label": "Configure approved"
+          "label": "Configure approved",
+          "instruction": "Configure additional tools only when the user has approved the installation and access scope."
         }
       ]
     },
@@ -3953,11 +4271,13 @@
       "options": [
         {
           "id": "project",
-          "label": "Project"
+          "label": "Project",
+          "instruction": "Prefer project-scoped installation when an installation is authorized."
         },
         {
           "id": "user_when_approved",
-          "label": "User when approved"
+          "label": "User when approved",
+          "instruction": "Use user-level installation only when explicitly approved."
         }
       ]
     },
@@ -3972,11 +4292,13 @@
       "options": [
         {
           "id": "approved_only",
-          "label": "Approved only"
+          "label": "Approved only",
+          "instruction": "Use external services only within existing account and data-handling authorization."
         },
         {
           "id": "propose_first",
-          "label": "Propose first"
+          "label": "Propose first",
+          "instruction": "Propose external services before adding their cost, access or data transfer."
         }
       ]
     },
@@ -3991,11 +4313,13 @@
       "options": [
         {
           "id": "portable_core",
-          "label": "Portable core"
+          "label": "Portable core",
+          "instruction": "Keep shared instruction behavior portable and place harness-specific details in adapters."
         },
         {
           "id": "harness_optimized",
-          "label": "Harness optimized"
+          "label": "Harness optimized",
+          "instruction": "Use harness-specific capabilities where available and disclose portability limitations."
         }
       ]
     },
@@ -4010,11 +4334,13 @@
       "options": [
         {
           "id": "minimum_permissions",
-          "label": "Minimum permissions"
+          "label": "Minimum permissions",
+          "instruction": "Grant connectors only the minimum permissions needed for authorized work."
         },
         {
           "id": "existing_permissions",
-          "label": "Existing permissions"
+          "label": "Existing permissions",
+          "instruction": "Use existing connector permissions within the task’s authorization."
         }
       ]
     },
@@ -4047,15 +4373,18 @@
       "options": [
         {
           "id": "project_notes",
-          "label": "Project notes"
+          "label": "Project notes",
+          "instruction": "Maintain concise project notes for decisions, state and ongoing work."
         },
         {
           "id": "task_handoffs",
-          "label": "Task handoffs"
+          "label": "Task handoffs",
+          "instruction": "Record task handoffs with evidence and remaining work at ownership changes."
         },
         {
           "id": "minimal",
-          "label": "Minimal"
+          "label": "Minimal",
+          "instruction": "Persist only the minimum information needed for reliable continuation."
         }
       ]
     },
@@ -4105,15 +4434,18 @@
       "options": [
         {
           "id": "decisions_and_state",
-          "label": "Decisions and state"
+          "label": "Decisions and state",
+          "instruction": "Record decisions, current state, evidence and unresolved issues."
         },
         {
           "id": "task_summary",
-          "label": "Task summary"
+          "label": "Task summary",
+          "instruction": "Record a concise task summary with evidence and next actions."
         },
         {
           "id": "minimal",
-          "label": "Minimal"
+          "label": "Minimal",
+          "instruction": "Keep persistent notes minimal and focused on what cannot be rediscovered cheaply."
         }
       ]
     },
@@ -4128,11 +4460,13 @@
       "options": [
         {
           "id": "verify_before_reuse",
-          "label": "Verify before reuse"
+          "label": "Verify before reuse",
+          "instruction": "Verify changeable recorded facts against current sources before reusing them."
         },
         {
           "id": "review_at_handoff",
-          "label": "Review at handoff"
+          "label": "Review at handoff",
+          "instruction": "Review handoff facts for freshness when transferring ownership."
         }
       ]
     },
@@ -4147,11 +4481,13 @@
       "options": [
         {
           "id": "project_policy",
-          "label": "Project policy"
+          "label": "Project policy",
+          "instruction": "Follow the project’s existing retention and deletion policy."
         },
         {
           "id": "until_task_complete",
-          "label": "Until task complete"
+          "label": "Until task complete",
+          "instruction": "Retain task notes until completion, subject to existing retention requirements."
         }
       ]
     },
@@ -4166,11 +4502,13 @@
       "options": [
         {
           "id": "per_client",
-          "label": "Per client"
+          "label": "Per client",
+          "instruction": "Keep persistent notes separated by client to prevent context leakage."
         },
         {
           "id": "per_project",
-          "label": "Per project"
+          "label": "Per project",
+          "instruction": "Keep persistent notes scoped to the owning project."
         }
       ]
     },
@@ -4203,15 +4541,18 @@
       "options": [
         {
           "id": "adaptive",
-          "label": "Adaptive"
+          "label": "Adaptive",
+          "instruction": "Adapt recovery to failure evidence, remaining budget and task risk."
         },
         {
           "id": "ask_early",
-          "label": "Ask early"
+          "label": "Ask early",
+          "instruction": "Ask early when failure changes feasibility, scope or a consequential decision."
         },
         {
           "id": "preserve_for_later",
-          "label": "Preserve for later"
+          "label": "Preserve for later",
+          "instruction": "Preserve evidence and resumable state when work must stop."
         }
       ]
     },
@@ -4261,15 +4602,18 @@
       "options": [
         {
           "id": "two_then_reconsider",
-          "label": "Two then reconsider"
+          "label": "Two then reconsider",
+          "instruction": "After two unproductive attempts, reconsider the diagnosis, scope or model before retrying."
         },
         {
           "id": "one_then_reconsider",
-          "label": "One then reconsider"
+          "label": "One then reconsider",
+          "instruction": "After one unproductive attempt, reconsider the approach before repeating it."
         },
         {
           "id": "adaptive_budget",
-          "label": "Adaptive budget"
+          "label": "Adaptive budget",
+          "instruction": "Bound retries using observed progress, remaining budget and failure consequences."
         }
       ]
     },
@@ -4284,15 +4628,18 @@
       "options": [
         {
           "id": "stronger_within_policy",
-          "label": "Stronger within policy"
+          "label": "Stronger within policy",
+          "instruction": "Escalate to stronger assistance only within the approved routing and resource policy."
         },
         {
           "id": "rescope",
-          "label": "Rescope"
+          "label": "Rescope",
+          "instruction": "Re-scope the failing work into a smaller verifiable task."
         },
         {
           "id": "ask",
-          "label": "Ask"
+          "label": "Ask",
+          "instruction": "Ask the user when recovery requires a material scope or resource decision."
         }
       ]
     },
@@ -4307,11 +4654,13 @@
       "options": [
         {
           "id": "preserve_evidence",
-          "label": "Preserve evidence"
+          "label": "Preserve evidence",
+          "instruction": "Preserve failure evidence and the state needed to diagnose the issue."
         },
         {
           "id": "revert_own_if_safe",
-          "label": "Revert own if safe"
+          "label": "Revert own if safe",
+          "instruction": "Revert only this task’s changes when safe and preserve evidence needed to resume."
         }
       ]
     },
@@ -4326,11 +4675,13 @@
       "options": [
         {
           "id": "record_blocker",
-          "label": "Record blocker"
+          "label": "Record blocker",
+          "instruction": "Record the concrete blocker, evidence and condition needed to resume."
         },
         {
           "id": "handoff_summary",
-          "label": "Handoff summary"
+          "label": "Handoff summary",
+          "instruction": "Write a handoff summary with completed work, failed checks and next actions."
         }
       ]
     },
@@ -4363,15 +4714,18 @@
       "options": [
         {
           "id": "describe",
-          "label": "Describe"
+          "label": "Describe",
+          "instruction": "Ask the user to describe additional behavior preferences and validate the interpretation."
         },
         {
           "id": "retain_existing",
-          "label": "Retain existing"
+          "label": "Retain existing",
+          "instruction": ""
         },
         {
           "id": "unspecified",
-          "label": "Unspecified"
+          "label": "Unspecified",
+          "instruction": ""
         }
       ]
     },
@@ -4421,11 +4775,13 @@
       "options": [
         {
           "id": "describe_separately",
-          "label": "Describe separately"
+          "label": "Describe separately",
+          "instruction": "Record separately described exceptions with scope and validate them before activation."
         },
         {
           "id": "existing_policy",
-          "label": "Existing policy"
+          "label": "Existing policy",
+          "instruction": "Follow existing project exceptions and disclose conflicts with new preferences."
         }
       ]
     },
@@ -4500,7 +4856,8 @@
         "routing.mechanical.model_mode": "runtime_selection",
         "routing.mechanical.effort": "adaptive",
         "routing.mechanical.escalation": "evidence_driven",
-        "routing.mechanical.fallback": "ask"
+        "routing.mechanical.fallback": "ask",
+        "delegation.handback": "evidence"
       }
     },
     "parallel_tasks": {
@@ -4554,7 +4911,8 @@
         "routing.mechanical.model_mode": "runtime_selection",
         "routing.mechanical.effort": "adaptive",
         "routing.mechanical.escalation": "evidence_driven",
-        "routing.mechanical.fallback": "ask"
+        "routing.mechanical.fallback": "ask",
+        "delegation.handback": "evidence"
       }
     },
     "hands_on": {
@@ -4608,7 +4966,8 @@
         "routing.mechanical.model_mode": "runtime_selection",
         "routing.mechanical.effort": "adaptive",
         "routing.mechanical.escalation": "evidence_driven",
-        "routing.mechanical.fallback": "ask"
+        "routing.mechanical.fallback": "ask",
+        "delegation.handback": "evidence"
       }
     }
   }

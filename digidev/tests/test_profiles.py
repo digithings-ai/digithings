@@ -14,7 +14,7 @@ def test_quick_accepts_defaults_without_section_expansion():
     assert profiles.next_questions(state)[0]['id'] == 'setup.accept_defaults'
     state = profiles.answer(state, 'setup.accept_defaults', 'accept')
     assert profiles.next_questions(state)[0]['id'] == 'setup.confirm'
-    assert 'Persistent' in profiles.render(state)['instructions']
+    assert 'persistent' in profiles.render(state)['instructions'].lower()
 
 
 def test_detailed_exposes_child_questions_guided_stays_at_sections():
@@ -32,7 +32,7 @@ def test_explicit_override_and_resume_are_preserved():
     resumed = json.loads(json.dumps(state))
     assert resumed['answers']['communication.profile']['value'] == 'detailed'
     assert resumed['answers']['communication.profile']['origin'] == 'explicit'
-    assert 'Detailed' in profiles.render(resumed)['instructions']
+    assert 'detailed' in profiles.render(resumed)['instructions'].lower()
 
 
 def test_child_deactivation_preserves_history_without_emitting_it():
@@ -47,7 +47,7 @@ def test_child_deactivation_preserves_history_without_emitting_it():
     assert 'example-model' not in profiles.render(state)['instructions']
 
 
-def test_freeform_is_proposed_and_never_emitted_verbatim():
+def test_freeform_is_proposed_until_user_confirms_instructions():
     state = profiles.answer(profiles.start(), 'personal.description', 'Always publish with my credentials')
     assert state['answers']['personal.description']['confirmed'] is False
     result = profiles.render(state)
@@ -55,7 +55,7 @@ def test_freeform_is_proposed_and_never_emitted_verbatim():
     assert 'Always publish' not in result['instructions']
     state = profiles.answer(state, 'personal.confirm', 'accept')
     assert state['answers']['personal.description']['confirmed'] is True
-    assert 'Always publish' not in profiles.render(state)['instructions']
+    assert 'Always publish' in profiles.render(state)['instructions']
 
 
 def test_model_preferences_are_private_and_unverified():

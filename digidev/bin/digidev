@@ -394,6 +394,8 @@ def cmd_profile(args):
             raise UsageError("profile state must be a JSON object")
         if args.operation == "next":
             result = profiles.next_questions(state)
+        elif args.operation == "accept-recommendations":
+            result = profiles.accept_recommendations(state)
         elif args.operation == "answer":
             result = profiles.answer(state, args.question, json.loads(args.value))
         else:
@@ -459,14 +461,14 @@ def build_parser():
 
     profile = sub.add_parser("profile", help="profile interview catalogue, state and preview; changes nothing")
     operations = profile.add_subparsers(dest="operation", required=True)
-    for operation in ("catalogue", "start", "next", "answer", "render"):
+    for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations"):
         command = operations.add_parser(operation)
         command.add_argument("--json", action="store_true", help="JSON output (always enabled)")
         command.set_defaults(func=cmd_profile)
         if operation == "start":
             command.add_argument("--mode", choices=("quick", "guided", "detailed", "adjust"), default="guided")
             command.add_argument("--template", default="project_orchestrator")
-        elif operation in ("next", "answer", "render"):
+        elif operation in ("next", "answer", "render", "accept-recommendations"):
             command.add_argument("state", metavar="STATE", help="profile state JSON file")
         if operation == "answer":
             command.add_argument("--question", required=True)

@@ -20,7 +20,14 @@ def _index():
 
 
 def _validate_value(question, value):
-    if question['type'] == 'enum':
+    if question.get('depth') == 'freeform' and value == {'skip': True}:
+        return
+    if question['type'] == 'multiselect':
+        values = [value] if isinstance(value, str) else value
+        allowed = [o['id'] for o in question['options']]
+        if not isinstance(values, list) or not values or any(not isinstance(v, str) or v not in allowed for v in values) or len(set(values)) != len(values):
+            raise ValueError(f"invalid selections for {question['id']}")
+    elif question['type'] == 'enum':
         if not isinstance(value, str) or value not in [o['id'] for o in question['options']]:
             raise ValueError(f"invalid option for {question['id']}")
     elif question['type'] == 'list':
@@ -44,7 +51,7 @@ def validate(state):
     for key, record in state['answers'].items():
         if key not in index or not isinstance(record, dict):
             raise ValueError(f'invalid profile answer {key}')
-        if record.get('origin') not in ('explicit', 'template', 'inferred', 'existing'):
+        if record.get('origin') not in ('explicit', 'template', 'inferred', 'existing', 'recommended'):
             raise ValueError(f'invalid answer origin for {key}')
         if type(record.get('confirmed')) is not bool:
             raise ValueError(f'invalid confirmation for {key}')
@@ -95,7 +102,7 @@ def answer(state, question_id, value):
         updated['answers'].pop(question['section'] + '.confirm', None)
     updated['answers'][question_id] = {
         'value': copy.deepcopy(value), 'origin': 'explicit',
-        'confirmed': question['type'] == 'enum'}
+        'confirmed': question['type'] in ('enum', 'multiselect') or value == {'skip': True}}
     if question_id.endswith('.confirm') and value in ('revise', 'describe'):
         section = question['section']
         for key, record in updated['answers'].items():
@@ -160,13 +167,16 @@ def next_questions(state):
         expanded = (state['mode'] == 'detailed' and control != 'use_recommendation') or control == 'customize'
         if state['mode'] == 'quick' and not expanded:
             continue
-        if depth == 'freeform':
-            continue  # Optional invitation; available via catalogue or a section card.
+        if depth == 'freeform' and not expanded:
+            continue
         if depth in ('detail', 'confirmation') and not expanded:
             continue
         item = copy.deepcopy(question)
         item['recommended'] = record['value'] if record else question.get('default')
         pending.append(item)
+    section_order = {s['id']: i for i, s in enumerate(catalogue()['sections'])}
+    pending.sort(key=lambda q: (section_order.get(q['section'], -1),
+                               0 if q['depth'] == 'freeform' else 2 if q['depth'] == 'confirmation' else 1))
     if not pending and _value(state, 'setup.confirm') != 'accept':
         pending.append(copy.deepcopy(index['setup.confirm']))
     return pending
@@ -181,6 +191,16 @@ def render(state):
         record = state['answers'].get(key)
         if not record or not _active(state, question):
             continue
+        if question.get('depth') == 'freeform':
+            if record['value'] == {'skip': True}:
+                continue
+            if record['confirmed']:
+                # These are user-approved instruction summaries, not raw transcripts.
+                lines.append(record['value'].strip())
+                provenance[key] = {'origin': record['origin'], 'version': state['version']}
+            else:
+                unresolved.append(key)
+            continue
         if question.get('private'):
             if key.startswith('routing.'):
                 routing[key] = copy.deepcopy(record)
@@ -192,9 +212,16 @@ def render(state):
                 unresolved.append(key)
             continue
         if question.get('emit'):
-            label = next(o['label'] for o in question['options'] if o['id'] == record['value'])
-            # Selection is a workflow preference, never permission for an action.
-            lines.append(f"- {key}: {label}.")
+            values = record['value'] if isinstance(record['value'], list) else [record['value']]
+            for value in values:
+                if value == 'unspecified':
+                    continue
+                option = next(o for o in question['options'] if o['id'] == value)
+                instruction = option.get('instruction')
+                if instruction:
+                    lines.append('- ' + instruction)
+                elif instruction is None:
+                    unresolved.append(key)
             provenance[key] = {'origin': record['origin'], 'version': state['version']}
     instructions = ''
     if lines:
@@ -213,3 +240,24 @@ def render(state):
                     'threads' if session in ('task_threads', 'single_agent') else None)
     return {'instructions': instructions, 'routing': routing, 'working_mode': working_mode,
             'unresolved': sorted(set(unresolved)), 'provenance': provenance}
+
+
+def accept_recommendations(state):
+    """Accept remaining applicable defaults with distinct provenance, preserving explicit answers."""
+    validate(state)
+    updated = copy.deepcopy(state)
+    for question in catalogue()['questions']:
+        key = question['id']
+        if not _active(updated, question) or key == 'setup.confirm':
+            continue
+        record = updated['answers'].get(key)
+        if record and record['origin'] == 'explicit':
+            continue
+        value = record['value'] if record else question.get('default')
+        if question['depth'] == 'freeform':
+            value = {'skip': True}
+        if value is None:
+            continue
+        updated['answers'][key] = {'value': copy.deepcopy(value), 'origin': 'recommended', 'confirmed': True}
+    updated['answers'].pop('setup.confirm', None)
+    return updated

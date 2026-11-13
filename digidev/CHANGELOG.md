@@ -2,6 +2,10 @@
 
 ## Unreleased — profile setup
 
+Acceptance fixes: render approved custom summaries and actionable option instructions; omit
+unspecified choices; support multi-select, live next-best fallback, evidence-based handbacks,
+optional description cards and bulk recommendation provenance. Existing v1 profile states remain readable.
+
 - Add Quick/Guided/Detailed interview profiles, conditional customization, freeform interpretation,
   scenario validation, and resumable accepted profile answers.
 - Preserve private role/model/effort preferences while portable instructions use capability tiers.
