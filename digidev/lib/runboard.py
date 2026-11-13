@@ -4,9 +4,9 @@ No function writes files, dispatches work or grants approval. Evidence is a
 receipt supplied by the orchestrator, not proof this module independently ran it.
 """
 import copy
+import re
 from datetime import datetime, timezone
 from html import escape
-import re
 
 STATUSES = ('proposed', 'running', 'awaiting_input', 'blocked', 'applied',
             'verified', 'deferred', 'stale', 'cancelled')
@@ -465,7 +465,10 @@ def render(state, format='html'):
                 lines.extend(f'  {label}: {value}' for label, value in _details(task))
         lines.append('Snapshot only. Approvals use native question cards.')
         return '\n'.join(lines) + '\n'
-    esc = lambda value: escape(str(value), quote=True)
+
+    def esc(value):
+        return escape(str(value), quote=True)
+
     parts = ['<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">',
              '<meta name="viewport" content="width=device-width, initial-scale=1">',
              '<title>Digidev setup board</title><style>', _STYLE, '</style></head><body><main>',

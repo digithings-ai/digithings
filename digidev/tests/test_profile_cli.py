@@ -1,9 +1,9 @@
 """Profile CLI is a read-only JSON adapter; accepted state uses apply/undo."""
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 BIN = Path(__file__).resolve().parents[1] / 'bin' / 'digidev'
 

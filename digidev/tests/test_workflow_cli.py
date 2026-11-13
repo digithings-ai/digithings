@@ -1,10 +1,12 @@
 """Read-only workflow CLI and persisted run state integration."""
 import json
 import os
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
+
 import pytest
+
 BIN = Path(__file__).resolve().parents[1] / 'bin' / 'digidev'
 sys.path.insert(0,str(BIN.parents[1]/'lib'))
 
@@ -14,23 +16,31 @@ def cli(home,*args):
 
 
 def test_default_entry_and_mode_selection(tmp_path):
-    r=cli(tmp_path,'start');assert r.returncode==0,r.stderr
-    state=tmp_path/'profile.json';state.write_text(r.stdout)
-    r=cli(tmp_path,'next',str(state));assert r.returncode==0,r.stderr
+    r=cli(tmp_path,'start')
+    assert r.returncode==0,r.stderr
+    state=tmp_path/'profile.json'
+    state.write_text(r.stdout)
+    r=cli(tmp_path,'next',str(state))
+    assert r.returncode==0,r.stderr
     assert any(q['id']=='goals.description' for q in json.loads(r.stdout))
     r=cli(tmp_path,'answer',str(state),'--question','goals.description','--value','{"skip":true}')
     assert r.returncode==0,r.stderr
     state.write_text(r.stdout)
-    r=cli(tmp_path,'next',str(state));assert r.returncode==0,r.stderr
+    r=cli(tmp_path,'next',str(state))
+    assert r.returncode==0,r.stderr
     assert any(q['id']=='setup.mode' for q in json.loads(r.stdout))
-    r=cli(tmp_path,'set-mode',str(state),'--mode','quick');assert r.returncode==0,r.stderr
+    r=cli(tmp_path,'set-mode',str(state),'--mode','quick')
+    assert r.returncode==0,r.stderr
     assert json.loads(r.stdout)['mode']=='quick'
     assert not (tmp_path/'store').exists()
 
 
 def test_run_start_and_two_presentations_are_read_only(tmp_path):
-    r=cli(tmp_path,'run-start','--workspace',str(tmp_path));assert r.returncode==0,r.stderr
-    state=tmp_path/'run.json';state.write_text(r.stdout);original=state.read_bytes()
+    r=cli(tmp_path,'run-start','--workspace',str(tmp_path))
+    assert r.returncode==0,r.stderr
+    state=tmp_path/'run.json'
+    state.write_text(r.stdout)
+    original=state.read_bytes()
     for fmt in ('html','text'):
         r=cli(tmp_path,'run-render',str(state),'--format',fmt)
         assert r.returncode==0,r.stderr
