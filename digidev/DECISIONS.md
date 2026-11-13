@@ -135,3 +135,17 @@ The record settles the shape. These are the gaps it left, each filled with the s
     `test_reference_render.py` (render) were deleted wholesale; `test_cli.py` and `test_verify.py`
     were rewritten against the store and the seven commands instead of the ledger and the cards.
     The count was not padded: 80 tests went with the mechanics they covered.
+
+## Sixth round — voice, cards, remote (13 Nov 2026)
+
+36. **Question cards are mandatory for asks and for next steps.** Apply consent stays the dry-run
+    diffstat (decision 22); the card is how the developer answers approve/reject and every
+    objective Ask. A numbered prose list is not a substitute when the harness has `AskQuestion`
+    (or equivalent). One card per turn; one option labeled `(recommended)`.
+37. **How you talk** is a playbook section: short recap, plain-language issues, then a next-step
+    card. High level first; depth on request. The owner often did not write the code under discussion.
+38. **Remote / Tailscale is a separate objective** (`objectives/remote.md`). Optional. Digidev
+    records `remote_access` and prints commands; it does not store auth keys. Funnel/public exposure
+    needs an explicit card. Phone sessions against this machine are the trigger, not a default.
+39. **Reference line budget stays 403.** The hub "Act, or stop and ask" gained question-card wording
+    by shortening elsewhere so the exemplar set does not grow.

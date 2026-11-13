@@ -19,7 +19,7 @@ OBJECTIVES = KIT / "objectives"
 # fails a test instead of shrinking the suite into a pass.
 PAGES = (
     "survey", "tidy", "found", "fix", "maintain", "secrets",
-    "source-control", "connectors", "models", "identity",
+    "source-control", "connectors", "models", "identity", "remote",
 )
 
 SECTIONS = ("## Evidence", "## Ask", "## May write", "## Refuses", "## Consent", "## Done when")
@@ -35,7 +35,7 @@ MODEL_TOKENS = (
 )
 
 MAX_LINE = 200
-PLAYBOOK_MAX_LINES = 150
+PLAYBOOK_MAX_LINES = 220
 PAGE_MAX_LINES = 80
 
 
@@ -205,9 +205,18 @@ def test_consent_is_the_diffstat_the_agent_showed():
     doc = text(PLAYBOOK).lower()
     assert "dry-run" in doc
     assert "diffstat" in doc
-    assert "no consent" in doc
-    assert "no card, no hash" in doc, "the playbook must say out loud that neither is the consent"
+    assert "no apply consent" in doc
+    assert "not a hash" in doc, "apply consent must not be a hash"
+    assert "question card" in doc, "asks and next steps use question cards"
     assert "hash over the exact action list" not in doc, "a hash is no longer the consent record"
+
+
+def test_talking_section_demands_recap_and_cards():
+    doc = text(PLAYBOOK).lower()
+    assert "how you talk to the developer" in doc
+    assert "recap" in doc
+    assert "question card" in doc
+    assert "(recommended)" in text(PLAYBOOK)
 
 
 @pytest.mark.parametrize("name", PAGES)

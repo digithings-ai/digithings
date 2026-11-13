@@ -41,7 +41,5 @@ reader, `scout` reads widely, `tester` writes the failing test. A seat names a c
 
 Act and report for anything a revert can undo. Stop before spending money, touching credentials,
 sending to a real person, publishing, deleting data, merging to a protected branch, or adding a
-dependency. Every question carries a default, so silence never blocks.
-
-A change lands complete, or is abandoned with the tree clean: no stub, no skipped test, no
-half-built branch.
+dependency. Ask on a **question card** (options + `(recommended)` default); recap, then next-step
+card — not a wall of text. Land complete, or abandon with a clean tree: no stub or half-built branch.

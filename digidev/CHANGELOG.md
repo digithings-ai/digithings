@@ -11,6 +11,10 @@ trailing-slash refuse, verify baselines in `~/.digidev`, `GIT_DIR` scrub, Python
 floor, stronger credential probes, positional `verify`/`audit`, and digidev tests in
 Public CI.
 
+Also in 0.1.0: playbook **question cards** for every Ask and next step; a **How you talk**
+section (recap → issues → next card); optional **`objectives/remote.md`** for Tailscale so
+phone-driven sessions can reach this machine's localhost apps.
+
 ### Was labeled 1.0.0 — 11 November 2026
 
 The v1 rebuild: seven commands, a git store, and consent that lives in the conversation.

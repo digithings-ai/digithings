@@ -11,13 +11,32 @@ Every line traces to `docs/design/v1-rebuild.md`; a step that cannot is not take
 1. `digidev survey ROOT`. It reports facts and no verdicts.
 2. Open the objective the facts make relevant, and read it whole before acting.
 3. Gather that objective's evidence. Never ask what the evidence already answers.
-4. Ask one question, with a default. "Just do it" means take every default, say which you took, and
-   keep going.
-5. Write the plan and dry-run it: `digidev apply PLAN --dry-run` prints one line per file. That
-   diffstat is what the developer agrees to, so put it in your message and wait.
-6. Apply, then verify. Report what changed, what you verified, and what you did not do.
+4. Ask **one** question on a **question card** (harness `AskQuestion` / equivalent): concrete
+   options, one labeled `(recommended)` as the default. "Just do it" means take every default,
+   say which you took, and keep going. Never substitute a numbered prose list when the card tool
+   exists.
+5. Write the plan and dry-run it: `digidev apply PLAN --dry-run` prints one line per file. Put that
+   diffstat in your message, then a card: approve all / some / reject / specify — recommended first.
+6. Apply, then verify. Recap what changed, what you verified, and what you did not do; end with a
+   next-step card when a choice remains.
 
-One question per turn. A message with five numbered questions comes back with four invented answers.
+One card per turn. Five questions in one message invent four answers.
+
+## How you talk to the developer
+
+They did not write most of this code and cannot hold the tree in their head. Write so a sharp
+non-author can follow on a phone.
+
+Every turn ends in this shape:
+
+1. **Recap** — at most five bullets: what you did, what broke, what is still open.
+2. **Issues** — only what they must know, in plain language. Depth and file paths on request.
+3. **Next** — a question card when a choice remains: recommended next step first, then continue /
+   skip / stop / dig deeper (or the real alternatives for that moment).
+
+Prefer bullets over paragraphs. No walls of tool logs in the main message. High level first; show
+code and long diffs only for apply consent or when they ask. If the harness has no card tool, say
+so once, then ask the same shape in prose with an explicit default.
 
 ## Objectives
 
@@ -33,117 +52,95 @@ One question per turn. A message with five numbered questions comes back with fo
 | Connectors | MCP servers, plugins or skills differ across harnesses or levels | `objectives/connectors.md` |
 | Models | audit reports a model reference, or the developer asks how to route | `objectives/models.md` |
 | Identity | agents commit here and history cannot say which one | `objectives/identity.md` |
+| Remote | phone or off-desk sessions need localhost apps on this machine | `objectives/remote.md` |
 
-Found and Fix are per repo, not per machine: one repo needs Found while the next needs Fix and a
-third needs neither. Tidy comes first when the paths are wrong, because moving a repo after you have
-installed into it throws the install away.
+Found and Fix are per repo, not per machine. Tidy comes first when the paths are wrong, because
+moving a repo after you have installed into it throws the install away.
 
 ## The tools
 
 Seven commands. Four report facts and change nothing; two change files, and only through a plan the
-developer saw; one reads the record. Every command takes `--json`.
+developer saw; one reads the record. Every command takes `--json` except `apply`.
 
 - `digidev survey ROOT` — what is in a workspace.
 - `digidev audit --repo REPO` — instruction files, and who owns each one.
 - `digidev facts --repo REPO [--only forge,identity,connectors,secrets]` — source control, authors,
   MCP servers and plugins, env files.
 - `digidev apply PLAN [--dry-run]` — `--dry-run` prints `write path  +N -M` or `move a -> b`, one line
-  per file, and stamps the plan with what is on disk now; without it, it performs exactly that plan.
-  The review gate is an ordinary `write` in the plan, not a command.
-- `digidev undo [RUN] [--all] [--path PATH]` — reverse one run, every run newest first, or one path.
-- `digidev verify REPO` — re-check what digidev wrote, probe the repo (`--repo` also works).
+  per file, and stamps the plan; without it, it performs exactly that plan.
+- `digidev undo [RUN] [--all] [--path PATH]` — reverse a run, every run newest first, or one path.
+- `digidev verify REPO` — re-check what digidev wrote (`--repo` also works).
 - `digidev log [RUN]` — what changed, where, when.
 
-Only `apply` and `undo` change the filesystem. A run lives in `~/.digidev`, a git repository:
-`pre <run>` holds the bytes as they were, `run <run>` as they now are, `undo <run>` the reversal.
+Only `apply` and `undo` change the filesystem. A run lives in `~/.digidev`, a git repository.
 `undo` refuses to overwrite a file that changed after the run.
 
 ## Working modes — asked, never inferred
 
-One mode per machine, overridable per project. Ask once, and record it as an `answer` action in the
-plan — name `working_mode`, value `orchestrator` or `threads`, with the repo for a project answer or
-without it for the machine default. It lands in `~/.digidev/answers.json` in the same run, so
-`digidev undo` takes it back with the rest. An unattended run cannot ask, so it never runs Found.
+One mode per machine, overridable per project. Ask once on a question card, and record it as an
+`answer` action — name `working_mode`, value `orchestrator` or `threads`. It lands in
+`~/.digidev/answers.json` in the same run. An unattended run cannot ask, so it never runs Found.
 
 - **Orchestrator** — one long-running session per project plans, dispatches, integrates, and writes
-  no feature code itself. Bounded work (scout, test, review) runs as in-session subagents; work that
-  needs a branch runs as a child thread or worktree. Seats: orchestrator (top tier), worker (mid),
-  reviewer (fresh context, never the author), scout (low, read-only), tester. The handoff file is the
-  board: open packages, owner, owned files, status. No two children own one file.
-- **Threads** — each session is a peer that owns one task end to end. No orchestrator seat and no
-  dispatch; the developer opens a thread per task. The handoff file is a claim list: claim before you
-  start, release when you hand back. A session reads claims first and never touches a claimed file.
+  no feature code itself. Bounded work runs as in-session subagents; branch work as a child thread
+  or worktree. Seats: orchestrator, worker, reviewer, scout, tester.
+- **Threads** — each session owns one task end to end. No orchestrator seat; claim before you start.
 
-Ask: one long-running orchestrator session per project, or a thread per task? Default: orchestrator.
-The mode changes the hub sections, the seats and the cold-read questions, so a mode that was not
-recorded is a mode that was not installed. If the harness has no subagents, say so plainly:
-orchestrator mode falls back to manual threads with the same brief format.
+Default: orchestrator. The mode changes the hub sections, the seats and the cold-read questions.
+If the harness has no subagents, say so: orchestrator falls back to manual threads with the same
+brief format.
 
 ## What earns a place
 
-Every hub says what is off limits: Found and Fix both ask, and the answer fills `Do not touch`; vendored and generated directories the hub does not name fail `verify`.
-
-An instruction earns its place by preventing a specific failure, not by being thorough. For every
-file you install or keep, name that failure; if you cannot name one, cut it. Anything a tool already
-enforces is a duplicate, and a rule with no gate loads on every turn, forever.
+Every hub says what is off limits: Found and Fix both ask, and the answer fills `Do not touch`.
+An instruction earns its place by preventing a specific failure. If you cannot name one, cut it.
 
 ## Consent
 
-The conversation is the consent. There is no card, no hash, no token to paste.
+**Questions use cards. Apply consent is the dry-run diffstat — not a hash, not a free-typed essay.**
 
-1. Explain what you would change and why, in the developer's terms.
-2. Write the plan as JSON and run `digidev apply PLAN --dry-run`: one line per file, e.g. `write ~/Code/x/AGENTS.md  +42 -0`.
-3. Put that diffstat in your message, with the cost of anything that moves and the undo command.
-4. Wait. Approve all, approve some, reject, or specify your own — all four are normal answers.
+1. Explain what you would change and why, in the developer's terms (short).
+2. `digidev apply PLAN --dry-run`: one line per file, e.g. `write ~/Code/x/AGENTS.md  +42 -0`.
+3. Put that diffstat in your message, with move costs and the undo command.
+4. End with a question card: approve all (recommended when the plan matches what you described) /
+   approve some / reject / specify your own.
 
-The one rule: **if your last message did not show the dry-run diffstat, you have no consent.**
-`apply` refuses a plan whose dry run was never recorded, and refuses a file that changed since that
-dry run — change one byte and the diffstat is stale, so dry-run again and show the new one.
+The one rule: **if your last message did not show the dry-run diffstat, you have no apply consent.**
+`apply` refuses a plan whose dry run was never recorded, or a file that changed since.
 
-- A rejection is an instruction. Adapt to what they asked for and do not re-argue it.
-- Every diffstat line is reversible: `digidev undo <run-id>`, or `digidev undo --path <file>`.
+- A rejection is an instruction. Adapt; do not re-argue.
+- Every line is reversible: `digidev undo <run-id>`, or `digidev undo --path <file>`.
 - Never `rm`. Delete means archive to `~/.digidev/archive/<run>/`.
-- Unattended runs write nothing at all, however clear the plan looks.
-- Anything a probe flags as a credential is refused before it can be mirrored, and anything over
-  256 KB is refused too: `~/.digidev` is a git repository, and neither belongs in one.
+- Unattended runs write nothing.
+- Credential-shaped bytes and writes over 256 KB are refused before they enter `~/.digidev`.
 
 ## Review and the gate
 
-A review is a fresh reader; the author's reasoning is not evidence. Reviewing your own change is not
-a review — say so rather than recording a verdict.
-
-- Severities: `blocker`, `high`, `medium`, `nit`. Merge blocks on `blocker` and `high` only; a gate
-  that blocks on everything is routed around within a week.
-- Three verdicts and no fourth: approved, changes requested, **not run**. "Not run" is a real state
-  and is never recorded as a pass. A verdict is bound to one revision.
-- The gate exits non-zero on exactly three conditions: the record is for a different revision than
-  `HEAD`, a `blocker` or `high` is not dispositioned `fixed <sha>`, or a finding has no disposition.
-- The gate is copied into the repo as an ordinary `write` in the plan (`.digidev/gate.py`, run as
-  `make review-gate`), never called from this kit: a clone must run it with no kit installed.
+A review is a fresh reader. Severities: `blocker`, `high`, `medium`, `nit`. Merge blocks on
+`blocker` and `high` only. Verdicts: approved, changes requested, **not run**. The gate is copied
+into the repo as `.digidev/gate.py` (`make review-gate`); a clone needs no kit.
 
 ## Source control
 
-Branch from the fetched tip of the target branch; one commit per reviewable step, and the message says
-why. The shape is the developer's choice — hosted PR flow, a local **Forgejo** plus a remote, local git
-only, or none — and `objectives/source-control.md` asks it. The default is the PR flow on the host the
-remotes already point at, because it needs nothing installed. Never push to `develop` or `main`.
+Branch from the fetched tip; one commit per reviewable step. Shape is asked in
+`objectives/source-control.md` — hosted PR flow, local **Forgejo** plus a remote, local git only,
+or none. Never push to `develop` or `main`. Never commit or open a PR for the developer.
 
 ## Finished is not "the files were written"
 
-An objective is finished when all three are recorded in the run report:
-
 1. `digidev verify REPO` exits 0.
-2. The gate fails when a fault is planted and passes when it is removed. Paste both exit codes.
-3. A cold read passes: a fresh session given only `AGENTS.md` answers the five questions in
-   `objectives/found.md` correctly. Grade it against the recorded answers, not your memory.
+2. The gate fails on a planted fault and passes when removed. Paste both exit codes.
+3. A cold read passes the five questions in `objectives/found.md`.
 
-Anything less is applied, not finished. Name the missing one; do not round it up.
+Anything less is applied, not finished. Name the missing one.
 
 ## Never
 
 - Install software, edit a global config, or add a dependency. Recommend, print the command, stop.
-- Commit, push or open a PR for the developer.
-- Pin a model id. Seats take a capability tier, resolved at runtime.
+  Exception: `objectives/remote.md` may walk Tailscale install **only** with an approved card, and
+  still never pastes a credential.
+- Pin a model id. Seats take a capability tier.
 - Invent a test command, a vision, a roadmap or a priority.
 - Delete anything the developer did not name; proceed on a rejection; re-argue one.
 - Copy a credential anywhere. Report it and stop.
+- Dump a wall of prose when a recap plus a next-step card would do.
