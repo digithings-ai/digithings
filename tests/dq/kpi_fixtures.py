@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import date, timedelta
 
+from digiquant.stats.book_kpis import LiveKpiPosition
 from digiquant.stats.continuity import NavPoint
 from digiquant.stats.relative import BenchmarkPoint
 
@@ -16,6 +17,51 @@ SEAM_NAV: list[NavPoint] = [
     NavPoint(date="2026-09-08", nav=108.55, day_return_pct=0.001, source=_SEAM_SOURCE),
     NavPoint(date="2026-09-30", nav=121.85, day_return_pct=0.002, source=_SEAM_SOURCE),
     NavPoint(date="2026-10-01", nav=121.85, day_return_pct=None, source=_SEAM_SOURCE),
+]
+
+SEAM_BENCH: list[BenchmarkPoint] = [
+    BenchmarkPoint(date="2026-09-01", price=500),
+    BenchmarkPoint(date="2026-09-30", price=515),
+    BenchmarkPoint(date="2026-10-01", price=515),
+]
+
+#: House-book fixture: one live leg (SPY), one stale leg (TLT), cash.
+POSITIONS: list[LiveKpiPosition] = [
+    LiveKpiPosition(
+        ticker="SPY",
+        weight_pct=60,
+        mark_price=500,
+        effective_price=510,
+        is_live=True,
+        metrics_as_of="2026-08-26",
+        live_price_date="2026-08-27",
+    ),
+    LiveKpiPosition(
+        ticker="TLT",
+        weight_pct=30,
+        mark_price=90,
+        effective_price=90,
+        is_live=False,
+        metrics_as_of="2026-08-26",
+    ),
+    LiveKpiPosition(
+        ticker="CASH",
+        weight_pct=10,
+        mark_price=None,
+        effective_price=None,
+        is_live=False,
+        metrics_as_of="2026-08-26",
+    ),
+]
+
+BOOK_NAV: list[NavPoint] = [
+    NavPoint(date="2026-06-23", nav=100),
+    NavPoint(date="2026-08-25", nav=102),
+    NavPoint(date="2026-08-26", nav=103),
+]
+BOOK_BENCH: list[BenchmarkPoint] = [
+    BenchmarkPoint(date="2026-06-23", price=500),
+    BenchmarkPoint(date="2026-08-26", price=520),
 ]
 
 
