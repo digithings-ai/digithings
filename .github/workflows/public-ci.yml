@@ -166,7 +166,9 @@ jobs:
     needs: scope
     if: needs.scope.outputs.public == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Cold uv sync on the public tree pulls digiquant/CUDA wheels; 20m was
+    # timing out mid-download and failing the forge develop gate.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
