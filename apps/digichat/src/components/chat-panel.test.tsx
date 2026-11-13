@@ -112,8 +112,8 @@ vi.mock("@/hooks/use-byok-key", async (importOriginal) => {
 
 // Mocked away entirely — this test only needs the transport config ChatPanel
 // builds, not real markdown/echarts/quant-strip rendering.
-vi.mock("@digithings-ai/digichat-ui", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@digithings-ai/digichat-ui")>();
+vi.mock("@digithings-ai/ui/digichat-ui", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@digithings-ai/ui/digichat-ui")>();
   return {
     ...actual,
   };

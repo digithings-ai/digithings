@@ -1,6 +1,6 @@
 /**
  * Terminal view of the session's artifacts — the /artifacts command the web
- * chat already has (`packages/digichat-ui/src/slash-commands.ts`, id
+ * chat already has (`packages/ui/src/digichat-ui/slash-commands.ts`, id
  * "artifacts", same `/artifacts` name and hint; pinned by a source-conformance
  * test so this file cannot drift into a TUI-only shape).
  *

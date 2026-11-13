@@ -1,9 +1,9 @@
 "use client";
 
-import { IconButton } from "@digithings-ai/ui/ui";
+import { IconButton } from "../../ui";
 
 import { MiniMarkdown } from "./MiniMarkdown";
-import { readableSnippet, type VaultHitSummary } from "@digithings-ai/ui/chat/transcript";
+import { readableSnippet, type VaultHitSummary } from "../../components/chat/transcript";
 
 function isHttpUrl(path: string): boolean {
   return /^https?:\/\//i.test(path);

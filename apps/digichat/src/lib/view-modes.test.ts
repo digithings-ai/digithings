@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { VIEW_CODES, VIEW_LABELS } from "@digithings-ai/digichat-ui";
+import { VIEW_CODES, VIEW_LABELS } from "@digithings-ai/ui/digichat-ui";
 import { normalizeViewPref, PREFS_LEGACY_VIEW_MODE_ALIASES } from "@digithings-ai/ui/chat/stock";
 
 import {

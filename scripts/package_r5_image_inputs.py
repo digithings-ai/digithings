@@ -70,7 +70,6 @@ RUNNER_WHEEL_EXTRAS: dict[str, tuple[str, ...]] = {
 NPM_PACKAGES = (
     "@digithings-ai/design",
     "@digithings-ai/ui",
-    "@digithings-ai/digichat-ui",
     "@digithings-ai/hero-banner",
     # apps/digichat imports the BYOK provider catalog and the page-context
     # sanitizer from here (2026-10-20): without it in the image the digichat
@@ -80,7 +79,6 @@ NPM_PACKAGES = (
 NPM_MANIFESTS = {
     "design": REPO / "packages" / "design" / "package.json",
     "ui": REPO / "packages" / "ui" / "package.json",
-    "digichat-ui": REPO / "packages" / "digichat-ui" / "package.json",
     "hero-banner": REPO / "packages" / "hero-banner" / "package.json",
     "catalog": REPO / "packages" / "catalog" / "package.json",
     "dashboard": REPO / "apps" / "dashboard" / "package.json",

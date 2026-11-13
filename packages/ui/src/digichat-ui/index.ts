@@ -9,7 +9,7 @@ export {
   toolDisplayName,
   stripFoundryCitationMarkers,
   type CanonActivityRow,
-} from "@digithings-ai/ui/chat/transcript";
+} from "../components/chat/transcript";
 export {
   serializeAssistantMarkdown,
   serializeThreadMarkdown,
@@ -34,7 +34,7 @@ export {
   type TruncateForMailtoResult,
   type MailtoOpenResult,
   type PrintTranscriptResult,
-} from "@digithings-ai/ui/chat/transcript";
+} from "../components/chat/transcript";
 export {
   parseSlashInput,
   matchingSlashCommands,
@@ -88,4 +88,4 @@ export type {
   DigiChatController,
   DigiChatMessage,
   VaultHitSummary,
-} from "@digithings-ai/ui/chat/transcript";
+} from "../components/chat/transcript";

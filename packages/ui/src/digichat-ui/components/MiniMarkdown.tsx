@@ -1,4 +1,4 @@
-import { ChatMarkdown } from "@digithings-ai/ui";
+import { ChatMarkdown } from "../../components/chat/ChatMarkdown";
 
 /**
  * Thin delegate to `@digithings-ai/ui` `ChatMarkdown` (`.chat-md`).

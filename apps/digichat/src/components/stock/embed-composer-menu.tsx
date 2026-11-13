@@ -31,7 +31,7 @@ import {
   paneDraftForId,
   submenuRows,
   VIEW_LABELS,
-} from "@digithings-ai/digichat-ui";
+} from "@digithings-ai/ui/digichat-ui";
 import { chatExportStrings } from "@digithings-ai/ui/chat/transcript";
 import {
   committedChatPrefs,

@@ -13,7 +13,7 @@
 @import "@digithings-ai/ui/styles/terminal-loaders.css";
 @import "@digithings-ai/ui/styles/controls-core.css";
 @import "@digithings-ai/ui/styles/controls-overlay.css";
-@import "@digithings-ai/digichat-ui/styles/cursor.css";
-@import "@digithings-ai/digichat-ui/styles/session.css";
+@import "@digithings-ai/ui/digichat-ui/styles/cursor.css";
+@import "@digithings-ai/ui/digichat-ui/styles/session.css";
 @import "@assistant-ui/react-markdown/styles/dot.css";
 @import "./assistant-ui-cli.css";

@@ -17,7 +17,7 @@
  */
 
 import { isRecord } from "@digithings-ai/ui/lib/record";
-import type { DigiChatActivity } from "@digithings-ai/digichat-ui";
+import type { DigiChatActivity } from "@digithings-ai/ui/digichat-ui";
 import type { UIMessage } from "ai";
 
 /** @deprecated 1.4 wire type — 2.0 does not emit this. Kept to hydrate old transcripts. */

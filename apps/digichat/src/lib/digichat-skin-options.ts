@@ -20,7 +20,7 @@ import {
   setPendingForceTool,
   setPendingWebSearchForce,
 } from "@/lib/pending-chat-headers";
-import { applyPaletteFrame, paletteFrame, paneDraftForId } from "@digithings-ai/digichat-ui";
+import { applyPaletteFrame, paletteFrame, paneDraftForId } from "@digithings-ai/ui/digichat-ui";
 import {
   buildProductSlashCommands,
   executeSlashDef,
