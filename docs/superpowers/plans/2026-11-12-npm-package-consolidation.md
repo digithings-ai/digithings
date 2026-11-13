@@ -27,7 +27,7 @@
 | `@digithings-ai/catalog` | BYOK / OpenAPI / page-context (not UI) |
 | `@digiquant-io/contract` | digiquant SSOT types; **no React / no `@digithings-ai/ui` dependency** |
 
-**Not public:** `tui-frame`, `surface-config`, `durable-object-reconnect`, digiweb, apps, clients. Unpublish orphan registry names after fold (`perf-math`, standalone `digichat-ui`, `tui-frame`, old `@digithings-ai/contract` / `@digithings-ai/design` / `@digithings-ai/hero-banner`) — Chris runs `npm unpublish` when ready; agents prepare docs + stop republishing.
+**Not public:** `tui-frame`, `surface-config`, `durable-object-reconnect`, digiweb, apps, clients. Orphan registry names after fold are handled per `packages/ui/PUBLISH.md` (authoritative): keep `perf-math` while ui/contract depend on it; **deprecate** (do not unpublish) `design` / `hero-banner` while `ui@0.1.0` remains; Chris only runs deprecate/unpublish.
 
 ---
 

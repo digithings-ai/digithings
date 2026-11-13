@@ -16,6 +16,8 @@ import { BYOK_PROVIDERS } from "@digithings-ai/catalog/byok-providers";
 
 ## Publishing
 
+Orphan npm names and unpublish steps: [`../ui/PUBLISH.md`](../ui/PUBLISH.md).
+
 This package is published to npm as part of the digithings R0 release. Its
 `exports` point at **TypeScript source**, not a build output, so the published
 tarball is the same code the workspace consumes.
