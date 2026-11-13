@@ -42,7 +42,6 @@ if TYPE_CHECKING:
 
 from digiquant.dashboard.envcompat import POSITION_RISK_FIELDS, env_lookup
 from digiquant.dashboard.overlay.persist import skip_overlay_shared_register
-from digiquant.dashboard.performance_returns import calculate_performance_returns
 from digiquant.dashboard.tenancy import house_workspace_id
 from digiquant.portfolio.ledger_replay import fetch_ledger_state, reconcile_book
 from digiquant.portfolio.payloads import analyst_payloads, deliberation_summaries, sized_book
@@ -58,6 +57,7 @@ from digiquant.research.supabase_io import (
 )
 from digiquant.scalars import is_cash, opt_float
 from digiquant.stats import MIN_NAV_HISTORY_ROWS, nav_risk_metrics
+from digiquant.stats.returns import calculate_performance_returns
 
 logger = logging.getLogger(__name__)
 

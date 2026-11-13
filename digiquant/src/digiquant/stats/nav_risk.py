@@ -11,8 +11,9 @@ Ownership and boundaries:
    stored ``portfolio_metrics`` contract. The Decimal
    ``dashboard.replay.models.max_drawdown_from_nav_path`` is hashed replay evidence
    and is a separate boundary too.
-3. Live Brief KPIs are computed in TypeScript at the edge
-   (``@digithings-ai/perf-math``) and never call this module.
+3. Live and persisted house-book KPIs (continuity, since-inception, β/α/IR) live in
+   ``digiquant.stats.continuity`` / ``relative`` / ``book_kpis``; they never call
+   this module and this module never calls them.
 
 Units: Sharpe is dimensionless and annualized (sqrt(252)); volatility is in percent,
 annualized; max drawdown is a negative percent (<= 0, so ``-15.0`` means -15%), the

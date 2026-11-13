@@ -66,9 +66,10 @@ The 2.x series introduced an async-first API surface with breaking changes to `B
 
 Each performance number has exactly one owner; do not recompute it elsewhere.
 
-- **Nautilus balance path** (`nautilus_runner._balance_path_metrics`) owns strategy and tearsheet KPIs.
+- **Nautilus balance path** (`nautilus_runner._balance_path_metrics`) owns strategy and tearsheet KPIs as a sibling owner inside digiquant (ddof=1 with an irregular-time scaler). It is not re-exported from `digiquant.stats`, because importing it pulls `nautilus_trader`/pandas.
 - **`digiquant.stats.nav_risk`** owns `portfolio_metrics` Sharpe, volatility and max drawdown, computed on the daily accounting NAV (population std, flat series → Sharpe `0.0`, NULL on insufficient or non-finite history).
-- **`@digithings-ai/perf-math`** (TypeScript, edge) owns live Brief KPIs; they are not computed in digiquant.
+- **`digiquant.stats.continuity` / `relative` / `book_kpis` / `returns`** own the Python kernels for house-book live overlay and persisted Brief/landing/Tearsheet KPIs. The first three are a float-parity port of `@digithings-ai/perf-math`; `stats.returns` is the unchanged cumulative-return kernel moved from the dashboard. This is the staged Python port (PR A); TypeScript still computes edge KPIs until PR C.
+- **Target after PR C:** no TypeScript package computes these KPIs; edges display digiquant output. PR B adds the stateless KPI API, and PR C removes the TS kernel and its in-repo consumers. The out-of-repo R5 Worker rewire and ReturnsMatrix chart-cell derivations remain separate follow-ups.
 
 ### Pipeline Ownership
 

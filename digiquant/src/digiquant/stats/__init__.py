@@ -66,6 +66,7 @@ from .relative import (
     pick_benchmark_points,
     relative_metrics_from_return_series,
 )
+from .returns import PerformanceReturns, calculate_performance_returns
 from .series import normalize_series
 
 __all__ = [
@@ -85,6 +86,7 @@ __all__ = [
     "MIN_OVERLAP_DAYS",
     "NavPoint",
     "NavRiskMetrics",
+    "PerformanceReturns",
     "PersistedPerformanceKpis",
     "REFUSE_FLOOR",
     "RelativeMetrics",
@@ -97,6 +99,7 @@ __all__ = [
     "annualized_sharpe",
     "annualized_volatility_pct",
     "apply_guards",
+    "calculate_performance_returns",
     "continuity_index_series",
     "continuity_step_pct",
     "current_nav_run",
