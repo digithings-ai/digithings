@@ -123,6 +123,68 @@ def test_scope_change_invalidates_own_verification_until_fresh_evidence():
     assert changed['tasks'][0]['status'] == 'stale'
 
 
+def test_timeline_shows_nested_steps_and_text_marks():
+    state = verified(runboard.start('/workspace'), 'discovery')
+    state = runboard.update(state, {'id': 'profile', 'status': 'running', 'steps': [
+        {'id': 'describe', 'status': 'done'}, {'id': 'propose', 'status': 'active'}]})
+    html = runboard.render(state)
+    text = runboard.render(state, 'text')
+    assert 'class="rail"' in html and 'Survey the workspace' in html
+    assert '✓' in html and '●' in html and '○' in html
+    assert '<button' not in html and '<form' not in html and '%' not in html
+    assert '[x] Discovery and ownership — Done (verified)' in text
+    assert '    [~] Propose a setup' in text
+    assert 'In progress' in html and 'Waiting' in html
+    assert state['tasks'][0]['steps'][0]['status'] == 'done'
+    assert state['tasks'][1]['steps'][1]['status'] == 'active'
+
+
+def test_turn_gate_continues_until_input_or_verified_setup():
+    state = runboard.start('/workspace')
+    info = runboard.gate(state)
+    assert info['verdict'] == 'continue'
+    assert info['task_id'] == 'discovery'
+    assert info['step'] == 'Survey the workspace'
+    assert 'do this step before ending the turn' in runboard.format_gate(state)
+    state = verified(state, 'discovery')
+    state = runboard.update(state, {'id': 'profile', 'status': 'awaiting_input'})
+    assert runboard.gate(state)['verdict'] == 'awaiting_input'
+    assert 'stop and ask on one card' in runboard.format_gate(state)
+    for task_id in ('profile', 'architecture', 'plan', 'pilot', 'install', 'verify'):
+        state = verified(state, task_id)
+    assert runboard.gate(state)['verdict'] == 'complete'
+    assert state['tasks'][-1]['status'] == 'deferred'
+    blocked = runboard.update(runboard.start('/workspace'), {'id': 'discovery', 'status': 'blocked', 'blocker': {
+        'owner': 'kit-maintainer', 'reason': 'unsupported workspace loader', 'resume_target': 'setup-session'}})
+    assert runboard.gate(blocked)['verdict'] == 'blocked'
+
+
+def test_status_and_evidence_updates_do_not_stale_later_work():
+    state = verified(runboard.start('/workspace'), 'discovery')
+    state = runboard.update(state, {'id': 'profile', 'status': 'applied', 'evidence': ['profile saved']})
+    state = runboard.update(state, {'id': 'architecture', 'status': 'applied', 'evidence': ['layers confirmed']})
+    state = runboard.update(state, {'id': 'profile', 'evidence': ['profile saved', 'playback accepted']})
+    assert state['tasks'][2]['status'] == 'applied'
+    state = verified(state, 'profile')
+    reopened = runboard.update(state, {'id': 'discovery', 'status': 'proposed', 'evidence': []})
+    assert reopened['tasks'][1]['status'] == 'stale'
+    assert reopened['tasks'][2]['status'] == 'applied'
+
+
+def test_partial_step_update_and_revision_clears_checks():
+    state = runboard.start('/workspace')
+    state = runboard.update(state, {'id': 'discovery', 'steps': [{'id': 'survey', 'status': 'done'}]})
+    assert [step['status'] for step in state['tasks'][0]['steps']] == ['done', 'waiting', 'waiting']
+    state = verified(state, 'discovery')
+    assert all(step['status'] == 'done' for step in state['tasks'][0]['steps'])
+    revised = runboard.revise(state, 'scope changed')
+    assert revised['tasks'][0]['status'] == 'stale'
+    assert all(step['status'] == 'waiting' for step in revised['tasks'][0]['steps'])
+    with pytest.raises(ValueError, match='one step'):
+        runboard.update(state, {'id': 'profile', 'steps': [
+            {'id': 'describe', 'status': 'active'}, {'id': 'propose', 'status': 'active'}]})
+
+
 def test_stale_result_needs_explicit_current_evidence():
     state = runboard.update(runboard.start('/workspace'), {'id': 'discovery', 'status': 'verified', 'evidence': ['old receipt']})
     state = runboard.revise(state, 'changed scope')

@@ -36,6 +36,11 @@ def test_run_start_and_two_presentations_are_read_only(tmp_path):
         assert r.returncode==0,r.stderr
         assert 'Discovery' in r.stdout or 'discovery' in r.stdout
     assert original==state.read_bytes()
+    gate=cli(tmp_path,'run-gate',str(state))
+    assert gate.returncode==0,gate.stderr
+    assert 'verdict: continue' in gate.stdout
+    assert 'Survey the workspace' in gate.stdout
+    assert original==state.read_bytes()
     assert not (tmp_path/'store').exists()
 
 

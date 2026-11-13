@@ -398,6 +398,9 @@ def cmd_profile(args):
                 result = runboard.update(state, json.loads(args.task))
             elif args.operation == 'run-revise':
                 result = runboard.revise(state, args.reason)
+            elif args.operation == 'run-gate':
+                print(runboard.format_gate(state), end='')
+                return 0
             else:
                 print(runboard.render(state, format=args.format))
                 return 0
@@ -437,9 +440,12 @@ def cmd_verify(args):
         print(f"recorded {len(keys)} baseline finding(s) in {verify_mod.baseline_path(args.repo)}")
         return 0
     baseline = verify_mod.load_baseline(args.repo)
+    accepted = verify_mod.accepted_keys(args.repo, findings)
     if baseline:
         print(f"baseline: {len(baseline)} finding(s) were already here", file=sys.stderr)
-    problems = verify_mod.new_problems(findings, baseline)
+    if accepted:
+        print(f"accepted: {len(accepted)} finding(s) on files digidev does not own", file=sys.stderr)
+    problems = verify_mod.new_problems(findings, baseline | accepted)
     if args.json:
         _print_json({
             "repo": str(Path(args.repo).expanduser().absolute()),
@@ -484,7 +490,7 @@ def build_parser():
 
     profile = sub.add_parser("profile", help="profile interview catalogue, state and preview; changes nothing")
     operations = profile.add_subparsers(dest="operation", required=True)
-    for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations", "set-mode", "propose", "accept-section", "run-start", "run-update", "run-revise", "run-render", "check-plans"):
+    for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations", "set-mode", "propose", "accept-section", "run-start", "run-update", "run-revise", "run-render", "run-gate", "check-plans"):
         command = operations.add_parser(operation)
         command.add_argument("--json", action="store_true", help="JSON output (always enabled)")
         command.set_defaults(func=cmd_profile)

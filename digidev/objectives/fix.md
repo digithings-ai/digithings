@@ -29,7 +29,9 @@ An explicit preference mismatch is a finding, with the accepted answer as its pr
 - Archive the old-kit side files, or leave them? Default: archive them to
   `~/.digidev/archive/<run>/` with a manifest, and show the `include` line removal as a diff.
 - Any finding you want to accept rather than fix? Default: fix every `blocker` and `high`; a `medium`
-  or `nit` the developer accepts is recorded as accepted, with the reason.
+  or `nit` the developer accepts is recorded as accepted, with the reason. A probe on a file digidev
+  did not write can be saved as `accepted_findings`, a JSON list of finding keys. Artifact, gate
+  and crash findings cannot be accepted.
 
 ## May write
 

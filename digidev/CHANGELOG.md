@@ -4,6 +4,11 @@
 
 - Add adaptive entry mode, sourced proposals, section acceptance and mode switching.
 - Add revision-aware run state and HTML/text progress snapshots, persisted through apply/undo.
+- Show setup as a timeline of sections and steps, and gate each turn on continue / ask / blocked /
+  verified completion.
+- Follow digidev's own moves during verify, accept probe findings only on files digidev does not
+  own, and run the planted-fault check against the installed workspace gate when one exists.
+- Keep later board tasks in place when a task only records status or evidence.
 - Establish workspace ownership before drafts; review composed plans and pilot before rollout;
   keep cleanup independent and route blockers back to their owner.
 

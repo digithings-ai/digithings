@@ -17,6 +17,7 @@ never inside the repo. Crash/gate findings are never baselined.
 """
 
 import hashlib
+import importlib.util
 import json
 import shutil
 import subprocess
@@ -48,7 +49,29 @@ def is_repo(repo):
     return (Path(repo) / ".git").exists()
 
 
-def check_artifact(path):
+def digidev_moves():
+    """Latest destination of each path a finished run moved, following later moves."""
+    mapping = {}
+    done = [row for row in store.runs() if row["state"] == "done"]
+    for row in reversed(done):
+        for line in store.trailers(row.get("run_body") or "", "Move"):
+            if " -> " not in line:
+                continue
+            source, destination = line.split(" -> ", 1)
+            mapping[source] = destination
+    return mapping
+
+
+def _follow_move(source, moves):
+    seen = set()
+    current = source
+    while current in moves and current not in seen:
+        seen.add(current)
+        current = moves[current]
+    return None if current == source else current
+
+
+def check_artifact(path, moves=None):
     """One mirrored file, checked against the disk. Always exactly one finding."""
     path = Path(path)
     recorded = store.mirror(path).read_bytes()
@@ -56,11 +79,29 @@ def check_artifact(path):
         return finding(ARTIFACT, CHANGED, "a directory sits here now, not the file digidev wrote", path)
     try:
         actual = path.read_bytes()
+        where = path
+        moved = False
     except OSError:
-        return finding(ARTIFACT, MISSING, "not present; moved or deleted since digidev wrote it", path)
+        destination = _follow_move(str(path), {} if moves is None else moves)
+        moved = destination is not None
+        where = Path(destination) if moved else path
+        try:
+            actual = where.read_bytes() if moved else None
+        except OSError:
+            actual = None
+        if actual is None:
+            return finding(ARTIFACT, MISSING, "not present; moved or deleted since digidev wrote it", path)
     lines = len(actual.decode("utf-8", "replace").splitlines())
     if actual == recorded:
+        if moved:
+            return finding(ARTIFACT, OK, f"moved by digidev to {where} ({lines} lines, {len(actual)} bytes)", path)
         return finding(ARTIFACT, OK, f"unchanged ({lines} lines, {len(actual)} bytes)", path)
+    if moved:
+        return finding(
+            ARTIFACT, CHANGED,
+            f"moved by digidev to {where}, then edited ({_short(_sha(recorded))} -> {_short(_sha(actual))})",
+            path,
+        )
     return finding(ARTIFACT, CHANGED,
                    f"edited since digidev wrote it ({_short(_sha(recorded))} -> {_short(_sha(actual))})", path)
 
@@ -110,7 +151,84 @@ def _git(repo, *args):
     return result.returncode == 0
 
 
-def gate_mutation():
+def installed_gate(repo):
+    """The workspace gate above this repo, when the overlay installed one."""
+    if not repo:
+        return None
+    current = Path(repo).expanduser().resolve()
+    for parent in (current, *current.parents):
+        candidate = parent / ".digidev-workspace" / "tools" / "gate.py"
+        if candidate.is_file():
+            return candidate
+        if parent == parent.parent:
+            break
+    return None
+
+
+def _load_gate(path):
+    spec = importlib.util.spec_from_file_location("digidev_installed_gate", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _mutate_installed_gate(source):
+    """Exercise a copy of the installed gate. The real overlay state is not touched."""
+    scratch = Path(tempfile.mkdtemp(prefix="gate-mutation-", dir=_scratch_root()))
+    try:
+        tools = scratch / "overlay" / "tools"
+        tools.mkdir(parents=True)
+        shutil.copy(source, tools / "gate.py")
+        repo = scratch / "repo"
+        repo.mkdir()
+        (repo / "README.md").write_text("# scratch\n", encoding="utf-8")
+        if not (_git(repo, "init", "-q") and _git(repo, "add", ".") and _git(repo, "commit", "-qm", "scratch")):
+            return finding("gate-mutation", SKIPPED, "could not make a scratch git repository", scratch)
+        module = _load_gate(tools / "gate.py")
+        head = module.git(repo, "rev-parse", "HEAD") if hasattr(module, "git") else gate.head_sha(repo)
+        if not head:
+            return finding("gate-mutation", SKIPPED, "the scratch repository has no HEAD", scratch)
+        record = scratch / "overlay" / "state" / module.key(repo) / f"{head}.json"
+        record.parent.mkdir(parents=True)
+
+        def plant(payload):
+            record.write_text(json.dumps(payload), encoding="utf-8")
+            return module.check(repo, head)
+
+        planted = plant({
+            "head": head, "verdict": "approved", "reviewer": "mutation",
+            "tests": ["planted fault"],
+            "findings": [{"severity": "high", "disposition": f"fixed {head[:7]}"}],
+        })
+        if planted == 0:
+            return finding(
+                "gate-mutation", FAIL,
+                "the installed gate exited 0 on a planted high; it cannot fail", source,
+            )
+        clean = plant({
+            "head": head, "verdict": "approved", "reviewer": "mutation",
+            "tests": ["clean record"], "findings": [],
+        })
+        if clean != 0:
+            return finding(
+                "gate-mutation", FAIL, "the installed gate rejected a clean record", source,
+            )
+        return finding(
+            "gate-mutation", OK,
+            "the installed gate rejected a planted high and passed a clean record", source,
+        )
+    finally:
+        shutil.rmtree(scratch, ignore_errors=True)
+
+
+def gate_mutation(repo=None):
+    installed = installed_gate(repo)
+    if installed is not None:
+        return _mutate_installed_gate(installed)
+    return _mutate_kit_gate()
+
+
+def _mutate_kit_gate():
     """Prove the gate can fail: plant an unresolved `high`, then resolve it.
 
     A gate that has never been seen to fail is a gate nobody knows the state of,
@@ -200,12 +318,13 @@ def verify(repo, answer=None, mutation=False):
     """Every finding for one repo. Never raises on missing state."""
     repo = str(Path(repo).expanduser().absolute())
     out, files = _store_findings(repo)
-    out.extend(check_artifact(path) for path in files)
+    moves = digidev_moves()
+    out.extend(check_artifact(path, moves) for path in files)
     for item in probes.run(repo):
         out.append(finding(item["probe"], FAIL, f"{item['severity']}: {item['message']}", item["path"]))
     out.extend(_gate(repo))
     if mutation:
-        out.append(gate_mutation())
+        out.append(gate_mutation(repo))
     if answer is not None:
         out.extend(grade(answer, store.answer(repo, "test_command")))
     return out
@@ -247,6 +366,32 @@ def save_baseline(repo, findings):
     })
     path.write_text(json.dumps(keys, indent=2) + "\n", encoding="utf-8")
     return keys
+
+
+def accepted_keys(repo, findings):
+    """Finding keys the developer accepted on files digidev does not own.
+
+    Artifact, crash, gate and working-mode findings cannot be accepted away.
+    A probe on a file the mirror still holds cannot either: digidev wrote it.
+    """
+    raw = store.answer(repo, "accepted_findings")
+    if not isinstance(raw, str) or not raw.strip():
+        return set()
+    try:
+        listed = json.loads(raw)
+    except ValueError:
+        return set()
+    if not isinstance(listed, list) or not all(isinstance(item, str) and item.strip() for item in listed):
+        return set()
+    owned = set(store.mirrored(repo))
+    wanted = set(listed)
+    return {
+        _key(item) for item in findings
+        if _key(item) in wanted
+        and item["check"] not in NEVER_BASELINE
+        and item["check"] != ARTIFACT
+        and item["path"] not in owned
+    }
 
 
 def new_problems(findings, baseline):

@@ -168,6 +168,16 @@ def _check_answer(action, where, errors):
         flagged = probes.credential("profile_setup.json", value)
         if flagged:
             errors.append(f"{where}: {flagged}; profile_setup must contain no credentials")
+    if name == "accepted_findings" and isinstance(value, str):
+        try:
+            listed = json.loads(value)
+        except ValueError as exc:
+            errors.append(f"{where}: accepted_findings must be a JSON list of finding keys: {exc}")
+            listed = None
+        if listed is not None and (
+                not isinstance(listed, list) or not listed
+                or not all(isinstance(item, str) and item.strip() for item in listed)):
+            errors.append(f"{where}: accepted_findings must be a non-empty JSON list of finding keys")
     if name == "run_state" and isinstance(value, str):
         import runboard
         try:

@@ -124,6 +124,24 @@ class TestVerifyArtifacts:
         assert missing["path"] == str(repo / ".claude" / "rules" / "python.md")
         assert "moved or deleted" in missing["detail"]
 
+    def test_a_file_digidev_moved_is_checked_at_the_destination(self, home, tmp_path):
+        repo = make_repo(home)
+        install(repo, tmp_path)
+        source = repo / "docs" / "agents" / "quality.md"
+        destination = repo / "docs" / "agents" / "kept.md"
+        run_plan(tmp_path, [{
+            "type": "move", "from": str(source), "to": str(destination), "why": "relocate the page",
+        }])
+        findings = verify.verify(repo)
+        moved = [item for item in findings if item["path"] == str(source)][0]
+        assert moved["state"] == "ok"
+        assert str(destination) in moved["detail"]
+        assert states(findings).count("missing") == 0
+        destination.write_text("# edited after the move\n", encoding="utf-8")
+        edited = [item for item in verify.verify(repo) if item["path"] == str(source)][0]
+        assert edited["state"] == "changed"
+        assert "then edited" in edited["detail"]
+
     def test_a_file_the_user_moved_is_missing_at_the_old_path(self, home, tmp_path):
         repo = make_repo(home)
         install(repo, tmp_path)
@@ -300,6 +318,33 @@ class TestVerifyGate:
         gate_findings = [item for item in verify.verify(repo) if item["check"] == "gate"]
         assert [item["state"] for item in gate_findings] == ["ok"]
 
+    def test_mutation_uses_an_installed_workspace_gate(self, home):
+        tools = home / ".digidev-workspace" / "tools"
+        tools.mkdir(parents=True)
+        (tools / "gate.py").write_text(
+            "import json\nfrom pathlib import Path\n"
+            "BASE=Path(__file__).resolve().parents[1]\n"
+            "def key(repo):\n    return 'repo'\n"
+            "def check(repo, sha):\n"
+            "    data=json.loads((BASE/'state'/key(repo)/(sha+'.json')).read_text())\n"
+            "    if any(item.get('severity')=='high' for item in data['findings']):\n"
+            "        return 1\n"
+            "    return 0 if data.get('verdict')=='approved' else 1\n",
+            encoding="utf-8",
+        )
+        repo = make_repo(home)
+        result = verify.gate_mutation(repo)
+        assert result["state"] == "ok"
+        assert "installed gate" in result["detail"]
+        (tools / "gate.py").write_text(
+            "def key(repo):\n    return 'repo'\n"
+            "def check(repo, sha):\n    return 0\n",
+            encoding="utf-8",
+        )
+        blind = verify.gate_mutation(repo)
+        assert blind["state"] == "fail"
+        assert "cannot fail" in blind["detail"]
+
     def test_mutation_proves_the_gate_can_fail(self, home):
         result = verify.gate_mutation()
         assert result["state"] == "ok", result["detail"]
@@ -409,6 +454,22 @@ class TestBaseline:
     every run, so exit 0 was impossible. The baseline records what was already
     there; only what is new fails. Crash/gate findings are never baselined.
     """
+
+    def test_accepted_findings_skip_unowned_probes_and_keep_owned_failures(self, home, tmp_path):
+        repo = make_repo(home)
+        install(repo, tmp_path)
+        probe = verify.finding("budget", "fail", "too long", str(repo / "OLD.md"))
+        owned = verify.finding("budget", "fail", "too long", str(repo / "AGENTS.md"))
+        missing = verify.finding("artifact", "missing", "gone", str(repo / "AGENTS.md"))
+        run_plan(tmp_path, [{
+            "type": "answer", "name": "accepted_findings", "repo": str(repo),
+            "value": json.dumps([verify._key(probe), verify._key(owned), verify._key(missing)]),
+            "why": "keep a pre-existing file the owner refused to edit",
+        }])
+        findings = [probe, owned, missing]
+        problems = verify.new_problems(findings, verify.accepted_keys(repo, findings))
+        assert [item["check"] + ":" + pathlib.Path(item["path"]).name for item in problems] == [
+            "budget:AGENTS.md", "artifact:AGENTS.md"]
 
     def test_a_recorded_finding_is_not_new(self):
         f = verify.finding("pins", "fail", "model pinned", "/r/CLAUDE.md")

@@ -24,15 +24,18 @@ and receipts. The judgement is the agent's, and yours when you disagree.
 
 ## Getting started
 
-Clone it once:
+Clone the kit out of the digithings repository:
 
 ```bash
-git clone https://github.com/digithings-ai/digidev.git ~/digidev
+git clone --filter=blob:none --sparse https://github.com/digithings-ai/digithings.git ~/digidev-kit
+cd ~/digidev-kit
+git sparse-checkout set digidev
+python3 digidev/bin/digidev --version
 ```
 
-Then, in any agent session:
+Python 3.11 or newer is required. Then, in any agent session:
 
-> Read ~/digidev/PLAYBOOK.md and set up this workspace.
+> Read ~/digidev-kit/digidev/PLAYBOOK.md and set up this workspace.
 
 The playbook is the product. Read it if you want to know what the agent will do before you
 run it. There is no installer: `bin/digidev` is a Python 3.11+ script with no dependencies beyond
@@ -136,6 +139,7 @@ rationale and uncertainty; confirmation is separate from inference. See [setup f
 
 `profile run-start --workspace ROOT` prints a proposed run state. `profile run-update STATE --task JSON`
 and `profile run-revise STATE --reason TEXT` print updated state without writes.
-`profile run-render STATE --format html` prints a self-contained HTML snapshot; `--format text` uses
-the same state for other harnesses. Store state via an `answer` action named `run_state`. All apply
+`profile run-render STATE --format html` prints a self-contained timeline snapshot; `--format text`
+uses the same state for other harnesses. `profile run-gate STATE` prints whether to continue, ask,
+stop on a blocker, or finish. Store state via an `answer` action named `run_state`. All apply
 approvals remain native question cards following the exact dry-run preview.

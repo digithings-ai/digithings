@@ -54,7 +54,9 @@ installation and verification tasks plus deferred optional cleanup. Update with
 `answer` named `run_state`. Read the saved record on resume. These commands write no state themselves.
 
 Each task has a stable id, phase, title, owner, dependency IDs, plan revision, status, evidence and
-next action. Blockers name reason, owner and resume_target; record the fixing revision when known.
+next action. Each section also has steps (`waiting`, `active`, `done`). A step patch may send
+just id and status. Verifying a section marks its steps done. A revision or a scope change returns
+those steps to waiting. Blockers name reason, owner and resume_target; record the fixing revision when known.
 A verified task has evidence for the current revision and satisfied dependencies. Deferred cleanup
 does not count as completed setup or block unrelated required work.
 
@@ -86,9 +88,18 @@ approval. Optional cleanup can have its own consent and undo without delaying un
 pass that HTML to html_preview then html_render. Other harnesses use their supported presentation
 primitive; when HTML is unavailable, render `--format text`. Read-only HTML never sends approval.
 
-Show current phase/activity, whether input is needed, next expected result, blockers, and stage
-statuses. Expand details for owner, dependencies, evidence, revision, affected scope and deferred
-work. Use proposed/running/awaiting_input/blocked/applied/verified/deferred/stale/cancelled honestly.
+The snapshot is a vertical timeline. Each section is a dot on the rail: checkmark when verified,
+filled while in progress, empty while waiting. Steps stay visible under the section. Evidence
+stays in a disclosure. Text uses `[x]`, `[~]` and `[ ]` for the same states.
+
+`profile run-gate STATE` prints `continue`, `awaiting_input`, `blocked`, or `complete`, plus the
+done count, current section and current step. On `continue`, do that step before the turn ends.
+Stop for one card, a named blocker, or verified setup. Deferred cleanup is not unfinished setup.
+Read the gate on every turn, including after a resume. A harness goal may watch the same stops;
+it does not replace the gate.
+
+Show whether input is needed, the next step, blockers, and stage statuses. Keep
+proposed/running/awaiting_input/blocked/applied/verified/deferred/stale/cancelled in the details.
 Show the snapshot timestamp and revision; no live-refresh claim or guessed percentage. Re-render
 on meaningful transitions. Use one line for unchanged progress. The latest persisted record is the
 source of truth, not an old rendered view.

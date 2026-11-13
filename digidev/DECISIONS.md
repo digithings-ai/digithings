@@ -171,6 +171,15 @@ The record settles the shape. These are the gaps it left, each filled with the s
     usage looks short, card continue / wait for refresh / shrink scope before starting. Cannot
     query? Say so once; do not invent numbers. Still no model ids in files.
 
+## Ninth round — timeline and turn gate (13 Nov 2026)
+
+45. **The board is a timeline with nested steps.** A checkmark, a filled dot, and an empty dot
+    show done, in progress, and waiting. Evidence stays in a disclosure. Approvals stay on cards.
+46. **A turn gate keeps the session moving.** Before ending a turn the session reads `run-gate`.
+    `continue` means do the named step now. It stops for a card, a named blocker, or verified
+    setup. Deferred cleanup is not unfinished work. A harness goal may use the same stops; it
+    does not replace the gate.
+
 
 ## Profile setup v1 — supersedes blanket preference bans
 

@@ -74,10 +74,16 @@ Keep one structured run state, persisted as the `run_state` answer through apply
 Read `docs/setup-flow.md` for the task schema, entry flow and handoff protocol.
 
 - `digidev profile run-start --workspace ROOT` proposes the board; update stable task IDs with
-  `run-update STATE --task JSON`. Record owner, dependencies, evidence and next action.
-- `run-render STATE --format html` generates a timestamped snapshot; when the harness supports
-  inline HTML, use its preview then render tools. Otherwise use `--format text`.
-- Render on meaningful transitions, not every tool call. Keep unchanged status to one line.
+  `run-update STATE --task JSON`. Record owner, dependencies, evidence, next action and step status.
+- `run-render STATE --format html` is a vertical timeline: a checkmark when done, a filled dot
+  while in progress, an empty dot while waiting, with the section's steps underneath.
+  Otherwise use `--format text`. In T3 Code, preview that HTML, then render it.
+- Before ending a turn, run `profile run-gate STATE`. `continue` means do the named step now.
+  Stop only for `awaiting_input` (one card), `blocked` (named owner), or `complete`
+  (every setup section verified). Deferred cleanup does not count. A harness goal, if you
+  set one, uses those same three stops and does not replace the gate.
+- One progress line every turn: done count, current section, current step. Re-render the
+  timeline on meaningful transitions. Unchanged status stays one line.
 - Distinguish proposed, running, awaiting_input, blocked, applied, verified, deferred, stale and
   cancelled. Applied is not finished. Show deferred cleanup separately; use no guessed percentage.
 - A blocker has an owner and resume target. On a verified fix, notify that target with evidence.
