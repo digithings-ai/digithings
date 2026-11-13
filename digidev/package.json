@@ -1,0 +1,36 @@
+{
+  "name": "@digithings-ai/digidev",
+  "version": "0.1.0",
+  "description": "Set up a developer's agentic workspace. The agent reads the playbook and calls the digidev CLI.",
+  "license": "MIT",
+  "homepage": "https://digithings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/digithings-ai/digithings.git",
+    "directory": "digidev"
+  },
+  "bin": {
+    "digidev": "bin/digidev.js"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "objectives",
+    "reference",
+    "docs",
+    "profiles",
+    "tests",
+    "PLAYBOOK.md",
+    "DECISIONS.md",
+    "README.md",
+    "CHANGELOG.md",
+    "VERSION",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

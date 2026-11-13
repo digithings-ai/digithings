@@ -60,7 +60,7 @@ jobs:
         run: |
           uv run --frozen --no-sync ruff check \
             digibase/src digibot/src digigraph/src digiquant/src \
-            digisearch/src digitrace/src tests
+            digisearch/src digitrace/src digidev tests
       - name: Private terms
         env:
           R0_PRIVATE_TERMS: ${{ secrets.R0_PRIVATE_TERMS }}
@@ -161,6 +161,8 @@ jobs:
             tests/dq/test_honesty_series.py tests/dq/test_nautilus_runner.py \
             tests/dq/test_pipeline_graph.py tests/dq/test_v1_jobs.py \
             tests/dq/data/test_levels_nautilus.py tests/dq/replay
+      - name: digidev kit tests
+        run: uv run --frozen --no-sync python -m pytest digidev/tests -q --tb=short
 
   no-chroma:
     needs: scope

@@ -1,0 +1,594 @@
+#!/usr/bin/env python3
+"""digidev — an agent sets up and maintains a developer's workspace.
+
+Eight commands. Profiles report interview state without writes. Four report facts and change nothing: survey, audit, facts,
+verify. Two change files, and only through a plan the developer saw: apply,
+undo. One reads the record: log. Every command takes --json except apply.
+
+Each command parses arguments, calls one function in `lib/`, and formats what
+came back. The judgement lives in the agent; this file is the surface it types at.
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+if sys.version_info < (3, 11):
+    print(
+        f"digidev requires Python 3.11 or newer; this is {sys.version.split()[0]}",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
+
+import actions as actions_mod
+import audit as audit_mod
+import facts as facts_mod
+import store
+import survey
+import verify as verify_mod
+
+
+class UsageError(Exception):
+    """The caller asked for something that cannot be done. Not a bug: no traceback."""
+
+
+def version():
+    """The number in VERSION, so a release note and the binary cannot disagree."""
+    try:
+        return (Path(__file__).resolve().parents[1] / "VERSION").read_text(encoding="utf-8").strip()
+    except OSError:
+        return "0.0.0-unknown"
+
+
+def _print_json(data):
+    """One object on stdout, so a caller never has to parse a half-written blob."""
+    print(json.dumps(data, indent=2, sort_keys=True, default=str))
+
+
+def _human(size):
+    value = float(size)
+    for unit in ("B", "KB", "MB", "GB"):
+        if value < 1024 or unit == "GB":
+            return f"{value:.0f}{unit}" if unit == "B" else f"{value:.1f}{unit}"
+        value /= 1024
+
+
+def _age(iso):
+    if not iso:
+        return "no commits"
+    days = None
+    try:
+        from datetime import datetime, timezone
+
+        then = datetime.fromisoformat(iso)
+        now = datetime.now(then.tzinfo or timezone.utc)
+        days = (now - then).days
+    except Exception:
+        return iso[:10]
+    if days < 1:
+        return "today"
+    if days < 30:
+        return f"{days}d"
+    if days < 365:
+        return f"{days // 30}mo"
+    return f"{days // 365}y"
+
+
+# --- survey ------------------------------------------------------------------
+
+
+def render(data):
+    lines = []
+    totals = data["totals"]
+    lines.append(f"workspace  {data['root']}")
+    lines.append(
+        f"  {totals['repos']} repositories · {totals['dirty']} dirty · "
+        f"{totals['no_remote']} with no remote · {_human(totals['bytes'])} of code"
+    )
+    if totals["scratch_bytes"]:
+        floor = "at least " if any(i.get("truncated") for i in data["scratch"]) else ""
+        lines.append(
+            f"  {floor}{_human(totals['scratch_bytes'])} of scratch in {len(data['scratch'])} folders"
+        )
+    lines.append("")
+
+    repos = sorted(data["repos"], key=lambda r: r["last_commit"] or "")
+    width = max((len(r["name"]) for r in repos), default=10)
+    lines.append(f"  {'repository'.ljust(width)}  {'last commit':>11}  {'branch':<22}  notes")
+    for repo in repos:
+        notes = []
+        if repo["dirty_files"]:
+            notes.append(f"{repo['dirty_files']} uncommitted")
+        if not repo["remote"]:
+            notes.append("no remote")
+        if repo["behind"]:
+            notes.append(f"{repo['behind']} behind")
+        if repo["ahead"]:
+            notes.append(f"{repo['ahead']} ahead")
+        if repo["dependents"]:
+            notes.append(f"{len(repo['dependents'])} path-dependent")
+        lines.append(
+            f"  {repo['name'].ljust(width)}  {_age(repo['last_commit']):>11}  "
+            f"{(repo['branch'] or '-')[:22]:<22}  {', '.join(notes)}"
+        )
+
+    if data["duplicates"]:
+        lines.append("")
+        lines.append("  same remote, more than one copy:")
+        for group in data["duplicates"]:
+            lines.append(f"    {group['remote']}")
+            for path in group["paths"]:
+                lines.append(f"      {path}")
+
+    if data["orphan_worktrees"]:
+        lines.append("")
+        lines.append("  worktrees recorded but missing from disk:")
+        for item in data["orphan_worktrees"]:
+            lines.append(f"    {item['worktree']}  (in {item['repo']})")
+
+    if data["scratch"]:
+        lines.append("")
+        lines.append("  session scratch:")
+        for item in data["scratch"][:12]:
+            size, files = _human(item["bytes"]), str(item["files"])
+            if item.get("truncated"):
+                size, files = f">={size}", f"{files}+"
+            lines.append(f"    {size:>9}  {files:>6} files  {item['path']}")
+        if len(data["scratch"]) > 12:
+            lines.append(f"    … {len(data['scratch']) - 12} more")
+
+    return "\n".join(lines)
+
+
+def cmd_survey(args):
+    data = survey.survey(args.root, sizes=args.sizes)
+    if args.json:
+        print(survey.to_json(data))
+    else:
+        print(render(data))
+    return 0
+
+
+# --- audit -------------------------------------------------------------------
+
+
+def render_audit(data):
+    lines = [f"repo  {data['repo']}"]
+    if not data["exists"]:
+        lines.append("  not a directory; there is nothing here to audit")
+        return "\n".join(lines)
+
+    totals = data["totals"]
+    lines.append(
+        f"  {totals['files']} instruction file(s) · {_human(totals['bytes'])} · "
+        f"{totals['lines']} lines · {totals['rules']} rule(s), {totals['ungated']} ungated · "
+        f"{totals['models']} model reference(s)"
+    )
+
+    if data["files"]:
+        width = max(len(row["path"]) for row in data["files"])
+        lines.append("")
+        for row in data["files"]:
+            notes = []
+            if row["binary"]:
+                notes.append("binary")
+            if row["error"]:
+                notes.append(f"unreadable: {row['error']}")
+            if row["rule"]:
+                notes.append(f"rule ({row['gate'] or 'ungated'})")
+            if row["always_apply"]:
+                notes.append("alwaysApply")
+            if row["foreign"]:
+                notes.append("not ours")
+            if row["generated_by"]:
+                notes.append(f"generated by {row['generated_by']}")
+            if row["models"]:
+                names = [m.get("value", "") if isinstance(m, dict) else str(m) for m in row["models"]]
+                notes.append(f"model: {', '.join(n for n in names if n)}")
+            for marker in row["old_kit"]:
+                notes.append(f"old kit: {marker['marker']} (line {marker['line']})")
+            if row["duplicates"]:
+                notes.append("duplicates " + ", ".join(item["path"] for item in row["duplicates"]))
+            for item in row["over_budget"]:
+                notes.append(f"over budget: {item}")
+            lines.append(
+                f"  {row['path'].ljust(width)}  {row['lines']:>5} lines  "
+                f"{row['bytes']:>7}B  {'; '.join(notes)}".rstrip()
+            )
+
+    if data["duplicates"]:
+        lines.append("")
+        lines.append("  the same text in more than one file:")
+        for group in data["duplicates"]:
+            lines.append(f"    {group['kind']}: {', '.join(group['paths'])}")
+
+    if data["leftovers"]:
+        lines.append("")
+        lines.append("  old-kit leftovers:")
+        for item in data["leftovers"]:
+            lines.append(f"    {item['path']}  ({item['kind']})")
+            for note in item.get("notes", []):
+                lines.append(f"      {note}")
+
+    return "\n".join(lines)
+
+
+def cmd_audit(args):
+    data = audit_mod.audit(args.repo)
+    if args.json:
+        print(audit_mod.to_json(data))
+    else:
+        print(render_audit(data))
+    if not data["exists"]:
+        print(f"no such directory: {data['repo']}", file=sys.stderr)
+        return 2
+    return 0
+
+
+# --- facts --------------------------------------------------------------------
+
+
+def render_facts(data):
+    lines = [f"repo  {data['repo']}"]
+    forge = data.get("forge")
+    if forge:
+        if not forge["git"]:
+            lines.append("  not a git repository")
+        else:
+            lines.append(f"  branch {forge['branch'] or '-'} · default {forge['default_branch'] or 'unknown'}")
+            if not forge["remotes"]:
+                lines.append("  no remotes: local git only")
+            for remote in forge["remotes"]:
+                lines.append(f"  remote {remote['name']:<8} {remote['where']:<14} {remote['url']}  (visibility: ask)")
+            hooks = forge["hooks"]
+            lines.append(f"  hooks  {', '.join(hooks.get('hooks') or []) or 'none'}"
+                         + (f" (core.hooksPath={hooks['hooks_path']})" if hooks.get("hooks_path") else ""))
+        lines.append(f"  PR templates  {', '.join(forge['templates']) or 'none'}")
+        lines.append(f"  CI            {', '.join(forge['ci']) or 'none'}")
+        gate = forge["review_gate"]
+        lines.append(f"  review gate   vendored={'yes' if gate['vendored'] else 'no'} "
+                     f"make target={'yes' if gate['make_target'] else 'no'}")
+        lines.append(f"  forge CLIs    {', '.join(forge['machine']['clis']) or 'none on PATH'}")
+    ident = data.get("identity")
+    if ident and ident.get("git"):
+        for scope, values in ident["config"].items():
+            lines.append(f"  git {scope:<6} {values['name'] or '-'} <{values['email'] or '-'}>")
+        hist = ident["history"]
+        lines.append(f"  last {hist['commits']} commit(s): {len(hist['authors'])} author(s), "
+                     f"{hist['with_trailer']} with a Co-authored-by trailer")
+        for who, count in list(hist["authors"].items())[:8]:
+            lines.append(f"    author     {count:>4}  {who}")
+        for who, count in list(hist["co_authors"].items())[:8]:
+            lines.append(f"    co-author  {count:>4}  {who}")
+        for row in ident["overrides"]:
+            lines.append(f"  harness sets {row.get('key', '?')} in {row['source']}")
+    conn = data.get("connectors")
+    if conn:
+        totals = conn["totals"]
+        lines.append(f"  harnesses  {', '.join(conn['harnesses']) or 'none configured'}")
+        lines.append(f"  {totals['mcp']} MCP server(s) · {totals['plugins']} plugin(s) · {totals['skills']} skill(s)"
+                     f" · {totals['machine']} machine-level, {totals['project']} project-level")
+        for row in conn["matrix"]:
+            gap = f"  not in: {', '.join(row['missing_from'])}" if row["missing_from"] else ""
+            lines.append(f"  {row['kind']:<6} {row['name'][:40]:<40} {','.join(row['harnesses']):<22} "
+                         f"{'/'.join(row['levels'])}{gap}")
+        for error in conn["errors"]:
+            lines.append(f"  UNREADABLE {error['source']}: {error['error']}")
+    sec = data.get("secrets")
+    if sec:
+        rec = sec["recommendation"]
+        lines.append(f"  env files  {len(sec['env_files'])}, {len(sec['tracked_env'])} tracked by git")
+        for row in sec["env_files"]:
+            lines.append(f"    {row['path']:<24} {row['bytes']:>7}B  {'TRACKED' if row['tracked'] else 'ignored'}")
+        lines.append(f"  secret tools  {', '.join(sec['clis']) or 'none installed'}")
+        lines.append(f"  installed mechanism  {rec['label']} - {rec['how']} ({rec['cost']})")
+    return "\n".join(lines)
+
+
+def cmd_facts(args):
+    only = [name.strip() for name in args.only.split(",") if name.strip()] if args.only else None
+    data = facts_mod.facts(args.repo, only=only)
+    if not data["exists"]:
+        if args.json:
+            print(facts_mod.to_json(data))
+        raise UsageError(f"no such directory: {data['repo']}")
+    print(facts_mod.to_json(data) if args.json else render_facts(data))
+    return 0
+
+
+# --- apply / undo / log --------------------------------------------------------
+
+
+def cmd_apply(args):
+    if args.dry_run:
+        for line in actions_mod.dry_run(args.plan):
+            print(line)
+        return 0
+    run = actions_mod.apply(args.plan)
+    print(f"run {run}. Undo with: digidev undo {run}")
+    return 0
+
+
+def cmd_undo(args):
+    if args.all and (args.run or args.path):
+        raise UsageError("--all takes no run and no --path")
+    results = actions_mod.undo_all() if args.all else [actions_mod.undo(args.run, path=args.path)]
+    results = [r for r in results if r["run"]]
+    blocked = any(r["blocked"] for r in results)
+    if args.json:
+        _print_json({"runs": results, "ok": not blocked})
+        return 1 if blocked else 0
+    if not results:
+        print("nothing to undo")
+        return 0
+    for result in results:
+        print(f"undo {result['run']}")
+        for path in result["restored"]:
+            print(f"  restored  {path}")
+        for path in result["archived"]:
+            print(f"  archived  {path}")
+        for path in result["blocked"]:
+            print(f"  BLOCKED   {path}", file=sys.stderr)
+    if blocked:
+        print("blocked paths were left alone: they changed after the run. Resolve them and undo again.",
+              file=sys.stderr)
+        return 1
+    return 0
+
+
+def _log_rows(limit):
+    from datetime import datetime
+
+    rows = []
+    for row in store.runs()[:limit]:
+        touched = actions_mod.touched(row)
+        rows.append({
+            "run": row["run"],
+            "when": datetime.fromtimestamp(row["time"]).isoformat(timespec="minutes"),
+            "state": row["state"],
+            "paths": touched,
+        })
+    return rows
+
+
+def cmd_log(args):
+    if args.run:
+        row = store.find(args.run)
+        if row is None:
+            raise UsageError(f"no run named {args.run!r} in {store.home()}")
+        rows = [r for r in _log_rows(len(store.runs())) if r["run"] == args.run]
+    else:
+        rows = _log_rows(args.limit)
+    if args.json:
+        _print_json({"store": str(store.home()), "runs": rows})
+        return 0
+    if not rows:
+        print(f"no runs recorded in {store.home()}")
+        return 0
+    for row in rows:
+        print(f"{row['when']}  {row['run']}  {row['state']:<7}  {len(row['paths'])} path(s)")
+        shown = row["paths"] if args.run else row["paths"][:5]
+        for path in shown:
+            print(f"    {actions_mod.show(path)}")
+        if len(row["paths"]) > len(shown):
+            print(f"    … {len(row['paths']) - len(shown)} more (digidev log {row['run']})")
+    return 0
+
+
+# --- profile interview (pure JSON; persistence uses apply) ----------------------
+
+
+def cmd_profile(args):
+    import profiles
+
+    if args.operation == 'check-plans':
+        combined = [action for path in args.plans for action in actions_mod.load(path)['actions']]
+        actions_mod.validate(combined)
+        result = {'ok': True, 'plans': len(args.plans), 'actions': len(combined)}
+    elif args.operation.startswith('run-'):
+        import runboard
+        if args.operation == 'run-start':
+            result = runboard.start(args.workspace)
+        else:
+            state = json.loads(Path(args.state).read_text(encoding='utf-8'))
+            if args.operation == 'run-update':
+                result = runboard.update(state, json.loads(args.task))
+            elif args.operation == 'run-revise':
+                result = runboard.revise(state, args.reason)
+            elif args.operation == 'run-gate':
+                print(runboard.format_gate(state), end='')
+                return 0
+            else:
+                print(runboard.render(state, format=args.format))
+                return 0
+    elif args.operation == "catalogue":
+        result = profiles.catalogue()
+    elif args.operation == "start":
+        result = profiles.start(mode=args.mode, template=args.template)
+    else:
+        state = json.loads(Path(args.state).read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise UsageError("profile state must be a JSON object")
+        if args.operation == 'set-mode':
+            result = profiles.answer(state, 'setup.mode', args.mode)
+        elif args.operation == 'propose':
+            result = profiles.propose(state, json.loads(args.proposals))
+        elif args.operation == 'accept-section':
+            result = profiles.accept_section(state, args.section)
+        elif args.operation == "next":
+            result = profiles.next_questions(state)
+        elif args.operation == "accept-recommendations":
+            result = profiles.accept_recommendations(state)
+        elif args.operation == "answer":
+            result = profiles.answer(state, args.question, json.loads(args.value))
+        else:
+            result = profiles.render(state)
+    _print_json(result)
+    return 0
+
+
+# --- verify --------------------------------------------------------------------
+
+
+def cmd_verify(args):
+    findings = verify_mod.verify(args.repo, mutation=args.mutation)
+    if getattr(args, "record", False):
+        keys = verify_mod.save_baseline(args.repo, findings)
+        print(f"recorded {len(keys)} baseline finding(s) in {verify_mod.baseline_path(args.repo)}")
+        return 0
+    baseline = verify_mod.load_baseline(args.repo)
+    accepted = verify_mod.accepted_keys(args.repo, findings)
+    if baseline:
+        print(f"baseline: {len(baseline)} finding(s) were already here", file=sys.stderr)
+    if accepted:
+        print(f"accepted: {len(accepted)} finding(s) on files digidev does not own", file=sys.stderr)
+    problems = verify_mod.new_problems(findings, baseline | accepted)
+    if args.json:
+        _print_json({
+            "repo": str(Path(args.repo).expanduser().absolute()),
+            "findings": findings,
+            "problems": len(problems),
+            "ok": not problems,
+        })
+    else:
+        print(verify_mod.render(findings))
+        if problems:
+            print(f"\n{len(problems)} problem(s); see the checks above", file=sys.stderr)
+    return 1 if problems else 0
+
+
+# --- wiring --------------------------------------------------------------------
+
+
+def _add_repo_args(parser):
+    """Optional positional REPO and `--repo` (flag wins if both). Default `.`."""
+    parser.add_argument("repo", nargs="?", default=None, metavar="REPO")
+    parser.add_argument("--repo", dest="repo_opt", default=None, help="repository path (wins over positional)")
+
+
+def _bind_repo(args):
+    """Resolve positional REPO / `--repo` onto `args.repo`."""
+    if not hasattr(args, "repo_opt"):
+        return args
+    if args.repo_opt is not None:
+        args.repo = args.repo_opt
+    elif args.repo is None:
+        args.repo = "."
+    return args
+
+
+def build_parser():
+    parser = argparse.ArgumentParser(
+        prog="digidev",
+        description="Report facts about a workspace, and apply the plans a developer was shown.",
+    )
+    parser.add_argument("--version", action="version", version=f"digidev {version()}")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    profile = sub.add_parser("profile", help="profile interview catalogue, state and preview; changes nothing")
+    operations = profile.add_subparsers(dest="operation", required=True)
+    for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations", "set-mode", "propose", "accept-section", "run-start", "run-update", "run-revise", "run-render", "run-gate", "check-plans"):
+        command = operations.add_parser(operation)
+        command.add_argument("--json", action="store_true", help="JSON output (always enabled)")
+        command.set_defaults(func=cmd_profile)
+        if operation == "start":
+            command.add_argument("--mode", choices=("quick", "guided", "detailed", "adjust"), default=None)
+            command.add_argument("--template", default="project_orchestrator")
+        elif operation == 'check-plans':
+            command.add_argument('plans', nargs='+', metavar='PLAN')
+        elif operation == 'run-start':
+            command.add_argument('--workspace', required=True)
+        elif operation not in ('catalogue',):
+            command.add_argument("state", metavar="STATE", help="profile state JSON file")
+        if operation == 'set-mode':
+            command.add_argument('--mode', choices=('quick', 'guided', 'detailed', 'adjust'), required=True)
+        elif operation == 'propose':
+            command.add_argument('--proposals', required=True, help='JSON list of proposed answers with rationale and source')
+        elif operation == 'accept-section':
+            command.add_argument('--section', required=True)
+        elif operation == 'run-update':
+            command.add_argument('--task', required=True, help='JSON task update with stable id')
+        elif operation == 'run-revise':
+            command.add_argument('--reason', required=True)
+        elif operation == 'run-render':
+            command.add_argument('--format', choices=('html', 'text'), default='html')
+        if operation == "answer":
+            command.add_argument("--question", required=True)
+            command.add_argument("--value", required=True, help="JSON value, including quotes for a string")
+
+    s = sub.add_parser("survey", help="what is in a workspace; changes nothing")
+    s.add_argument("root", nargs="?", default="~/Code")
+    s.add_argument("--sizes", action="store_true", help="walk each repo to total its size (slow)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(func=cmd_survey)
+
+    a = sub.add_parser("audit", help="instruction files in one repo, and who owns them; changes nothing")
+    _add_repo_args(a)
+    a.add_argument("--json", action="store_true")
+    a.set_defaults(func=cmd_audit)
+
+    f = sub.add_parser("facts", help="source control, identity, connectors, secrets; changes nothing")
+    _add_repo_args(f)
+    f.add_argument("--only", default=None, metavar="LIST",
+                   help=f"comma-separated subset of: {', '.join(facts_mod.KINDS)}")
+    f.add_argument("--json", action="store_true")
+    f.set_defaults(func=cmd_facts)
+
+    p = sub.add_parser("apply", help="perform a plan; --dry-run prints one line per file and is the consent record")
+    p.add_argument("plan", metavar="PLAN")
+    p.add_argument("--dry-run", action="store_true")
+    p.set_defaults(func=cmd_apply)
+
+    u = sub.add_parser("undo", help="reverse a run (default: the newest not undone)")
+    u.add_argument("run", nargs="?", default=None, metavar="RUN")
+    u.add_argument("--all", action="store_true", help="every run, newest first; stops at the first blocked")
+    u.add_argument("--path", default=None, help="only this path, from the newest run that touched it")
+    u.add_argument("--json", action="store_true")
+    u.set_defaults(func=cmd_undo)
+
+    v = sub.add_parser("verify", help="re-check what digidev wrote and probe the repo; changes nothing")
+    _add_repo_args(v)
+    v.add_argument("--record", action="store_true", help="record today as the baseline; later runs fail only on new findings")
+    v.add_argument("--mutation", action="store_true", help="also prove the gate fails on a planted fault")
+    v.add_argument("--json", action="store_true")
+    v.set_defaults(func=cmd_verify)
+
+    g = sub.add_parser("log", help="what digidev changed, where, and when")
+    g.add_argument("run", nargs="?", default=None, metavar="RUN")
+    g.add_argument("--limit", type=int, default=20)
+    g.add_argument("--json", action="store_true")
+    g.set_defaults(func=cmd_log)
+
+    return parser
+
+
+def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if "--playbook" in argv:
+        print(Path(__file__).resolve().parents[1] / "PLAYBOOK.md")
+        return 0
+    args = _bind_repo(build_parser().parse_args(argv))
+    try:
+        return args.func(args)
+    except UsageError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except actions_mod.ActionError as exc:
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    except store.StoreError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except ValueError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

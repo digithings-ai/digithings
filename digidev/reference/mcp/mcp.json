@@ -1,0 +1,10 @@
+{ "//": "EXAMPLE — copy to <repo>/.mcp.json; credentials are referenced from the environment, never embedded.",
+  "mcpServers": {
+    "issues": {
+      "type": "stdio",
+      "command": "{{ISSUES_SERVER}}",
+      "env": { "ISSUES_TOKEN": "${ISSUES_TOKEN}" }
+    },
+    "docs": { "type": "http", "url": "{{DOCS_MCP_URL}}" }
+  }
+}
