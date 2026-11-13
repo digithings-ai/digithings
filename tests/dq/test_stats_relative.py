@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import pytest
-from digiquant.stats.continuity import continuity_index_series
+from digiquant.stats.continuity import NavPoint, continuity_index_series
 from digiquant.stats.relative import (
     MIN_OVERLAP_DAYS,
+    BenchmarkPoint,
     RelativeMetrics,
     information_ratio_from_daily,
     ols_beta,
     overlapping_daily_returns,
+    pick_benchmark_points,
     relative_metrics_from_return_series,
 )
 
@@ -69,8 +71,6 @@ def test_relative_metrics_null_inputs():
 
 
 def test_pick_benchmark_points_window_and_guards():
-    from digiquant.stats.relative import BenchmarkPoint, pick_benchmark_points
-
     h = [BenchmarkPoint(date=f"2026-06-0{d}", price=float(d)) for d in (1, 3, 5)]
     got = pick_benchmark_points(h, "2026-06-02", "2026-06-06")
     assert got is not None and (got[0].date, got[1].date) == ("2026-06-03", "2026-06-05")
@@ -81,3 +81,23 @@ def test_pick_benchmark_points_window_and_guards():
         BenchmarkPoint(date="2026-06-02", price=1.0),
     ]
     assert pick_benchmark_points(bad, "2026-06-01", "2026-06-02") is None
+
+
+def test_non_positive_benchmark_price_keeps_prior_benchmark():
+    navs = [NavPoint(date=f"2026-06-0{d}", nav=100.0 + d) for d in (1, 2, 3)]
+    bench = [
+        BenchmarkPoint(date="2026-06-01", price=100.0),
+        BenchmarkPoint(date="2026-06-02", price=0.0),
+        BenchmarkPoint(date="2026-06-03", price=110.0),
+    ]
+    port, b = overlapping_daily_returns(navs, bench)
+    # Day 2 is skipped (bad price); day 3 compares against the day-1 benchmark.
+    assert len(port) == 1
+    assert b[0] == pytest.approx(110.0 / 100.0 - 1)
+    assert port[0] == pytest.approx(103.0 / 102.0 - 1)
+
+
+def test_overlap_needs_two_nav_and_two_bench_rows():
+    navs, bench = aligned_series(10)
+    assert overlapping_daily_returns(navs[:1], bench) == ([], [])
+    assert overlapping_daily_returns(navs, bench[:1]) == ([], [])

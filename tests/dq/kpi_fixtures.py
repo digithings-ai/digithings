@@ -41,13 +41,15 @@ def aligned_navs(days: int) -> list[NavPoint]:
     return aligned_series(days)[0]
 
 
-def _persisted_seam_nav_rows() -> list[NavPoint]:
-    out: list[NavPoint] = []
-    for i, row in enumerate(aligned_navs(60)):
+def persisted_seam_series() -> tuple[list[NavPoint], list[BenchmarkPoint]]:
+    """``aligned_series(60)``: NAV rows 0..7 legacy, rows 8.. finalized at 1.1x with a seam on row 8."""
+    navs, bench = aligned_series(60)
+    rows: list[NavPoint] = []
+    for i, row in enumerate(navs):
         if i < 8:
-            out.append(row.model_copy(update={"source": "legacy_nav_history"}))
+            rows.append(row.model_copy(update={"source": "legacy_nav_history"}))
         else:
-            out.append(
+            rows.append(
                 row.model_copy(
                     update={
                         "nav": row.nav * 1.1,
@@ -56,14 +58,9 @@ def _persisted_seam_nav_rows() -> list[NavPoint]:
                     }
                 )
             )
-    return out
+    return rows, bench
 
 
 def persisted_seam_navs() -> list[NavPoint]:
-    """``aligned_navs(60)``: rows 0..7 legacy, rows 8.. finalized at 1.1x with a seam on row 8."""
+    """NAV half of :func:`persisted_seam_series`."""
     return persisted_seam_series()[0]
-
-
-def persisted_seam_series() -> tuple[list[NavPoint], list[BenchmarkPoint]]:
-    """Persisted-seam NAV rows paired with the ``aligned_series(60)`` benchmark."""
-    return _persisted_seam_nav_rows(), aligned_series(60)[1]
