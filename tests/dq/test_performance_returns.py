@@ -3,7 +3,13 @@
 from __future__ import annotations
 
 import pytest
-from digiquant.dashboard.performance_returns import calculate_performance_returns
+from digiquant.stats.returns import (
+    PerformanceReturns,
+    calculate_performance_returns,
+)
+from digiquant.stats.series import normalize_series
+
+from digiquant import stats
 
 pytestmark = pytest.mark.unit
 
@@ -62,3 +68,14 @@ def test_insufficient_or_invalid_series_returns_nulls(
     assert returns.net_return_pct is None
     assert returns.benchmark_return_pct is None
     assert returns.relative_return_pct is None
+
+
+def test_stats_public_exports_retain_series_and_expose_returns() -> None:
+    assert {
+        "normalize_series",
+        "PerformanceReturns",
+        "calculate_performance_returns",
+    } <= set(stats.__all__)
+    assert stats.normalize_series is normalize_series
+    assert stats.PerformanceReturns is PerformanceReturns
+    assert stats.calculate_performance_returns is calculate_performance_returns

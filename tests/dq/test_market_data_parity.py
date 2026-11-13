@@ -38,7 +38,6 @@ from pathlib import Path
 import digiquant.mcp_server as mcp
 import polars as pl
 import pytest
-from digiquant.dashboard.performance_returns import calculate_performance_returns
 from digiquant.dashboard.tenancy import house_workspace_id
 from digiquant.data.prices.fetchers import FetchResult
 from digiquant.data.prices.r2_history import macro_latest_pointer_key
@@ -60,6 +59,7 @@ from digiquant.research.supabase_io import (
     query_price_technicals_freshness,
     query_returns_window,
 )
+from digiquant.stats.returns import calculate_performance_returns
 
 from tests.fixtures.fake_supabase import FakeSupabaseClient
 
