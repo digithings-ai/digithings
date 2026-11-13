@@ -1,11 +1,20 @@
 # Changelog
 
-All notable changes to digidev. Versions are `MAJOR.MINOR.PATCH`; until 1.0 the kit was a
-moving draft and had no changelog.
+All notable changes to digidev. Versions are `MAJOR.MINOR.PATCH`. Until 1.0 this is a beta
+kit for dogfood and invited testers, not a finished product.
 
-## 1.0.0 — 11 November 2026
+## 0.1.0 — 13 November 2026
+
+Beta tag of the v1 rebuild for invited testing. Same shape as the former `1.0.0` draft
+label (seven commands, git store, conversation consent), plus the merge-readiness fixes:
+trailing-slash refuse, verify baselines in `~/.digidev`, `GIT_DIR` scrub, Python 3.11+
+floor, stronger credential probes, positional `verify`/`audit`, and digidev tests in
+Public CI.
+
+### Was labeled 1.0.0 — 11 November 2026
 
 The v1 rebuild: seven commands, a git store, and consent that lives in the conversation.
+That draft used the `1.0.0` version string too early; shipping testers now get `0.1.0`.
 
 ### Added
 
