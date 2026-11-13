@@ -114,6 +114,7 @@ __all__ = [
     "max_drawdown_pct",
     "nav_history_for_live_overlap",
     "nav_risk_metrics",
+    "normalize_series",
     "ols_beta",
     "overlapping_daily_returns",
     "persisted_performance_kpis",

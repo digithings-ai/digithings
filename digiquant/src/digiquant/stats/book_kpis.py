@@ -182,7 +182,7 @@ def live_performance_kpis(
     excess: float | None = None
     alpha: float | None = None
     info_ratio: float | None = None
-    ticker_out = benchmark_ticker if benchmark_ticker is not None else None
+    ticker_out = benchmark_ticker
 
     if (
         live_nav is not None
