@@ -70,36 +70,34 @@ manual children. Same brief; different primitive.
 
 ## The setup board
 
-After survey, open a board and **print it every turn** until the run ends:
+Keep one structured run state, persisted as the `run_state` answer through apply/undo.
+Read `docs/setup-flow.md` for the task schema, entry flow and handoff protocol.
 
-```
-Setup board
-[x] Survey ~/Code
-[x] Budget gate (usage / harness)
-[x] Working mode (orchestrator)
-[ ] Tidy (skipped — …)
-[ ] Found/Fix — repo list…
-[ ] Secrets / source-control / connectors / …
-[ ] Remote (Tailscale) — ask or skip
-[ ] Verify + cold read per touched repo
-```
-
-Rules:
-
-- One board for the whole digidev run. Mark `[x]` only when Done when is met.
-- Skipped rows stay as `skipped — <why>`.
-- Every developer-facing turn: board (or "Board: N/M done" plus full board after a change), then
-  Recap / Issues only when useful, then a **card** if input is needed — otherwise keep working.
-- Launch lines: "Scout×4: four facts on {repos}". One-line results; no transcripts.
+- `digidev profile run-start --workspace ROOT` proposes the board; update stable task IDs with
+  `run-update STATE --task JSON`. Record owner, dependencies, evidence and next action.
+- `run-render STATE --format html` generates a timestamped snapshot; when the harness supports
+  inline HTML, use its preview then render tools. Otherwise use `--format text`.
+- Render on meaningful transitions, not every tool call. Keep unchanged status to one line.
+- Distinguish proposed, running, awaiting_input, blocked, applied, verified, deferred, stale and
+  cancelled. Applied is not finished. Show deferred cleanup separately; use no guessed percentage.
+- A blocker has an owner and resume target. On a verified fix, notify that target with evidence.
+- `run-revise STATE --reason TEXT` invalidates old results. Cancel superseded children; keep only
+  evidence still applicable to the current scope. Verification belongs to one revision.
+- HTML presents progress and expandable evidence. Native question cards retain all approvals.
 
 ## The loop
 
-1. `digidev survey ROOT` (facts only). Budget gate card if usage is short.
-2. Publish the board. Run Profiles before Found/Fix drafting; parallelize deep-reads / tidy compares.
-3. Never ask what evidence already answers.
-4. One card at a time when a choice remains. "Just do it" = take every default, say which, continue.
-5. Parallel draft plans; you dry-run; card for approve.
-6. Apply + verify (verify may be dispatched). Update the board.
+1. Lightweight `digidev survey ROOT`; establish ownership and in/out scope, then budget/capabilities.
+2. Optional workflow description, proposed setup and mode card: recommended / sections / detailed.
+   Keep the mode switch and accept-remaining path available. Explicit existing modes stay valid.
+3. Settle workspace/project architecture and tracked-file policy before per-repo drafts. Cleanup
+   is optional parallel work unless an actual install dependency; keep the setup path moving.
+4. Infer proposed answers with sources/reasons; ask about uncertainty and material conflicts.
+   One coherent decision per card; routine sequencing stays with the orchestrator.
+5. Review composed drafts for overlapping paths and shared-policy consistency before a pilot.
+   Validate one complete pilot before rollout; render profile output during the interview.
+6. Show the exact final dry-run diffstat, card for consent, apply those bytes, verify and update
+   evidence. Any changed write plan needs a fresh shown dry-run and approval.
 
 ## How you talk to the developer
 
@@ -123,7 +121,7 @@ request. No card tool? Say so once, then the same shape in prose with an explici
 | Identity | agents commit here and history cannot say which one | `objectives/identity.md` |
 | Remote | phone or off-desk sessions need localhost apps on this machine | `objectives/remote.md` |
 
-Found and Fix are per repo. Tidy before install when paths are wrong.
+Found and Fix are per repo. Tidy blocks install only when unresolved paths affect that install.
 
 ## The tools
 

@@ -12,7 +12,7 @@ The catalogue is setup material; only selected behavior belongs in installed ins
 
 ## Ask
 
-- Interview depth: Quick, Guided, Detailed, or adjust existing setup? Default: Guided; honor an
+- Interview depth: Quick, Guided, Detailed, or adjust existing setup? Default: recommend from evidence and uncertainty; honor an
   explicitly requested Detailed acceptance run without asking the depth again.
 - Describe your ideal workflow end to end, by voice or text? Default: optional freeform first.
 - Starter: project orchestrator, parallel task runner, or hands-on collaborator? Default: recommend
@@ -22,8 +22,13 @@ The catalogue is setup material; only selected behavior belongs in installed ins
 - Does the scenario match your intent, or what should change? Default: propose a normal task and
   one relevant exception, then confirm corrections on a card.
 
-Quick accepts section defaults together; show only conflicts, missing required facts, and validation.
+Offer the mode choice at entry, after an optional description and proposed full setup.
+Quick accepts the proposed defaults and exceptions together; show only material gaps and validation.
 Guided visits section profiles; Detailed expands every applicable child, with per-section skip.
+Recommend deeper sections for consequential uncertainty; uniqueness alone never forces full detail.
+Use `profile propose STATE --proposals JSON` for sourced candidate answers; explicit choices win.
+`profile set-mode STATE --mode MODE` switches depth; `accept-section STATE --section ID` accepts
+remaining section recommendations. Validate inferred summaries before activation.
 Use cards with a recommended choice. “Skip” explicitly means use recommendation, keep existing,
 or leave unspecified. Leave unspecified emits no new rule. Silence never confirms an answer.
 
@@ -68,6 +73,6 @@ cost more than a better model; repository moves deserve their own scoped plan.
 ## Done when
 
 - `digidev profile next STATE` shows no unexplained applicable unanswered choice for the chosen depth.
-- A normal-task and exception scenario match accepted preferences, including custom corrections.
+- A normal-task and relevant exception scenario match accepted preferences; avoid redundant checks.
 - `digidev profile render STATE` includes only resolved active behavior, with provenance and gaps.
 - Accepted state is recorded through apply; Found/Fix and `digidev verify REPO` still finish the install.

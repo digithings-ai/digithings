@@ -127,3 +127,15 @@ provenance, preserves explicit choices, and leaves final playback confirmation p
 Multi-select questions accept either legacy scalar IDs or a JSON list of option IDs. Runtime
 `next_best` fallback resolves a capable alternative live within authorized provider and spending
 boundaries. The profile chooses no concrete model implicitly.
+
+### Adaptive setup and progress
+
+Start without `--mode` to offer an optional workflow description and the recommended/section/detailed
+choice. Explicit `--mode` and existing interviews keep their selected depth. Proposals carry source,
+rationale and uncertainty; confirmation is separate from inference. See [setup flow](docs/setup-flow.md).
+
+`profile run-start --workspace ROOT` prints a proposed run state. `profile run-update STATE --task JSON`
+and `profile run-revise STATE --reason TEXT` print updated state without writes.
+`profile run-render STATE --format html` prints a self-contained HTML snapshot; `--format text` uses
+the same state for other harnesses. Store state via an `answer` action named `run_state`. All apply
+approvals remain native question cards following the exact dry-run preview.

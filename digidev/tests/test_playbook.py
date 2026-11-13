@@ -211,10 +211,10 @@ def test_consent_is_the_diffstat_the_agent_showed():
     assert "hash over the exact action list" not in doc, "a hash is no longer the consent record"
 
 
-def test_talking_section_demands_recap_and_cards():
+def test_talking_section_demands_concise_updates_and_cards():
     doc = text(PLAYBOOK).lower()
     assert "how you talk to the developer" in doc
-    assert "recap" in doc
+    assert "one line" in doc
     assert "question card" in doc
     assert "(recommended)" in text(PLAYBOOK)
 
@@ -223,9 +223,12 @@ def test_setup_board_and_orchestrator_session():
     doc = text(PLAYBOOK).lower()
     assert "you are the orchestrator of this setup" in doc
     assert "setup board" in doc
-    assert "[x]" in text(PLAYBOOK)
+    assert "run_state" in doc
+    assert "--format html" in doc
+    assert "--format text" in doc
     assert "subagent" in doc
-    assert "print it every turn" in doc or "printed every turn" in doc or "every turn" in doc
+    assert "meaningful transitions" in doc
+    assert "native question cards retain all approvals" in doc
 
 
 def test_cards_only_pace_and_budget_gate():

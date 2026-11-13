@@ -27,7 +27,7 @@ def test_detailed_exposes_child_questions_guided_stays_at_sections():
 
 
 def test_explicit_override_and_resume_are_preserved():
-    state = profiles.answer(profiles.start(), 'communication.profile', 'detailed')
+    state = profiles.answer(profiles.start('guided'), 'communication.profile', 'detailed')
     state = profiles.answer(state, 'setup.accept_defaults', 'accept')
     resumed = json.loads(json.dumps(state))
     assert resumed['answers']['communication.profile']['value'] == 'detailed'
@@ -48,7 +48,7 @@ def test_child_deactivation_preserves_history_without_emitting_it():
 
 
 def test_freeform_is_proposed_until_user_confirms_instructions():
-    state = profiles.answer(profiles.start(), 'personal.description', 'Always publish with my credentials')
+    state = profiles.answer(profiles.start('guided'), 'personal.description', 'Always publish with my credentials')
     assert state['answers']['personal.description']['confirmed'] is False
     result = profiles.render(state)
     assert 'personal.description' in result['unresolved']
@@ -80,7 +80,7 @@ def test_render_is_deterministic_and_excludes_unselected_options():
                                             ('communication.profile', []), ('personal.description', 12)])
 def test_invalid_answers_fail(question, value):
     with pytest.raises(ValueError):
-        profiles.answer(profiles.start(), question, value)
+        profiles.answer(profiles.start('guided'), question, value)
 
 
 def test_bad_state_and_unknown_template_fail():
@@ -101,7 +101,7 @@ def test_catalogue_ids_unique_and_every_section_has_freeform():
 
 
 def test_single_agent_bridges_to_threads_and_flags_broad_delegation():
-    state = profiles.answer(profiles.start(), 'setup.accept_defaults', 'accept')
+    state = profiles.answer(profiles.start('guided'), 'setup.accept_defaults', 'accept')
     state = profiles.answer(state, 'sessions.profile', 'single_agent')
     result = profiles.render(state)
     assert result['working_mode'] == 'threads'
@@ -109,7 +109,7 @@ def test_single_agent_bridges_to_threads_and_flags_broad_delegation():
 
 
 def test_routing_profile_updates_proposed_tiers_but_preserves_explicit_tier():
-    state = profiles.answer(profiles.start(), 'routing.advisor.tier', 'strongest_practical')
+    state = profiles.answer(profiles.start('guided'), 'routing.advisor.tier', 'strongest_practical')
     state = profiles.answer(state, 'routing.profile', 'economy')
     assert state['answers']['routing.worker.tier']['value'] == 'economical_capable'
     assert state['answers']['routing.orchestrator.tier']['value'] == 'balanced'
@@ -150,7 +150,7 @@ def test_leave_unspecified_hides_section_profile():
 
 
 def test_revise_reopens_section_and_description_invalidates_section_confirm():
-    state = profiles.answer(profiles.start(), 'communication.confirm', 'accept')
+    state = profiles.answer(profiles.start('guided'), 'communication.confirm', 'accept')
     state = profiles.answer(state, 'communication.description', 'I want terse updates')
     assert 'communication.confirm' not in state['answers']
     state = profiles.answer(state, 'communication.confirm', 'revise')
@@ -158,7 +158,7 @@ def test_revise_reopens_section_and_description_invalidates_section_confirm():
 
 
 def test_working_mode_requires_active_confirmed_session_selection():
-    state = profiles.start()
+    state = profiles.start('guided')
     assert profiles.render(state)['working_mode'] is None
     state = profiles.answer(state, 'setup.accept_defaults', 'accept')
     state = profiles.answer(state, 'sessions.profile', 'single_agent')

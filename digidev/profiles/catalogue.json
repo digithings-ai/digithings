@@ -80,6 +80,32 @@
   ],
   "questions": [
     {
+      "id": "setup.mode",
+      "section": "setup",
+      "prompt": "How much would you like to customize?",
+      "type": "enum",
+      "depth": "setup",
+      "default": "guided",
+      "options": [
+        {
+          "id": "quick",
+          "label": "Use the recommended setup"
+        },
+        {
+          "id": "guided",
+          "label": "Review section profiles"
+        },
+        {
+          "id": "detailed",
+          "label": "Answer detailed questions"
+        },
+        {
+          "id": "adjust",
+          "label": "Adjust my existing setup"
+        }
+      ]
+    },
+    {
       "id": "setup.accept_defaults",
       "section": "setup",
       "prompt": "Accept the recommended section defaults?",
@@ -136,7 +162,7 @@
         {
           "id": "client_work",
           "label": "Client work",
-          "instruction": "Support client work within the client’s scope, account and data boundaries."
+          "instruction": "Support client work within the client\u2019s scope, account and data boundaries."
         },
         {
           "id": "maintenance",
@@ -173,6 +199,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -228,7 +258,7 @@
         {
           "id": "sensitive",
           "label": "Sensitive",
-          "instruction": "Identify sensitive paths and apply the project’s additional review requirements."
+          "instruction": "Identify sensitive paths and apply the project\u2019s additional review requirements."
         },
         {
           "id": "critical",
@@ -330,6 +360,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -482,6 +516,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -691,6 +729,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -720,7 +762,7 @@
         {
           "id": "lowest_practical_spend",
           "label": "Lowest practical spend",
-          "instruction": "Minimize practical spending while meeting the task’s validation and quality requirements."
+          "instruction": "Minimize practical spending while meeting the task\u2019s validation and quality requirements."
         },
         {
           "id": "fastest",
@@ -2319,6 +2361,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -2390,7 +2436,7 @@
         {
           "id": "follow_existing_policy",
           "label": "Follow existing policy",
-          "instruction": "Follow the project’s existing dependency and installation policy."
+          "instruction": "Follow the project\u2019s existing dependency and installation policy."
         },
         {
           "id": "propose_first",
@@ -2487,6 +2533,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -2568,7 +2618,7 @@
         {
           "id": "user_supplied",
           "label": "User supplied",
-          "instruction": "Use the user’s supplied acceptance criteria as the completion contract."
+          "instruction": "Use the user\u2019s supplied acceptance criteria as the completion contract."
         }
       ]
     },
@@ -2633,7 +2683,7 @@
         {
           "id": "detailed",
           "label": "Detailed",
-          "instruction": "Give detailed explanations and supporting evidence appropriate to the user’s needs."
+          "instruction": "Give detailed explanations and supporting evidence appropriate to the user\u2019s needs."
         }
       ]
     },
@@ -2660,6 +2710,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -2746,7 +2800,7 @@
         {
           "id": "adaptive",
           "label": "Adaptive",
-          "instruction": "Adapt explanation depth to the user’s familiarity and the decision at hand."
+          "instruction": "Adapt explanation depth to the user\u2019s familiarity and the decision at hand."
         }
       ]
     },
@@ -2843,6 +2897,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -2948,12 +3006,12 @@
         {
           "id": "follow_conventions",
           "label": "Follow conventions",
-          "instruction": "Follow the repository’s established conventions and interfaces."
+          "instruction": "Follow the repository\u2019s established conventions and interfaces."
         },
         {
           "id": "targeted_cleanup",
           "label": "Targeted cleanup",
-          "instruction": "Include targeted cleanup that directly improves the change’s clarity and correctness."
+          "instruction": "Include targeted cleanup that directly improves the change\u2019s clarity and correctness."
         },
         {
           "id": "modernize_deliberately",
@@ -2985,6 +3043,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -3009,7 +3071,7 @@
         {
           "id": "task_scope",
           "label": "Task scope",
-          "instruction": "Keep refactoring within the task’s implementation scope."
+          "instruction": "Keep refactoring within the task\u2019s implementation scope."
         },
         {
           "id": "adjacent_when_justified",
@@ -3158,6 +3220,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -3208,7 +3274,7 @@
         {
           "id": "separate_boundaries",
           "label": "Separate boundaries",
-          "instruction": "Maintain separate boundaries for each client’s code, state and credentials."
+          "instruction": "Maintain separate boundaries for each client\u2019s code, state and credentials."
         },
         {
           "id": "existing_boundaries",
@@ -3260,7 +3326,7 @@
         {
           "id": "include_if_authorized",
           "label": "Include if authorized",
-          "instruction": "Include structure migrations only when the task’s existing authorization covers them."
+          "instruction": "Include structure migrations only when the task\u2019s existing authorization covers them."
         }
       ]
     },
@@ -3299,7 +3365,7 @@
         {
           "id": "propose_pr_workflow",
           "label": "Propose pr workflow",
-          "instruction": "Propose a branch-and-PR workflow using the repository’s existing host and policy."
+          "instruction": "Propose a branch-and-PR workflow using the repository\u2019s existing host and policy."
         },
         {
           "id": "authorized_delivery",
@@ -3331,6 +3397,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -3360,12 +3430,12 @@
         {
           "id": "per_feature",
           "label": "Per feature",
-          "instruction": "Keep a feature’s related changes on a coordinated feature branch."
+          "instruction": "Keep a feature\u2019s related changes on a coordinated feature branch."
         },
         {
           "id": "existing_policy",
           "label": "Existing policy",
-          "instruction": "Follow the repository’s existing branching and base-branch policy."
+          "instruction": "Follow the repository\u2019s existing branching and base-branch policy."
         }
       ]
     },
@@ -3498,7 +3568,7 @@
         {
           "id": "proportionate",
           "label": "Proportionate",
-          "instruction": "Choose validation proportionate to the change’s behavior, risk and available checks."
+          "instruction": "Choose validation proportionate to the change\u2019s behavior, risk and available checks."
         },
         {
           "id": "test_first",
@@ -3535,6 +3605,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -3595,7 +3669,7 @@
         {
           "id": "risk_based",
           "label": "Risk based",
-          "instruction": "Use interactive verification when the change’s risks require evidence beyond static checks."
+          "instruction": "Use interactive verification when the change\u2019s risks require evidence beyond static checks."
         }
       ]
     },
@@ -3708,6 +3782,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -3742,7 +3820,7 @@
         {
           "id": "existing_team",
           "label": "Existing team",
-          "instruction": "Use the project’s existing review team and ownership rules."
+          "instruction": "Use the project\u2019s existing review team and ownership rules."
         }
       ]
     },
@@ -3768,7 +3846,7 @@
         {
           "id": "existing_policy",
           "label": "Existing policy",
-          "instruction": "Apply the repository’s existing policy for which review findings block delivery."
+          "instruction": "Apply the repository\u2019s existing policy for which review findings block delivery."
         }
       ]
     },
@@ -3870,7 +3948,7 @@
         {
           "id": "propose_ready_pr",
           "label": "Propose ready pr",
-          "instruction": "Prepare a validated ready PR when the user’s existing authorization permits it."
+          "instruction": "Prepare a validated ready PR when the user\u2019s existing authorization permits it."
         },
         {
           "id": "authorized_release",
@@ -3902,6 +3980,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -3952,7 +4034,7 @@
         {
           "id": "plan_for_risk",
           "label": "Plan for risk",
-          "instruction": "Plan rollback when the change’s operational risk warrants it."
+          "instruction": "Plan rollback when the change\u2019s operational risk warrants it."
         },
         {
           "id": "always_document",
@@ -4085,6 +4167,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -4109,7 +4195,7 @@
         {
           "id": "native_secret_channel",
           "label": "Native secret channel",
-          "instruction": "Request missing secrets through the harness’s supported secret-entry channel."
+          "instruction": "Request missing secrets through the harness\u2019s supported secret-entry channel."
         },
         {
           "id": "existing_approved_channel",
@@ -4248,6 +4334,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -4340,7 +4430,7 @@
         {
           "id": "existing_permissions",
           "label": "Existing permissions",
-          "instruction": "Use existing connector permissions within the task’s authorization."
+          "instruction": "Use existing connector permissions within the task\u2019s authorization."
         }
       ]
     },
@@ -4411,6 +4501,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -4482,7 +4576,7 @@
         {
           "id": "project_policy",
           "label": "Project policy",
-          "instruction": "Follow the project’s existing retention and deletion policy."
+          "instruction": "Follow the project\u2019s existing retention and deletion policy."
         },
         {
           "id": "until_task_complete",
@@ -4579,6 +4673,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },
@@ -4660,7 +4758,7 @@
         {
           "id": "revert_own_if_safe",
           "label": "Revert own if safe",
-          "instruction": "Revert only this task’s changes when safe and preserve evidence needed to resume."
+          "instruction": "Revert only this task\u2019s changes when safe and preserve evidence needed to resume."
         }
       ]
     },
@@ -4752,6 +4850,10 @@
         {
           "id": "leave_unspecified",
           "label": "Leave unspecified"
+        },
+        {
+          "id": "describe",
+          "label": "Describe changes in my own words"
         }
       ]
     },

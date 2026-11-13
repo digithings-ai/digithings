@@ -384,7 +384,24 @@ def cmd_log(args):
 def cmd_profile(args):
     import profiles
 
-    if args.operation == "catalogue":
+    if args.operation == 'check-plans':
+        combined = [action for path in args.plans for action in actions_mod.load(path)['actions']]
+        actions_mod.validate(combined)
+        result = {'ok': True, 'plans': len(args.plans), 'actions': len(combined)}
+    elif args.operation.startswith('run-'):
+        import runboard
+        if args.operation == 'run-start':
+            result = runboard.start(args.workspace)
+        else:
+            state = json.loads(Path(args.state).read_text(encoding='utf-8'))
+            if args.operation == 'run-update':
+                result = runboard.update(state, json.loads(args.task))
+            elif args.operation == 'run-revise':
+                result = runboard.revise(state, args.reason)
+            else:
+                print(runboard.render(state, format=args.format))
+                return 0
+    elif args.operation == "catalogue":
         result = profiles.catalogue()
     elif args.operation == "start":
         result = profiles.start(mode=args.mode, template=args.template)
@@ -392,7 +409,13 @@ def cmd_profile(args):
         state = json.loads(Path(args.state).read_text(encoding="utf-8"))
         if not isinstance(state, dict):
             raise UsageError("profile state must be a JSON object")
-        if args.operation == "next":
+        if args.operation == 'set-mode':
+            result = profiles.answer(state, 'setup.mode', args.mode)
+        elif args.operation == 'propose':
+            result = profiles.propose(state, json.loads(args.proposals))
+        elif args.operation == 'accept-section':
+            result = profiles.accept_section(state, args.section)
+        elif args.operation == "next":
             result = profiles.next_questions(state)
         elif args.operation == "accept-recommendations":
             result = profiles.accept_recommendations(state)
@@ -461,15 +484,31 @@ def build_parser():
 
     profile = sub.add_parser("profile", help="profile interview catalogue, state and preview; changes nothing")
     operations = profile.add_subparsers(dest="operation", required=True)
-    for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations"):
+    for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations", "set-mode", "propose", "accept-section", "run-start", "run-update", "run-revise", "run-render", "check-plans"):
         command = operations.add_parser(operation)
         command.add_argument("--json", action="store_true", help="JSON output (always enabled)")
         command.set_defaults(func=cmd_profile)
         if operation == "start":
-            command.add_argument("--mode", choices=("quick", "guided", "detailed", "adjust"), default="guided")
+            command.add_argument("--mode", choices=("quick", "guided", "detailed", "adjust"), default=None)
             command.add_argument("--template", default="project_orchestrator")
-        elif operation in ("next", "answer", "render", "accept-recommendations"):
+        elif operation == 'check-plans':
+            command.add_argument('plans', nargs='+', metavar='PLAN')
+        elif operation == 'run-start':
+            command.add_argument('--workspace', required=True)
+        elif operation not in ('catalogue',):
             command.add_argument("state", metavar="STATE", help="profile state JSON file")
+        if operation == 'set-mode':
+            command.add_argument('--mode', choices=('quick', 'guided', 'detailed', 'adjust'), required=True)
+        elif operation == 'propose':
+            command.add_argument('--proposals', required=True, help='JSON list of proposed answers with rationale and source')
+        elif operation == 'accept-section':
+            command.add_argument('--section', required=True)
+        elif operation == 'run-update':
+            command.add_argument('--task', required=True, help='JSON task update with stable id')
+        elif operation == 'run-revise':
+            command.add_argument('--reason', required=True)
+        elif operation == 'run-render':
+            command.add_argument('--format', choices=('html', 'text'), default='html')
         if operation == "answer":
             command.add_argument("--question", required=True)
             command.add_argument("--value", required=True, help="JSON value, including quotes for a string")

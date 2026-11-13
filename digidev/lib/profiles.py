@@ -47,6 +47,8 @@ def validate(state):
         raise ValueError('invalid profile mode or template')
     if not isinstance(state.get('answers'), dict):
         raise ValueError('profile answers must be an object')
+    if 'entry_pending' in state and type(state['entry_pending']) is not bool:
+        raise ValueError('entry_pending must be boolean')
     index = _index()
     for key, record in state['answers'].items():
         if key not in index or not isinstance(record, dict):
@@ -56,15 +58,22 @@ def validate(state):
         if type(record.get('confirmed')) is not bool:
             raise ValueError(f'invalid confirmation for {key}')
         _validate_value(index[key], record.get('value'))
+        if 'uncertainty' in record and record['uncertainty'] not in ('low', 'medium', 'high'):
+            raise ValueError(f'invalid uncertainty for {key}')
+        if 'material' in record and type(record['material']) is not bool:
+            raise ValueError(f'invalid material flag for {key}')
     return state
 
 
-def start(mode='guided', template='project_orchestrator'):
+def start(mode=None, template='project_orchestrator'):
     """Create proposed template values. Accepting them is a separate operation."""
     cat = catalogue()
+    entry_pending = mode is None
+    mode = mode or 'guided'
     if mode not in MODES or template not in cat['templates']:
         raise ValueError('unknown profile mode or template')
     return {'version': cat['version'], 'mode': mode, 'template': template,
+            'entry_pending': entry_pending,
             'answers': {key: {'value': value, 'origin': 'template', 'confirmed': False}
                         for key, value in cat['templates'][template]['values'].items()}}
 
@@ -96,6 +105,11 @@ def answer(state, question_id, value):
         raise ValueError(f'unknown profile question {question_id}')
     _validate_value(question, value)
     updated = copy.deepcopy(state)
+    if question_id == 'setup.mode':
+        updated['mode'] = value
+        updated['entry_pending'] = False
+        updated['answers'][question_id] = {'value': value, 'origin': 'explicit', 'confirmed': True}
+        return updated
     if question_id != 'setup.confirm':
         updated['answers'].pop('setup.confirm', None)
     if question['section'] != 'setup' and not question_id.endswith('.confirm'):
@@ -114,8 +128,10 @@ def answer(state, question_id, value):
         elif updated['mode'] == 'quick':
             updated['mode'] = 'guided'
     if question_id == 'setup.accept_defaults' and value == 'accept':
-        for record in updated['answers'].values():
-            if record['origin'] == 'template':
+        index = _index()
+        for key, record in updated['answers'].items():
+            included_summary = index[key]['depth'] == 'freeform' and _active(updated, index[key])
+            if (record['origin'] in ('template', 'recommended', 'inferred') or included_summary) and not _needs_decision(record):
                 record['confirmed'] = True
     if question_id.endswith('.confirm') and question_id != 'setup.confirm' and value == 'accept':
         section = question['section']
@@ -123,10 +139,7 @@ def answer(state, question_id, value):
             if key.startswith(section + '.'):
                 record['confirmed'] = True
     if question_id.endswith('.customize') and value == 'use_recommendation':
-        section = question['section']
-        for key, record in updated['answers'].items():
-            if key.startswith(section + '.') and record['origin'] == 'template':
-                record['confirmed'] = True
+        return accept_section(updated, question['section'])
     if question_id == 'routing.profile':
         for key, record in updated['answers'].items():
             if key.startswith('routing.') and key.endswith('.tier') and record['origin'] == 'template':
@@ -154,31 +167,43 @@ def next_questions(state):
     validate(state)
     index = _index()
     pending = []
+    if state.get('entry_pending'):
+        if 'goals.description' not in state['answers']:
+            return [_card(index['goals.description'], None)]
+        mode_card = _card(index['setup.mode'], None)
+        uncertain = {key.split('.')[0] for key, record in state['answers'].items() if _needs_decision(record)}
+        mode_card['recommended'] = ('detailed' if len(uncertain) > len(catalogue()['sections']) // 2 else 'guided' if uncertain else 'quick')
+        mode_card['reason'] = ('Uncertainty spans most sections; a detailed review is useful.' if mode_card['recommended'] == 'detailed' else 'Review the sections with unresolved material preferences.' if uncertain else 'Start from the proposed defaults; material gaps can still be resolved individually.')
+        return [mode_card]
     if state['mode'] == 'quick' and _value(state, 'setup.accept_defaults') != 'accept':
-        return [copy.deepcopy(index['setup.accept_defaults'])]
+        return [_card(index['setup.accept_defaults'], None)]
     for question in catalogue()['questions']:
         key, depth, section = question['id'], question['depth'], question['section']
         if section == 'setup' or not _active(state, question):
             continue
         record = state['answers'].get(key)
-        if record and record['confirmed']:
+        conflict = (key == 'delegation.profile' and _accepted(state, 'sessions.profile') == 'single_agent' and _accepted(state, key) == 'broad')
+        if record and record['confirmed'] and not conflict:
             continue
         control = _value(state, section + '.customize')
-        expanded = (state['mode'] == 'detailed' and control != 'use_recommendation') or control == 'customize'
-        if state['mode'] == 'quick' and not expanded:
+        material = conflict or (record is not None and _needs_decision(record) and not record['confirmed'])
+        expanded = (state['mode'] == 'detailed' and control != 'use_recommendation') or control in ('customize', 'describe')
+        if state['mode'] == 'quick' and not expanded and not material:
             continue
-        if depth == 'freeform' and not expanded:
+        if depth == 'freeform' and not expanded and not material:
             continue
-        if depth in ('detail', 'confirmation') and not expanded:
+        if depth in ('detail', 'confirmation') and not expanded and not material:
             continue
-        item = copy.deepcopy(question)
-        item['recommended'] = record['value'] if record else question.get('default')
-        pending.append(item)
+        card = _card(question, record)
+        if conflict:
+            card['recommended'] = 'on_request'
+            card['reason'] = 'Broad delegation conflicts with the accepted single-agent session style.'
+        pending.append(card)
     section_order = {s['id']: i for i, s in enumerate(catalogue()['sections'])}
     pending.sort(key=lambda q: (section_order.get(q['section'], -1),
                                0 if q['depth'] == 'freeform' else 2 if q['depth'] == 'confirmation' else 1))
     if not pending and _value(state, 'setup.confirm') != 'accept':
-        pending.append(copy.deepcopy(index['setup.confirm']))
+        pending.append(_card(index['setup.confirm'], None))
     return pending
 
 
@@ -251,13 +276,97 @@ def accept_recommendations(state):
         if not _active(updated, question) or key == 'setup.confirm':
             continue
         record = updated['answers'].get(key)
-        if record and record['origin'] == 'explicit':
+        if record and (record['origin'] == 'explicit' or _needs_decision(record)):
             continue
         value = record['value'] if record else question.get('default')
-        if question['depth'] == 'freeform':
+        if question['depth'] == 'freeform' and not record:
             value = {'skip': True}
         if value is None:
             continue
-        updated['answers'][key] = {'value': copy.deepcopy(value), 'origin': 'recommended', 'confirmed': True}
+        accepted = copy.deepcopy(record) if record else {'value': copy.deepcopy(value), 'origin': 'recommended'}
+        accepted['confirmed'] = True
+        updated['answers'][key] = accepted
     updated['answers'].pop('setup.confirm', None)
     return updated
+
+
+def _needs_decision(record):
+    return record.get('material', False) or record.get('uncertainty') == 'high'
+
+
+def _card(question, record):
+    item = copy.deepcopy(question)
+    item['recommended'] = record['value'] if record else question.get('default')
+    item['reason'] = (record.get('rationale') if record else None) or 'Suggested by the selected profile; customize if it does not fit.'
+    if record and record.get('source'):
+        item['source'] = record['source']
+    return item
+
+
+def propose(state, proposals):
+    """Attach tentative preferences inferred by the agent; this never grants authority."""
+    validate(state)
+    if not isinstance(proposals, list):
+        raise ValueError('proposals must be a list')
+    index = _index()
+    checked = []
+    for candidate in proposals:
+        allowed = {'question_id', 'value', 'rationale', 'source', 'uncertainty', 'material'}
+        if not isinstance(candidate, dict) or set(candidate) - allowed:
+            raise ValueError('invalid proposal fields')
+        key = candidate.get('question_id')
+        if not isinstance(key, str) or key not in index or index[key]['section'] == 'setup' or index[key]['depth'] in ('control', 'confirmation'):
+            raise ValueError('invalid proposal question')
+        _validate_value(index[key], candidate.get('value'))
+        for field in ('rationale', 'source'):
+            if not isinstance(candidate.get(field), str) or not candidate[field].strip() or len(candidate[field]) > 4000:
+                raise ValueError(f'proposal {field} must be nonempty text up to 4000 characters')
+        if candidate.get('uncertainty') not in ('low', 'medium', 'high'):
+            raise ValueError('invalid proposal uncertainty')
+        if 'material' in candidate and type(candidate['material']) is not bool:
+            raise ValueError('proposal material must be boolean')
+        checked.append(candidate)
+    updated = copy.deepcopy(state)
+    for candidate in checked:
+        key = candidate['question_id']
+        existing = updated['answers'].get(key)
+        if existing and (existing['origin'] == 'explicit' or existing['confirmed']):
+            continue
+        updated['answers'][key] = {field: copy.deepcopy(value) for field, value in candidate.items() if field != 'question_id'}
+        updated['answers'][key].update(origin='inferred', confirmed=False)
+        updated['answers'].pop(key.split('.')[0] + '.confirm', None)
+        updated['answers'].pop('setup.confirm', None)
+    return updated
+
+
+def accept_section(state, section):
+    """Explicitly accept a section's proposed settings, preserving provenance and exceptions."""
+    validate(state)
+    if section not in {s['id'] for s in catalogue()['sections']}:
+        raise ValueError('unknown profile section')
+    updated = copy.deepcopy(state)
+    updated['answers'].pop('setup.confirm', None)
+    for question in catalogue()['questions']:
+        if question['section'] != section or not _active(updated, question):
+            continue
+        key = question['id']
+        record = updated['answers'].get(key)
+        value = record['value'] if record else question.get('default')
+        if question['depth'] == 'control':
+            continue
+        if question['depth'] == 'freeform' and not record:
+            value = {'skip': True}
+        if value is None:
+            continue
+        accepted = copy.deepcopy(record) if record else {'value': copy.deepcopy(value), 'origin': 'recommended'}
+        accepted['confirmed'] = True
+        updated['answers'][key] = accepted
+    control = _value(state, section + '.customize')
+    updated['answers'][section + '.customize'] = {'value': control if control in ('keep_existing', 'leave_unspecified') else 'use_recommendation', 'origin': 'explicit', 'confirmed': True}
+    updated['answers'][section + '.confirm'] = {'value': 'accept', 'origin': 'explicit', 'confirmed': True}
+    return updated
+
+
+def _accepted(state, key):
+    record = state['answers'].get(key)
+    return record['value'] if record and record['confirmed'] and _active(state, _index()[key]) else None

@@ -168,6 +168,15 @@ def _check_answer(action, where, errors):
         flagged = probes.credential("profile_setup.json", value)
         if flagged:
             errors.append(f"{where}: {flagged}; profile_setup must contain no credentials")
+    if name == "run_state" and isinstance(value, str):
+        import runboard
+        try:
+            runboard.validate(json.loads(value))
+        except ValueError as exc:
+            errors.append(f"{where}: invalid run_state: {exc}")
+        flagged = probes.credential("run_state.json", value)
+        if flagged:
+            errors.append(f"{where}: {flagged}; run_state must contain no credentials")
     if action.get("repo") is not None:
         _path(action["repo"], where, "repo", errors)
 

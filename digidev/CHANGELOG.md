@@ -2,6 +2,11 @@
 
 ## Unreleased — profile setup
 
+- Add adaptive entry mode, sourced proposals, section acceptance and mode switching.
+- Add revision-aware run state and HTML/text progress snapshots, persisted through apply/undo.
+- Establish workspace ownership before drafts; review composed plans and pilot before rollout;
+  keep cleanup independent and route blockers back to their owner.
+
 Acceptance fixes: render approved custom summaries and actionable option instructions; omit
 unspecified choices; support multi-select, live next-best fallback, evidence-based handbacks,
 optional description cards and bulk recommendation provenance. Existing v1 profile states remain readable.
