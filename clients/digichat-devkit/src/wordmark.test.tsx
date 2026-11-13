@@ -6,9 +6,9 @@
 import { testRender } from "@opentui/react/test-utils";
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { DIGICHAT } from "../../../packages/hero-banner/src/definitions";
-import { preparedBanner } from "../../../packages/hero-banner/src/engine";
-import { compactLines } from "../../../packages/hero-banner/src/tui";
+import { DIGICHAT } from "../../../packages/ui/src/hero-banner/definitions";
+import { preparedBanner } from "../../../packages/ui/src/hero-banner/engine";
+import { compactLines } from "../../../packages/ui/src/hero-banner/tui";
 import { MARK_COLS, MARK_ROWS, DigichatMark } from "./wordmark";
 
 let current: Awaited<ReturnType<typeof testRender>> | null = null;

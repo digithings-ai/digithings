@@ -1,4 +1,4 @@
-import { DIGICHAT } from "../../../packages/hero-banner/src/definitions";
+import { DIGICHAT } from "../../../packages/ui/src/hero-banner/definitions";
 import { HeroBanner } from "./hero-banner";
 
 function frozenMs(): number | null {

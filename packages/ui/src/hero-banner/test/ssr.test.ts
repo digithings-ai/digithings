@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { BANNERS, DIGICHAT, DIGIQUANT, DIGITHINGS } from "../src/definitions";
-import { settledFallback, settledFrame, settledSvg } from "../src/ssr";
+import { BANNERS, DIGICHAT, DIGIQUANT, DIGITHINGS } from "../definitions";
+import { settledFallback, settledFrame, settledSvg } from "../ssr";
 
 /** The payload of a `url("data:image/svg+xml,…")` value, decoded. */
 function payloadOf(url: string): string {

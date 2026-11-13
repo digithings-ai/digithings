@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIBOT } from "../src/definitions";
-import { preparedBanner, sampleBanner, terminalFit } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { HEADROOM, liveEvent, type ClawState } from "../src/animations/claw";
-import type { Frame } from "../src/types";
+import { DIGIBOT } from "../definitions";
+import { preparedBanner, sampleBanner, terminalFit } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { HEADROOM, liveEvent, type ClawState } from "../animations/claw";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIBOT);
 const state = preparedBanner(DIGIBOT).state as ClawState;

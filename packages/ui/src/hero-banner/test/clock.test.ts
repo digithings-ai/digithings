@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { createClock } from "../src/clock";
+import { createClock } from "../clock";
 
 describe("pausable banner clock", () => {
   test("counts the time it spends running", () => {

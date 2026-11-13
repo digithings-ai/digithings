@@ -66,7 +66,7 @@ bun_suites:
   # DIG-2864 (2026-10-11): the hero-banner engine's 39 parity tests are the
   # no-visual-regression proof for every banner ticket, so an unwatched
   # suite would be the DIG-2940 hole again under a new name.
-  - packages/hero-banner/**
+  - packages/ui/src/hero-banner/**
   # Trigger only, names no suite: any change under clients/** fires the gate,
   # and the gate reads each client's package.json to decide whether it has a bun
   # suite, so a new client is gated the moment it lands (DIG-5203). Without this
@@ -480,11 +480,9 @@ workers:
 digithings_site:
   - apps/digithings-web/**
   - packages/catalog/**
-  - packages/digichat-ui/**
   - packages/ui/**
   - packages/design/**
   - packages/surface-config/**
-  - packages/hero-banner/**
   - scripts/build-digithings.sh
   - scripts/write-build-info.sh
   - scripts/check_deploy_freshness.py

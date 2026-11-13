@@ -1,8 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { BANNERS } from "@digithings-ai/hero-banner/definitions";
-import { HeroBanner } from "@digithings-ai/hero-banner/web";
+import { BANNERS } from "@digithings-ai/ui/hero-banner/definitions";
+import { HeroBanner } from "@digithings-ai/ui/hero-banner/web";
 
 const BANNER_LIST = Object.values(BANNERS);
 
@@ -21,7 +21,7 @@ export function ModuleBanners() {
       </h2>
       <p className="section-copy">
         The {BANNER_LIST.length} wordmark banners render live from{" "}
-        <code>packages/hero-banner/src/definitions/index.ts</code> — the same
+        <code>packages/ui/src/hero-banner/definitions/index.ts</code> — the same
         definitions the sites and terminals use. Nothing is copied here, so a
         definition change reaches every surface. The <code>digivoice</code> baseline and
         review variants are intentionally excluded.

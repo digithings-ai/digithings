@@ -3,10 +3,10 @@
  */
 import { describe, expect, test } from "bun:test";
 
-import { streamPass, type ScrambleState } from "../src/animations/scramble";
-import { DIGICHAT } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import type { Frame } from "../src/types";
+import { streamPass, type ScrambleState } from "../animations/scramble";
+import { DIGICHAT } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import type { Frame } from "../types";
 
 const state = preparedBanner(DIGICHAT).state as ScrambleState;
 const live = state.options.live;

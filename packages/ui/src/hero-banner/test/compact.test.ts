@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGICHAT } from "../src/definitions";
-import { preparedBanner } from "../src/engine";
-import { canonicalLayout } from "../src/layout";
-import { COMPACT_SAMPLE_Y, compactLines, toPlain } from "../src/tui";
-import type { TermCell } from "../src/tui";
+import { DIGICHAT } from "../definitions";
+import { preparedBanner } from "../engine";
+import { canonicalLayout } from "../layout";
+import { COMPACT_SAMPLE_Y, compactLines, toPlain } from "../tui";
+import type { TermCell } from "../tui";
 
 const dots = (line: string) => [...line].map((ch) => (ch === " " ? 0 : ch.charCodeAt(0) - 0x2800));
 

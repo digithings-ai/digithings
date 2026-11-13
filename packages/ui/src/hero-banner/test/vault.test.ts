@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIVAULT } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { dialAt, liveEvent, type VaultState } from "../src/animations/vault";
-import type { Frame } from "../src/types";
+import { DIGIVAULT } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { dialAt, liveEvent, type VaultState } from "../animations/vault";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIVAULT);
 const state = preparedBanner(DIGIVAULT).state as VaultState;

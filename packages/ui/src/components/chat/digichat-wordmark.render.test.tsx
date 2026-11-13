@@ -3,13 +3,13 @@ import { join } from "node:path";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { preparedBanner, settledFrame } from "@digithings-ai/hero-banner";
-import { DIGICHAT } from "@digithings-ai/hero-banner/definitions";
+import { preparedBanner, settledFrame } from "@digithings-ai/ui/hero-banner";
+import { DIGICHAT } from "@digithings-ai/ui/hero-banner/definitions";
 
 import { DigichatWordmark } from "./DigichatWordmark";
 import * as React from "react";
 
-// Test-env only: packages/hero-banner ships no tsconfig, so vitest compiles
+// Test-env only: packages/ui/src/hero-banner ships no tsconfig, so vitest compiles
 // its web.tsx with classic JSX while production (Next.js) uses automatic.
 // The free `React` name resolves here at render time.
 (globalThis as unknown as Record<string, unknown>).React ??= React;
@@ -35,9 +35,9 @@ function maskLitCells(svg: string): number {
 
 describe("DigichatWordmark", () => {
   it("draws the shared DIGICHAT definition through HeroBanner", () => {
-    expect(SRC).toContain("@digithings-ai/hero-banner/definitions");
+    expect(SRC).toContain("@digithings-ai/ui/hero-banner/definitions");
     expect(SRC).toContain("DIGICHAT");
-    expect(SRC).toContain("@digithings-ai/hero-banner/web");
+    expect(SRC).toContain("@digithings-ai/ui/hero-banner/web");
     expect(SRC).toContain("HeroBanner");
     expect(SRC).toContain("<span");
     expect(SRC).toContain("live={false}");

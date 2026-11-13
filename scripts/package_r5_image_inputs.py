@@ -70,7 +70,6 @@ RUNNER_WHEEL_EXTRAS: dict[str, tuple[str, ...]] = {
 NPM_PACKAGES = (
     "@digithings-ai/design",
     "@digithings-ai/ui",
-    "@digithings-ai/hero-banner",
     # apps/digichat imports the BYOK provider catalog and the page-context
     # sanitizer from here (2026-10-20): without it in the image the digichat
     # build failed with "Module not found: @digithings-ai/catalog/...".
@@ -79,7 +78,6 @@ NPM_PACKAGES = (
 NPM_MANIFESTS = {
     "design": REPO / "packages" / "design" / "package.json",
     "ui": REPO / "packages" / "ui" / "package.json",
-    "hero-banner": REPO / "packages" / "hero-banner" / "package.json",
     "catalog": REPO / "packages" / "catalog" / "package.json",
     "dashboard": REPO / "apps" / "dashboard" / "package.json",
 }
@@ -285,7 +283,7 @@ def input_paths(
     # package.json into the image. The manifest path is the only place that layout
     # is stated, so the source dir is its parent — never a guessed
     # packages/<short-name>. 2026-10-18 was a stale npm package: a packages/ui
-    # import of @digithings-ai/hero-banner that the image never packaged.
+    # import of a folded ui subpath that the image never packaged.
     covered: set[str] = set()
     for manifest in NPM_MANIFESTS.values():
         if not manifest.is_file():

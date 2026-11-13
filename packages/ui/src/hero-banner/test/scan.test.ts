@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGISEARCH } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { liveQuery, matches, type ScanState } from "../src/animations/scan";
-import type { Frame } from "../src/types";
+import { DIGISEARCH } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { liveQuery, matches, type ScanState } from "../animations/scan";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGISEARCH);
 const state = preparedBanner(DIGISEARCH).state as ScanState;

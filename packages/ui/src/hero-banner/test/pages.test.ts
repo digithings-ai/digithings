@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGIBOOK } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { liveEvent, type PagesState } from "../src/animations/pages";
-import type { Frame } from "../src/types";
+import { DIGIBOOK } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { liveEvent, type PagesState } from "../animations/pages";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGIBOOK);
 const state = preparedBanner(DIGIBOOK).state as PagesState;

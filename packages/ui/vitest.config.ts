@@ -5,5 +5,8 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(__dirname, "src") },
   },
-  test: { environment: "node" },
+  test: {
+    environment: "node",
+    exclude: ["**/src/hero-banner/test/**"],
+  },
 });

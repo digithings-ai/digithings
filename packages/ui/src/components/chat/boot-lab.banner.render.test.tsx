@@ -4,7 +4,7 @@ import * as React from "react";
 
 import { BootLabOverlay } from "./boot-lab";
 
-// Test-env only: packages/hero-banner ships no tsconfig, so vitest compiles
+// Test-env only: packages/ui/src/hero-banner ships no tsconfig, so vitest compiles
 // its web.tsx with classic JSX while production (Next.js) uses automatic.
 // The free `React` name resolves here at render time.
 (globalThis as unknown as Record<string, unknown>).React ??= React;
@@ -26,7 +26,7 @@ describe("BootLabOverlay — banner", () => {
   it("renders the digichat hero banner inside the sized cover", () => {
     const html = markup();
     expect(html).toContain('data-variant="banner"');
-    // The canvas comes from @digithings-ai/hero-banner, not a reimplementation.
+    // The canvas comes from @digithings-ai/ui/hero-banner, not a reimplementation.
     expect(html).toContain('aria-label="digichat"');
     expect(html).toContain("min(560px, 72vw)");
   });

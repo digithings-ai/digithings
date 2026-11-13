@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
 
-import { DIGITRACE } from "../src/definitions";
-import { preparedBanner, sampleBanner } from "../src/engine";
-import { litCells, pixelAt } from "../src/layout";
-import { liveTrace, type SpansState } from "../src/animations/spans";
-import type { Frame } from "../src/types";
+import { DIGITRACE } from "../definitions";
+import { preparedBanner, sampleBanner } from "../engine";
+import { litCells, pixelAt } from "../layout";
+import { liveTrace, type SpansState } from "../animations/spans";
+import type { Frame } from "../types";
 
 const { layout } = preparedBanner(DIGITRACE);
 const state = preparedBanner(DIGITRACE).state as SpansState;

@@ -18,7 +18,7 @@ npm run dev --workspace @digithings-ai/digiweb -- --port 4013
 ```
 
 It consumes the shared workspaces from source: `@digithings-ai/design` (tokens),
-`@digithings-ai/ui` (the kit), and `@digithings-ai/hero-banner` (the wordmark
+`@digithings-ai/ui` (the kit, including hero-banner subpaths for the wordmark
 banners). Edits to those packages hot-reload here.
 
 ## Page map
@@ -43,7 +43,7 @@ the suite.
 - **The kit index** parses `packages/ui/src/ui/index.ts` and
   `packages/ui/src/index.ts`; a new export appears without an edit here.
 - **The module banners** render from `BANNERS` in
-  `@digithings-ai/hero-banner/definitions`; nothing is copied.
+  `@digithings-ai/ui/hero-banner/definitions`; nothing is copied.
 - **Brand studio assets** are a byte-identical mirror of `packages/brand/studio/`,
   checked by `make brand-studio-check`.
 

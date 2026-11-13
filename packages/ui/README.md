@@ -3,8 +3,9 @@
 The shared React component layer for the digithings surfaces: the terminal and
 emblem grammar, `ThemeProvider`, motion primitives, the chat kit
 (`assistant-ui` skins), the finance chart shells and the stylesheets that pin
-them. It consumes `@digithings-ai/design` tokens and `@digithings-ai/hero-banner`
-definitions; it owns no data and no network I/O.
+them. It consumes `@digithings-ai/design` tokens and ships hero-banner under
+`@digithings-ai/ui/hero-banner` (+ `./definitions`, `./web`); it owns no data and
+no network I/O.
 
 ```tsx
 import { Terminal, ThemeProvider } from "@digithings-ai/ui";
@@ -36,7 +37,6 @@ const nextConfig = {
   transpilePackages: [
     "@digithings-ai/ui",
     "@digithings-ai/design",
-    "@digithings-ai/hero-banner",
     "@digithings-ai/perf-math",
   ],
 };

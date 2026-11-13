@@ -1,13 +1,13 @@
 import { RGBA } from "@opentui/core";
 import { useEffect, useState } from "react";
 
-import { nextTickMs, resolveLive, resolveMotion } from "../../../packages/hero-banner/src/engine";
-import { bannerLines, colorModeFrom, type TermColor } from "../../../packages/hero-banner/src/tui";
-import type { BannerDefinition } from "../../../packages/hero-banner/src/types";
+import { nextTickMs, resolveLive, resolveMotion } from "../../../packages/ui/src/hero-banner/engine";
+import { bannerLines, colorModeFrom, type TermColor } from "../../../packages/ui/src/hero-banner/tui";
+import type { BannerDefinition } from "../../../packages/ui/src/hero-banner/types";
 import { reducedMotion } from "./motion";
 
 /**
- * OpenTUI renderer for @digithings-ai/hero-banner. Any banner definition, drawn
+ * OpenTUI renderer for @digithings-ai/ui/hero-banner. Any banner definition, drawn
  * in half-blocks. LOADING plays once per process: a remount keeps the clock.
  * NO_MOTION / HERO_BANNER_MOTION=reduce / DIGI_REDUCED_MOTION draw the
  * settled mark with no timer;
