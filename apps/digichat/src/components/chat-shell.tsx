@@ -7,7 +7,7 @@ import { BrandWordmark } from "@digithings-ai/ui";
 /**
  * ChatShell — authenticated chat chrome for digichat.
  *
- * #273: Rewritten to consume @digithings-ai/design/app-shell-terminal
+ * #273: Rewritten to consume @digithings-ai/ui/design/app-shell-terminal
  * classes natively in React (CSS classes are the primitive's contract; the
  * primitive's vanilla-JS `initAppShell` would clobber React state by
  * imperatively rewriting the host's innerHTML, so we render the same DOM

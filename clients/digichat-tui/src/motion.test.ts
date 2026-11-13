@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 
 import { heroWordmarkLines, SETTLED_MS, wordmarkLines } from "../../../packages/ui/src/components/chat/digichat-wordmark";
-import motion from "../../../packages/design/motion.json";
+import motion from "../../../packages/ui/design/motion.json";
 import { FRAME, reducedMotion } from "./motion";
 
 test("frame clocks come from the shared motion tokens", () => {

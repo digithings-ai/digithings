@@ -25,24 +25,24 @@ digithings' core, truthful differentiator: an **open-core, self-hostable stack**
 
 ## Operating Context
 
-- Two live frontend deployments consume digiweb's packages by name: `@digithings-ai/design` (tokens) and `@digithings-ai/ui` (shared React components) — not by on-disk path, so digiweb can move without breaking consumers.
+- Two live frontend deployments consume digiweb's packages by name: `@digithings-ai/ui/design` (tokens) and `@digithings-ai/ui` (shared React components) — not by on-disk path, so digiweb can move without breaking consumers.
 - The reference app (`apps/digiweb/`) is a live catalogue, not the canon: no product
   surface imports it, and that is deliberate — products import the packages. The
   current language is `docs/design/CURRENT_UI_LANGUAGE.md`.
 - `MANIFEST.json` is a machine-readable index of every reusable component (name, path, family, purpose) that agents are expected to consult before adding new UI.
 - **Consuming surfaces with their own PRODUCT.md-eligible context** (recorded here as durable facts only; visual specifics stay out of PRODUCT.md per init's own rule):
   - **dashboard** (`apps/dashboard/`) — FX Hub and the research/portfolio routes. The digiquant operator surface is the desk at `/app` (`apps/digiquant-web`, ADR D2). Its patterns live in the reference under `/finance` (dashboard workspace, tearsheet, performance metrics, order book) and `/layout-patterns` (the dashboard app's phone mockup frame) and `/effects` (the pipeline workflow viz).
-  - **digichat** (`apps/digichat/`, `packages/digichat-ui/`) — the chat UI, presented as a terminal-style CLI chatbot: monospace scrollback, `>` prompt, thinking chain, collapsible tool-call chain, inline charts/route graphs, custom action widgets embedded in the terminal. Its pattern lives in the reference under `/chatbot` (and shares grammar with the diegetic `/terminal` family). Persuade-adjacent on marketing surfaces, Operate-mode once a user is actually chatting.
+  - **digichat** (`apps/digichat/`, `packages/ui/src/digichat-ui/`) — the chat UI, presented as a terminal-style CLI chatbot: monospace scrollback, `>` prompt, thinking chain, collapsible tool-call chain, inline charts/route graphs, custom action widgets embedded in the terminal. Its pattern lives in the reference under `/chatbot` (and shares grammar with the diegetic `/terminal` family). Persuade-adjacent on marketing surfaces, Operate-mode once a user is actually chatting.
 
 ## Capabilities and Constraints
 
-- **Tokens, never literals** — all colour comes from `@digithings-ai/design/tokens.css`; no ad-hoc hex/rgb in surface code.
+- **Tokens, never literals** — all colour comes from `@digithings-ai/ui/design/tokens.css`; no ad-hoc hex/rgb in surface code.
 - **Monochrome is the default livery** — colour is opt-in per product, not a baseline choice.
 - **Money colours** (`--up` / `--down`) are P&L-only and never follow a livery override.
 - **Motion is deliberate, not one moment per surface** — the landing runs a hero-rise stagger, a continuous pixel field, per-cell build/glint and scroll reveals; every animation honors `prefers-reduced-motion`.
 - **Token-backed Tailwind utilities + semantic classes** are preferred over ad-hoc CSS values, so spacing/colour stay consistent across both domains.
 - Digi product/module names are always lowercase in prose and UI copy (e.g. digithings, digiquant, digichat) — see the repo's `CLAUDE.md` naming table; this is a hard constraint on any UI copy digiweb work touches.
-- `packages/design/` and `**.css` are a preview-driven surface — design work here iterates live via preview servers, with review as the quality gate.
+- `packages/ui/design/` and `**.css` are a preview-driven surface — design work here iterates live via preview servers, with review as the quality gate.
 
 ## Brand Commitments
 

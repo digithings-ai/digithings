@@ -33,7 +33,7 @@ So the fix is not "move the UI into one folder". It is **move ownership down**
 
 | Concern | Lives today | Should live |
 |---|---|---|
-| Design tokens (`--bg/--ink/--term-*`, `[data-theme]`) | `packages/design/tokens.css` | unchanged |
+| Design tokens (`--bg/--ink/--term-*`, `[data-theme]`) | `packages/ui/design/tokens.css` | unchanged |
 | Tailwind v4 `@theme inline` bridge | `packages/ui/src/styles/web-theme.css` | unchanged |
 | digichat skin palette (`.digichat-thread` dark/light + portal mirrors) | `packages/ui/src/styles/chat-aui.css` | merge into one theme file |
 | digichat theme **grammar** (caret, radii, composer, markdown, tooltips) | `apps/digiweb/app/(chatbot)/chatbot/chatbot.css`, re-exported by a 4-line package shim | **move into `packages/ui/src/styles/`** |
@@ -69,7 +69,7 @@ layout, and it is pinned by
 The digichat look is described in at least three places that can (and did)
 disagree:
 
-1. `packages/design/tokens.css` — `[data-theme="dark"|"light"]` semantic palette.
+1. `packages/ui/design/tokens.css` — `[data-theme="dark"|"light"]` semantic palette.
 2. `packages/ui/src/styles/chat-aui.css` — `.digichat-thread` palette + the
    `html:has([data-thread-skin="digichat"])` portal mirrors.
 3. `apps/digiweb/.../chatbot.css` — the `:is(.aui-theme-stage, [data-thread-skin="digichat"])`

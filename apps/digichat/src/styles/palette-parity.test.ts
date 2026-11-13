@@ -237,8 +237,8 @@ function cascade(rules: Rule[], elements: Element[]): Record<string, string>[] {
 
 function resolveImport(fromFile: string, spec: string): string | null {
   if (spec === "tailwindcss" || spec === "tw-animate-css") return null;
-  if (spec.startsWith("@digithings-ai/design/")) {
-    return path.join(ROOT, "packages/design", spec.slice("@digithings-ai/design/".length));
+  if (spec.startsWith("@digithings-ai/ui/design/")) {
+    return path.join(ROOT, "packages/ui/design", spec.slice("@digithings-ai/ui/design/".length));
   }
   if (spec.startsWith("@digithings-ai/ui/styles/")) {
     return path.join(ROOT, "packages/ui/src/styles", spec.slice("@digithings-ai/ui/styles/".length));
@@ -269,8 +269,8 @@ const SITE_GLOBALS = path.join(ROOT, "apps/digithings-web/app/globals.css");
 const HAS_SITE = existsSync(SITE_GLOBALS);
 
 function siteCss(): string {
-  const palettes = readFileSync(path.join(ROOT, "packages/design/palettes.css"), "utf8");
-  const tokens = readFileSync(path.join(ROOT, "packages/design/tokens.css"), "utf8").replace(
+  const palettes = readFileSync(path.join(ROOT, "packages/ui/design/palettes.css"), "utf8");
+  const tokens = readFileSync(path.join(ROOT, "packages/ui/design/tokens.css"), "utf8").replace(
     /@import[^;]+;/,
     "",
   );
@@ -283,7 +283,7 @@ function siteCss(): string {
 }
 
 function declaredBg(id: string, theme: string): string | null {
-  const palettes = readFileSync(path.join(ROOT, "packages/design/palettes.css"), "utf8");
+  const palettes = readFileSync(path.join(ROOT, "packages/ui/design/palettes.css"), "utf8");
   const block = palettes.match(
     new RegExp(`:root\\[data-palette="${id}"\\]\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`),
   );
@@ -657,7 +657,7 @@ function embedWrapperAccent(id: string | null, skin = "base"): string {
 }
 
 function declaredAccent(id: string): string | null {
-  const palettes = readFileSync(path.join(ROOT, "packages/design/palettes.css"), "utf8");
+  const palettes = readFileSync(path.join(ROOT, "packages/ui/design/palettes.css"), "utf8");
   const block = palettes.match(
     new RegExp(`:root\\[data-palette="${id}"\\]\\[data-theme="dark"\\][^{]*\\{([^}]*)\\}`),
   );

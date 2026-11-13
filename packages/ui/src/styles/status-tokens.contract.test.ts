@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 const here = __dirname;
-const designDir = path.resolve(here, "../../../design");
+const designDir = path.resolve(here, "../../design");
 const tokens = readFileSync(path.join(designDir, "tokens.css"), "utf8");
 
 function themeBlock(theme: "dark" | "light"): string {

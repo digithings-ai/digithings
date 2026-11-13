@@ -14,6 +14,6 @@ public/openapi/
 apps/digichat/reference/
 apps/digichat/cli/
 # Palette tables emitted by scripts/generate_platform_palettes.py.
-packages/design/palettes.css
+packages/ui/design/palettes.css
 packages/ui/src/theme/palette-registry.ts
 packages/ui/src/components/themeInit.ts

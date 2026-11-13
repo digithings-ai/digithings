@@ -1,4 +1,4 @@
-import motion from "../../../packages/design/motion.json";
+import motion from "../../../packages/ui/design/motion.json";
 
 /** Frame clocks from the shared motion tokens (ADR D6), in milliseconds. */
 export const FRAME = motion.frame;

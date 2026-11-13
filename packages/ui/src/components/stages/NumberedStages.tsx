@@ -8,7 +8,7 @@ import { m, useMotionSafe, EASE } from "../../motion/primitives";
  * micro-caps tag, a serif title, one sentence of mechanism. A hairline spine
  * (`.ns-stage::before`, styles/stages.css) runs through the badge column and
  * stops at the last stage; each stage may scope its own module livery via
- * `livery` (`accent-<module>` — declared in @digithings-ai/design/tokens.css),
+ * `livery` (`accent-<module>` — declared in @digithings-ai/ui/design/tokens.css),
  * which re-tints the badge's two-color color-mix and the tag/index text.
  *
  * Scroll cadence (#1450): stages fill the pipeline one at a time — each row

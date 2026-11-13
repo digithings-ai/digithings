@@ -32,7 +32,7 @@ IGNORED = (
     ".next/BUILD_ID",
     # Workspaces with no `.gitignore` of their own — the DIG-183 shape.
     "apps/digiquant-app/.next/dev/build-manifest.json",
-    "packages/design/.next/static/chunks/main.js",
+    "packages/ui/design/.next/static/chunks/main.js",
     # digichat's distDir is DIGICHAT_DIST_DIR, so it is not always `.next`.
     "apps/digichat/.next-cloudflare/BUILD_ID",
     # opencode session state, at the root and nested.

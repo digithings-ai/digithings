@@ -1,5 +1,5 @@
 @import "tailwindcss" source(none);
-@import "@digithings-ai/design/tokens.css";
+@import "@digithings-ai/ui/design/tokens.css";
 @import "@digithings-ai/ui/styles/web-theme.css";
 @import "@digithings-ai/ui/styles/brand-wordmark.css";
 @import "@digithings-ai/ui/styles/docs.css";

@@ -12,8 +12,8 @@ in `ci.yml` on every PR/push (#1434) — it scans the whole `apps/` + `packages/
 
 ```css
 @import "tailwindcss";
-@import "@digithings-ai/design/tokens.css";
-@import "@digithings-ai/design/site/site.css" layer(components); /* if used — see below */
+@import "@digithings-ai/ui/design/tokens.css";
+@import "@digithings-ai/ui/design/site/site.css" layer(components); /* if used — see below */
 @import "@digithings-ai/ui/styles/web-theme.css";               /* THE bridge */
 @import "@digithings-ai/ui/styles/nav-shell.css";               /* if using NavShell */
 @import "@digithings-ai/ui/styles/docs.css";                    /* if using the docs family */

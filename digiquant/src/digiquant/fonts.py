@@ -8,11 +8,11 @@ layouts — reads :data:`MONO_FONT_STACK` from this module.
 Swap the tearsheet mono face by editing :data:`MONO_FONT_FAMILY` on one line.
 ``MONO_FONT_STACK`` and ``GOOGLE_FONTS_HREF`` follow it. The web apps do the
 same through ``apps/<app>/app/fonts.ts``; see "Fonts per surface" in
-``packages/design/README.md``.
+``packages/ui/design/README.md``.
 
 Geist Mono has no U+25B8 (small right triangle), U+25BE (small down triangle) or
 U+2318 (command key), so the chain after the face stays a real one — it is the
-same fallback list ``packages/design/tokens.css`` uses.
+same fallback list ``packages/ui/design/tokens.css`` uses.
 """
 
 from __future__ import annotations
@@ -22,7 +22,7 @@ MONO_FONT_FAMILY = "Geist Mono"
 
 #: CSS/Plotly font stack. First family wins when it loads; the rest cover the
 #: glyphs :data:`MONO_FONT_FAMILY` lacks and machines that never fetch the web
-#: font. Keep in step with ``--font-stack-mono`` in ``packages/design/tokens.css``.
+#: font. Keep in step with ``--font-stack-mono`` in ``packages/ui/design/tokens.css``.
 MONO_FONT_STACK = (
     f"'{MONO_FONT_FAMILY}', ui-monospace, 'SF Mono', Menlo, Consolas, "
     "'DejaVu Sans Mono', 'Segoe UI Symbol', monospace"

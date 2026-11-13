@@ -139,9 +139,8 @@ digichat:
   # page-context sanitizer (apps/digichat/src/lib/byok-providers.ts and
   # page-context-sanitize.ts), so an edit there changes what digichat ships.
   - packages/catalog/**
-  - packages/digichat-ui/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   - package.json
   - package-lock.json
   - .github/workflows/test-digichat.yml
@@ -158,7 +157,7 @@ dashboard:
   # page-context sanitizer, so a change there changes the dashboard's output.
   - packages/catalog/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   # DIG-5212: lib/tui-preview.ts takes the recorded-frame type and its guard
   # from @digithings-ai/tui-frame, so a change there changes what the preview
   # accepts and labels.
@@ -200,9 +199,8 @@ web:
   # apps/digithings-web/lib/openapiCatalog.ts imports @digithings-ai/catalog's
   # openapi and byok-providers exports, so the catalog is a build input here too.
   - packages/catalog/**
-  - packages/digichat-ui/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   # Derived brand kit (avatars, OG cards, social headers). --check runs in
   # test-web.yml after npm ci (Geist + sharp). A header-only edit must redden
   # this lane, not merge as an untested PNG.
@@ -221,7 +219,7 @@ web:
   # that script). None of those is a lint or a typecheck.
   #
   # It rides the `web` lane rather than a lane of its own because test-web.yml already
-  # pays the root `npm ci` that wires the @digithings-ai/design and @digithings-ai/ui symlinks
+  # pays the root `npm ci` that wires the @digithings-ai/ui symlinks (design and digichat-ui subpaths)
   # this workspace declares; a separate workflow would duplicate that install to run two
   # commands.
   #
@@ -481,7 +479,7 @@ digithings_site:
   - apps/digithings-web/**
   - packages/catalog/**
   - packages/ui/**
-  - packages/design/**
+  - packages/ui/design/**
   - packages/surface-config/**
   - scripts/build-digithings.sh
   - scripts/write-build-info.sh

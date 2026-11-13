@@ -6,14 +6,14 @@ const here = __dirname;
 const repoRoot = path.resolve(here, "../../../..");
 const at = (rel: string) => readFileSync(path.join(repoRoot, rel), "utf8");
 
-const tokens = at("packages/design/tokens.css");
+const tokens = at("packages/ui/design/tokens.css");
 const digichatTheme = at("packages/ui/src/styles/digichat-app-theme.css");
 
 /**
- * One font loader for every surface (DIG-3000). `packages/design/fonts.ts` is
+ * One font loader for every surface (DIG-3000). `packages/ui/design/fonts.ts` is
  * the only file allowed to call `next/font`. Each surface config re-exports it.
  */
-const LOADER = "packages/design/fonts.ts";
+const LOADER = "packages/ui/design/fonts.ts";
 
 const SURFACES = [
   { surface: "dashboard", config: "apps/dashboard/app/fonts.ts" },
@@ -29,7 +29,7 @@ const SURFACES = [
  * Until then the contract does not police it.
  *
  * digiquant-app still loads Inter, JetBrains Mono and Geist Mono through its own
- * next/font call. It rejoins SURFACES when its fonts move to `@digithings-ai/design/fonts`.
+ * next/font call. It rejoins SURFACES when its fonts move to `@digithings-ai/ui/design/fonts`.
  */
 const PENDING_PORT = ["apps/digichat/", "apps/digiquant-app/"];
 

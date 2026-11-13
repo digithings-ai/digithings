@@ -1,6 +1,7 @@
 {
   "name": "@digiquant-io/contract",
   "version": "0.1.0",
+  "private": false,
   "description": "Shared types and pure functions for the digiquant desk and dashboard-api. No React, no DOM, no I/O.",
   "license": "MIT",
   "homepage": "https://digithings.ai",

@@ -1,7 +1,7 @@
 /**
  * One digiquant chart scale. Candles, volume, and price moves use the
  * design-canon pair already declared as `--up` and `--down` in
- * `@digithings-ai/design/tokens.css` (dark teal `#3DD6C4` / red `#E5533E`,
+ * `@digithings-ai/ui/design/tokens.css` (dark teal `#3DD6C4` / red `#E5533E`,
  * light `#0C7C71` / `#B2452E`).
  *
  * Studies use a teal-led palette — spring, cyan, yellow, lime, orange,

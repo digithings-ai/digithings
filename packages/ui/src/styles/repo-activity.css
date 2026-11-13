@@ -3,7 +3,7 @@
    <RepoActivity/> compact + detailed). Import AFTER the token bridge:
 
      @import "tailwindcss";
-     @import "@digithings-ai/design/tokens.css";
+     @import "@digithings-ai/ui/design/tokens.css";
      @import "@digithings-ai/ui/styles/web-theme.css";
      @import "@digithings-ai/ui/styles/repo-activity.css";
      @source "<path-to>/packages/ui/src/components/repo-activity";

@@ -1,6 +1,6 @@
 /**
  * digivoice terminal tokens. Same hexes as the shared design system terminal
- * register (`packages/design/tokens.css` `:root[data-theme="dark"]`):
+ * register (`packages/ui/design/tokens.css` `:root[data-theme="dark"]`):
  * `--term-bg`, `--term-ink`, `--ink-soft`, `--term-mute`, the phosphor-teal
  * accent, loss and caution. One font config: Geist Mono. The accent is phosphor
  * teal, the voice/audio colour.

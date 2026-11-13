@@ -17,9 +17,9 @@ npm run dev --workspace @digithings-ai/digiweb -- --port 4013
 # Brand studio: http://127.0.0.1:4013/brand/
 ```
 
-It consumes the shared workspaces from source: `@digithings-ai/design` (tokens),
-`@digithings-ai/ui` (the kit, including hero-banner subpaths for the wordmark
-banners). Edits to those packages hot-reload here.
+It consumes the shared workspaces from source: `@digithings-ai/ui` (the kit,
+including `./design/*` tokens and hero-banner subpaths for the wordmark
+banners). Edits to that package hot-reload here.
 
 ## Page map
 
@@ -58,4 +58,4 @@ for new specimens.
 
 This app is a local reference. It is not deployed to digithings.ai or
 digiquant.io, and no product surface imports it. Product apps import
-`@digithings-ai/ui` and `@digithings-ai/design` directly.
+`@digithings-ai/ui` (design tokens via `@digithings-ai/ui/design/*`) directly.

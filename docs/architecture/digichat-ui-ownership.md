@@ -17,7 +17,7 @@ collapse duplicated surfaces — **not** "move UI into one folder".
 
 | Concern | Lives today | Should live |
 |---|---|---|
-| Design tokens (`--bg/--ink/--term-*`, `[data-theme]`) | `packages/design/tokens.css` | unchanged |
+| Design tokens (`--bg/--ink/--term-*`, `[data-theme]`) | `packages/ui/design/tokens.css` | unchanged |
 | Tailwind v4 `@theme inline` bridge | `packages/ui/src/styles/web-theme.css` | unchanged |
 | digichat skin palette (`.digichat-thread` dark/light + portal mirrors) | `packages/ui/src/styles/chat-aui.css` | merge into one theme file |
 | digichat theme grammar (caret, radii, composer, markdown, tooltips) | `apps/digiweb/app/(chatbot)/chatbot/chatbot.css`, re-exported by a 4-line package shim | move into `packages/ui/src/styles/` |
@@ -31,7 +31,7 @@ collapse duplicated surfaces — **not** "move UI into one folder".
 
 - **F1** — ✅ Landed (WS1): the sheet moved to `packages/ui/src/styles/chat-digichat.css`,
   `apps/digiweb` imports it back, and the 4-line `chatbot.css` shim is deleted.
-- **F2** — Three palettes / three bridges for one product (`packages/design/tokens.css`,
+- **F2** — Three palettes / three bridges for one product (`packages/ui/design/tokens.css`,
   `chat-aui.css`, `chatbot.css`), plus two app entry sheets re-declaring their own
   `@theme inline` instead of importing the shared bridge. Direct cause of the white
   composer / black light-mode / missing Geist Mono bugs. Direction: one digichat theme

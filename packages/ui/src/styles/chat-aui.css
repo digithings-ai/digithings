@@ -1030,7 +1030,7 @@
    portals and those layers get an opaque surface instead of a transparent
    one (the tooltip-content background comes from chatbot.css).
    Site chat (/chat app, top-level /chat/tenantb) is excluded: it keeps
-   packages/design/tokens.css, and a portal there should use that same source. */
+   packages/ui/design/tokens.css, and a portal there should use that same source. */
 html:has([data-thread-skin="digichat"]):not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])) {
   --bg: #0a0e0c;
   --ink: #eceef0;

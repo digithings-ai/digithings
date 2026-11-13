@@ -10,7 +10,7 @@ const css = readFileSync(path.resolve(here, "web-theme.css"), "utf8");
 // the web-theme bridge only maps them to utilities. Pin the escalation alias
 // where the other hair tokens actually live.
 const tokens = readFileSync(
-  path.resolve(here, "../../../design/tokens.css"),
+  path.resolve(here, "../../design/tokens.css"),
   "utf8",
 );
 

@@ -9,7 +9,7 @@ import { expect, test } from "bun:test";
 import { ACCENT, BG, DANGER, INK, MUTE, SOFT, WARN } from "./theme";
 
 const TOKENS = readFileSync(
-  new URL("../../../packages/design/tokens.css", import.meta.url),
+  new URL("../../../packages/ui/design/tokens.css", import.meta.url),
   "utf8",
 );
 

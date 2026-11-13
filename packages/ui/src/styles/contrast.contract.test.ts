@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 const here = __dirname;
 
 const tokens = readFileSync(
-  path.resolve(here, "../../../design/tokens.css"),
+  path.resolve(here, "../../design/tokens.css"),
   "utf8",
 );
 const webTheme = readFileSync(path.resolve(here, "web-theme.css"), "utf8");

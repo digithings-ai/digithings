@@ -56,7 +56,7 @@ densities.
   Nothing imports either app.
 - **`packages/ui/DESIGN.md`, `packages/ui/PRODUCT.md`** — describe the 2026-08-30
   "utilitarian terminal" v0.1 blend. Correct in spirit, wrong in specific values (§6).
-- **`packages/design/{README,BLEND,EVOLUTION,ROLLOUT}.md`** — the blend ledger and its
+- **`packages/ui/design/{README,BLEND,EVOLUTION,ROLLOUT}.md`** — the blend ledger and its
   promotion plan. `EVOLUTION.md:3` is explicitly "Historical ledger … Do not extend".
 - **`apps/digithings-web/app/variants/**`** — retained alternative landings. They are the
   only consumers of `--type-hero` and `--type-section`.
@@ -84,7 +84,7 @@ generated palettes.
 | heat | `--heat-ink`, `--heat-ink-strong` | contrast-on-heatmap |
 | atmosphere | `--grain-opacity`, `--grain-blend` | noise overlay |
 
-Definitions: ground/line/ink/signal/money/state/terminal at `packages/design/tokens.css:68-112`
+Definitions: ground/line/ink/signal/money/state/terminal at `packages/ui/design/tokens.css:68-112`
 (dark) and `:114-166` (light); chart aliases `:170-175`; liveries `:8-25` with scope
 classes `:53-66`.
 
@@ -92,7 +92,7 @@ Bare `:root` (no `[data-theme]`) sets `--accent: #ffffff` (`tokens.css:27`) — 
 document is ink-on-paper. Themed: teal `#3DD6C4` dark (`:83`) / `#0C7C71` light (`:128`).
 
 32 third-party palettes override the whole role set via `data-palette`
-(`packages/design/palettes.css`, generated — header says 32 palettes, `:1-2`; file is
+(`packages/ui/design/palettes.css`, generated — header says 32 palettes, `:1-2`; file is
 imported first by `tokens.css:1`). The script that generates it also retargets
 `.digichat-thread` / `.dc-embed-shell` because those set their own tokens
 (`palettes.css:3-6`), and states "Dashboard never sets `data-palette`" (`:6`).
@@ -160,11 +160,11 @@ structural information; they are the only separator between bands (`line-b`), ra
 Focus is an **outline**, not a ring shadow: `outline: 1px solid var(--ink); outline-offset: 3px`
 (`apps/digithings-web/app/globals.css:1051-1053`), `1px`/`2px` offsets on the desk
 (`dq globals:595-599`), and a global `:focus-visible { outline: 2px solid var(--accent) }`
-(`packages/design/site/site.css:37`).
+(`packages/ui/design/site/site.css:37`).
 
 ### 2.6 Depth
 
-There is **no shadow token in `tokens.css`** — `grep -n shadow packages/design/tokens.css`
+There is **no shadow token in `tokens.css`** — `grep -n shadow packages/ui/design/tokens.css`
 returns nothing. Depth is hairline + tonal step.
 
 Shadows exist in exactly two places:
@@ -193,7 +193,7 @@ under `@supports` to an equivalent sampled `linear()` spring with ~15 stops
 
 (`tokens.css:202-205, 237-239`.)
 
-`packages/design/motion.json` mirrors the four durations and adds the frame ticks that
+`packages/ui/design/motion.json` mirrors the four durations and adds the frame ticks that
 the banner/terminal code runs on: `tick` 40ms, `spinner` 80, `caret` 530, `type` 16,
 `clock` 100; `reduced: { duration: 0, frame: null }`.
 
@@ -226,7 +226,7 @@ settled frame and no timer (`packages/hero-banner/src/engine.ts:59-61`).
   vignette `rgb(0 0 0/0.82)` (`apps/digiquant-web/app/_bands/top.tsx:32-33`;
   `.pixel-field`, `dt globals:893-902`).
 - **Grain** — an SVG `feTurbulence` overlay is *defined and available*
-  (`packages/design/site/site.css:40-44`, tokens `tokens.css:110-111,156-157`) but **no
+  (`packages/ui/design/site/site.css:40-44`, tokens `tokens.css:110-111,156-157`) but **no
   live app mounts `.grain`** (only digichat's embed has its own `dc-grain`,
   `apps/digichat/src/app/(digichat)/embed/embed-client.tsx:391`). Treat noise as
   available, not shipped.
@@ -361,7 +361,7 @@ Third-party embeds are forcibly squared (`:590-592`). This is where the "termina
 is literally true.
 
 **dashboard (operate, instrument density, different loader).** Mono-only: it is the only
-app that loads no sans face (`packages/design/README.md:103`), and it re-states the font
+app that loads no sans face (`packages/ui/design/README.md:103`), and it re-states the font
 roles itself (`apps/dashboard/app/globals.css:121-127`). Charts are flat and token-themed:
 `--chart-grid` hairline grid, `--ink-mute` axes (`:193-200`), one overlay shadow
 (`:135`). Migration in progress: the Today page mounts `BriefDesk` behind
@@ -406,7 +406,7 @@ one colour mode per run (`packages/hero-banner/src/tui.ts:5-19`).
 
 Evidence: `apps/digithings-web/app/about/page.tsx`, `.../components/landing/LandingPage.tsx`,
 `apps/digiquant-web/app/_bands/top.tsx`, page metadata, and the (partly stale)
-`packages/design/COPY_GUIDE.md`.
+`packages/ui/design/COPY_GUIDE.md`.
 
 **Sentence length.** Short. Hero subheads are one line, 10–14 words
 ("Chat, research and quant modules on your own keys and hardware.",
@@ -467,7 +467,7 @@ Claims in the old docs that the live code no longer supports. Both sides cited.
 | 4 | `DESIGN.md:36` — display tracking `-0.04em` | `LandingPage.tsx:55`, `top.tsx:37` — `-0.02em`; band heads `-0.025em` (`SectionHead.tsx:23`) | wrong value |
 | 5 | `DESIGN.md:327` — focus is `outline: none` + a 2–4px accent **box-shadow** ring | `dt globals:1051-1053` and `dq globals:595-599` — `outline: 1px solid var(--ink)`; global `outline: 2px solid var(--accent)` (`site.css:37`) | wrong mechanism |
 | 6 | `DESIGN.md:54-57` — spacing `control 0.6 / card 1.2 / generous 1.6rem` | `tokens.css:37-45` — `--space-1..9` = .25/.5/1/1.5/2/3/4/6/8rem; the landing uses arbitrary rem (`LandingPage.tsx:61-88`) | scale does not exist |
-| 7 | `DESIGN.md:28-29` — declares `diff-add` / `diff-del` | no `--rv-add` / `--rv-del` anywhere in `packages/design` or `packages/ui` | token family absent |
+| 7 | `DESIGN.md:28-29` — declares `diff-add` / `diff-del` | no `--rv-add` / `--rv-del` anywhere in `packages/ui/design` or `packages/ui` | token family absent |
 | 8 | `DESIGN.md:220` — `--type-hero` "reserved for a landing hero" | hero h1 is hardcoded 1.5/1.7rem (`LandingPage.tsx:55`); `--type-hero` is used only by `app/variants/**` | rule not followed |
 | 9 | `DESIGN.md:312` — "one sans-serif island … the composer's live textarea" | `tokens.css:181` makes `--font-sans` the mono stack; the composer rules are `var(--font-mono)` (`chat-digichat.css:49,115`) | cannot exist |
 | 10 | `DESIGN.md:306` — the wordmark's suffix "is always the accent-colored emphasis" | marks are single-tone ink; accent is the transient glint (`dt globals:909-911`; `definitions/index.ts:38` maps accent to `--glint`) | wrong |
@@ -554,7 +554,7 @@ Two more, from code comments rather than docs, worth fixing when touched:
 
 | Claim | Evidence |
 |---|---|
-| Tokens are the single source for colour, type, space, motion | `packages/design/tokens.css:2-4` |
+| Tokens are the single source for colour, type, space, motion | `packages/ui/design/tokens.css:2-4` |
 | 18 module liveries exist, scoped by class | `tokens.css:8-25`, `:53-66` |
 | Money tokens are literals, not accent references | `tokens.css:87-89` |
 | Terminal family has its own palette | `tokens.css:104-108`, `:149-154` |
@@ -566,7 +566,7 @@ Two more, from code comments rather than docs, worth fixing when touched:
 | Section rhythm is two clamps | `tokens.css:198-199` |
 | House easing + `linear()` upgrade | `tokens.css:196`, `:242-246` |
 | Four named durations + three document durations | `tokens.css:202-205`, `:237-239` |
-| Frame ticks and reduced-motion contract | `packages/design/motion.json:1-6` |
+| Frame ticks and reduced-motion contract | `packages/ui/design/motion.json:1-6` |
 | 32 generated palettes, dashboard excluded | `palettes.css:1-6` |
 | No shadow token exists | `grep -n shadow tokens.css` → none |
 | One overlay shadow, dashboard only | `apps/dashboard/app/globals.css:135,142` |
@@ -581,7 +581,7 @@ Two more, from code comments rather than docs, worth fixing when touched:
 | Desk rail + tiles + forced-zero embeds | `dq globals:590-592`, `:602-700` |
 | Desk transition is 0.5s on `--ease` | `dq globals:693-699` |
 | Dashboard charts: hairline grid, mute axes | `apps/dashboard/app/globals.css:193-200` |
-| Dashboard is the only mono-only loader | `packages/design/README.md:103`; `dashboard/app/globals.css:121-127` |
+| Dashboard is the only mono-only loader | `packages/ui/design/README.md:103`; `dashboard/app/globals.css:121-127` |
 | Chat shell = sidebar + topbar + main | `apps/digichat/src/components/chat-shell.tsx:452,615-618` |
 | Transcript is marker+body rows, no bubbles | `packages/ui/src/styles/chat-core.css:5,61,164` |
 | Composer radius 0, mono | `chat-digichat.css:22,49,115` |
@@ -598,7 +598,7 @@ Two more, from code comments rather than docs, worth fixing when touched:
 | Seeded determinism | `layout.ts:6-14` |
 | Reference is a workspace but retired | `package.json:11-14`; `.claude/launch.json:72-81`; commit `c2b133273e` |
 | Copy honesty rules | `LandingPage.tsx:26-28` |
-| CTA destinations must be literal | `packages/design/COPY_GUIDE.md:18` |
+| CTA destinations must be literal | `packages/ui/design/COPY_GUIDE.md:18` |
 | Lowercase digi names | `AGENTS.md:135-154` |
 
 ---

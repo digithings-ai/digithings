@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { DIGIQUANT_CHART, readDigiquantChartScale } from "./chart-scale";
 
-const tokens = readFileSync(new URL("../../../../design/tokens.css", import.meta.url), "utf8");
+const tokens = readFileSync(new URL("../../../design/tokens.css", import.meta.url), "utf8");
 
 const INDICATOR_TOKEN = {
   sma: "--chart-sma",

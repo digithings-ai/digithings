@@ -6,7 +6,7 @@
 @import "@digithings-ai/ui/styles/digichat-app-theme.css";
 /* Site colour, type geometry and rails. Same sheet as digithings.ai.
    site-chat.css (imported last) keeps framed embeds on the digichat theme. */
-@import "@digithings-ai/design/tokens.css";
+@import "@digithings-ai/ui/design/tokens.css";
 
 /* Product stock CSS — mirrors (baseline)/baseline.css (Inter + registry Thread).
  * Does NOT import assistant-ui-cli, digichat-ui session/cursor, or terminal-loaders.

@@ -26,7 +26,7 @@ import {
   THREAD_SKINS,
   type ThreadSkin,
 } from "@digithings-ai/ui/chat/skins";
-import { designTokens } from "@digithings-ai/design/tokens";
+import { designTokens } from "@digithings-ai/ui/design/tokens";
 import { PALETTES, isPaletteId } from "@digithings-ai/ui/theme";
 import { CONTRAST_MINIMUM, contrast } from "./devkit-contrast";
 

@@ -19,7 +19,6 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@digithings-ai/design": "*",
     "@digithings-ai/ui": "*",
     "clsx": "^2.1.1",
     "geist": "^1.5.1",
