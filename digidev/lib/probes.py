@@ -196,7 +196,7 @@ def _json_auth_secret(text):
             for key, value in node.items():
                 if isinstance(value, str) and key.casefold() == "authorization":
                     if "Bearer " in value or "ghp_" in value or "sk-" in value:
-                        return f"Authorization holds a credential"
+                        return "Authorization holds a credential"
                 if key.casefold() == "headers" and isinstance(value, dict):
                     for header, header_value in value.items():
                         if not isinstance(header_value, str):

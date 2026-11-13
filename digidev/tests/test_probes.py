@@ -6,8 +6,8 @@ about whether a repository is good.
 """
 
 import json
-import subprocess
 import pathlib
+import subprocess
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

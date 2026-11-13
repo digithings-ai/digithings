@@ -15,8 +15,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
-import actions  # noqa: E402
-import store  # noqa: E402
+import actions
+import store
 
 
 @pytest.fixture(autouse=True)

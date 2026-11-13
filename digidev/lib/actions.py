@@ -258,7 +258,7 @@ def _cost(source):
         import survey
 
         count = len(survey.path_dependents(source))
-    except Exception:  # noqa: BLE001 - the cost is a hint, never a reason to fail
+    except Exception:
         return ""
     return f"  ({count} path-keyed reference(s) will break)" if count else ""
 

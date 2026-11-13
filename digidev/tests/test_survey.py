@@ -4,7 +4,6 @@ Every test builds a real git repository in a temp directory. Nothing is mocked
 except HOME, so the harness-memory lookup can be pointed at a fixture.
 """
 
-import os
 import pathlib
 import subprocess
 import sys
