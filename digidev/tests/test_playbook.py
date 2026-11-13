@@ -228,6 +228,16 @@ def test_setup_board_and_orchestrator_session():
     assert "print it every turn" in doc or "printed every turn" in doc or "every turn" in doc
 
 
+def test_cards_only_pace_and_budget_gate():
+    doc = text(PLAYBOOK).lower()
+    assert "cards only until finished" in doc
+    assert "30 minutes" in doc or "about 30 minutes" in doc
+    assert "budget gate" in doc
+    assert "parallel" in doc
+    assert "usage" in doc
+    assert "wide-read" in doc or "wide read" in doc
+
+
 @pytest.mark.parametrize("name", PAGES)
 def test_a_page_that_writes_says_how_it_is_consented(name):
     doc = text(page(name))

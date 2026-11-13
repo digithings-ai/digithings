@@ -19,6 +19,9 @@ the repo pins one. The kit teaches the judgement. The developer's own tooling ho
 7. Wide reading goes to a read-only scout at a low tier, which returns conclusions, not files.
 8. A tier is resolved at run time by the harness. A model name written into a file is stale the day
    the catalogue changes.
+9. Digidev setup itself follows the same routing: scouts wide-read/low; drafts throughput; advisors
+   and review judgement/strongest available. Query harness usage before a parallel wave (PLAYBOOK
+   budget gate). Do not max the top tier on every child.
 
 ## Evidence
 

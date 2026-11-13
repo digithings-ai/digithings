@@ -10,4 +10,5 @@ The brief and the return line are the same everywhere; only the primitive differ
 | Cursor | a background agent | a background agent is a thread, not a subagent |
 | Grok | nothing | orchestrator mode falls back to manual threads, same brief |
 
-A harness with no subagent changes nothing about the brief, only where the work runs.
+A harness with no subagent changes nothing about the brief, only where the work runs. Digidev
+setup parallelizes independent children; tiers and usage live in the playbook budget gate.

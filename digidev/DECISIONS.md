@@ -157,3 +157,16 @@ The record settles the shape. These are the gaps it left, each filled with the s
     In-session tool dumps that bury the setup objective are a playbook violation.
 41. **The board is printed every turn** until the run ends. Rows are objectives (and per-repo
     Found/Fix when in scope). `[x]` only when Done when is met; skips stay listed with a why.
+
+## Eighth round — pace, cards-only, budget gate (13 Nov 2026)
+
+42. **Cards only until finished.** Until verify + cold-read (or an explicit end), every ask to the
+    developer is a harness question card. No prose questions when the card tool exists. Board and
+    one-line launch/result lines may appear; they do not ask.
+43. **About 30 minutes wall clock.** Parallelize independent scouts/audits/drafts; batch dry-runs.
+    Stall risks get an early card (skip / later / proceed), not a silent serial crawl.
+44. **Budget gate before heavy work.** After survey: detect harness, query available tiers/models and
+    remaining usage with native commands, estimate the rest of the run. Prefer wide-read/low for
+    exploration, throughput for drafts, judgement/strongest for advisors — do not max usage. If
+    usage looks short, card continue / wait for refresh / shrink scope before starting. Cannot
+    query? Say so once; do not invent numbers. Still no model ids in files.

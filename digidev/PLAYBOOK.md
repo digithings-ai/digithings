@@ -23,14 +23,57 @@ If the harness has no subagents, say so once, keep the board anyway, and do the 
 evidence gather yourself — still no walls of prose. Fall back to manual threads with the same brief
 format when orchestrator mode needs children the harness cannot spawn.
 
+## Pace — finish in about 30 minutes
+
+Wall-clock target for a normal workspace: **about 30 minutes**, not hours of serial chat.
+
+- Parallelize hard: launch independent scouts/audits/drafts together (per-repo Found/Fix, four
+  facts, tidy comparisons). Do not wait for repo A to finish before starting B when they do not
+  share a path.
+- Batch consent: one dry-run plan covering several independent archives/writes beats N tiny plans.
+- Digidev session stays thin: board updates + cards. Subagents do the minutes of work.
+- If a path will blow the half-hour (huge rescue, unclear ownership), card it early: skip / later /
+  proceed — do not discover the stall mid-run without saying so.
+
+## Cards only until finished
+
+Until the run meets **Finished** below, the **only** way to ask the developer anything is a harness
+**question card** (`AskQuestion` / equivalent): options, one labeled `(recommended)`.
+
+- No prose questions, no numbered asks in chat when the card tool exists. Board + one-line
+  launch/result lines may appear; they do not ask.
+- Between cards: keep launching and integrating. Do not pause for narrative check-ins.
+- Apply consent: dry-run diffstat in the message, then a card (approve all / some / reject /
+  specify). Same rule after finished for Maintain.
+
+## Budget gate — harness, models, usage (before the heavy work)
+
+After survey facts are in, **before** parallel Found/Fix and wide scouting:
+
+1. Name the harness you are in (Claude, Cursor, Codex, Grok, T3, other).
+2. Query what that harness exposes: available models/tiers and remaining subscription usage. Run the
+   native status/usage commands (or settings the harness documents). Say what you ran and what you
+   got. If the harness cannot report usage, say so once — do not invent numbers.
+3. Estimate the rest of the run: repos in scope × (scout + draft + verify/cold-read) at the tiers
+   you intend. Prefer **wide-read / low effort** for exploration; **throughput** for mechanical
+   drafts; **judgement / strongest available** for advisors and review — do not burn the top tier
+   on every scout. Never write a model id into a file (see Models); resolve from the live catalogue.
+4. If remaining usage looks insufficient, or a mid-run interrupt is likely: **stop and card** —
+   continue anyway / wait for usage to refresh / shrink scope (recommended from the numbers). Do not
+   silently start a run you expect to strand. Continuing after a soft gate is fine; the developer
+   chose it.
+
+Adapt dispatch to the harness (`reference/harness/dispatch.md`): subagents vs background threads vs
+manual children. Same brief; different primitive.
+
 ## The setup board
 
-After survey, open a board and **print it every turn** until the run ends. Use checkmarks the
-developer can scan:
+After survey, open a board and **print it every turn** until the run ends:
 
 ```
 Setup board
 [x] Survey ~/Code
+[x] Budget gate (usage / harness)
 [x] Working mode (orchestrator)
 [ ] Tidy (skipped — …)
 [ ] Found/Fix — repo list…
@@ -41,41 +84,25 @@ Setup board
 
 Rules:
 
-- One board for the whole digidev run. Rows are objectives (and per-repo Found/Fix lines when in
-  scope). Mark `[x]` only when that row's Done when is met — not when you merely started it.
-- Skipped rows stay on the board with `skipped — <why>` so the path stays visible.
-- Every developer-facing message starts with the board (or a one-line "Board: N/M done" plus the
-  full board after any change). Then the short Recap / Issues / Next card.
-- Launching work: name the subagent and its job in one line ("Scout: four facts on twelve-x"). Do
-  not paste its transcript; paste a one-line result or the decision you need.
+- One board for the whole digidev run. Mark `[x]` only when Done when is met.
+- Skipped rows stay as `skipped — <why>`.
+- Every developer-facing turn: board (or "Board: N/M done" plus full board after a change), then
+  Recap / Issues only when useful, then a **card** if input is needed — otherwise keep working.
+- Launch lines: "Scout×4: four facts on {repos}". One-line results; no transcripts.
 
 ## The loop
 
-1. `digidev survey ROOT` (facts only). Subagents may deep-read repos for the four facts.
-2. Publish the board. Open the next open objective; read that page whole before acting.
-3. Dispatch evidence gather. Never ask what evidence already answers.
-4. Ask **one** question on a **question card** (`AskQuestion` / equivalent): options, one labeled
-   `(recommended)`. "Just do it" = take every default, say which, continue. No numbered prose lists
-   when the card tool exists.
-5. Subagent drafts the plan if needed; you dry-run: `digidev apply PLAN --dry-run`. Diffstat in the
-   message, then a card: approve all / some / reject / specify.
-6. You apply and verify (verify may be dispatched). Update the board. Recap; next-step card.
-
-One card per turn. Five questions in one message invent four answers.
+1. `digidev survey ROOT` (facts only). Budget gate card if usage is short.
+2. Publish the board. Parallel subagents for deep-reads / tidy compares.
+3. Never ask what evidence already answers.
+4. One card at a time when a choice remains. "Just do it" = take every default, say which, continue.
+5. Parallel draft plans; you dry-run; card for approve.
+6. Apply + verify (verify may be dispatched). Update the board.
 
 ## How you talk to the developer
 
-They did not write most of this code and cannot hold the tree in their head. Write for a phone.
-
-Every turn:
-
-1. **Board** — full checklist with checkmarks (see above).
-2. **Recap** — at most five bullets: what you did, what broke, what is still open.
-3. **Issues** — only what they must know, plain language. Depth on request.
-4. **Next** — a question card when a choice remains: recommended step first.
-
-Prefer bullets. No tool-log walls. High level first. Code and long diffs only for apply consent or
-when asked. No card tool? Say so once, then the same shape in prose with an explicit default.
+They often did not write the code. Write for a phone. Prefer bullets. No tool-log walls. Depth on
+request. No card tool? Say so once, then the same shape in prose with an explicit default.
 
 ## Objectives
 
@@ -120,7 +147,8 @@ Ask once on a card; record `working_mode` = `orchestrator` | `threads` in `answe
 - **Threads** — each session owns one task end to end; claim before you start.
 
 Default: orchestrator. The mode changes the hub sections, the seats and the cold-read questions.
-If the harness has no subagents, say so; digidev falls back to manual threads with the same brief format.
+If the harness has no subagents, say so; digidev falls back to manual threads with the same brief
+format.
 
 ## What earns a place
 
@@ -156,14 +184,17 @@ Fetched tip; one commit per step. Shape from `objectives/source-control.md` — 
 2. Gate fails on a planted fault and passes when removed — paste both exit codes.
 3. Cold read passes the five questions in `objectives/found.md`.
 
-Mark the board row only then. Name anything missing.
+Mark the board row only then. Name anything missing. Cards-only rule lifts after this bar is met
+(or the developer explicitly ends the run).
 
 ## Never
 
 - Do survey deep-reads, multi-repo audits, or long drafting in the digidev session when a subagent
   can take them — that is how the setup objective gets lost.
+- Serialize independent work when the harness can run children in parallel.
+- Spend the strongest tier on wide-read scouts; max out usage without a budget gate card.
 - Install software / edit global config / add deps (remote Tailscale only with an approved card; no
   secrets in the store).
 - Pin a model id; invent test commands, vision, or priorities.
 - Delete unnamed things; proceed on rejection; re-argue; copy credentials.
-- Dump a wall of prose when a board + recap + next-step card would do.
+- Dump a wall of prose when a board + next-step card would do.
