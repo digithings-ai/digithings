@@ -17,9 +17,11 @@ import hashlib
 import json
 import logging
 import os
+import stat
 import uuid
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
 from typing import Any, Protocol  # score:allow untyped any — PostgREST/S3 rows
 
 from digiquant.dashboard.tenancy import house_workspace_id
@@ -132,7 +134,7 @@ def resolve_payload(
 
 
 def maybe_archive_store(store: StorageBackend | None) -> StorageBackend | None:
-    """Explicit store wins; else the env-built R2 backend; else None (no read-through).
+    """Explicit store wins; else the env-built backend; else None (no read-through).
 
     Document readers take an optional ``store`` so unit tests can inject a
     fake; production callers omit it and read through the real bucket when
@@ -143,9 +145,9 @@ def maybe_archive_store(store: StorageBackend | None) -> StorageBackend | None:
     if store is not None:
         return store
     try:
-        return _r2_backend_from_env()
-    except Exception:  # pragma: no cover — env misconfig, never raise on a read path
-        logger.warning("archive read-through disabled: R2 backend unavailable")
+        return archive_store_from_env()
+    except Exception:  # env misconfig, never raise on a read path
+        logger.warning("archive read-through disabled: archive backend unavailable")
         return None
 
 
@@ -959,6 +961,190 @@ class R2Backend:
         return sorted(keys)
 
 
+class UnsafeKeyError(ValueError):
+    """An object key (or list prefix) that could escape the FileBackend root."""
+
+
+_TMP_PREFIX = ".filebackend-tmp-"
+_DIR_FLAGS = os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
+
+
+def _check_segments(value: str, *, what: str, allow_partial_tail: bool) -> list[str]:
+    """Split *value* on ``/`` and reject anything that is not a plain name chain."""
+    if "\x00" in value or "\\" in value:
+        raise UnsafeKeyError(f"{what} contains NUL or backslash: {value!r}")
+    if value.startswith("/"):
+        raise UnsafeKeyError(f"{what} must be relative: {value!r}")
+    parts = value.split("/")
+    # A list prefix may end mid-segment or with "/" (empty tail); a key may not.
+    body = parts[:-1] if allow_partial_tail else parts
+    for seg in body:
+        if seg in ("", ".", ".."):
+            raise UnsafeKeyError(f"{what} has an empty or dot segment: {value!r}")
+    if parts[-1] in (".", "..") or (parts[-1] == "" and not allow_partial_tail):
+        raise UnsafeKeyError(f"{what} has an empty or dot segment: {value!r}")
+    if any(seg.startswith(_TMP_PREFIX) for seg in parts):
+        raise UnsafeKeyError(f"{what} uses the reserved temp-file prefix: {value!r}")
+    return parts
+
+
+@dataclass
+class FileBackend:
+    """Filesystem object store: key ``a/b/c`` is the file ``<root>/a/b/c``.
+
+    Same surface and byte semantics as :class:`R2Backend` — stored bytes are
+    exactly what was put (no re-encoding), ``list_keys`` is a sorted *string*
+    prefix match, ``delete`` of a missing key is a no-op, and a missing key
+    raises ``FileNotFoundError`` (recognized by ``is_missing_object_error``).
+
+    Safety: keys are validated (no ``..``/``.``/empty segments, absolute
+    paths, backslash, NUL) and every path component is opened relative to a
+    directory fd with ``O_NOFOLLOW``, so a symlink anywhere under the root
+    (parent directory or file) raises :class:`UnsafeKeyError` instead of being
+    followed — race-free, not a check-then-use. ``put`` writes a same-directory
+    temp file, fsyncs it, then ``os.replace`` so a reader never sees a partial
+    object. Reads never create the root or write anything. POSIX only.
+    """
+
+    root: Path
+
+    def __post_init__(self) -> None:
+        self.root = Path(self.root).expanduser().resolve()
+
+    # -- fd plumbing --------------------------------------------------------
+
+    def _open_dir(self, dir_fd: int, name: str) -> int:
+        """Open child dir *name* without following symlinks (UnsafeKeyError if one)."""
+        try:
+            return os.open(name, _DIR_FLAGS, dir_fd=dir_fd)
+        except OSError as exc:
+            if _is_symlink(dir_fd, name):
+                raise UnsafeKeyError(f"symlink in object path: {name!r}") from exc
+            raise
+
+    def _walk(self, parts: list[str], *, create: bool) -> int:
+        """Return an fd for the parent dir of the key (caller closes it)."""
+        if create:
+            self.root.mkdir(parents=True, exist_ok=True)
+        fd = os.open(self.root, _DIR_FLAGS)
+        try:
+            for seg in parts:
+                if create:
+                    try:
+                        os.mkdir(seg, 0o755, dir_fd=fd)
+                    except FileExistsError:
+                        pass
+                nxt = self._open_dir(fd, seg)
+                os.close(fd)
+                fd = nxt
+            return fd
+        except BaseException:
+            os.close(fd)
+            raise
+
+    # -- StorageBackend -----------------------------------------------------
+
+    def put(self, key: str, data: bytes) -> None:
+        parts = _check_segments(key, what="key", allow_partial_tail=False)
+        dir_fd = self._walk(parts[:-1], create=True)
+        tmp = f"{_TMP_PREFIX}{uuid.uuid4().hex}"
+        try:
+            if _is_symlink(dir_fd, parts[-1]):
+                raise UnsafeKeyError(f"symlink in object path: {key!r}")
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644, dir_fd=dir_fd)
+            try:
+                with os.fdopen(fd, "wb") as fh:
+                    fh.write(data)
+                    fh.flush()
+                    os.fsync(fh.fileno())
+                os.replace(tmp, parts[-1], src_dir_fd=dir_fd, dst_dir_fd=dir_fd)
+            except BaseException:
+                try:
+                    os.unlink(tmp, dir_fd=dir_fd)
+                except FileNotFoundError:
+                    pass
+                raise
+            os.fsync(dir_fd)
+        finally:
+            os.close(dir_fd)
+
+    def get(self, key: str) -> bytes:
+        parts = _check_segments(key, what="key", allow_partial_tail=False)
+        try:
+            dir_fd = self._walk(parts[:-1], create=False)
+        except (FileNotFoundError, NotADirectoryError) as exc:
+            raise FileNotFoundError(key) from exc
+        try:
+            try:
+                fd = os.open(parts[-1], os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0), dir_fd=dir_fd)
+            except OSError as exc:
+                if _is_symlink(dir_fd, parts[-1]):
+                    raise UnsafeKeyError(f"symlink in object path: {key!r}") from exc
+                raise
+            with os.fdopen(fd, "rb") as fh:
+                return fh.read()
+        finally:
+            os.close(dir_fd)
+
+    def delete(self, key: str) -> None:
+        parts = _check_segments(key, what="key", allow_partial_tail=False)
+        try:
+            dir_fd = self._walk(parts[:-1], create=False)
+        except (FileNotFoundError, NotADirectoryError):
+            return
+        try:
+            if _is_symlink(dir_fd, parts[-1]):
+                raise UnsafeKeyError(f"symlink in object path: {key!r}")
+            try:
+                os.unlink(parts[-1], dir_fd=dir_fd)
+            except FileNotFoundError:
+                pass
+        finally:
+            os.close(dir_fd)
+
+    def list_keys(self, prefix: str) -> list[str]:
+        _check_segments(prefix, what="prefix", allow_partial_tail=True)
+        try:
+            fd = os.open(self.root, _DIR_FLAGS)
+        except (FileNotFoundError, NotADirectoryError):
+            return []
+        keys: list[str] = []
+        self._scan(fd, "", prefix, keys)  # closes fd
+        return sorted(keys)
+
+    def _scan(self, dir_fd: int, rel: str, prefix: str, out: list[str]) -> None:
+        """Depth-first list under *dir_fd* (closed here); symlinks are skipped."""
+        try:
+            with os.scandir(dir_fd) as it:
+                entries = sorted(it, key=lambda e: e.name)
+            for entry in entries:
+                name = entry.name
+                if name.startswith(_TMP_PREFIX) or entry.is_symlink():
+                    continue
+                path = rel + name
+                if entry.is_dir(follow_symlinks=False):
+                    sub = path + "/"
+                    # Only descend where a key under it can still match the prefix.
+                    if sub.startswith(prefix) or prefix.startswith(sub):
+                        try:
+                            child = os.open(name, _DIR_FLAGS, dir_fd=dir_fd)
+                        except OSError:  # raced into a symlink/removal: skip
+                            continue
+                        self._scan(child, sub, prefix, out)
+                elif entry.is_file(follow_symlinks=False) and path.startswith(prefix):
+                    out.append(path)
+        finally:
+            os.close(dir_fd)
+
+
+def _is_symlink(dir_fd: int, name: str) -> bool:
+    """True when *name* under *dir_fd* is a symlink (lstat, never follows)."""
+    try:
+        return stat.S_ISLNK(os.stat(name, dir_fd=dir_fd, follow_symlinks=False).st_mode)
+    except FileNotFoundError:
+        return False
+
+
 __all__ = [
     "DICT_VERSION",
     "ArchiveEntry",
@@ -970,6 +1156,7 @@ __all__ = [
     "DOCUMENT_KEY_COLUMNS",
     "DOC_SCAN_PAGE_SIZE",
     "DirectPostgresReader",
+    "FileBackend",
     "HIGH_WATERMARK_BYTES",
     "KEY_COLUMNS_BY_TABLE",
     "LOW_WATERMARK_BYTES",
@@ -978,6 +1165,8 @@ __all__ = [
     "R2Backend",
     "STABLE_ORDER_BY_TABLE",
     "StorageBackend",
+    "UnsafeKeyError",
+    "archive_store_from_env",
     "archive_thread",
     "archive_documents",
     "blob_key",
@@ -1007,6 +1196,10 @@ R2_BUCKET_ENV = "R2_BUCKET"
 R2_ACCESS_KEY_ENV = "R2_ACCESS_KEY_ID"
 R2_SECRET_KEY_ENV = "R2_SECRET_ACCESS_KEY"
 PG_URI_ENV = "CORE_POSTGRES_URI"
+# Backend selection (#32). Unset or ``r2`` keeps the R2 path unchanged;
+# ``file`` stores objects under ``ARCHIVE_FILE_ROOT`` (same keys, same bytes).
+ARCHIVE_BACKEND_ENV = "ARCHIVE_BACKEND"
+ARCHIVE_FILE_ROOT_ENV = "ARCHIVE_FILE_ROOT"
 
 
 def _r2_backend_from_env() -> R2Backend | None:
@@ -1021,6 +1214,24 @@ def _r2_backend_from_env() -> R2Backend | None:
         return None
     endpoint = f"https://{account}.r2.cloudflarestorage.com"
     return R2Backend(endpoint_url=endpoint, bucket=bucket, access_key=access, secret_key=secret)
+
+
+def archive_store_from_env() -> StorageBackend | None:
+    """Pick the archive store from env.
+
+    ``ARCHIVE_BACKEND`` unset/``r2`` -> :func:`_r2_backend_from_env` (``None``
+    without creds); ``file`` -> :class:`FileBackend` at ``ARCHIVE_FILE_ROOT``.
+    Raises ``ValueError`` for an unknown backend or a ``file`` backend with no root.
+    """
+    choice = (os.environ.get(ARCHIVE_BACKEND_ENV) or "").strip().lower()
+    if choice in ("", "r2"):
+        return _r2_backend_from_env()
+    if choice == "file":
+        root = (os.environ.get(ARCHIVE_FILE_ROOT_ENV) or "").strip()
+        if not root:
+            raise ValueError(f"{ARCHIVE_BACKEND_ENV}=file requires {ARCHIVE_FILE_ROOT_ENV}")
+        return FileBackend(Path(root))
+    raise ValueError(f"unknown {ARCHIVE_BACKEND_ENV}={choice!r} (expected r2 or file)")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1075,7 +1286,11 @@ def main(argv: list[str] | None = None) -> int:
                 continue
             print(thread_id)
         return 0
-    store = _r2_backend_from_env()
+    try:
+        store = archive_store_from_env()
+    except ValueError as exc:
+        print(f"invalid archive backend config: {exc}")
+        return 2
     if store is None:
         print(
             "missing R2 credentials; set R2_ACCOUNT_ID/R2_BUCKET/R2_ACCESS_KEY_ID/R2_SECRET_ACCESS_KEY"
