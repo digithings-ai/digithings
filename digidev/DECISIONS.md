@@ -149,3 +149,11 @@ The record settles the shape. These are the gaps it left, each filled with the s
     needs an explicit card. Phone sessions against this machine are the trigger, not a default.
 39. **Reference line budget stays 403.** The hub "Act, or stop and ask" gained question-card wording
     by shortening elsewhere so the exemplar set does not grow.
+
+## Seventh round — setup board and digidev-as-orchestrator (13 Nov 2026)
+
+40. **The digidev session is an orchestrator.** It keeps a visible setup board with checkmarks,
+    asks on cards, and dispatches subagents for exploration, deep reads, drafting and cold reads.
+    In-session tool dumps that bury the setup objective are a playbook violation.
+41. **The board is printed every turn** until the run ends. Rows are objectives (and per-repo
+    Found/Fix when in scope). `[x]` only when Done when is met; skips stay listed with a why.

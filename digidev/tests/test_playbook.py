@@ -219,6 +219,15 @@ def test_talking_section_demands_recap_and_cards():
     assert "(recommended)" in text(PLAYBOOK)
 
 
+def test_setup_board_and_orchestrator_session():
+    doc = text(PLAYBOOK).lower()
+    assert "you are the orchestrator of this setup" in doc
+    assert "setup board" in doc
+    assert "[x]" in text(PLAYBOOK)
+    assert "subagent" in doc
+    assert "print it every turn" in doc or "printed every turn" in doc or "every turn" in doc
+
+
 @pytest.mark.parametrize("name", PAGES)
 def test_a_page_that_writes_says_how_it_is_consented(name):
     doc = text(page(name))

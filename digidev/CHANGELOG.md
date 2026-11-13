@@ -13,7 +13,8 @@ Public CI.
 
 Also in 0.1.0: playbook **question cards** for every Ask and next step; a **How you talk**
 section (recap → issues → next card); optional **`objectives/remote.md`** for Tailscale so
-phone-driven sessions can reach this machine's localhost apps.
+phone-driven sessions can reach this machine's localhost apps; digidev session as **orchestrator**
+with a printed setup board (checkmarks) and subagents for exploration/drafting.
 
 ### Was labeled 1.0.0 — 11 November 2026
 

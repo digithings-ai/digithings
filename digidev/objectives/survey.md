@@ -11,9 +11,9 @@ no verdicts; the verdict is yours, spoken aloud to the developer.
 - `markers` say what kind of project it is: `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`,
   `Gemfile`, `Makefile`, and any instruction file. `harnesses` say which agents have been used here:
   `.claude`, `.cursor`, `.opencode`, `.codex`, `.grok`.
-- For every repo you will act on, one subagent reads `README`, the entry point and the definition of
-  the test command, and returns four things: what the project is, how it is tested, the exact test
-  command, and whether that command runs today.
+- For every repo you will act on, **dispatch a subagent** (do not deep-read in the digidev session).
+  It reads `README`, the entry point and the test command, and returns four things only: what the
+  project is, how it is tested, the exact test command, and whether that command runs today.
 - `dirty_files` and `ahead` are unfinished work. A repo with either is never tidied until it is
   accounted for.
 - `sizes` costs seconds per repo and is off by default. Turn it on only when scratch size decides
