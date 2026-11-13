@@ -159,6 +159,15 @@ def _check_answer(action, where, errors):
         errors.append(f"{where}: answer value must be a non-empty string")
     elif name == "working_mode" and value not in MODES:
         errors.append(f"{where}: working_mode is one of {', '.join(MODES)}, not {value!r}")
+    if name == "profile_setup" and isinstance(value, str):
+        import profiles
+        try:
+            profiles.render(json.loads(value))
+        except ValueError as exc:
+            errors.append(f"{where}: invalid profile_setup: {exc}")
+        flagged = probes.credential("profile_setup.json", value)
+        if flagged:
+            errors.append(f"{where}: {flagged}; profile_setup must contain no credentials")
     if action.get("repo") is not None:
         _path(action["repo"], where, "repo", errors)
 

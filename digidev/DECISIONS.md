@@ -170,3 +170,19 @@ The record settles the shape. These are the gaps it left, each filled with the s
     exploration, throughput for drafts, judgement/strongest for advisors — do not max usage. If
     usage looks short, card continue / wait for refresh / shrink scope before starting. Cannot
     query? Say so once; do not invent numbers. Still no model ids in files.
+
+
+## Profile setup v1 — supersedes blanket preference bans
+
+Approved design: `docs/design/digidev-profile-setup-v1.md` and companion catalogue. Quick accepts
+section templates together; Guided offers section cards; Detailed expands applicable children.
+Freeform descriptions produce proposals with provenance, confirmed against workflow scenarios.
+A template or inference is not authorization. Existing enforced controls remain in force.
+
+Portable instructions still use role tiers. Explicit preferred model/provider/effort settings may
+be retained privately in profile state and routing output, validated live, without editing harness
+settings. This supersedes earlier statements banning model ids or effort settings in every file.
+The setup catalogue is extensive; installed instructions remain selected, compact, and within budgets.
+Profile operations are read-only. Persist accepted JSON state via the existing `profile_setup`
+answer action, preserving dry-run/apply/undo. Detailed interview time is chosen by the user and
+is additional to the normal half-hour setup-work target.

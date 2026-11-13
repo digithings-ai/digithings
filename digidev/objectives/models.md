@@ -1,7 +1,7 @@
 # Objective: models
 
-**Goal:** the developer can say in one sentence how a task gets its model and effort, and no file in
-the repo pins one. The kit teaches the judgement. The developer's own tooling holds the settings.
+**Goal:** the developer can say in one sentence how a task gets its model and effort, while portable
+instructions use roles and tiers. Preserve explicit preferences in a private routing record. The kit teaches the judgement. The developer's own tooling holds the settings.
 
 ## First principles
 
@@ -17,8 +17,8 @@ the repo pins one. The kit teaches the judgement. The developer's own tooling ho
    it, because the same model shares the same blind spots.
 6. Escalate on evidence. Two failed attempts at one tier is the signal to move up, not a third try.
 7. Wide reading goes to a read-only scout at a low tier, which returns conclusions, not files.
-8. A tier is resolved at run time by the harness. A model name written into a file is stale the day
-   the catalogue changes.
+8. A tier is resolved at run time by the harness. Validate private preferred models and supported
+   effort against live availability; unsupported settings stay pending rather than silently changing.
 9. Digidev setup itself follows the same routing: scouts wide-read/low; drafts throughput; advisors
    and review judgement/strongest available. Query harness usage before a parallel wave (PLAYBOOK
    budget gate). Do not max the top tier on every child.
@@ -33,6 +33,9 @@ the repo pins one. The kit teaches the judgement. The developer's own tooling ho
 
 ## Ask
 
+Use the Profiles routing tree for each role: tier, optional provider/model, effort, escalation,
+concurrency, usage limits, approved fallback, and visibility. Preserve explicit user overrides.
+
 - Which tier does each seat get? Default: the tiers the repo's seats page already names.
 - Who decides effort for a task? Default: the session that dispatches it, by principle 3.
 - Keep a pin the audit found? Default: no. Remove it from the repo, and the developer sets the
@@ -40,14 +43,17 @@ the repo pins one. The kit teaches the judgement. The developer's own tooling ho
 
 ## May write
 
-Only removals, through `write` with `expect:<sha>`: a pinned id in a kept file becomes its tier, or
+Portable edits through the existing consented plan: a pinned id in a kept file becomes its tier, or
 `inherit`. A repo gets no models page, because the seat tiers already carry the routing.
+Accepted private preferences live in profile state and its routing output; never in a shared hub.
+An adapter must consume that record to claim it is applied; otherwise disclose the capability gap.
 
 ## Refuses
 
-- Writing a model id, a version or an effort number into any file.
+- Writing volatile model ids or effort settings into portable repository instructions.
 - Recommending a specific model from memory. A comparison names its source and the date it was read.
 - Editing the developer's harness settings. Print the change for them to make.
+- Treating high effort as equivalent across providers, or automatically switching provider/account.
 
 ## Consent
 

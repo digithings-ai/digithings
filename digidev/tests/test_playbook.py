@@ -19,14 +19,14 @@ OBJECTIVES = KIT / "objectives"
 # fails a test instead of shrinking the suite into a pass.
 PAGES = (
     "survey", "tidy", "found", "fix", "maintain", "secrets",
-    "source-control", "connectors", "models", "identity", "remote",
+    "source-control", "connectors", "models", "identity", "remote", "profiles",
 )
 
 SECTIONS = ("## Evidence", "## Ask", "## May write", "## Refuses", "## Consent", "## Done when")
 
 # The verbs the CLI wires. A page that names a command nobody built sends the agent into a refusal
 # it cannot explain, so an unknown verb is a failure here rather than a surprise at run time.
-VERBS = {"survey", "audit", "facts", "apply", "undo", "verify", "log"}
+VERBS = {"survey", "audit", "facts", "apply", "undo", "verify", "log", "profile"}
 
 # A pinned model id rots silently when the catalogue moves. Seats take a tier instead.
 MODEL_TOKENS = (
@@ -335,3 +335,19 @@ def test_source_control_choice_is_stated():
     doc = text(PLAYBOOK).lower()
     assert "forgejo" in doc
     assert "pr flow" in doc
+
+
+def test_profile_interview_has_depth_and_validation_contract():
+    doc = text(page("profiles")).lower()
+    for required in ("quick", "guided", "detailed", "freeform", "scenario",
+                     "keep existing", "leave unspecified", "profile_setup",
+                     "provenance", "inferred", "authorization"):
+        assert required in doc, required
+
+
+def test_model_preferences_have_private_home_and_live_validation():
+    doc = text(page("models")).lower()
+    assert "private" in doc and "routing" in doc
+    assert "supported" in doc and "effort" in doc
+    assert "portable" in doc
+    assert "a model id, a version or an effort number into any file" not in doc

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — profile setup
+
+- Add Quick/Guided/Detailed interview profiles, conditional customization, freeform interpretation,
+  scenario validation, and resumable accepted profile answers.
+- Preserve private role/model/effort preferences while portable instructions use capability tiers.
+- Profile operations are read-only; installation still uses dry-run/apply consent and verification.
+
 All notable changes to digidev. Versions are `MAJOR.MINOR.PATCH`. Until 1.0 this is a beta
 kit for dogfood and invited testers, not a finished product.
 

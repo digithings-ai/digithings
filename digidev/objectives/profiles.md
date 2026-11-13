@@ -1,0 +1,69 @@
+# Objective: profiles
+
+**Goal:** accepted preferences become compact instructions, through a resumable question tree.
+The catalogue is setup material; only selected behavior belongs in installed instructions.
+
+## Evidence
+
+- `digidev survey ROOT`, `digidev audit REPO`, existing answers, and live harness capabilities.
+- `digidev profile catalogue` supplies stable IDs, templates, branches, and applicable choices.
+- Existing instructions are evidence, not proof of preference. Record provenance for every answer:
+  explicit, template, existing, or inferred; preserve scope and unresolved conflicts.
+
+## Ask
+
+- Interview depth: Quick, Guided, Detailed, or adjust existing setup? Default: Guided; honor an
+  explicitly requested Detailed acceptance run without asking the depth again.
+- Describe your ideal workflow end to end, by voice or text? Default: optional freeform first.
+- Starter: project orchestrator, parallel task runner, or hands-on collaborator? Default: recommend
+  from the description and survey, explain why once, and preserve explicit overrides.
+- Section choice: recommendation, customize, describe, keep existing, or unspecified? Default:
+  recommend from accepted preferences; unsupported choices stay visibly pending.
+- Does the scenario match your intent, or what should change? Default: propose a normal task and
+  one relevant exception, then confirm corrections on a card.
+
+Quick accepts section defaults together; show only conflicts, missing required facts, and validation.
+Guided visits section profiles; Detailed expands every applicable child, with per-section skip.
+Use cards with a recommended choice. “Skip” explicitly means use recommendation, keep existing,
+or leave unspecified. Leave unspecified emits no new rule. Silence never confirms an answer.
+
+For each freeform answer, extract proposed preferences with short supporting excerpts. Separate
+examples, aspirations, negation, and inferred intent from explicit requirements. Validate before
+activation; an inference never creates authorization to spend, publish, merge, or access credentials.
+
+## May write
+
+CLI profile operations print JSON and do not write state. Use `digidev profile start` to propose a
+state, `digidev profile next STATE` to find pending questions, and
+`digidev profile answer STATE --question ID --value JSON` to produce an updated state.
+Persist accepted state as a JSON string in an existing `answer` action named `profile_setup`;
+include a repo scope where appropriate. Keep secret values and sensitive transcripts out of state.
+Resume accepted answers rather than repeating the interview. Parent changes deactivate incompatible
+children while preserving history; explicit compatible overrides survive template changes.
+
+`digidev profile render STATE` proposes active instructions and a private routing record. Integrate
+selected fragments into the correct owned files through Found/Fix, preserving limits and pointers.
+Render before the dry run; apply the exact approved bytes. No automatic repository restructuring,
+harness-setting edits, or new enforced gates comes from choosing a profile.
+
+## Refuses
+
+- Treating a template, inference, preselected choice, or silence as permission.
+- Emitting unselected questions, private excerpts, or volatile model settings into portable hubs.
+- Substituting unavailable providers, models, or unsupported effort without an approved fallback.
+- Turning every preference into a hard gate. Explain a concrete failure before proposing enforcement.
+- Silently resolving contradictory explicit answers. Ask narrowly; continue unrelated sections.
+
+## Consent
+
+Profile selection confirms preferences; filesystem changes still require the existing dry-run
+and apply consent. Preview sources, inherited defaults, unresolved choices, and capability gaps.
+Offer concrete pushback: repeated review of trivial edits adds delay; stronger worker effort can
+cost more than a better model; repository moves deserve their own scoped plan.
+
+## Done when
+
+- `digidev profile next STATE` shows no unexplained applicable unanswered choice for the chosen depth.
+- A normal-task and exception scenario match accepted preferences, including custom corrections.
+- `digidev profile render STATE` includes only resolved active behavior, with provenance and gaps.
+- Accepted state is recorded through apply; Found/Fix and `digidev verify REPO` still finish the install.

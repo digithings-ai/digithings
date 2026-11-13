@@ -3,7 +3,7 @@
 **Goal:** a repo a fresh session can work in — a hub, the seats the mode needs, a gate it can run,
 and one long-running session per project.
 
-Read `digidev audit REPO` first. **Found only creates files.** A target that already exists is Fix.
+Read `digidev audit REPO` and accepted Profiles state first. **Found only creates files.** A target that already exists is Fix.
 
 ## Evidence
 
@@ -17,8 +17,8 @@ Read `digidev audit REPO` first. **Found only creates files.** A target that alr
   manual threads with the same brief format.
 
 ## Ask
-
-One question per turn, each with a default.
+One question per turn, each with a default. Reuse accepted Profiles answers; ask only unresolved
+facts or conflicts. A selected template is not authorization for Git or release actions.
 
 - Working mode: one orchestrator session per project, or a thread per task? Default: orchestrator.
 - What is the one command that tests this repo? Default: the test target the `Makefile` already has,
@@ -55,7 +55,7 @@ New files only, as `write` actions in one plan, showing total lines added:
 
 - Overwriting an existing file, even one line. That is Fix, and Fix shows a diff.
 - An invented test command, vision, roadmap, priority or owner.
-- A model id anywhere; seats take a capability tier.
+- A model id in portable instructions; seats take a capability tier. Private routing stays separate.
 - A rule file with no gate, which would load on every turn forever.
 - Committing, pushing, opening a PR, or installing software.
 - Running unattended: an unattended run cannot ask the mode question, so it does not run Found.

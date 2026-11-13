@@ -18,6 +18,9 @@ what changed and why.
 
 ## Ask
 
+Use accepted Profiles state to identify behavior changes; retain unrelated owned configuration.
+An explicit preference mismatch is a finding, with the accepted answer as its provenance.
+
 - Per file: keep it, edit it, or replace it? Default: keep when there is no finding and it is under
   budget; edit when it carries a `high`; replace only when the owner is the old kit.
 - Anything in here you wrote on purpose and want kept as it is? Default: judge by findings alone.

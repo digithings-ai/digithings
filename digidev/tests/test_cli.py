@@ -5,7 +5,7 @@ exit code, the stream a line went to, and that no traceback escaped. Every test
 gets its own $HOME, so ~/.digidev is fresh and every path the store mirrors is
 inside it.
 
-Seven commands: survey, audit, facts, apply, undo, verify, log.
+Eight commands: survey, audit, facts, apply, undo, verify, log.
 """
 
 import json
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "bin" / "digidev"
 sys.path.insert(0, str(ROOT / "lib"))
 
-VERBS = ("survey", "audit", "facts", "apply", "undo", "verify", "log")
+VERBS = ("survey", "audit", "facts", "apply", "undo", "verify", "log", "profile")
 
 # Every command the rebuild deleted. Typing one is a usage error, not a surprise.
 GONE = ("report", "render", "gate", "forge", "connectors", "identity", "secrets",
@@ -137,7 +137,7 @@ class TestSurface:
         assert result.returncode == 0
         assert verb in result.stdout
 
-    def test_there_are_exactly_seven_verbs(self, cli):
+    def test_supported_and_removed_verbs(self, cli):
         text = cli("--help").stdout
         for verb in VERBS:
             assert verb in text

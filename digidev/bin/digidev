@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """digidev — an agent sets up and maintains a developer's workspace.
 
-Seven commands. Four report facts and change nothing: survey, audit, facts,
+Eight commands. Profiles report interview state without writes. Four report facts and change nothing: survey, audit, facts,
 verify. Two change files, and only through a plan the developer saw: apply,
 undo. One reads the record: log. Every command takes --json except apply.
 
@@ -378,6 +378,30 @@ def cmd_log(args):
     return 0
 
 
+# --- profile interview (pure JSON; persistence uses apply) ----------------------
+
+
+def cmd_profile(args):
+    import profiles
+
+    if args.operation == "catalogue":
+        result = profiles.catalogue()
+    elif args.operation == "start":
+        result = profiles.start(mode=args.mode, template=args.template)
+    else:
+        state = json.loads(Path(args.state).read_text(encoding="utf-8"))
+        if not isinstance(state, dict):
+            raise UsageError("profile state must be a JSON object")
+        if args.operation == "next":
+            result = profiles.next_questions(state)
+        elif args.operation == "answer":
+            result = profiles.answer(state, args.question, json.loads(args.value))
+        else:
+            result = profiles.render(state)
+    _print_json(result)
+    return 0
+
+
 # --- verify --------------------------------------------------------------------
 
 
@@ -432,6 +456,21 @@ def build_parser():
     )
     parser.add_argument("--version", action="version", version=f"digidev {version()}")
     sub = parser.add_subparsers(dest="command", required=True)
+
+    profile = sub.add_parser("profile", help="profile interview catalogue, state and preview; changes nothing")
+    operations = profile.add_subparsers(dest="operation", required=True)
+    for operation in ("catalogue", "start", "next", "answer", "render"):
+        command = operations.add_parser(operation)
+        command.add_argument("--json", action="store_true", help="JSON output (always enabled)")
+        command.set_defaults(func=cmd_profile)
+        if operation == "start":
+            command.add_argument("--mode", choices=("quick", "guided", "detailed", "adjust"), default="guided")
+            command.add_argument("--template", default="project_orchestrator")
+        elif operation in ("next", "answer", "render"):
+            command.add_argument("state", metavar="STATE", help="profile state JSON file")
+        if operation == "answer":
+            command.add_argument("--question", required=True)
+            command.add_argument("--value", required=True, help="JSON value, including quotes for a string")
 
     s = sub.add_parser("survey", help="what is in a workspace; changes nothing")
     s.add_argument("root", nargs="?", default="~/Code")

@@ -1,0 +1,4615 @@
+{
+  "version": 1,
+  "sections": [
+    {
+      "id": "goals",
+      "prompt": "What work should this setup support?"
+    },
+    {
+      "id": "sessions",
+      "prompt": "How should sessions own work?"
+    },
+    {
+      "id": "delegation",
+      "prompt": "What should be delegated?"
+    },
+    {
+      "id": "routing",
+      "prompt": "How should models be selected?"
+    },
+    {
+      "id": "autonomy",
+      "prompt": "When should agents ask?"
+    },
+    {
+      "id": "planning",
+      "prompt": "How much preparation helps?"
+    },
+    {
+      "id": "communication",
+      "prompt": "What should the user see?"
+    },
+    {
+      "id": "decisions",
+      "prompt": "How should choices be presented?"
+    },
+    {
+      "id": "implementation",
+      "prompt": "How should code evolve?"
+    },
+    {
+      "id": "structure",
+      "prompt": "How should repositories be organized?"
+    },
+    {
+      "id": "git",
+      "prompt": "How should work move through source control?"
+    },
+    {
+      "id": "verification",
+      "prompt": "How should correctness be checked?"
+    },
+    {
+      "id": "review",
+      "prompt": "How should review work?"
+    },
+    {
+      "id": "delivery",
+      "prompt": "Where should agents stop?"
+    },
+    {
+      "id": "secrets",
+      "prompt": "How should access work?"
+    },
+    {
+      "id": "tools",
+      "prompt": "How should tools be chosen?"
+    },
+    {
+      "id": "continuity",
+      "prompt": "What should persist?"
+    },
+    {
+      "id": "recovery",
+      "prompt": "What happens when work stalls?"
+    },
+    {
+      "id": "personal",
+      "prompt": "What else should agents understand?"
+    }
+  ],
+  "questions": [
+    {
+      "id": "setup.accept_defaults",
+      "section": "setup",
+      "prompt": "Accept the recommended section defaults?",
+      "type": "enum",
+      "depth": "setup",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        }
+      ]
+    },
+    {
+      "id": "setup.confirm",
+      "section": "setup",
+      "prompt": "Does the scenario playback match your intended workflow?",
+      "type": "enum",
+      "depth": "setup",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        },
+        {
+          "id": "describe",
+          "label": "Describe"
+        }
+      ]
+    },
+    {
+      "id": "goals.profile",
+      "section": "goals",
+      "prompt": "What work should this setup support?",
+      "type": "enum",
+      "depth": "section",
+      "default": "product",
+      "emit": true,
+      "options": [
+        {
+          "id": "product",
+          "label": "Product"
+        },
+        {
+          "id": "client_work",
+          "label": "Client work"
+        },
+        {
+          "id": "maintenance",
+          "label": "Maintenance"
+        },
+        {
+          "id": "learning",
+          "label": "Learning"
+        }
+      ]
+    },
+    {
+      "id": "goals.customize",
+      "section": "goals",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "goals.description",
+      "section": "goals",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "goals.task_size",
+      "section": "goals",
+      "prompt": "Task size preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "small",
+      "emit": true,
+      "options": [
+        {
+          "id": "small",
+          "label": "Small"
+        },
+        {
+          "id": "mixed",
+          "label": "Mixed"
+        },
+        {
+          "id": "large",
+          "label": "Large"
+        }
+      ]
+    },
+    {
+      "id": "goals.risk",
+      "section": "goals",
+      "prompt": "Risk preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ordinary",
+      "emit": true,
+      "options": [
+        {
+          "id": "ordinary",
+          "label": "Ordinary"
+        },
+        {
+          "id": "sensitive",
+          "label": "Sensitive"
+        },
+        {
+          "id": "critical",
+          "label": "Critical"
+        }
+      ]
+    },
+    {
+      "id": "goals.finished",
+      "section": "goals",
+      "prompt": "Finished preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "validated_change",
+      "emit": true,
+      "options": [
+        {
+          "id": "validated_change",
+          "label": "Validated change"
+        },
+        {
+          "id": "review_ready",
+          "label": "Review ready"
+        },
+        {
+          "id": "delivered",
+          "label": "Delivered"
+        }
+      ]
+    },
+    {
+      "id": "goals.confirm",
+      "section": "goals",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "sessions.profile",
+      "section": "sessions",
+      "prompt": "How should sessions own work?",
+      "type": "enum",
+      "depth": "section",
+      "default": "persistent_orchestrator",
+      "emit": true,
+      "options": [
+        {
+          "id": "persistent_orchestrator",
+          "label": "Persistent orchestrator"
+        },
+        {
+          "id": "task_threads",
+          "label": "Task threads"
+        },
+        {
+          "id": "single_agent",
+          "label": "Single agent"
+        }
+      ]
+    },
+    {
+      "id": "sessions.customize",
+      "section": "sessions",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "sessions.description",
+      "section": "sessions",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "sessions.scope",
+      "section": "sessions",
+      "prompt": "Scope preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "project",
+      "emit": true,
+      "options": [
+        {
+          "id": "project",
+          "label": "Project"
+        },
+        {
+          "id": "client",
+          "label": "Client"
+        },
+        {
+          "id": "task",
+          "label": "Task"
+        }
+      ]
+    },
+    {
+      "id": "sessions.small_changes",
+      "section": "sessions",
+      "prompt": "Small changes preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "delegate",
+      "emit": true,
+      "options": [
+        {
+          "id": "delegate",
+          "label": "Delegate"
+        },
+        {
+          "id": "orchestrator_may_implement",
+          "label": "Orchestrator may implement"
+        }
+      ]
+    },
+    {
+      "id": "sessions.handoff",
+      "section": "sessions",
+      "prompt": "Handoff preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "context_pressure",
+      "emit": true,
+      "options": [
+        {
+          "id": "context_pressure",
+          "label": "Context pressure"
+        },
+        {
+          "id": "task_boundary",
+          "label": "Task boundary"
+        },
+        {
+          "id": "on_request",
+          "label": "On request"
+        }
+      ]
+    },
+    {
+      "id": "sessions.confirm",
+      "section": "sessions",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "delegation.profile",
+      "section": "delegation",
+      "prompt": "What should be delegated?",
+      "type": "enum",
+      "depth": "section",
+      "default": "broad",
+      "emit": true,
+      "options": [
+        {
+          "id": "broad",
+          "label": "Broad"
+        },
+        {
+          "id": "selective",
+          "label": "Selective"
+        },
+        {
+          "id": "on_request",
+          "label": "On request"
+        }
+      ]
+    },
+    {
+      "id": "delegation.customize",
+      "section": "delegation",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "delegation.description",
+      "section": "delegation",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "delegation.concurrency",
+      "section": "delegation",
+      "prompt": "Concurrency preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "adaptive",
+      "emit": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "conservative",
+          "label": "Conservative"
+        },
+        {
+          "id": "aggressive",
+          "label": "Aggressive"
+        }
+      ]
+    },
+    {
+      "id": "delegation.ownership",
+      "section": "delegation",
+      "prompt": "Ownership preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "isolated_paths",
+      "emit": true,
+      "options": [
+        {
+          "id": "isolated_paths",
+          "label": "Isolated paths"
+        },
+        {
+          "id": "isolated_worktrees",
+          "label": "Isolated worktrees"
+        },
+        {
+          "id": "coordinate_shared_checkout",
+          "label": "Coordinate shared checkout"
+        }
+      ]
+    },
+    {
+      "id": "delegation.integration",
+      "section": "delegation",
+      "prompt": "Integration preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "orchestrator",
+      "emit": true,
+      "options": [
+        {
+          "id": "orchestrator",
+          "label": "Orchestrator"
+        },
+        {
+          "id": "task_owner",
+          "label": "Task owner"
+        }
+      ]
+    },
+    {
+      "id": "delegation.scouts",
+      "section": "delegation",
+      "prompt": "Scouts preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "read_only",
+      "emit": true,
+      "options": [
+        {
+          "id": "read_only",
+          "label": "Read only"
+        },
+        {
+          "id": "scoped_edits",
+          "label": "Scoped edits"
+        }
+      ]
+    },
+    {
+      "id": "delegation.confirm",
+      "section": "delegation",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "routing.profile",
+      "section": "routing",
+      "prompt": "How should models be selected?",
+      "type": "enum",
+      "depth": "section",
+      "default": "premium_coordinator_economical_workers",
+      "emit": true,
+      "options": [
+        {
+          "id": "premium_coordinator_economical_workers",
+          "label": "Premium coordinator economical workers"
+        },
+        {
+          "id": "economy",
+          "label": "Economy"
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced"
+        },
+        {
+          "id": "premium",
+          "label": "Premium"
+        },
+        {
+          "id": "custom",
+          "label": "Custom"
+        }
+      ]
+    },
+    {
+      "id": "routing.customize",
+      "section": "routing",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "routing.description",
+      "section": "routing",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "routing.optimization",
+      "section": "routing",
+      "prompt": "Optimization preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "balanced_value",
+      "emit": true,
+      "options": [
+        {
+          "id": "balanced_value",
+          "label": "Balanced value"
+        },
+        {
+          "id": "lowest_practical_spend",
+          "label": "Lowest practical spend"
+        },
+        {
+          "id": "fastest",
+          "label": "Fastest"
+        },
+        {
+          "id": "highest_quality_within_budget",
+          "label": "Highest quality within budget"
+        }
+      ]
+    },
+    {
+      "id": "routing.usage",
+      "section": "routing",
+      "prompt": "Usage preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask_when_short",
+      "emit": true,
+      "options": [
+        {
+          "id": "ask_when_short",
+          "label": "Ask when short"
+        },
+        {
+          "id": "wait",
+          "label": "Wait"
+        },
+        {
+          "id": "reduce_scope",
+          "label": "Reduce scope"
+        },
+        {
+          "id": "approved_alternatives",
+          "label": "Approved alternatives"
+        }
+      ]
+    },
+    {
+      "id": "routing.visibility",
+      "section": "routing",
+      "prompt": "Visibility preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "exceptions",
+      "emit": true,
+      "options": [
+        {
+          "id": "exceptions",
+          "label": "Exceptions"
+        },
+        {
+          "id": "brief_launches",
+          "label": "Brief launches"
+        },
+        {
+          "id": "full_ledger",
+          "label": "Full ledger"
+        }
+      ]
+    },
+    {
+      "id": "routing.orchestrator.tier",
+      "section": "routing",
+      "prompt": "What capability tier should the orchestrator use?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "strongest_practical",
+      "when": [],
+      "emit": true,
+      "options": [
+        {
+          "id": "economical_capable",
+          "label": "Economical capable"
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced"
+        },
+        {
+          "id": "strongest_practical",
+          "label": "Strongest practical"
+        }
+      ]
+    },
+    {
+      "id": "routing.orchestrator.model_mode",
+      "section": "routing",
+      "prompt": "Name a preferred model for the orchestrator?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "runtime_selection",
+      "when": [],
+      "private": true,
+      "options": [
+        {
+          "id": "runtime_selection",
+          "label": "Runtime selection"
+        },
+        {
+          "id": "explicit_preference",
+          "label": "Explicit preference"
+        }
+      ]
+    },
+    {
+      "id": "routing.orchestrator.provider",
+      "section": "routing",
+      "prompt": "Preferred orchestrator provider?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "routing.orchestrator.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.orchestrator.model",
+      "section": "routing",
+      "prompt": "Preferred orchestrator model?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "routing.orchestrator.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.orchestrator.effort",
+      "section": "routing",
+      "prompt": "How should orchestrator effort be selected?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "adaptive",
+      "when": [],
+      "private": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "supported_explicit",
+          "label": "Supported explicit"
+        }
+      ]
+    },
+    {
+      "id": "routing.orchestrator.effort_value",
+      "section": "routing",
+      "prompt": "Which supported orchestrator effort value?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "routing.orchestrator.effort",
+          "equals": "supported_explicit"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.orchestrator.escalation",
+      "section": "routing",
+      "prompt": "When should orchestrator routing be reconsidered?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "evidence_driven",
+      "when": [],
+      "emit": true,
+      "options": [
+        {
+          "id": "evidence_driven",
+          "label": "Evidence driven"
+        },
+        {
+          "id": "ask_before_change",
+          "label": "Ask before change"
+        },
+        {
+          "id": "custom_conditions",
+          "label": "Custom conditions"
+        }
+      ]
+    },
+    {
+      "id": "routing.orchestrator.escalation_conditions",
+      "section": "routing",
+      "prompt": "Describe orchestrator escalation conditions.",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "routing.orchestrator.escalation",
+          "equals": "custom_conditions"
+        }
+      ],
+      "private": true
+    },
+    {
+      "id": "routing.orchestrator.fallback",
+      "section": "routing",
+      "prompt": "What if the preferred orchestrator is unavailable?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask",
+      "when": [],
+      "emit": true,
+      "options": [
+        {
+          "id": "ask",
+          "label": "Ask"
+        },
+        {
+          "id": "approved_order",
+          "label": "Approved order"
+        },
+        {
+          "id": "pause",
+          "label": "Pause"
+        }
+      ]
+    },
+    {
+      "id": "routing.orchestrator.fallback_order",
+      "section": "routing",
+      "prompt": "Which orchestrator alternatives are approved, in order?",
+      "type": "list",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "routing.orchestrator.fallback",
+          "equals": "approved_order"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.scout.tier",
+      "section": "routing",
+      "prompt": "What capability tier should the scout use?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "economical_capable",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "economical_capable",
+          "label": "Economical capable"
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced"
+        },
+        {
+          "id": "strongest_practical",
+          "label": "Strongest practical"
+        }
+      ]
+    },
+    {
+      "id": "routing.scout.model_mode",
+      "section": "routing",
+      "prompt": "Name a preferred model for the scout?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "runtime_selection",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "runtime_selection",
+          "label": "Runtime selection"
+        },
+        {
+          "id": "explicit_preference",
+          "label": "Explicit preference"
+        }
+      ]
+    },
+    {
+      "id": "routing.scout.provider",
+      "section": "routing",
+      "prompt": "Preferred scout provider?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.scout.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.scout.model",
+      "section": "routing",
+      "prompt": "Preferred scout model?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.scout.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.scout.effort",
+      "section": "routing",
+      "prompt": "How should scout effort be selected?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "adaptive",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "supported_explicit",
+          "label": "Supported explicit"
+        }
+      ]
+    },
+    {
+      "id": "routing.scout.effort_value",
+      "section": "routing",
+      "prompt": "Which supported scout effort value?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.scout.effort",
+          "equals": "supported_explicit"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.scout.escalation",
+      "section": "routing",
+      "prompt": "When should scout routing be reconsidered?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "evidence_driven",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "evidence_driven",
+          "label": "Evidence driven"
+        },
+        {
+          "id": "ask_before_change",
+          "label": "Ask before change"
+        },
+        {
+          "id": "custom_conditions",
+          "label": "Custom conditions"
+        }
+      ]
+    },
+    {
+      "id": "routing.scout.escalation_conditions",
+      "section": "routing",
+      "prompt": "Describe scout escalation conditions.",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.scout.escalation",
+          "equals": "custom_conditions"
+        }
+      ],
+      "private": true
+    },
+    {
+      "id": "routing.scout.fallback",
+      "section": "routing",
+      "prompt": "What if the preferred scout is unavailable?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "ask",
+          "label": "Ask"
+        },
+        {
+          "id": "approved_order",
+          "label": "Approved order"
+        },
+        {
+          "id": "pause",
+          "label": "Pause"
+        }
+      ]
+    },
+    {
+      "id": "routing.scout.fallback_order",
+      "section": "routing",
+      "prompt": "Which scout alternatives are approved, in order?",
+      "type": "list",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.scout.fallback",
+          "equals": "approved_order"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.worker.tier",
+      "section": "routing",
+      "prompt": "What capability tier should the worker use?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "economical_capable",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "economical_capable",
+          "label": "Economical capable"
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced"
+        },
+        {
+          "id": "strongest_practical",
+          "label": "Strongest practical"
+        }
+      ]
+    },
+    {
+      "id": "routing.worker.model_mode",
+      "section": "routing",
+      "prompt": "Name a preferred model for the worker?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "runtime_selection",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "runtime_selection",
+          "label": "Runtime selection"
+        },
+        {
+          "id": "explicit_preference",
+          "label": "Explicit preference"
+        }
+      ]
+    },
+    {
+      "id": "routing.worker.provider",
+      "section": "routing",
+      "prompt": "Preferred worker provider?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.worker.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.worker.model",
+      "section": "routing",
+      "prompt": "Preferred worker model?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.worker.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.worker.effort",
+      "section": "routing",
+      "prompt": "How should worker effort be selected?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "adaptive",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "supported_explicit",
+          "label": "Supported explicit"
+        }
+      ]
+    },
+    {
+      "id": "routing.worker.effort_value",
+      "section": "routing",
+      "prompt": "Which supported worker effort value?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.worker.effort",
+          "equals": "supported_explicit"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.worker.escalation",
+      "section": "routing",
+      "prompt": "When should worker routing be reconsidered?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "evidence_driven",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "evidence_driven",
+          "label": "Evidence driven"
+        },
+        {
+          "id": "ask_before_change",
+          "label": "Ask before change"
+        },
+        {
+          "id": "custom_conditions",
+          "label": "Custom conditions"
+        }
+      ]
+    },
+    {
+      "id": "routing.worker.escalation_conditions",
+      "section": "routing",
+      "prompt": "Describe worker escalation conditions.",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.worker.escalation",
+          "equals": "custom_conditions"
+        }
+      ],
+      "private": true
+    },
+    {
+      "id": "routing.worker.fallback",
+      "section": "routing",
+      "prompt": "What if the preferred worker is unavailable?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "ask",
+          "label": "Ask"
+        },
+        {
+          "id": "approved_order",
+          "label": "Approved order"
+        },
+        {
+          "id": "pause",
+          "label": "Pause"
+        }
+      ]
+    },
+    {
+      "id": "routing.worker.fallback_order",
+      "section": "routing",
+      "prompt": "Which worker alternatives are approved, in order?",
+      "type": "list",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.worker.fallback",
+          "equals": "approved_order"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.advisor.tier",
+      "section": "routing",
+      "prompt": "What capability tier should the advisor use?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "strongest_practical",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "economical_capable",
+          "label": "Economical capable"
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced"
+        },
+        {
+          "id": "strongest_practical",
+          "label": "Strongest practical"
+        }
+      ]
+    },
+    {
+      "id": "routing.advisor.model_mode",
+      "section": "routing",
+      "prompt": "Name a preferred model for the advisor?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "runtime_selection",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "runtime_selection",
+          "label": "Runtime selection"
+        },
+        {
+          "id": "explicit_preference",
+          "label": "Explicit preference"
+        }
+      ]
+    },
+    {
+      "id": "routing.advisor.provider",
+      "section": "routing",
+      "prompt": "Preferred advisor provider?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.advisor.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.advisor.model",
+      "section": "routing",
+      "prompt": "Preferred advisor model?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.advisor.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.advisor.effort",
+      "section": "routing",
+      "prompt": "How should advisor effort be selected?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "adaptive",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "supported_explicit",
+          "label": "Supported explicit"
+        }
+      ]
+    },
+    {
+      "id": "routing.advisor.effort_value",
+      "section": "routing",
+      "prompt": "Which supported advisor effort value?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.advisor.effort",
+          "equals": "supported_explicit"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.advisor.escalation",
+      "section": "routing",
+      "prompt": "When should advisor routing be reconsidered?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "evidence_driven",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "evidence_driven",
+          "label": "Evidence driven"
+        },
+        {
+          "id": "ask_before_change",
+          "label": "Ask before change"
+        },
+        {
+          "id": "custom_conditions",
+          "label": "Custom conditions"
+        }
+      ]
+    },
+    {
+      "id": "routing.advisor.escalation_conditions",
+      "section": "routing",
+      "prompt": "Describe advisor escalation conditions.",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.advisor.escalation",
+          "equals": "custom_conditions"
+        }
+      ],
+      "private": true
+    },
+    {
+      "id": "routing.advisor.fallback",
+      "section": "routing",
+      "prompt": "What if the preferred advisor is unavailable?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "ask",
+          "label": "Ask"
+        },
+        {
+          "id": "approved_order",
+          "label": "Approved order"
+        },
+        {
+          "id": "pause",
+          "label": "Pause"
+        }
+      ]
+    },
+    {
+      "id": "routing.advisor.fallback_order",
+      "section": "routing",
+      "prompt": "Which advisor alternatives are approved, in order?",
+      "type": "list",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.advisor.fallback",
+          "equals": "approved_order"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.reviewer.tier",
+      "section": "routing",
+      "prompt": "What capability tier should the reviewer use?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "strongest_practical",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "economical_capable",
+          "label": "Economical capable"
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced"
+        },
+        {
+          "id": "strongest_practical",
+          "label": "Strongest practical"
+        }
+      ]
+    },
+    {
+      "id": "routing.reviewer.model_mode",
+      "section": "routing",
+      "prompt": "Name a preferred model for the reviewer?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "runtime_selection",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "runtime_selection",
+          "label": "Runtime selection"
+        },
+        {
+          "id": "explicit_preference",
+          "label": "Explicit preference"
+        }
+      ]
+    },
+    {
+      "id": "routing.reviewer.provider",
+      "section": "routing",
+      "prompt": "Preferred reviewer provider?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.reviewer.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.reviewer.model",
+      "section": "routing",
+      "prompt": "Preferred reviewer model?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.reviewer.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.reviewer.effort",
+      "section": "routing",
+      "prompt": "How should reviewer effort be selected?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "adaptive",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "supported_explicit",
+          "label": "Supported explicit"
+        }
+      ]
+    },
+    {
+      "id": "routing.reviewer.effort_value",
+      "section": "routing",
+      "prompt": "Which supported reviewer effort value?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.reviewer.effort",
+          "equals": "supported_explicit"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.reviewer.escalation",
+      "section": "routing",
+      "prompt": "When should reviewer routing be reconsidered?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "evidence_driven",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "evidence_driven",
+          "label": "Evidence driven"
+        },
+        {
+          "id": "ask_before_change",
+          "label": "Ask before change"
+        },
+        {
+          "id": "custom_conditions",
+          "label": "Custom conditions"
+        }
+      ]
+    },
+    {
+      "id": "routing.reviewer.escalation_conditions",
+      "section": "routing",
+      "prompt": "Describe reviewer escalation conditions.",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.reviewer.escalation",
+          "equals": "custom_conditions"
+        }
+      ],
+      "private": true
+    },
+    {
+      "id": "routing.reviewer.fallback",
+      "section": "routing",
+      "prompt": "What if the preferred reviewer is unavailable?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "ask",
+          "label": "Ask"
+        },
+        {
+          "id": "approved_order",
+          "label": "Approved order"
+        },
+        {
+          "id": "pause",
+          "label": "Pause"
+        }
+      ]
+    },
+    {
+      "id": "routing.reviewer.fallback_order",
+      "section": "routing",
+      "prompt": "Which reviewer alternatives are approved, in order?",
+      "type": "list",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.reviewer.fallback",
+          "equals": "approved_order"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.mechanical.tier",
+      "section": "routing",
+      "prompt": "What capability tier should the mechanical use?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "economical_capable",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "economical_capable",
+          "label": "Economical capable"
+        },
+        {
+          "id": "balanced",
+          "label": "Balanced"
+        },
+        {
+          "id": "strongest_practical",
+          "label": "Strongest practical"
+        }
+      ]
+    },
+    {
+      "id": "routing.mechanical.model_mode",
+      "section": "routing",
+      "prompt": "Name a preferred model for the mechanical?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "runtime_selection",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "runtime_selection",
+          "label": "Runtime selection"
+        },
+        {
+          "id": "explicit_preference",
+          "label": "Explicit preference"
+        }
+      ]
+    },
+    {
+      "id": "routing.mechanical.provider",
+      "section": "routing",
+      "prompt": "Preferred mechanical provider?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.mechanical.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.mechanical.model",
+      "section": "routing",
+      "prompt": "Preferred mechanical model?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.mechanical.model_mode",
+          "equals": "explicit_preference"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.mechanical.effort",
+      "section": "routing",
+      "prompt": "How should mechanical effort be selected?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "adaptive",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "private": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "supported_explicit",
+          "label": "Supported explicit"
+        }
+      ]
+    },
+    {
+      "id": "routing.mechanical.effort_value",
+      "section": "routing",
+      "prompt": "Which supported mechanical effort value?",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.mechanical.effort",
+          "equals": "supported_explicit"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.mechanical.escalation",
+      "section": "routing",
+      "prompt": "When should mechanical routing be reconsidered?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "evidence_driven",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "evidence_driven",
+          "label": "Evidence driven"
+        },
+        {
+          "id": "ask_before_change",
+          "label": "Ask before change"
+        },
+        {
+          "id": "custom_conditions",
+          "label": "Custom conditions"
+        }
+      ]
+    },
+    {
+      "id": "routing.mechanical.escalation_conditions",
+      "section": "routing",
+      "prompt": "Describe mechanical escalation conditions.",
+      "type": "text",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.mechanical.escalation",
+          "equals": "custom_conditions"
+        }
+      ],
+      "private": true
+    },
+    {
+      "id": "routing.mechanical.fallback",
+      "section": "routing",
+      "prompt": "What if the preferred mechanical is unavailable?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask",
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        }
+      ],
+      "emit": true,
+      "options": [
+        {
+          "id": "ask",
+          "label": "Ask"
+        },
+        {
+          "id": "approved_order",
+          "label": "Approved order"
+        },
+        {
+          "id": "pause",
+          "label": "Pause"
+        }
+      ]
+    },
+    {
+      "id": "routing.mechanical.fallback_order",
+      "section": "routing",
+      "prompt": "Which mechanical alternatives are approved, in order?",
+      "type": "list",
+      "depth": "detail",
+      "default": null,
+      "when": [
+        {
+          "id": "sessions.profile",
+          "not": "single_agent"
+        },
+        {
+          "id": "routing.mechanical.fallback",
+          "equals": "approved_order"
+        }
+      ],
+      "private": true,
+      "runtime_check": true
+    },
+    {
+      "id": "routing.confirm",
+      "section": "routing",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "autonomy.profile",
+      "section": "autonomy",
+      "prompt": "When should agents ask?",
+      "type": "enum",
+      "depth": "section",
+      "default": "execute_within_scope",
+      "emit": true,
+      "options": [
+        {
+          "id": "execute_within_scope",
+          "label": "Execute within scope"
+        },
+        {
+          "id": "milestones",
+          "label": "Milestones"
+        },
+        {
+          "id": "plan_first",
+          "label": "Plan first"
+        }
+      ]
+    },
+    {
+      "id": "autonomy.customize",
+      "section": "autonomy",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "autonomy.description",
+      "section": "autonomy",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "autonomy.ambiguity",
+      "section": "autonomy",
+      "prompt": "Ambiguity preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "reversible_assumptions",
+      "emit": true,
+      "options": [
+        {
+          "id": "reversible_assumptions",
+          "label": "Reversible assumptions"
+        },
+        {
+          "id": "ask_when_material",
+          "label": "Ask when material"
+        },
+        {
+          "id": "ask_first",
+          "label": "Ask first"
+        }
+      ]
+    },
+    {
+      "id": "autonomy.scope_changes",
+      "section": "autonomy",
+      "prompt": "Scope changes preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "ask",
+      "emit": true,
+      "options": [
+        {
+          "id": "ask",
+          "label": "Ask"
+        },
+        {
+          "id": "propose_separate_task",
+          "label": "Propose separate task"
+        }
+      ]
+    },
+    {
+      "id": "autonomy.dependencies",
+      "section": "autonomy",
+      "prompt": "Dependencies preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "follow_existing_policy",
+      "emit": true,
+      "options": [
+        {
+          "id": "follow_existing_policy",
+          "label": "Follow existing policy"
+        },
+        {
+          "id": "propose_first",
+          "label": "Propose first"
+        }
+      ]
+    },
+    {
+      "id": "autonomy.external_actions",
+      "section": "autonomy",
+      "prompt": "External actions preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "existing_authorization_only",
+      "emit": true,
+      "options": [
+        {
+          "id": "existing_authorization_only",
+          "label": "Existing authorization only"
+        },
+        {
+          "id": "explicit_action_approval",
+          "label": "Explicit action approval"
+        }
+      ]
+    },
+    {
+      "id": "autonomy.confirm",
+      "section": "autonomy",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "planning.profile",
+      "section": "planning",
+      "prompt": "How much preparation helps?",
+      "type": "enum",
+      "depth": "section",
+      "default": "milestones",
+      "emit": true,
+      "options": [
+        {
+          "id": "lightweight",
+          "label": "Lightweight"
+        },
+        {
+          "id": "milestones",
+          "label": "Milestones"
+        },
+        {
+          "id": "specification",
+          "label": "Specification"
+        }
+      ]
+    },
+    {
+      "id": "planning.customize",
+      "section": "planning",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "planning.description",
+      "section": "planning",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "planning.research",
+      "section": "planning",
+      "prompt": "Research preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "targeted",
+      "emit": true,
+      "options": [
+        {
+          "id": "targeted",
+          "label": "Targeted"
+        },
+        {
+          "id": "broad_when_uncertain",
+          "label": "Broad when uncertain"
+        },
+        {
+          "id": "user_requested",
+          "label": "User requested"
+        }
+      ]
+    },
+    {
+      "id": "planning.prototypes",
+      "section": "planning",
+      "prompt": "Prototypes preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "when_useful",
+      "emit": true,
+      "options": [
+        {
+          "id": "when_useful",
+          "label": "When useful"
+        },
+        {
+          "id": "ask_first",
+          "label": "Ask first"
+        },
+        {
+          "id": "avoid",
+          "label": "Avoid"
+        }
+      ]
+    },
+    {
+      "id": "planning.acceptance",
+      "section": "planning",
+      "prompt": "Acceptance preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "derive_and_validate",
+      "emit": true,
+      "options": [
+        {
+          "id": "derive_and_validate",
+          "label": "Derive and validate"
+        },
+        {
+          "id": "user_supplied",
+          "label": "User supplied"
+        }
+      ]
+    },
+    {
+      "id": "planning.updates",
+      "section": "planning",
+      "prompt": "Updates preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "material_changes",
+      "emit": true,
+      "options": [
+        {
+          "id": "material_changes",
+          "label": "Material changes"
+        },
+        {
+          "id": "every_milestone",
+          "label": "Every milestone"
+        }
+      ]
+    },
+    {
+      "id": "planning.confirm",
+      "section": "planning",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "communication.profile",
+      "section": "communication",
+      "prompt": "What should the user see?",
+      "type": "enum",
+      "depth": "section",
+      "default": "action_cards",
+      "emit": true,
+      "options": [
+        {
+          "id": "action_cards",
+          "label": "Action cards"
+        },
+        {
+          "id": "brief",
+          "label": "Brief"
+        },
+        {
+          "id": "detailed",
+          "label": "Detailed"
+        }
+      ]
+    },
+    {
+      "id": "communication.customize",
+      "section": "communication",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "communication.description",
+      "section": "communication",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "communication.cadence",
+      "section": "communication",
+      "prompt": "Cadence preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "exceptions_only",
+      "emit": true,
+      "options": [
+        {
+          "id": "exceptions_only",
+          "label": "Exceptions only"
+        },
+        {
+          "id": "milestones",
+          "label": "Milestones"
+        },
+        {
+          "id": "regular",
+          "label": "Regular"
+        }
+      ]
+    },
+    {
+      "id": "communication.final",
+      "section": "communication",
+      "prompt": "Final preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "paragraph",
+      "emit": true,
+      "options": [
+        {
+          "id": "paragraph",
+          "label": "Paragraph"
+        },
+        {
+          "id": "bullets",
+          "label": "Bullets"
+        },
+        {
+          "id": "detailed_evidence",
+          "label": "Detailed evidence"
+        }
+      ]
+    },
+    {
+      "id": "communication.technical_depth",
+      "section": "communication",
+      "prompt": "Technical depth preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "plain_language",
+      "emit": true,
+      "options": [
+        {
+          "id": "plain_language",
+          "label": "Plain language"
+        },
+        {
+          "id": "technical",
+          "label": "Technical"
+        },
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        }
+      ]
+    },
+    {
+      "id": "communication.decisions",
+      "section": "communication",
+      "prompt": "Decisions preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "recommended_card",
+      "emit": true,
+      "options": [
+        {
+          "id": "recommended_card",
+          "label": "Recommended card"
+        },
+        {
+          "id": "options_with_tradeoffs",
+          "label": "Options with tradeoffs"
+        },
+        {
+          "id": "discussion",
+          "label": "Discussion"
+        }
+      ]
+    },
+    {
+      "id": "communication.confirm",
+      "section": "communication",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "decisions.profile",
+      "section": "decisions",
+      "prompt": "How should choices be presented?",
+      "type": "enum",
+      "depth": "section",
+      "default": "recommend",
+      "emit": true,
+      "options": [
+        {
+          "id": "recommend",
+          "label": "Recommend"
+        },
+        {
+          "id": "compare",
+          "label": "Compare"
+        },
+        {
+          "id": "discuss",
+          "label": "Discuss"
+        }
+      ]
+    },
+    {
+      "id": "decisions.customize",
+      "section": "decisions",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "decisions.description",
+      "section": "decisions",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "decisions.options",
+      "section": "decisions",
+      "prompt": "Options preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "two_or_three",
+      "emit": true,
+      "options": [
+        {
+          "id": "two_or_three",
+          "label": "Two or three"
+        },
+        {
+          "id": "all_viable",
+          "label": "All viable"
+        }
+      ]
+    },
+    {
+      "id": "decisions.reversible",
+      "section": "decisions",
+      "prompt": "Reversible preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "proceed_within_scope",
+      "emit": true,
+      "options": [
+        {
+          "id": "proceed_within_scope",
+          "label": "Proceed within scope"
+        },
+        {
+          "id": "ask",
+          "label": "Ask"
+        }
+      ]
+    },
+    {
+      "id": "decisions.blocking",
+      "section": "decisions",
+      "prompt": "Blocking preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "dependent_work_only",
+      "emit": true,
+      "options": [
+        {
+          "id": "dependent_work_only",
+          "label": "Dependent work only"
+        },
+        {
+          "id": "whole_task",
+          "label": "Whole task"
+        }
+      ]
+    },
+    {
+      "id": "decisions.confirm",
+      "section": "decisions",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "implementation.profile",
+      "section": "implementation",
+      "prompt": "How should code evolve?",
+      "type": "enum",
+      "depth": "section",
+      "default": "follow_conventions",
+      "emit": true,
+      "options": [
+        {
+          "id": "follow_conventions",
+          "label": "Follow conventions"
+        },
+        {
+          "id": "targeted_cleanup",
+          "label": "Targeted cleanup"
+        },
+        {
+          "id": "modernize_deliberately",
+          "label": "Modernize deliberately"
+        }
+      ]
+    },
+    {
+      "id": "implementation.customize",
+      "section": "implementation",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "implementation.description",
+      "section": "implementation",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "implementation.refactoring",
+      "section": "implementation",
+      "prompt": "Refactoring preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "task_scope",
+      "emit": true,
+      "options": [
+        {
+          "id": "task_scope",
+          "label": "Task scope"
+        },
+        {
+          "id": "adjacent_when_justified",
+          "label": "Adjacent when justified"
+        },
+        {
+          "id": "propose_separately",
+          "label": "Propose separately"
+        }
+      ]
+    },
+    {
+      "id": "implementation.dependencies",
+      "section": "implementation",
+      "prompt": "Dependencies preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "prefer_existing",
+      "emit": true,
+      "options": [
+        {
+          "id": "prefer_existing",
+          "label": "Prefer existing"
+        },
+        {
+          "id": "evaluate_additions",
+          "label": "Evaluate additions"
+        }
+      ]
+    },
+    {
+      "id": "implementation.compatibility",
+      "section": "implementation",
+      "prompt": "Compatibility preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "preserve_existing",
+      "emit": true,
+      "options": [
+        {
+          "id": "preserve_existing",
+          "label": "Preserve existing"
+        },
+        {
+          "id": "explicit_target",
+          "label": "Explicit target"
+        }
+      ]
+    },
+    {
+      "id": "implementation.documentation",
+      "section": "implementation",
+      "prompt": "Documentation preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "behavior_changes",
+      "emit": true,
+      "options": [
+        {
+          "id": "behavior_changes",
+          "label": "Behavior changes"
+        },
+        {
+          "id": "public_interfaces",
+          "label": "Public interfaces"
+        },
+        {
+          "id": "on_request",
+          "label": "On request"
+        }
+      ]
+    },
+    {
+      "id": "implementation.confirm",
+      "section": "implementation",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "structure.profile",
+      "section": "structure",
+      "prompt": "How should repositories be organized?",
+      "type": "enum",
+      "depth": "section",
+      "default": "keep_current",
+      "emit": true,
+      "options": [
+        {
+          "id": "keep_current",
+          "label": "Keep current"
+        },
+        {
+          "id": "recommend_improvements",
+          "label": "Recommend improvements"
+        },
+        {
+          "id": "explicit_organization",
+          "label": "Explicit organization"
+        }
+      ]
+    },
+    {
+      "id": "structure.customize",
+      "section": "structure",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "structure.description",
+      "section": "structure",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "structure.layout",
+      "section": "structure",
+      "prompt": "Layout preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "existing",
+      "emit": true,
+      "options": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        },
+        {
+          "id": "monorepo",
+          "label": "Monorepo"
+        },
+        {
+          "id": "separate_repos",
+          "label": "Separate repos"
+        }
+      ]
+    },
+    {
+      "id": "structure.client_isolation",
+      "section": "structure",
+      "prompt": "Client isolation preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "separate_boundaries",
+      "emit": true,
+      "options": [
+        {
+          "id": "separate_boundaries",
+          "label": "Separate boundaries"
+        },
+        {
+          "id": "existing_boundaries",
+          "label": "Existing boundaries"
+        }
+      ]
+    },
+    {
+      "id": "structure.shared_packages",
+      "section": "structure",
+      "prompt": "Shared packages preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "existing",
+      "emit": true,
+      "options": [
+        {
+          "id": "existing",
+          "label": "Existing"
+        },
+        {
+          "id": "propose_extraction",
+          "label": "Propose extraction"
+        },
+        {
+          "id": "avoid",
+          "label": "Avoid"
+        }
+      ]
+    },
+    {
+      "id": "structure.migrations",
+      "section": "structure",
+      "prompt": "Migrations preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "separate_plan",
+      "emit": true,
+      "options": [
+        {
+          "id": "separate_plan",
+          "label": "Separate plan"
+        },
+        {
+          "id": "include_if_authorized",
+          "label": "Include if authorized"
+        }
+      ]
+    },
+    {
+      "id": "structure.confirm",
+      "section": "structure",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "git.profile",
+      "section": "git",
+      "prompt": "How should work move through source control?",
+      "type": "enum",
+      "depth": "section",
+      "default": "propose_pr_workflow",
+      "emit": true,
+      "options": [
+        {
+          "id": "prepare_diff",
+          "label": "Prepare diff"
+        },
+        {
+          "id": "propose_pr_workflow",
+          "label": "Propose pr workflow"
+        },
+        {
+          "id": "authorized_delivery",
+          "label": "Authorized delivery"
+        }
+      ]
+    },
+    {
+      "id": "git.customize",
+      "section": "git",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "git.description",
+      "section": "git",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "git.branches",
+      "section": "git",
+      "prompt": "Branches preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "per_task",
+      "emit": true,
+      "options": [
+        {
+          "id": "per_task",
+          "label": "Per task"
+        },
+        {
+          "id": "per_feature",
+          "label": "Per feature"
+        },
+        {
+          "id": "existing_policy",
+          "label": "Existing policy"
+        }
+      ]
+    },
+    {
+      "id": "git.isolation",
+      "section": "git",
+      "prompt": "Isolation preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "when_needed",
+      "emit": true,
+      "options": [
+        {
+          "id": "when_needed",
+          "label": "When needed"
+        },
+        {
+          "id": "always_worktree",
+          "label": "Always worktree"
+        },
+        {
+          "id": "shared_checkout",
+          "label": "Shared checkout"
+        }
+      ]
+    },
+    {
+      "id": "git.commits",
+      "section": "git",
+      "prompt": "Commits preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "focused",
+      "emit": true,
+      "options": [
+        {
+          "id": "focused",
+          "label": "Focused"
+        },
+        {
+          "id": "milestone",
+          "label": "Milestone"
+        },
+        {
+          "id": "single_change",
+          "label": "Single change"
+        }
+      ]
+    },
+    {
+      "id": "git.prs",
+      "section": "git",
+      "prompt": "Prs preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "draft",
+      "emit": true,
+      "options": [
+        {
+          "id": "draft",
+          "label": "Draft"
+        },
+        {
+          "id": "ready_when_validated",
+          "label": "Ready when validated"
+        },
+        {
+          "id": "on_request",
+          "label": "On request"
+        }
+      ]
+    },
+    {
+      "id": "git.merge",
+      "section": "git",
+      "prompt": "Merge preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "existing_authorization",
+      "emit": true,
+      "options": [
+        {
+          "id": "existing_authorization",
+          "label": "Existing authorization"
+        },
+        {
+          "id": "human_approval",
+          "label": "Human approval"
+        }
+      ]
+    },
+    {
+      "id": "git.confirm",
+      "section": "git",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "verification.profile",
+      "section": "verification",
+      "prompt": "How should correctness be checked?",
+      "type": "enum",
+      "depth": "section",
+      "default": "proportionate",
+      "emit": true,
+      "options": [
+        {
+          "id": "proportionate",
+          "label": "Proportionate"
+        },
+        {
+          "id": "test_first",
+          "label": "Test first"
+        },
+        {
+          "id": "additional_assurance",
+          "label": "Additional assurance"
+        }
+      ]
+    },
+    {
+      "id": "verification.customize",
+      "section": "verification",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "verification.description",
+      "section": "verification",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "verification.new_tests",
+      "section": "verification",
+      "prompt": "New tests preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "behavior_and_risk",
+      "emit": true,
+      "options": [
+        {
+          "id": "behavior_and_risk",
+          "label": "Behavior and risk"
+        },
+        {
+          "id": "all_changes",
+          "label": "All changes"
+        },
+        {
+          "id": "existing_checks_only",
+          "label": "Existing checks only"
+        }
+      ]
+    },
+    {
+      "id": "verification.interactive",
+      "section": "verification",
+      "prompt": "Interactive preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "when_ui_changes",
+      "emit": true,
+      "options": [
+        {
+          "id": "when_ui_changes",
+          "label": "When ui changes"
+        },
+        {
+          "id": "when_requested",
+          "label": "When requested"
+        },
+        {
+          "id": "risk_based",
+          "label": "Risk based"
+        }
+      ]
+    },
+    {
+      "id": "verification.flaky",
+      "section": "verification",
+      "prompt": "Flaky preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "report_and_diagnose",
+      "emit": true,
+      "options": [
+        {
+          "id": "report_and_diagnose",
+          "label": "Report and diagnose"
+        },
+        {
+          "id": "stop_delivery",
+          "label": "Stop delivery"
+        }
+      ]
+    },
+    {
+      "id": "verification.breadth",
+      "section": "verification",
+      "prompt": "Breadth preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "focused_then_required",
+      "emit": true,
+      "options": [
+        {
+          "id": "focused_then_required",
+          "label": "Focused then required"
+        },
+        {
+          "id": "full_suite",
+          "label": "Full suite"
+        }
+      ]
+    },
+    {
+      "id": "verification.confirm",
+      "section": "verification",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "review.profile",
+      "section": "review",
+      "prompt": "How should review work?",
+      "type": "enum",
+      "depth": "section",
+      "default": "substantive_changes",
+      "emit": true,
+      "options": [
+        {
+          "id": "risk_based",
+          "label": "Risk based"
+        },
+        {
+          "id": "substantive_changes",
+          "label": "Substantive changes"
+        },
+        {
+          "id": "controlled_release",
+          "label": "Controlled release"
+        }
+      ]
+    },
+    {
+      "id": "review.customize",
+      "section": "review",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "review.description",
+      "section": "review",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "review.independence",
+      "section": "review",
+      "prompt": "Independence preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "fresh_context",
+      "emit": true,
+      "options": [
+        {
+          "id": "fresh_context",
+          "label": "Fresh context"
+        },
+        {
+          "id": "different_family_when_available",
+          "label": "Different family when available"
+        },
+        {
+          "id": "existing_team",
+          "label": "Existing team"
+        }
+      ]
+    },
+    {
+      "id": "review.blocking",
+      "section": "review",
+      "prompt": "Blocking preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "blocker_high",
+      "emit": true,
+      "options": [
+        {
+          "id": "blocker_high",
+          "label": "Blocker high"
+        },
+        {
+          "id": "all_substantive",
+          "label": "All substantive"
+        },
+        {
+          "id": "existing_policy",
+          "label": "Existing policy"
+        }
+      ]
+    },
+    {
+      "id": "review.specialists",
+      "section": "review",
+      "prompt": "Specialists preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "security_migrations",
+      "emit": true,
+      "options": [
+        {
+          "id": "security_migrations",
+          "label": "Security migrations"
+        },
+        {
+          "id": "on_request",
+          "label": "On request"
+        }
+      ]
+    },
+    {
+      "id": "review.cycles",
+      "section": "review",
+      "prompt": "Cycles preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "bounded_escalation",
+      "emit": true,
+      "options": [
+        {
+          "id": "bounded_escalation",
+          "label": "Bounded escalation"
+        },
+        {
+          "id": "until_resolved_within_budget",
+          "label": "Until resolved within budget"
+        }
+      ]
+    },
+    {
+      "id": "review.trivial",
+      "section": "review",
+      "prompt": "Trivial preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "self_check",
+      "emit": true,
+      "options": [
+        {
+          "id": "self_check",
+          "label": "Self check"
+        },
+        {
+          "id": "independent_review",
+          "label": "Independent review"
+        }
+      ]
+    },
+    {
+      "id": "review.confirm",
+      "section": "review",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "delivery.profile",
+      "section": "delivery",
+      "prompt": "Where should agents stop?",
+      "type": "enum",
+      "depth": "section",
+      "default": "propose_ready_pr",
+      "emit": true,
+      "options": [
+        {
+          "id": "reviewable_diff",
+          "label": "Reviewable diff"
+        },
+        {
+          "id": "propose_ready_pr",
+          "label": "Propose ready pr"
+        },
+        {
+          "id": "authorized_release",
+          "label": "Authorized release"
+        }
+      ]
+    },
+    {
+      "id": "delivery.customize",
+      "section": "delivery",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "delivery.description",
+      "section": "delivery",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "delivery.environment",
+      "section": "delivery",
+      "prompt": "Environment preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "none",
+      "emit": true,
+      "options": [
+        {
+          "id": "none",
+          "label": "None"
+        },
+        {
+          "id": "staging_when_authorized",
+          "label": "Staging when authorized"
+        },
+        {
+          "id": "production_when_authorized",
+          "label": "Production when authorized"
+        }
+      ]
+    },
+    {
+      "id": "delivery.rollback",
+      "section": "delivery",
+      "prompt": "Rollback preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "plan_for_risk",
+      "emit": true,
+      "options": [
+        {
+          "id": "plan_for_risk",
+          "label": "Plan for risk"
+        },
+        {
+          "id": "always_document",
+          "label": "Always document"
+        },
+        {
+          "id": "existing_process",
+          "label": "Existing process"
+        }
+      ]
+    },
+    {
+      "id": "delivery.notes",
+      "section": "delivery",
+      "prompt": "Notes preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "user_visible_changes",
+      "emit": true,
+      "options": [
+        {
+          "id": "user_visible_changes",
+          "label": "User visible changes"
+        },
+        {
+          "id": "every_delivery",
+          "label": "Every delivery"
+        },
+        {
+          "id": "on_request",
+          "label": "On request"
+        }
+      ]
+    },
+    {
+      "id": "delivery.cleanup",
+      "section": "delivery",
+      "prompt": "Cleanup preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "own_artifacts",
+      "emit": true,
+      "options": [
+        {
+          "id": "own_artifacts",
+          "label": "Own artifacts"
+        },
+        {
+          "id": "preserve_for_resume",
+          "label": "Preserve for resume"
+        }
+      ]
+    },
+    {
+      "id": "delivery.confirm",
+      "section": "delivery",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "secrets.profile",
+      "section": "secrets",
+      "prompt": "How should access work?",
+      "type": "enum",
+      "depth": "section",
+      "default": "retain_existing_or_unresolved",
+      "emit": true,
+      "options": [
+        {
+          "id": "retain_existing_or_unresolved",
+          "label": "Retain existing or unresolved"
+        },
+        {
+          "id": "existing_manager",
+          "label": "Existing manager"
+        },
+        {
+          "id": "runtime_injection",
+          "label": "Runtime injection"
+        },
+        {
+          "id": "local_env",
+          "label": "Local env"
+        }
+      ]
+    },
+    {
+      "id": "secrets.customize",
+      "section": "secrets",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "secrets.description",
+      "section": "secrets",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "secrets.missing_access",
+      "section": "secrets",
+      "prompt": "Missing access preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "native_secret_channel",
+      "emit": true,
+      "options": [
+        {
+          "id": "native_secret_channel",
+          "label": "Native secret channel"
+        },
+        {
+          "id": "existing_approved_channel",
+          "label": "Existing approved channel"
+        }
+      ]
+    },
+    {
+      "id": "secrets.child_access",
+      "section": "secrets",
+      "prompt": "Child access preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "minimum_scope",
+      "emit": true,
+      "options": [
+        {
+          "id": "minimum_scope",
+          "label": "Minimum scope"
+        },
+        {
+          "id": "no_direct_access",
+          "label": "No direct access"
+        }
+      ]
+    },
+    {
+      "id": "secrets.environments",
+      "section": "secrets",
+      "prompt": "Environments preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "separate_credentials",
+      "emit": true,
+      "options": [
+        {
+          "id": "separate_credentials",
+          "label": "Separate credentials"
+        },
+        {
+          "id": "existing_boundaries",
+          "label": "Existing boundaries"
+        }
+      ]
+    },
+    {
+      "id": "secrets.rotation",
+      "section": "secrets",
+      "prompt": "Rotation preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "human_owner",
+      "emit": true,
+      "options": [
+        {
+          "id": "human_owner",
+          "label": "Human owner"
+        },
+        {
+          "id": "approved_existing_workflow",
+          "label": "Approved existing workflow"
+        }
+      ]
+    },
+    {
+      "id": "secrets.confirm",
+      "section": "secrets",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "tools.profile",
+      "section": "tools",
+      "prompt": "How should tools be chosen?",
+      "type": "enum",
+      "depth": "section",
+      "default": "existing_only",
+      "emit": true,
+      "options": [
+        {
+          "id": "existing_only",
+          "label": "Existing only"
+        },
+        {
+          "id": "recommend_additions",
+          "label": "Recommend additions"
+        },
+        {
+          "id": "configure_approved",
+          "label": "Configure approved"
+        }
+      ]
+    },
+    {
+      "id": "tools.customize",
+      "section": "tools",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "tools.description",
+      "section": "tools",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "tools.install_scope",
+      "section": "tools",
+      "prompt": "Install scope preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "project",
+      "emit": true,
+      "options": [
+        {
+          "id": "project",
+          "label": "Project"
+        },
+        {
+          "id": "user_when_approved",
+          "label": "User when approved"
+        }
+      ]
+    },
+    {
+      "id": "tools.external_services",
+      "section": "tools",
+      "prompt": "External services preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "approved_only",
+      "emit": true,
+      "options": [
+        {
+          "id": "approved_only",
+          "label": "Approved only"
+        },
+        {
+          "id": "propose_first",
+          "label": "Propose first"
+        }
+      ]
+    },
+    {
+      "id": "tools.portability",
+      "section": "tools",
+      "prompt": "Portability preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "portable_core",
+      "emit": true,
+      "options": [
+        {
+          "id": "portable_core",
+          "label": "Portable core"
+        },
+        {
+          "id": "harness_optimized",
+          "label": "Harness optimized"
+        }
+      ]
+    },
+    {
+      "id": "tools.connectors",
+      "section": "tools",
+      "prompt": "Connectors preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "minimum_permissions",
+      "emit": true,
+      "options": [
+        {
+          "id": "minimum_permissions",
+          "label": "Minimum permissions"
+        },
+        {
+          "id": "existing_permissions",
+          "label": "Existing permissions"
+        }
+      ]
+    },
+    {
+      "id": "tools.confirm",
+      "section": "tools",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "continuity.profile",
+      "section": "continuity",
+      "prompt": "What should persist?",
+      "type": "enum",
+      "depth": "section",
+      "default": "project_notes",
+      "emit": true,
+      "options": [
+        {
+          "id": "project_notes",
+          "label": "Project notes"
+        },
+        {
+          "id": "task_handoffs",
+          "label": "Task handoffs"
+        },
+        {
+          "id": "minimal",
+          "label": "Minimal"
+        }
+      ]
+    },
+    {
+      "id": "continuity.customize",
+      "section": "continuity",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "continuity.description",
+      "section": "continuity",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "continuity.content",
+      "section": "continuity",
+      "prompt": "Content preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "decisions_and_state",
+      "emit": true,
+      "options": [
+        {
+          "id": "decisions_and_state",
+          "label": "Decisions and state"
+        },
+        {
+          "id": "task_summary",
+          "label": "Task summary"
+        },
+        {
+          "id": "minimal",
+          "label": "Minimal"
+        }
+      ]
+    },
+    {
+      "id": "continuity.freshness",
+      "section": "continuity",
+      "prompt": "Freshness preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "verify_before_reuse",
+      "emit": true,
+      "options": [
+        {
+          "id": "verify_before_reuse",
+          "label": "Verify before reuse"
+        },
+        {
+          "id": "review_at_handoff",
+          "label": "Review at handoff"
+        }
+      ]
+    },
+    {
+      "id": "continuity.retention",
+      "section": "continuity",
+      "prompt": "Retention preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "project_policy",
+      "emit": true,
+      "options": [
+        {
+          "id": "project_policy",
+          "label": "Project policy"
+        },
+        {
+          "id": "until_task_complete",
+          "label": "Until task complete"
+        }
+      ]
+    },
+    {
+      "id": "continuity.isolation",
+      "section": "continuity",
+      "prompt": "Isolation preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "per_client",
+      "emit": true,
+      "options": [
+        {
+          "id": "per_client",
+          "label": "Per client"
+        },
+        {
+          "id": "per_project",
+          "label": "Per project"
+        }
+      ]
+    },
+    {
+      "id": "continuity.confirm",
+      "section": "continuity",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "recovery.profile",
+      "section": "recovery",
+      "prompt": "What happens when work stalls?",
+      "type": "enum",
+      "depth": "section",
+      "default": "adaptive",
+      "emit": true,
+      "options": [
+        {
+          "id": "adaptive",
+          "label": "Adaptive"
+        },
+        {
+          "id": "ask_early",
+          "label": "Ask early"
+        },
+        {
+          "id": "preserve_for_later",
+          "label": "Preserve for later"
+        }
+      ]
+    },
+    {
+      "id": "recovery.customize",
+      "section": "recovery",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "recovery.description",
+      "section": "recovery",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "recovery.retries",
+      "section": "recovery",
+      "prompt": "Retries preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "two_then_reconsider",
+      "emit": true,
+      "options": [
+        {
+          "id": "two_then_reconsider",
+          "label": "Two then reconsider"
+        },
+        {
+          "id": "one_then_reconsider",
+          "label": "One then reconsider"
+        },
+        {
+          "id": "adaptive_budget",
+          "label": "Adaptive budget"
+        }
+      ]
+    },
+    {
+      "id": "recovery.escalation",
+      "section": "recovery",
+      "prompt": "Escalation preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "stronger_within_policy",
+      "emit": true,
+      "options": [
+        {
+          "id": "stronger_within_policy",
+          "label": "Stronger within policy"
+        },
+        {
+          "id": "rescope",
+          "label": "Rescope"
+        },
+        {
+          "id": "ask",
+          "label": "Ask"
+        }
+      ]
+    },
+    {
+      "id": "recovery.changes",
+      "section": "recovery",
+      "prompt": "Changes preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "preserve_evidence",
+      "emit": true,
+      "options": [
+        {
+          "id": "preserve_evidence",
+          "label": "Preserve evidence"
+        },
+        {
+          "id": "revert_own_if_safe",
+          "label": "Revert own if safe"
+        }
+      ]
+    },
+    {
+      "id": "recovery.resume",
+      "section": "recovery",
+      "prompt": "Resume preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "record_blocker",
+      "emit": true,
+      "options": [
+        {
+          "id": "record_blocker",
+          "label": "Record blocker"
+        },
+        {
+          "id": "handoff_summary",
+          "label": "Handoff summary"
+        }
+      ]
+    },
+    {
+      "id": "recovery.confirm",
+      "section": "recovery",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    },
+    {
+      "id": "personal.profile",
+      "section": "personal",
+      "prompt": "What else should agents understand?",
+      "type": "enum",
+      "depth": "section",
+      "default": "unspecified",
+      "emit": true,
+      "options": [
+        {
+          "id": "describe",
+          "label": "Describe"
+        },
+        {
+          "id": "retain_existing",
+          "label": "Retain existing"
+        },
+        {
+          "id": "unspecified",
+          "label": "Unspecified"
+        }
+      ]
+    },
+    {
+      "id": "personal.customize",
+      "section": "personal",
+      "prompt": "How much detail would you like for this section?",
+      "type": "enum",
+      "depth": "control",
+      "default": "use_recommendation",
+      "options": [
+        {
+          "id": "use_recommendation",
+          "label": "Use recommendation"
+        },
+        {
+          "id": "customize",
+          "label": "Customize"
+        },
+        {
+          "id": "keep_existing",
+          "label": "Keep existing"
+        },
+        {
+          "id": "leave_unspecified",
+          "label": "Leave unspecified"
+        }
+      ]
+    },
+    {
+      "id": "personal.description",
+      "section": "personal",
+      "prompt": "Describe how you want this part of your workflow to work.",
+      "type": "text",
+      "depth": "freeform",
+      "default": null,
+      "private": true
+    },
+    {
+      "id": "personal.exceptions",
+      "section": "personal",
+      "prompt": "Exceptions preference?",
+      "type": "enum",
+      "depth": "detail",
+      "default": "describe_separately",
+      "emit": true,
+      "options": [
+        {
+          "id": "describe_separately",
+          "label": "Describe separately"
+        },
+        {
+          "id": "existing_policy",
+          "label": "Existing policy"
+        }
+      ]
+    },
+    {
+      "id": "personal.confirm",
+      "section": "personal",
+      "prompt": "Does the interpreted section behavior match your intent?",
+      "type": "enum",
+      "depth": "confirmation",
+      "default": "accept",
+      "options": [
+        {
+          "id": "accept",
+          "label": "Accept"
+        },
+        {
+          "id": "revise",
+          "label": "Revise"
+        }
+      ]
+    }
+  ],
+  "templates": {
+    "project_orchestrator": {
+      "version": 1,
+      "values": {
+        "goals.profile": "product",
+        "sessions.profile": "persistent_orchestrator",
+        "delegation.profile": "broad",
+        "routing.profile": "premium_coordinator_economical_workers",
+        "autonomy.profile": "execute_within_scope",
+        "planning.profile": "milestones",
+        "communication.profile": "action_cards",
+        "decisions.profile": "recommend",
+        "implementation.profile": "follow_conventions",
+        "structure.profile": "keep_current",
+        "git.profile": "propose_pr_workflow",
+        "verification.profile": "proportionate",
+        "review.profile": "substantive_changes",
+        "delivery.profile": "propose_ready_pr",
+        "secrets.profile": "retain_existing_or_unresolved",
+        "tools.profile": "existing_only",
+        "continuity.profile": "project_notes",
+        "recovery.profile": "adaptive",
+        "personal.profile": "unspecified",
+        "routing.orchestrator.tier": "strongest_practical",
+        "routing.orchestrator.model_mode": "runtime_selection",
+        "routing.orchestrator.effort": "adaptive",
+        "routing.orchestrator.escalation": "evidence_driven",
+        "routing.orchestrator.fallback": "ask",
+        "routing.scout.tier": "economical_capable",
+        "routing.scout.model_mode": "runtime_selection",
+        "routing.scout.effort": "adaptive",
+        "routing.scout.escalation": "evidence_driven",
+        "routing.scout.fallback": "ask",
+        "routing.worker.tier": "economical_capable",
+        "routing.worker.model_mode": "runtime_selection",
+        "routing.worker.effort": "adaptive",
+        "routing.worker.escalation": "evidence_driven",
+        "routing.worker.fallback": "ask",
+        "routing.advisor.tier": "strongest_practical",
+        "routing.advisor.model_mode": "runtime_selection",
+        "routing.advisor.effort": "adaptive",
+        "routing.advisor.escalation": "evidence_driven",
+        "routing.advisor.fallback": "ask",
+        "routing.reviewer.tier": "strongest_practical",
+        "routing.reviewer.model_mode": "runtime_selection",
+        "routing.reviewer.effort": "adaptive",
+        "routing.reviewer.escalation": "evidence_driven",
+        "routing.reviewer.fallback": "ask",
+        "routing.mechanical.tier": "economical_capable",
+        "routing.mechanical.model_mode": "runtime_selection",
+        "routing.mechanical.effort": "adaptive",
+        "routing.mechanical.escalation": "evidence_driven",
+        "routing.mechanical.fallback": "ask"
+      }
+    },
+    "parallel_tasks": {
+      "version": 1,
+      "values": {
+        "goals.profile": "product",
+        "sessions.profile": "task_threads",
+        "delegation.profile": "selective",
+        "routing.profile": "premium_coordinator_economical_workers",
+        "autonomy.profile": "execute_within_scope",
+        "planning.profile": "lightweight",
+        "communication.profile": "brief",
+        "decisions.profile": "recommend",
+        "implementation.profile": "follow_conventions",
+        "structure.profile": "keep_current",
+        "git.profile": "propose_pr_workflow",
+        "verification.profile": "proportionate",
+        "review.profile": "substantive_changes",
+        "delivery.profile": "propose_ready_pr",
+        "secrets.profile": "retain_existing_or_unresolved",
+        "tools.profile": "existing_only",
+        "continuity.profile": "task_handoffs",
+        "recovery.profile": "adaptive",
+        "personal.profile": "unspecified",
+        "routing.orchestrator.tier": "strongest_practical",
+        "routing.orchestrator.model_mode": "runtime_selection",
+        "routing.orchestrator.effort": "adaptive",
+        "routing.orchestrator.escalation": "evidence_driven",
+        "routing.orchestrator.fallback": "ask",
+        "routing.scout.tier": "economical_capable",
+        "routing.scout.model_mode": "runtime_selection",
+        "routing.scout.effort": "adaptive",
+        "routing.scout.escalation": "evidence_driven",
+        "routing.scout.fallback": "ask",
+        "routing.worker.tier": "economical_capable",
+        "routing.worker.model_mode": "runtime_selection",
+        "routing.worker.effort": "adaptive",
+        "routing.worker.escalation": "evidence_driven",
+        "routing.worker.fallback": "ask",
+        "routing.advisor.tier": "strongest_practical",
+        "routing.advisor.model_mode": "runtime_selection",
+        "routing.advisor.effort": "adaptive",
+        "routing.advisor.escalation": "evidence_driven",
+        "routing.advisor.fallback": "ask",
+        "routing.reviewer.tier": "strongest_practical",
+        "routing.reviewer.model_mode": "runtime_selection",
+        "routing.reviewer.effort": "adaptive",
+        "routing.reviewer.escalation": "evidence_driven",
+        "routing.reviewer.fallback": "ask",
+        "routing.mechanical.tier": "economical_capable",
+        "routing.mechanical.model_mode": "runtime_selection",
+        "routing.mechanical.effort": "adaptive",
+        "routing.mechanical.escalation": "evidence_driven",
+        "routing.mechanical.fallback": "ask"
+      }
+    },
+    "hands_on": {
+      "version": 1,
+      "values": {
+        "goals.profile": "product",
+        "sessions.profile": "single_agent",
+        "delegation.profile": "on_request",
+        "routing.profile": "premium_coordinator_economical_workers",
+        "autonomy.profile": "milestones",
+        "planning.profile": "lightweight",
+        "communication.profile": "brief",
+        "decisions.profile": "discuss",
+        "implementation.profile": "follow_conventions",
+        "structure.profile": "keep_current",
+        "git.profile": "prepare_diff",
+        "verification.profile": "proportionate",
+        "review.profile": "risk_based",
+        "delivery.profile": "reviewable_diff",
+        "secrets.profile": "retain_existing_or_unresolved",
+        "tools.profile": "existing_only",
+        "continuity.profile": "minimal",
+        "recovery.profile": "ask_early",
+        "personal.profile": "unspecified",
+        "routing.orchestrator.tier": "strongest_practical",
+        "routing.orchestrator.model_mode": "runtime_selection",
+        "routing.orchestrator.effort": "adaptive",
+        "routing.orchestrator.escalation": "evidence_driven",
+        "routing.orchestrator.fallback": "ask",
+        "routing.scout.tier": "economical_capable",
+        "routing.scout.model_mode": "runtime_selection",
+        "routing.scout.effort": "adaptive",
+        "routing.scout.escalation": "evidence_driven",
+        "routing.scout.fallback": "ask",
+        "routing.worker.tier": "economical_capable",
+        "routing.worker.model_mode": "runtime_selection",
+        "routing.worker.effort": "adaptive",
+        "routing.worker.escalation": "evidence_driven",
+        "routing.worker.fallback": "ask",
+        "routing.advisor.tier": "strongest_practical",
+        "routing.advisor.model_mode": "runtime_selection",
+        "routing.advisor.effort": "adaptive",
+        "routing.advisor.escalation": "evidence_driven",
+        "routing.advisor.fallback": "ask",
+        "routing.reviewer.tier": "strongest_practical",
+        "routing.reviewer.model_mode": "runtime_selection",
+        "routing.reviewer.effort": "adaptive",
+        "routing.reviewer.escalation": "evidence_driven",
+        "routing.reviewer.fallback": "ask",
+        "routing.mechanical.tier": "economical_capable",
+        "routing.mechanical.model_mode": "runtime_selection",
+        "routing.mechanical.effort": "adaptive",
+        "routing.mechanical.escalation": "evidence_driven",
+        "routing.mechanical.fallback": "ask"
+      }
+    }
+  }
+}

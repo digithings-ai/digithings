@@ -5,7 +5,7 @@ Sets up a developer's agentic workspace, and keeps it set up.
 Point an agent at this kit and tell it to set you up. It surveys your machine, finds every
 repository and leftover, explores the code, asks you questions, and gives you the setup an
 experienced engineer would have built: instructions worth following, a review process that
-actually fails when it should, and one long-running session per project.
+actually fails when it should, and session behavior matched to your preferences.
 
 You answer. It does the work.
 
@@ -48,10 +48,11 @@ the standard library, and the agent calls it as it works.
 | `reference/` | Example files, so you approve concrete text instead of an abstraction |
 | `bin/digidev` | The CLI the agent calls |
 
-## The seven commands
+## The eight commands
 
 | Command | Changes files | What it does |
 |---|---|---|
+| `digidev profile catalogue` | no | Versioned templates and conditional interview questions |
 | `digidev survey [ROOT]` | no | Repos, duplicates, orphan worktrees, scratch |
 | `digidev audit [REPO]` | no | Instruction files, their size and who owns them |
 | `digidev facts [REPO] [--only ...]` | no | Source control, authors, MCP servers, env files |
@@ -73,10 +74,33 @@ or `move a -> b`.
 | Machine vs project level | `connectors`, `fix` | `digidev facts --only connectors`, `digidev audit` |
 | Source control and review gate | `source-control` | `digidev facts --only forge`, `digidev verify` |
 | Secrets and environment | `secrets` | `digidev facts --only secrets` |
-| Model selection and effort | `models` (principles, no ids) | `digidev audit` |
+| Workflow preferences | `profiles` (Quick, Guided, Detailed) | `digidev profile catalogue` |
+| Model selection and effort | `models` (portable tiers, private preferences) | `digidev audit` |
 | Per-agent commit identity | `identity` | `digidev facts --only identity` |
 
 Every read-only command takes `--json`. None of them touch the network or read a credential value.
+
+## Profile setup
+
+Choose Quick to accept a recommended starter, Guided to customize section profiles, or Detailed
+for every applicable subquestion. Each section supports recommendations, customization, freeform
+voice/text descriptions, keeping existing values, and leaving choices unspecified. The agent
+validates your intent with concrete workflow scenarios before proposing instruction changes.
+
+Profile commands print JSON; they do not save files or edit settings:
+
+```bash
+digidev profile catalogue
+digidev profile start --mode detailed --template project_orchestrator
+digidev profile next STATE
+digidev profile answer STATE --question ID --value JSON
+digidev profile render STATE
+```
+
+`STATE` is a JSON state file prepared by the setup agent. Accepted state is saved through the
+existing apply/undo receipt as an answer named `profile_setup`. Detailed questions and unused
+options stay in the catalogue; generated instructions contain selected behavior only. Concrete
+model preferences remain private, with runtime availability and supported effort checked before use.
 
 ## Safety
 
