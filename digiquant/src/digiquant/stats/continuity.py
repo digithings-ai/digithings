@@ -25,7 +25,7 @@ MAX_DAY_RETURN_GAP_DAYS: Final[int] = 4
 #: Tolerance for "the book is seeded at base 100".
 BASE100_EPS: Final[float] = 0.01
 
-IsoDate = Annotated[str, StringConstraints(pattern=r"^\d{4}-\d{2}-\d{2}$")]
+IsoDate = Annotated[str, StringConstraints(pattern=r"^[0-9]{4}-[0-9]{2}-[0-9]{2}$")]
 
 
 class NavPoint(BaseModel):

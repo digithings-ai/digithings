@@ -9,6 +9,7 @@ from digiquant.stats.continuity import (
     continuity_step_pct,
     current_nav_run,
     derived_day_return_pct,
+    find_nav_series_seams,
     inception_sign_agrees_with_base100,
     since_inception_pct_from_nav,
 )
@@ -76,3 +77,18 @@ def test_nav_point_rejects_bad_date_and_nan():
         NavPoint(date="2026-1-5", nav=1)
     with pytest.raises(ValidationError):
         NavPoint(date="2026-01-05", nav=float("nan"))
+
+
+def test_iso_date_rejects_unicode_digits():
+    with pytest.raises(ValidationError):
+        NavPoint(date="２０２６-０６-０１", nav=100)
+
+
+def test_find_nav_series_seams_on_persisted_seam_fixture():
+    assert find_nav_series_seams(persisted_seam_navs()) == ["2026-06-11"]
+
+
+def test_derived_day_return_none_on_source_flip():
+    prior = NavPoint(date="2026-06-01", nav=100, source="legacy_nav_history")
+    tip = NavPoint(date="2026-06-02", nav=101, source="finalized_accounting", day_return_pct=1.0)
+    assert derived_day_return_pct(tip, prior) is None
