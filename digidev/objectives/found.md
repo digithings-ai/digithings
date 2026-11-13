@@ -49,7 +49,7 @@ New files only, as `write` actions in one plan, showing total lines added:
 - `.digidev/profile.yml` — non-secret facts only. The recorded answers live in `~/.digidev/answers.json`,
   and a literal secret here is a probe failure.
 - One `review-gate` target appended to an existing `Makefile`. Refuse a name that already exists.
-- `.agent-tmp/` added to `.gitignore`, because the hub tells agents their scratch goes there.
+- `.agent-tmp/` and `.digidev/review.json` in `.gitignore` (baseline stays in `~/.digidev/baselines/`).
 
 ## Refuses
 

@@ -28,8 +28,13 @@ from pathlib import Path
 
 GIT = ("git", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null",
        "-c", "user.name=digidev", "-c", "user.email=digidev@localhost")
-IGNORED = "archive/\nlock\ntmp/\n"
+IGNORED = "archive/\nbaselines/\nlock\ntmp/\n"
 ANSWERS = "answers.json"
+# Env vars that would redirect digidev's store git into a developer's checkout.
+_GIT_REDIRECT = (
+    "GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+    "GIT_COMMON_DIR", "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+)
 
 
 class StoreError(RuntimeError):
@@ -64,6 +69,8 @@ def new_run_id():
 
 def git(*args, data=None):
     env = dict(os.environ, GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1")
+    for key in _GIT_REDIRECT:
+        env.pop(key, None)
     result = subprocess.run([*GIT, "-C", str(home()), *args], input=data,
                             capture_output=True, env=env, timeout=60)
     if result.returncode:
@@ -75,6 +82,7 @@ def ensure():
     """Make the store a repository. Idempotent, and never touches an existing history."""
     root = home()
     if (root / ".git").is_dir():
+        (root / ".gitignore").write_text(IGNORED, encoding="utf-8")
         return root
     root.mkdir(parents=True, exist_ok=True)
     git("init", "-q")

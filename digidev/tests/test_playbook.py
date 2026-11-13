@@ -270,6 +270,29 @@ def test_every_command_named_is_a_real_verb():
     assert seen > 0, "no command is named in a code span; the pages are no longer executable"
 
 
+def test_documented_verify_repo_forms_parse():
+    """Playbook/objectives say `digidev verify REPO`; the CLI must accept that form."""
+    import sys
+    from types import ModuleType
+
+    bin_path = KIT / "bin" / "digidev"
+    # The CLI has no .py suffix; load it from source text.
+    mod = ModuleType("digidev_cli")
+    mod.__file__ = str(bin_path)
+    sys.modules["digidev_cli"] = mod
+    code = compile(bin_path.read_text(encoding="utf-8"), str(bin_path), "exec")
+    exec(code, mod.__dict__)
+    parser = mod.build_parser()
+    positional = mod._bind_repo(parser.parse_args(["verify", "/tmp/repo"]))
+    assert positional.repo == "/tmp/repo"
+    flagged = mod._bind_repo(parser.parse_args(["verify", "--repo", "/tmp/flag"]))
+    assert flagged.repo == "/tmp/flag"
+    both = mod._bind_repo(parser.parse_args(["verify", "/tmp/pos", "--repo", "/tmp/flag"]))
+    assert both.repo == "/tmp/flag"
+    defaulted = mod._bind_repo(parser.parse_args(["verify"]))
+    assert defaulted.repo == "."
+
+
 # --- the two things the owner asked to be unambiguous ------------------------
 
 

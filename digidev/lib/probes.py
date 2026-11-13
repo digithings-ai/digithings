@@ -155,20 +155,65 @@ def pins(repo):
     return out
 
 
+_URL_USERINFO = re.compile(r"://[^\s/@:]+:[^\s/@]+@")
+_NPM_AUTH = re.compile(r"_auth(Token)?\b")
+
+
 def _secret_lines(text):
     """`(line number, key)` for each `key: value` or `key=value` holding a literal secret."""
     out = []
     for number, line in enumerate(text.splitlines(), 1):
         stripped = line.strip().removeprefix("export ").strip()
-        if stripped.startswith(("#", "//")):
+        if stripped.startswith("#"):
             continue
-        cut = min((i for i in (stripped.find(":"), stripped.find("=")) if i > 0), default=-1)
+        # `.npmrc` registry auth looks like `//registry…/:_authToken=…` — not a comment.
+        npm_auth = _NPM_AUTH.search(stripped)
+        if stripped.startswith("//") and not npm_auth:
+            continue
+        eq, colon = stripped.find("="), stripped.find(":")
+        # Prefer `=` for npm auth lines; otherwise the first `:` is the registry host separator.
+        if npm_auth and eq > 0:
+            cut = eq
+        else:
+            cut = min((i for i in (colon, eq) if i > 0), default=-1)
         if cut < 0:
             continue
         key, value = stripped[:cut], stripped[cut + 1:].strip().strip("\"',")
         if SECRET_KEY.search(key) and value and not value.startswith(("env:", "${", "$")):
             out.append((number, key.strip().strip("\"")))
     return out
+
+
+def _json_auth_secret(text):
+    """Why a JSON blob's Authorization / headers look like a credential, or ""."""
+    try:
+        data = json.loads(text)
+    except (json.JSONDecodeError, TypeError):
+        return ""
+
+    def walk(node):
+        if isinstance(node, dict):
+            for key, value in node.items():
+                if isinstance(value, str) and key.casefold() == "authorization":
+                    if "Bearer " in value or "ghp_" in value or "sk-" in value:
+                        return f"Authorization holds a credential"
+                if key.casefold() == "headers" and isinstance(value, dict):
+                    for header, header_value in value.items():
+                        if not isinstance(header_value, str):
+                            continue
+                        if "Bearer " in header_value or "ghp_" in header_value or "sk-" in header_value:
+                            return f"headers.{header} holds a credential"
+                found = walk(value)
+                if found:
+                    return found
+        elif isinstance(node, list):
+            for item in node:
+                found = walk(item)
+                if found:
+                    return found
+        return ""
+
+    return walk(data)
 
 
 def secrets(repo):
@@ -210,7 +255,10 @@ def mcp(repo):
     return [fact("mcp", HIGH, problem, path) for problem in _mcp_problems(_read(path))]
 
 
-CONFIG_SUFFIXES = (".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".conf", ".env", ".properties")
+CONFIG_SUFFIXES = (
+    ".yml", ".yaml", ".json", ".toml", ".ini", ".cfg", ".conf", ".env", ".properties",
+    ".npmrc", ".sh",
+)
 
 
 def credential(path, data):
@@ -221,11 +269,18 @@ def credential(path, data):
     """
     text = data.decode("utf-8", "replace") if isinstance(data, bytes) else str(data)
     name = Path(path).name
+    if "BEGIN " in text and "PRIVATE KEY" in text:
+        return "secrets: PEM private key"
+    if _URL_USERINFO.search(text):
+        return "secrets: URL with embedded userinfo credentials"
     if name == ".mcp.json" or '"mcpServers"' in text:
         problems = [p for p in _mcp_problems(text) if "embeds" in p]
         if problems:
             return f"mcp: {problems[0]}"
-    if name.startswith(".env") or name.endswith(CONFIG_SUFFIXES):
+    auth = _json_auth_secret(text) if name.endswith(".json") or text.lstrip().startswith("{") else ""
+    if auth:
+        return f"secrets: {auth}"
+    if name.startswith(".env") or name == ".npmrc" or name.endswith(CONFIG_SUFFIXES):
         found = _secret_lines(text)
         if found:
             return f"secrets: line {found[0][0]}: {found[0][1]} holds a literal secret"

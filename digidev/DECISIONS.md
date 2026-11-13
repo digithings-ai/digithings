@@ -90,6 +90,9 @@ These are the calls it made. Each one is reversible, and the owner can overrule 
 
 ## Fifth round — the v1 rebuild (`docs/design/v1-rebuild.md`), 11 Nov 2026
 
+Rounds 1–3's consent-hash and question-card mechanics are superseded: consent is the dry-run
+diffstat the agent showed, stamped into the plan (decision 22), not a hash or a card.
+
 The record settles the shape. These are the gaps it left, each filled with the simplest choice.
 
 21. **`$HOME` is the write boundary, and `--root` is gone.** The mirror is keyed by the path

@@ -173,6 +173,25 @@ class TestSecrets:
         assert probes.secrets(repo) == []
 
 
+class TestCredentialScan:
+    def test_pem_private_key(self):
+        assert "PEM" in probes.credential("key.pem", "-----BEGIN RSA PRIVATE KEY-----\nabc\n")
+
+    def test_url_userinfo(self):
+        assert "userinfo" in probes.credential("cfg.yml", "url: https://user:s3cret@host/path\n")
+
+    def test_npmrc_auth_token_not_skipped_as_comment(self):
+        line = "//registry.npmjs.org/:_authToken=npm_live_abc\n"
+        assert "secrets" in probes.credential(".npmrc", line)
+
+    def test_json_authorization_bearer(self):
+        body = json.dumps({"headers": {"Authorization": "Bearer ghp_abc123"}})
+        assert "credential" in probes.credential("cfg.json", body)
+
+    def test_shell_script_with_secret_is_scanned(self):
+        assert "secrets" in probes.credential("setup.sh", "export API_TOKEN=sk-live-abc\n")
+
+
 class TestMcp:
     def test_embedded_credential(self, tmp_path):
         repo = clean_repo(tmp_path)

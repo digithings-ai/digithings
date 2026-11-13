@@ -407,7 +407,7 @@ class TestBaseline:
 
     A Fix on a repo that already has model pins or an ungated rule reports them
     every run, so exit 0 was impossible. The baseline records what was already
-    there; only what is new fails.
+    there; only what is new fails. Crash/gate findings are never baselined.
     """
 
     def test_a_recorded_finding_is_not_new(self):
@@ -420,13 +420,69 @@ class TestBaseline:
         new = verify.new_problems([old, fresh], {verify._key(old)})
         assert [f["check"] for f in new] == ["gated"]
 
-    def test_the_key_ignores_the_message(self):
+    def test_the_key_includes_the_message(self):
         a = verify.finding("pins", "fail", "said this yesterday", "/r/C.md")
         b = verify.finding("pins", "fail", "says this today", "/r/C.md")
-        assert verify._key(a) == verify._key(b)
+        assert verify._key(a) != verify._key(b)
+        assert verify._key(a).endswith("said this yesterday")
 
-    def test_save_and_load_round_trip(self, home):
+    def test_save_and_load_round_trip_via_store_home(self, home):
         repo = make_repo(home)
         f = verify.finding("pins", "fail", "model pinned", "/r/C.md")
         verify.save_baseline(repo, [f])
+        path = verify.baseline_path(repo)
+        assert path.is_relative_to(store.home() / "baselines")
+        assert not (repo / ".digidev" / "baseline.json").exists()
         assert verify.load_baseline(repo) == {verify._key(f)}
+
+    def test_never_baseline_checks_are_omitted_from_save(self, home):
+        repo = make_repo(home)
+        findings = [
+            verify.finding("pins", "fail", "model pinned", "/r/C.md"),
+            verify.finding("store", "fail", "run x crashed", str(store.home())),
+            verify.finding("gate", "fail", "no disposition", "/r/.digidev/review.json"),
+            verify.finding("working_mode", "missing", "no working mode", str(store.home())),
+            verify.finding("gate-mutation", "fail", "cannot fail", "/tmp"),
+        ]
+        keys = verify.save_baseline(repo, findings)
+        assert keys == [verify._key(findings[0])]
+        assert verify.load_baseline(repo) == {verify._key(findings[0])}
+
+    def test_never_baseline_checks_surface_even_if_listed(self):
+        store_fail = verify.finding("store", "fail", "run x crashed", "/home/.digidev")
+        gate_fail = verify.finding("gate", "fail", "unresolved high", "/r/.digidev/review.json")
+        pins = verify.finding("pins", "fail", "model pinned", "/r/C.md")
+        # Incorrectly baselined crash/gate keys must still fail.
+        poisoned = {verify._key(store_fail), verify._key(gate_fail), verify._key(pins)}
+        new = verify.new_problems([store_fail, gate_fail, pins], poisoned)
+        assert [f["check"] for f in new] == ["store", "gate"]
+
+    def test_crashed_run_and_unresolved_high_still_fail_after_record(self, home, tmp_path, monkeypatch):
+        repo = make_repo(home)
+        install(repo, tmp_path)
+
+        real = actions._perform
+
+        def crash(action, run, done, created):
+            real(action, run, done, created)
+            raise KeyboardInterrupt
+
+        monkeypatch.setattr(actions, "_perform", crash)
+        with pytest.raises(KeyboardInterrupt):
+            install(repo, tmp_path)
+        monkeypatch.setattr(actions, "_perform", real)
+
+        head = gate.head_sha(repo)
+        record = repo / gate.RECORD
+        record.parent.mkdir(parents=True, exist_ok=True)
+        record.write_text(
+            json.dumps({"head": head, "findings": [{"id": "1", "severity": "high", "disposition": ""}]}),
+            encoding="utf-8",
+        )
+
+        findings = verify.verify(repo)
+        verify.save_baseline(repo, findings)
+        new = verify.new_problems(findings, verify.load_baseline(repo))
+        checks = {item["check"] for item in new}
+        assert "store" in checks
+        assert "gate" in checks

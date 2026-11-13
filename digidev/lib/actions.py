@@ -37,8 +37,12 @@ NAME = re.compile(r"^[a-z][a-z0-9_]*$")
 UNSAFE = re.compile(r"[\x00-\x1f\x7f\x85\u2028\u2029]| -> ")
 # Global config and the places that run code at login. The playbook never edits
 # them; the store refuses, so a plan cannot either.
-DENIED = (".ssh", ".gnupg", ".aws", ".netrc", ".gitconfig", ".config/git", "Library/LaunchAgents",
-          ".zshrc", ".zshenv", ".zprofile", ".bashrc", ".bash_profile", ".profile", ".config/autostart")
+DENIED = (
+    ".ssh", ".gnupg", ".aws", ".netrc", ".gitconfig", ".config/git", "Library/LaunchAgents",
+    ".zshrc", ".zshenv", ".zprofile", ".bashrc", ".bash_profile", ".profile", ".config/autostart",
+    # Machine harness roots — plans print changes to these; they never land via apply.
+    ".claude", ".cursor", ".codex", ".config/opencode", ".gemini", ".grok",
+)
 
 
 class ActionError(ValueError):
@@ -77,18 +81,32 @@ def show(path):
 # --- validation ---------------------------------------------------------------
 
 
+def _denied(raw):
+    """True when `raw` sits on a denied prefix. Compared case-insensitively (Darwin APFS)."""
+    try:
+        rel = Path(os.path.abspath(raw)).relative_to(store.user_home()).as_posix()
+    except ValueError:
+        return False
+    folded = rel.casefold()
+    for denied in DENIED:
+        prefix = denied.casefold()
+        if folded == prefix or folded.startswith(prefix + "/") or prefix.startswith(folded + "/"):
+            return True
+    return False
+
+
 def _path(value, where, label, errors):
     """An absolute, normalised path under $HOME and outside the store, or None."""
     raw = str(value or "")
     if not raw:
         errors.append(f"{where}: no {label}")
-    elif UNSAFE.search(raw) or not os.path.isabs(raw) or os.path.normpath(raw) != raw.rstrip(os.sep):
+    elif UNSAFE.search(raw) or not os.path.isabs(raw) or os.path.normpath(raw) != raw:
         errors.append(f"{where}: {label} must be absolute, normalised, with no control characters: {raw!r}")
     elif not _inside(raw, store.user_home()) or raw.rstrip(os.sep) == str(store.user_home()):
         errors.append(f"{where}: {label} is not inside $HOME: {raw}")
     elif _inside(raw, store.home()) or _inside(store.home(), raw):
         errors.append(f"{where}: {label} touches digidev's own state: {raw}")
-    elif any(_inside(raw, store.user_home() / denied) or _inside(store.user_home() / denied, raw) for denied in DENIED):
+    elif _denied(raw):
         errors.append(f"{where}: {label} is global config or a login file; print the change instead: {raw}")
     else:
         return os.path.normpath(raw)

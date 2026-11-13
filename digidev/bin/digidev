@@ -14,6 +14,13 @@ import json
 import sys
 from pathlib import Path
 
+if sys.version_info < (3, 11):
+    print(
+        f"digidev requires Python 3.11 or newer; this is {sys.version.split()[0]}",
+        file=sys.stderr,
+    )
+    sys.exit(2)
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 import actions as actions_mod
@@ -378,7 +385,7 @@ def cmd_verify(args):
     findings = verify_mod.verify(args.repo, mutation=args.mutation)
     if getattr(args, "record", False):
         keys = verify_mod.save_baseline(args.repo, findings)
-        print(f"recorded {len(keys)} baseline finding(s) in {verify_mod.BASELINE}")
+        print(f"recorded {len(keys)} baseline finding(s) in {verify_mod.baseline_path(args.repo)}")
         return 0
     baseline = verify_mod.load_baseline(args.repo)
     if baseline:
@@ -401,6 +408,23 @@ def cmd_verify(args):
 # --- wiring --------------------------------------------------------------------
 
 
+def _add_repo_args(parser):
+    """Optional positional REPO and `--repo` (flag wins if both). Default `.`."""
+    parser.add_argument("repo", nargs="?", default=None, metavar="REPO")
+    parser.add_argument("--repo", dest="repo_opt", default=None, help="repository path (wins over positional)")
+
+
+def _bind_repo(args):
+    """Resolve positional REPO / `--repo` onto `args.repo`."""
+    if not hasattr(args, "repo_opt"):
+        return args
+    if args.repo_opt is not None:
+        args.repo = args.repo_opt
+    elif args.repo is None:
+        args.repo = "."
+    return args
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="digidev",
@@ -416,12 +440,12 @@ def build_parser():
     s.set_defaults(func=cmd_survey)
 
     a = sub.add_parser("audit", help="instruction files in one repo, and who owns them; changes nothing")
-    a.add_argument("--repo", default=".")
+    _add_repo_args(a)
     a.add_argument("--json", action="store_true")
     a.set_defaults(func=cmd_audit)
 
     f = sub.add_parser("facts", help="source control, identity, connectors, secrets; changes nothing")
-    f.add_argument("--repo", default=".")
+    _add_repo_args(f)
     f.add_argument("--only", default=None, metavar="LIST",
                    help=f"comma-separated subset of: {', '.join(facts_mod.KINDS)}")
     f.add_argument("--json", action="store_true")
@@ -440,8 +464,8 @@ def build_parser():
     u.set_defaults(func=cmd_undo)
 
     v = sub.add_parser("verify", help="re-check what digidev wrote and probe the repo; changes nothing")
+    _add_repo_args(v)
     v.add_argument("--record", action="store_true", help="record today as the baseline; later runs fail only on new findings")
-    v.add_argument("--repo", default=".")
     v.add_argument("--mutation", action="store_true", help="also prove the gate fails on a planted fault")
     v.add_argument("--json", action="store_true")
     v.set_defaults(func=cmd_verify)
@@ -456,7 +480,7 @@ def build_parser():
 
 
 def main(argv=None):
-    args = build_parser().parse_args(argv)
+    args = _bind_repo(build_parser().parse_args(argv))
     try:
         return args.func(args)
     except UsageError as exc:

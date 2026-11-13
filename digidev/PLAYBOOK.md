@@ -4,7 +4,7 @@ You are running digidev for one developer, on their machine, on their repos. Thi
 conversation you follow: objectives on a checklist, not a script. You choose the order and how deep
 to go from what you find, and you say what you skipped and why.
 
-Every line traces to `docs/design/digidev-purpose.md`; a step that cannot is not taken.
+Every line traces to `docs/design/v1-rebuild.md`; a step that cannot is not taken.
 
 ## The loop
 
@@ -51,7 +51,7 @@ developer saw; one reads the record. Every command takes `--json`.
   per file, and stamps the plan with what is on disk now; without it, it performs exactly that plan.
   The review gate is an ordinary `write` in the plan, not a command.
 - `digidev undo [RUN] [--all] [--path PATH]` — reverse one run, every run newest first, or one path.
-- `digidev verify --repo REPO` — re-check what digidev wrote, probe the repo.
+- `digidev verify REPO` — re-check what digidev wrote, probe the repo (`--repo` also works).
 - `digidev log [RUN]` — what changed, where, when.
 
 Only `apply` and `undo` change the filesystem. A run lives in `~/.digidev`, a git repository:

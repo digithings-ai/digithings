@@ -13,7 +13,7 @@ left alone. Nothing is destroyed.
   `status --porcelain`, and the unpushed commit count for each. The copy holding unpushed work is
   never the one to discard.
 - For each orphan, `git worktree list --porcelain` says whether the registration or the directory is
-  the lie. That decides between `move` and `prune`.
+  the lie. That decides between `move` and `archive`.
 
 ## Ask
 
@@ -26,10 +26,10 @@ left alone. Nothing is destroyed.
 
 ## May write
 
-Write a plan of `move`, `archive` and `prune` actions, then `digidev apply PLAN --dry-run`: one line
-per action, with its cost. `prune` drops worktree registrations whose directory is already gone; it
-never deletes a directory. `archive` moves the bytes to `~/.digidev/archive/<run>/` and records the
-move in the run commit, so `digidev undo` can bring them back.
+Write a plan of `move` and `archive` actions, then `digidev apply PLAN --dry-run`: one line per
+action, with its cost. Dead worktree registrations whose directory is already gone are archived
+(bytes to `~/.digidev/archive/<run>/` when any remain; the registration is cleared with the move
+recorded in the run commit), so `digidev undo` can bring them back. Nothing is destroyed.
 
 ## Refuses
 
@@ -48,7 +48,7 @@ the run.
 
 ## Done when
 
-- `digidev survey` reports zero orphan worktrees, and no duplicate group is left unresolved: one
-  path per remote, the others archived with a manifest.
+- Dead worktrees are archived (or their stale registrations cleared); no duplicate group is left
+  unresolved: one path per remote, the others archived with a manifest.
 - `digidev undo <run-id>` on the last run restores every path. Run it, check the paths, re-apply.
 - Scratch bytes are stated before and after, and the archived manifests are named in the report.

@@ -35,7 +35,7 @@ Then, in any agent session:
 > Read ~/digidev/PLAYBOOK.md and set up this workspace.
 
 The playbook is the product. Read it if you want to know what the agent will do before you
-run it. There is no installer: `bin/digidev` is a Python script with no dependencies beyond
+run it. There is no installer: `bin/digidev` is a Python 3.11+ script with no dependencies beyond
 the standard library, and the agent calls it as it works.
 
 ## The pieces
@@ -53,11 +53,11 @@ the standard library, and the agent calls it as it works.
 | Command | Changes files | What it does |
 |---|---|---|
 | `digidev survey [ROOT]` | no | Repos, duplicates, orphan worktrees, scratch |
-| `digidev audit --repo REPO` | no | Instruction files, their size and who owns them |
-| `digidev facts --repo REPO [--only ...]` | no | Source control, authors, MCP servers, env files |
+| `digidev audit [REPO]` | no | Instruction files, their size and who owns them |
+| `digidev facts [REPO] [--only ...]` | no | Source control, authors, MCP servers, env files |
 | `digidev apply PLAN [--dry-run]` | **yes** | `--dry-run` prints the diffstat; without it, performs that plan |
 | `digidev undo [RUN] [--all] [--path]` | **yes** | Reverses a run from the store |
-| `digidev verify --repo REPO [--mutation]` | no | Re-checks what digidev wrote, probes the repo |
+| `digidev verify [REPO] [--mutation]` | no | Re-checks what digidev wrote, probes the repo |
 | `digidev log [RUN]` | no | What changed, where, when |
 
 Every command takes `--json`. `--dry-run` is the consent: one line per file, `write path  +N -M`

@@ -11,6 +11,9 @@ fail (a probe or the gate), skipped (does not apply here).
 
 `verify` writes nothing into the repo. `gate_mutation` uses a scratch directory
 under ~/.digidev/tmp, so it is off unless asked for.
+
+`--record` baselines live under `~/.digidev/baselines/<sha256(abs repo)>.json`,
+never inside the repo. Crash/gate findings are never baselined.
 """
 
 import hashlib
@@ -208,34 +211,55 @@ def verify(repo, answer=None, mutation=False):
     return out
 
 
-BASELINE = ".digidev/baseline.json"
+# Baselines live under store.home()/baselines/<hash>.json — never in the repo.
+NEVER_BASELINE = frozenset({"store", "gate", "gate-mutation", "working_mode"})
 
 
 def _key(item):
-    """A finding's identity: what it is about, not what it said this time."""
-    return f"{item['check']}|{item['path']}"
+    """A finding's identity: check, path, and the detail message."""
+    return f"{item['check']}|{item['path']}|{item['detail']}"
+
+
+def baseline_path(repo):
+    """~/.digidev/baselines/<sha256 of absolute repo path>.json"""
+    abs_repo = str(Path(repo).expanduser().absolute())
+    digest = hashlib.sha256(abs_repo.encode()).hexdigest()
+    return store.home() / "baselines" / f"{digest}.json"
 
 
 def load_baseline(repo):
     """Findings that were already there before digidev touched the repo."""
     try:
-        return set(json.loads((Path(repo) / BASELINE).read_text(encoding="utf-8")))
+        return set(json.loads(baseline_path(repo).read_text(encoding="utf-8")))
     except Exception:
         return set()
 
 
 def save_baseline(repo, findings):
-    """Record today's findings as the floor. Only what comes after is digidev's fault."""
-    path = Path(repo) / BASELINE
+    """Record today's findings as the floor. Only what comes after is digidev's fault.
+
+    Crash/gate/working_mode findings are never written: they must always fail.
+    """
+    path = baseline_path(repo)
     path.parent.mkdir(parents=True, exist_ok=True)
-    keys = sorted({_key(item) for item in problems(findings)})
+    keys = sorted({
+        _key(item) for item in problems(findings) if item["check"] not in NEVER_BASELINE
+    })
     path.write_text(json.dumps(keys, indent=2) + "\n", encoding="utf-8")
     return keys
 
 
 def new_problems(findings, baseline):
-    """Problems the repo did not already have when the baseline was taken."""
-    return [item for item in problems(findings) if _key(item) not in baseline]
+    """Problems the repo did not already have when the baseline was taken.
+
+    Findings whose check is in NEVER_BASELINE always surface, even if a baseline
+    file somehow listed them.
+    """
+    out = []
+    for item in problems(findings):
+        if item["check"] in NEVER_BASELINE or _key(item) not in baseline:
+            out.append(item)
+    return out
 
 
 def problems(findings):

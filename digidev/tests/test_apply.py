@@ -70,9 +70,21 @@ class TestValidation:
         refused([write(f"{repo}/../repo/a.md", "x")], "absolute, normalised")
         refused([move(repo / "a\nMove: /x", repo / "b")], "control characters")
 
+    def test_a_trailing_slash_write_is_refused(self, repo):
+        """normpath('/x/') == '/x' == '/x/'.rstrip('/') — the old check let this through."""
+        target = str(repo / "AGENTS.md") + "/"
+        refused([write(target, "# overwritten\n")], "absolute, normalised")
+        (repo / "AGENTS.md").write_text("# keep\n", encoding="utf-8")
+        with pytest.raises(actions.ActionError, match="absolute, normalised"):
+            actions.validate([write(target, "# overwritten\n")])
+        assert (repo / "AGENTS.md").read_text(encoding="utf-8") == "# keep\n"
+
     def test_global_config_and_login_files_are_refused(self, home):
         refused([write(home / ".zshrc", "x")], "login file")
         refused([write(home / ".ssh" / "config", "x")], "login file")
+        refused([write(home / ".SSH" / "authorized_keys", "x")], "login file")
+        refused([write(home / ".ZSHRC", "x")], "login file")
+        refused([write(home / ".claude" / "settings.json", "x")], "login file")
 
     def test_never_writes_through_a_symlink(self, home, tmp_path, repo):
         (tmp_path / "real").mkdir()
@@ -94,6 +106,10 @@ class TestValidation:
         refused([write(repo / ".mcp.json", json.dumps(server))], "mcp")
         (repo / "config.yml").write_text("password: hunter2\n", encoding="utf-8")
         refused([write(repo / "config.yml", "name: x\n")], "credential would be copied")
+        refused([write(repo / "key.pem", "-----BEGIN RSA PRIVATE KEY-----\nMII\n")], "PEM")
+        refused([write(repo / "cfg.yml", "url: https://user:s3cret@host/x\n")], "userinfo")
+        refused([write(repo / ".npmrc", "//registry.npmjs.org/:_authToken=npm_live_abc\n")], "secrets")
+        refused([write(repo / "hdr.json", json.dumps({"headers": {"Authorization": "Bearer ghp_abc"}}))], "credential")
 
     def test_prose_about_tokens_and_references_are_not_credentials(self, repo):
         server = {"mcpServers": {"x": {"env": {"GITHUB_TOKEN": "${GITHUB_TOKEN}"}}}}
@@ -180,6 +196,27 @@ class TestApply:
         (hook / "pre-commit").chmod(0o755)
         (home / ".gitconfig").write_text(f"[commit]\n\tgpgsign = true\n[core]\n\thooksPath = {hook}\n")
         assert actions.apply(plan(tmp_path, write(repo / "a.md", "x")))
+
+    def test_git_dir_env_does_not_redirect_the_store(self, tmp_path, home, repo, monkeypatch):
+        """GIT_DIR pointed at a user repo must not receive digidev's store commits."""
+        user = home / "Code" / "user-repo"
+        user.mkdir(parents=True)
+        subprocess.run(["git", "init", "-q"], cwd=user, check=True)
+        subprocess.run(
+            ["git", "-C", str(user), "-c", "user.name=t", "-c", "user.email=t@t",
+             "commit", "-q", "--allow-empty", "-m", "init"],
+            check=True,
+        )
+        monkeypatch.setenv("GIT_DIR", str(user / ".git"))
+        monkeypatch.setenv("GIT_WORK_TREE", str(user))
+        actions.apply(plan(tmp_path, write(repo / "a.md", "x")))
+        assert (store.home() / "files" / "Code" / "repo" / "a.md").read_text() == "x"
+        log = subprocess.run(
+            ["git", "-C", str(user), "log", "--format=%s"],
+            capture_output=True, text=True, check=True,
+        )
+        assert log.stdout.strip() == "init"
+        assert not any(line.startswith(("pre ", "run ")) for line in log.stdout.splitlines())
 
     def test_an_archive_goes_to_the_store_and_comes_back(self, tmp_path, repo):
         (repo / "scratch").mkdir()
@@ -304,7 +341,7 @@ def test_the_store_is_a_plain_git_repository(tmp_path, repo):
     actions.apply(plan(tmp_path, write(repo / "a.md", "x")))
     out = subprocess.run(["git", "-C", str(store.home()), "status", "--porcelain"], capture_output=True, text=True)
     assert out.returncode == 0 and out.stdout == ""
-    assert (store.home() / ".gitignore").read_text().split() == ["archive/", "lock", "tmp/"]
+    assert (store.home() / ".gitignore").read_text().split() == ["archive/", "baselines/", "lock", "tmp/"]
 
 
 def test_apply_refuses_a_linked_worktree(tmp_path):

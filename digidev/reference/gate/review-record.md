@@ -1,4 +1,4 @@
-<!-- EXAMPLE — the findings record. Write it to <repo>/.agent-tmp/digidev/review.json for the revision you read. -->
+<!-- EXAMPLE — the findings record. Write it to <repo>/.digidev/review.json for the revision you read. -->
 # Findings record
 
 `head` is the revision the reviewer actually read; a new commit makes the record stale and the gate

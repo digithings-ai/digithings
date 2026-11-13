@@ -16,7 +16,7 @@ text to the destination rather than copying it.
 | `domain/review.md` | `<repo>/docs/agents/review.md` |
 | `domain/source-control.md` | `<repo>/docs/agents/source-control.md` |
 | `domain/vision.md` | `<repo>/docs/agents/vision.md` |
-| `gate/review-record.md` | `<repo>/.agent-tmp/digidev/review.json` |
+| `gate/review-record.md` | `<repo>/.digidev/review.json` |
 | `github/PULL_REQUEST_TEMPLATE.md` | `<repo>/.github/PULL_REQUEST_TEMPLATE.md` |
 | `component/AGENTS.md` | `<repo>/<component>/AGENTS.md` |
 | `mcp/mcp.json` | `<repo>/.mcp.json` |

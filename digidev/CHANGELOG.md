@@ -36,7 +36,7 @@ The v1 rebuild: seven commands, a git store, and consent that lives in the conve
 - `lib/journal.py`, `lib/ledger.py`, `lib/report.py`, `lib/reference.py`, `lib/research.py`, and
   the per-fact modules folded into `facts.py`.
 - The consent hash, single-use bookkeeping, backups and the write journal.
-- 80 tests covering the removed mechanics. The suite is 479 tests, not padded.
+- 80 tests covering the removed mechanics. The suite is 497 tests, not padded.
 
 ### Safety
 
