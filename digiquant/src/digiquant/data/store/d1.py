@@ -424,6 +424,8 @@ class _Query:
             raise ValueError("unsupported mutation")
         if not body or len(body) > _BATCH_CAP:
             raise ValueError("mutation batch limit")
+        # Keep the caller's list. _execute_write checks its length again
+        # immediately before any SQL, so a later append cannot slip past.
         return body
 
     def _encode_filter(self, kind: str, name: str, value: object) -> SQLValue:
@@ -608,6 +610,8 @@ class _Query:
         return encoded
 
     def _execute_write(self, kind: str, rows: list[dict[str, object]]) -> QueryResult:
+        if not rows or len(rows) > _BATCH_CAP:
+            raise ValueError("mutation batch limit")
         prepared = [self._prepare(row, partial=False) for row in rows]
         if self._table == "daily_snapshots" and kind == "upsert" and len(prepared) == 1:
             existing = self._snapshot(prepared[0]["date"])
@@ -643,10 +647,11 @@ class _Query:
             self._require_update_claim(keys, encoded)
         params: list[SQLValue] = list(encoded.values())
         assignments = ", ".join(_q(column) + " = ?" for column in encoded)
-        where = " AND ".join(_q(column) + " = ?" for column, _value in keys)
-        key_params = [encode_column(self._table, column, value) for column, value in keys]
-        params.extend(key_params)
-        sql = "UPDATE " + _q(self._table) + " SET " + assignments + " WHERE " + where
+        # The key check above only proves a full key was supplied. Every
+        # caller predicate still belongs in the WHERE, including a second
+        # equality and any lt/gte/in_ guard.
+        where = [self._predicate(filt, params) for filt in self._filters]
+        sql = "UPDATE " + _q(self._table) + " SET " + assignments + " WHERE " + " AND ".join(where)
         if self._table == "documents":
             sql += " AND " + _q("workspace_id") + " = ?"
             params.append(self._client._workspace_id)

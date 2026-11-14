@@ -342,7 +342,65 @@ def test_rejected_operations_do_not_reach_the_executor(metadata):
     for name in ("delete", "rpc", "join"):
         with pytest.raises(AttributeError):
             getattr(builder, name)()
+    held = [{"date": "2026-01-10", "title": "t", "document_key": "held"}]
+    insert = client.table("documents").insert(held)
+    held.extend(
+        {"date": "2026-01-10", "title": "t", "document_key": f"held-{i}"} for i in range(100)
+    )
+    upsert_rows = [{"date": "2026-01-10", "title": "t", "document_key": "held-upsert"}]
+    upsert = client.table("documents").upsert(upsert_rows)
+    upsert_rows.extend(
+        {"date": "2026-01-10", "title": "t", "document_key": f"up-{i}"} for i in range(100)
+    )
+    for call in (insert.execute, upsert.execute):
+        with pytest.raises(ValueError, match="mutation batch limit"):
+            call()
     assert guard.calls == []
+
+
+def test_update_applies_every_predicate(metadata, executor):
+    client = _client(metadata, executor, HOUSE)
+    _publish(client, workspace_id=HOUSE, document_key="brief", date_str="2026-01-10", title="one")
+    stored = (
+        client.table("documents").select("id,title,content").eq("document_key", "brief").execute()
+    )
+    doc_id = stored.data[0]["id"]
+
+    def content():
+        rows = client.table("documents").select("content").eq("id", doc_id).execute()
+        return rows.data[0]["content"]
+
+    mismatched = (
+        client.table("documents")
+        .update({"content": "replacement"})
+        .eq("id", doc_id)
+        .eq("date", "1999-01-01")
+    )
+    duplicated = (
+        client.table("documents")
+        .update({"content": "replacement"})
+        .eq("id", doc_id)
+        .eq("id", "00000000-0000-4000-8000-000000000001")
+    )
+    older = (
+        client.table("documents")
+        .update({"content": "replacement"})
+        .eq("id", doc_id)
+        .lt("date", "2026-01-01")
+    )
+    for query in (mismatched, duplicated, older):
+        with pytest.raises(ValueError, match="matched no row"):
+            query.execute()
+        assert content() is None
+    changed = (
+        client.table("documents")
+        .update({"content": "replacement"})
+        .eq("id", doc_id)
+        .eq("title", "one")
+        .execute()
+    )
+    assert changed.data[0]["content"] == "replacement"
+    assert content() == "replacement"
 
 
 def test_archive_write_requires_verified_claim_and_keeps_id(metadata, executor):
