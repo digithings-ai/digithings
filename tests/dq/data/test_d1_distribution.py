@@ -18,12 +18,37 @@ ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_archives_and_installed_exports(tmp_path):
-    dist = ROOT / ".agent-tmp/d1-58-dist"
+    # Build from a copy so setuptools egg-info stays out of the checkout.
+    # --skip-dependency-check is the build frontend's probe for the wheel
+    # module. The module is not installed here or on the Linux runner.
+    # The assertions below still require the produced archives.
+    package = tmp_path / "package"
+    shutil.copytree(
+        ROOT / "digiquant",
+        package,
+        ignore=shutil.ignore_patterns("*.egg-info", "build", "dist", "__pycache__", ".agent-tmp"),
+    )
+    dist = tmp_path / "dist"
+    built = subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "build",
+            "--no-isolation",
+            "--skip-dependency-check",
+            "--outdir",
+            str(dist),
+            str(package),
+        ],
+        cwd=tmp_path,
+        env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+        capture_output=True,
+        text=True,
+    )
+    assert built.returncode == 0, built.stderr
     wheels = list(dist.glob("digiquant-*.whl"))
     sources = list(dist.glob("digiquant-*.tar.gz"))
-    assert len(wheels) == len(sources) == 1, (
-        "build wheel/sdist offline before distribution acceptance"
-    )
+    assert len(wheels) == len(sources) == 1, built.stderr
     with zipfile.ZipFile(wheels[0]) as archive:
         sql = archive.read("digiquant/data/store/d1_schema.sql")
     with tarfile.open(sources[0]) as archive:

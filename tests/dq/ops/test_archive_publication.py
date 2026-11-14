@@ -1302,9 +1302,9 @@ def test_cleanup_sql_over_the_request_cap_publishes_nothing(db, tmp_path: Path) 
 def test_zstandard_is_not_imported_at_module_scope() -> None:
     import ast
 
-    source = Path(
-        "/Users/chrisstefan/.t3/worktrees/digithings/t3-c1b69580/digiquant/src/digiquant/ops/archive_publication.py"
-    ).read_text()
+    import digiquant.ops.archive_publication as publication
+
+    source = Path(publication.__file__).read_text(encoding="utf-8")
     tree = ast.parse(source)
     for node in tree.body:
         if isinstance(node, ast.Import):

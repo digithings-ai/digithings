@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import os
-import socket
+import shutil
 import subprocess
 import sys
 from datetime import date, datetime, timezone
+from pathlib import Path
 from urllib.parse import urlparse
 
 import pytest
@@ -199,17 +200,38 @@ def test_fresh_research_graph_crash_reopen_resume(resources, monkeypatch):
 
 
 def test_sandbox_network_contract():
-    script = "import socket; s=socket.socket(); s.settimeout(.5); s.connect(('1.1.1.1', 443))"
-    denied = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True)
-    assert denied.returncode != 0
-    assert "Operation not permitted" in denied.stderr
-    for family, address in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
-        with socket.socket(family) as listener, socket.socket(family) as client:
-            listener.bind((address, 0))
-            listener.listen()
-            client.connect(listener.getsockname())
-            accepted, _ = listener.accept()
-            accepted.close()
+    profile = Path(__file__).resolve().parents[1] / "data" / "fixtures" / "loopback.sb"
+    sandbox = shutil.which("sandbox-exec")
+    if sandbox is None:
+        if sys.platform == "darwin":
+            pytest.fail("sandbox-exec is required to apply the loopback network profile")
+        pytest.skip("sandbox-exec is macOS-only; Linux CI cannot apply the loopback profile")
+    script = """
+import socket, sys
+try:
+    connection = socket.socket()
+    connection.settimeout(0.5)
+    connection.connect(("1.1.1.1", 443))
+except OSError as exc:
+    message = str(exc)
+else:
+    sys.exit("external connect was permitted")
+if "Operation not permitted" not in message:
+    sys.exit(message)
+for family, address in ((socket.AF_INET, "127.0.0.1"), (socket.AF_INET6, "::1")):
+    with socket.socket(family) as listener, socket.socket(family) as client:
+        listener.bind((address, 0))
+        listener.listen()
+        client.connect(listener.getsockname())
+        accepted, _ = listener.accept()
+        accepted.close()
+"""
+    checked = subprocess.run(
+        [sandbox, "-f", str(profile), sys.executable, "-c", script],
+        capture_output=True,
+        text=True,
+    )
+    assert checked.returncode == 0, checked.stderr or checked.stdout
 
 
 def test_namespaces_and_numeric_timestamp_parity(resources):

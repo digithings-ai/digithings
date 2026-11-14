@@ -59,7 +59,7 @@ PRIVATE = "33333333-3333-4333-8333-333333333333"
 TOKEN = "mcp-secret-token"
 TS = "2024-05-06T07:08:09.123456+00:00"
 ROOT = Path(__file__).resolve().parents[3]
-PYTHON = "/Users/chrisstefan/Code/digithings/.venv/bin/python"
+PYTHON = sys.executable
 
 
 def _database(path: Path) -> tuple[sqlite3.Connection, SQLiteExecutor]:
