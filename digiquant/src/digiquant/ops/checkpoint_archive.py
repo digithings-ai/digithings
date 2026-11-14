@@ -779,6 +779,19 @@ def archive_thread(
     can never orphan a trace. A registry-insert failure raises before the NULL
     update, so the Supabase row is kept.
     """
+    # Lazy import: archive_publication imports this module's key helpers.
+    publisher = getattr(client, "archive_publisher", None)
+    if publisher is not None:
+        from digiquant.ops.archive_publication import ObjectPublisher, archive_thread_guarded
+
+        if isinstance(publisher, ObjectPublisher):
+            return archive_thread_guarded(
+                client,
+                store,
+                thread_id,
+                owner=owner,
+                payload_reader=payload_reader,
+            )
     entries: list[ArchiveEntry] = []
     for table in BLOB_TABLES:
         rows = _fetch_thread_rows(client, table, thread_id, payload_reader=payload_reader)
@@ -838,6 +851,19 @@ def archive_documents(
     registry-insert failure raises before the NULL update, so a failed
     archive always keeps the Supabase row.
     """
+    # Lazy import: archive_publication imports this module's key helpers.
+    publisher = getattr(client, "archive_publisher", None)
+    if publisher is not None:
+        from digiquant.ops.archive_publication import ObjectPublisher, archive_documents_guarded
+
+        if isinstance(publisher, ObjectPublisher):
+            return archive_documents_guarded(
+                client,
+                store,
+                workspace,
+                owner=owner,
+                payload_reader=payload_reader,
+            )
     key_cols = DOCUMENT_KEY_COLUMNS
     # Page explicitly: PostgREST silently caps one response at 1000 rows.
     key_rows = _scan_all(
