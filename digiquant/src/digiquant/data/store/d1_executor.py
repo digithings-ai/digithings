@@ -9,9 +9,32 @@ environment configuration, resource lifecycle or write retries belong here.
 Project BLOBs as ``CASE WHEN blob IS NULL THEN NULL ELSE hex(blob) END AS
 "__dq_blob_hex__blob"``. Both backends decode that reserved alias into ``blob``
 bytes, preserving NULL and empty bytes. Raw D1 array results are ambiguous and
-rejected. SQL must be trusted package SQL, with transaction control left to the
-executor. Schema-aware inline/object limits belong to the mutation owner; this
-port bounds the complete encoded request and aggregate response to 1 MiB.
+rejected.
+
+Project every REAL expression with ``project_real(expression, column)``. The
+fragment is trusted package SQL: it evaluates ``expression`` once and aliases
+``printf('%!.17g')`` text as ``__dq_real_text__<column>``. SQL NULL stays None.
+``Inf`` / ``-Inf`` and any text that is not strictly closer to its parsed float
+than to either neighbor fail closed. After D1 has dispatched, that failure is
+``CommitOutcomeUnknown``; SQLite checks the text before commit and rolls back.
+Naked D1 JSON is not a REAL channel. It turns non-finite REAL into null and can
+turn an integral REAL into an integer token, including values Python then
+rejects or silently reads as ``int``. Do not select a REAL without the
+projection. A later metadata client builds ``project_real(expr, name)`` for
+every REAL select/returning expression and writes ``CAST(? AS REAL)`` for a
+float parameter. ``expr`` and ``name`` are package SQL, not user text.
+
+Float parameters are JSON numbers whose token contains ``.`` or an exponent.
+Integer tokens are only the safe range ``±(2**53-1)``. The transport must
+reject every other integer token before ``prepare.bind`` and bind each finite
+real-form token as a JavaScript number; that is what local D1 stores as REAL.
+SQLite receives the original Python ``float``. Unsafe Python ``int`` values
+still fail preflight and make no request. ``printf`` does not preserve signed
+zero. Nothing here is evidence about cloud D1.
+
+SQL must be trusted package SQL, with transaction control left to the executor.
+Schema-aware inline/object limits belong to the mutation owner; this port
+bounds the complete encoded request and aggregate response to 1 MiB.
 """
 
 from __future__ import annotations
@@ -22,6 +45,7 @@ import re
 import sqlite3
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from decimal import Decimal, InvalidOperation
 from typing import Protocol
 
 from .d1_codecs import Row, SQLValue
@@ -29,7 +53,9 @@ from .d1_codecs import Row, SQLValue
 _MAX_BYTES = 1024 * 1024
 _SAFE_INT = 2**53 - 1
 _BLOB_PREFIX = "__dq_blob_hex__"
+_REAL_PREFIX = "__dq_real_text__"
 _HEX = re.compile(r"(?:[0-9a-fA-F]{2})*")
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 
 @dataclass(frozen=True)
@@ -56,6 +82,55 @@ class ExecutorError(RuntimeError):
 
 class CommitOutcomeUnknown(ExecutorError):
     """Caller must reconcile exact intended identities before replaying a write."""
+
+
+def project_real(expression: str, column: str) -> str:
+    """Trusted REAL projection. ``expression`` is package SQL, not user text.
+
+    A later bounded client wraps every REAL select or RETURNING expression with
+    this helper and writes float parameters as ``CAST(? AS REAL)``. The local
+    D1 transport binds a finite JSON number; it does not accept a typed object.
+    """
+    if (
+        type(expression) is not str
+        or not expression
+        or type(column) is not str
+        or _IDENT.fullmatch(column) is None
+    ):
+        raise ValueError("invalid real projection")
+    return (
+        "(SELECT CASE WHEN typeof(v) = 'null' THEN NULL "
+        "WHEN typeof(v) = 'real' THEN printf('%!.17g', v) "
+        "ELSE '__dq_real_invalid__' END FROM (SELECT "
+        + expression
+        + ' AS v)) AS "__dq_real_text__'
+        + column
+        + '"'
+    )
+
+
+def _decode_real(value: object) -> float | None:
+    if value is None:
+        return None
+    if type(value) is not str:
+        raise ValueError("invalid real projection")
+    try:
+        parsed = float(value)
+        decimal = Decimal(value)
+    except (ValueError, InvalidOperation, OverflowError):
+        raise ValueError("invalid real projection") from None
+    if not math.isfinite(parsed):
+        raise ValueError("invalid real projection")
+    # Reject ties and any spelling closer to another float. Naked JSON null is
+    # not a proof of SQL NULL, and an unsafe integer token is not a REAL.
+    distance = abs(decimal - Decimal(parsed))
+    for edge in (math.inf, -math.inf):
+        neighbor = math.nextafter(parsed, edge)
+        if neighbor == parsed or not math.isfinite(neighbor):
+            continue
+        if abs(decimal - Decimal(neighbor)) <= distance:
+            raise ValueError("invalid real projection")
+    return parsed
 
 
 def _value(value: object) -> SQLValue:
@@ -147,6 +222,11 @@ def _rows(rows: object) -> list[Row]:
                 ):
                     raise ValueError("invalid blob projection")
                 value = bytes.fromhex(value) if value is not None else None
+            elif key.startswith(_REAL_PREFIX):
+                key = key[len(_REAL_PREFIX) :]
+                if not key:
+                    raise ValueError("invalid real projection")
+                value = _decode_real(value)
             if key in output:
                 raise ValueError("duplicate column")
             output[key] = _value(value)

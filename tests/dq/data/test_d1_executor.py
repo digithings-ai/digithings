@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import importlib.util
+import math
 import os
 import sqlite3
 from dataclasses import FrozenInstanceError
@@ -414,6 +415,171 @@ if os.environ.get("D1_LOCAL_TEST") == "1":
         with pytest.raises(api.ExecutorError) as caught:
             api.D1Executor(lambda _: response).execute("SELECT 1", ())
         assert not isinstance(caught.value, api.CommitOutcomeUnknown)
+
+    def test_worker_rejects_unsafe_integer_tokens_and_binds_real_tokens(local_d1_client):
+        headers = {"content-type": "application/json"}
+        unsafe = local_d1_client.post(
+            "/",
+            content=b'{"sql":"SELECT ? AS v","params":[9007199254740993]}',
+            headers=headers,
+        )
+        assert unsafe.status_code == 200
+        assert unsafe.json() == {"success": False}
+        bound = local_d1_client.post(
+            "/",
+            content=(
+                b'{"sql":"SELECT typeof(v) AS ty, printf(\'%!.17g\', v) AS t '
+                b'FROM (SELECT ? AS v)","params":[1e+20]}'
+            ),
+            headers=headers,
+        )
+        assert bound.status_code == 200
+        assert bound.json()["success"] is True
+        assert bound.json()["result"]["results"] == [{"ty": "real", "t": "1.0e+20"}]
+
+
+def _project_real(expression, column):
+    """Trusted REAL projection the production helper has to emit unchanged."""
+    return (
+        "(SELECT CASE WHEN typeof(v) = 'null' THEN NULL "
+        "WHEN typeof(v) = 'real' THEN printf('%!.17g', v) "
+        "ELSE '__dq_real_invalid__' END FROM (SELECT "
+        + expression
+        + ' AS v)) AS "__dq_real_text__'
+        + column
+        + '"'
+    )
+
+
+_FINITE_REALS = (
+    1e20,
+    -1e20,
+    float(2**53),
+    -float(2**53),
+    math.nextafter(float(2**53), math.inf),
+    math.nextafter(float(2**53), -math.inf),
+    math.nextafter(-float(2**53), math.inf),
+    math.nextafter(-float(2**53), -math.inf),
+    1.5,
+    -1.5,
+    0.1,
+    -0.1,
+    1.0,
+    -1.0,
+    math.nextafter(1.0, 2.0),
+    1.7976931348623157e308,
+    -1.7976931348623157e308,
+    5e-324,
+    -5e-324,
+    2.2250738585072014e-308,
+)
+
+
+def test_projected_real_text_decodes_and_lossy_text_is_unknown(api):
+    def response(value):
+        return httpx.Response(
+            200,
+            json={
+                "success": True,
+                "result": {"success": True, "results": [{"__dq_real_text__v": value}]},
+            },
+        )
+
+    executor = api.D1Executor(lambda _: response("1.0e+20"))
+    assert executor.execute("SELECT " + _project_real("CAST(? AS REAL)", "v"), (1e20,)) == [
+        {"v": 1e20}
+    ]
+    assert type(executor.execute("SELECT 1", ())[0]["v"]) is float
+    assert api.D1Executor(lambda _: response(None)).execute("SELECT 1", ()) == [{"v": None}]
+    assert api.D1Executor(lambda _: response("0.1")).execute("SELECT 1", ()) == [{"v": 0.1}]
+    assert api.D1Executor(lambda _: response("0.10000000000000001")).execute("SELECT 1", ()) == [
+        {"v": 0.1}
+    ]
+    for value in ("Inf", "-Inf", "__dq_real_invalid__", "9007199254740993", "9007199254740993.0"):
+        with pytest.raises(api.CommitOutcomeUnknown):
+            api.D1Executor(lambda _, value=value: response(value)).execute("SELECT 1", ())
+    naked = httpx.Response(
+        200,
+        json={"success": True, "result": {"success": True, "results": [{"v": 10**20}]}},
+    )
+    with pytest.raises(api.CommitOutcomeUnknown):
+        api.D1Executor(lambda _: naked).execute("SELECT 1", ())
+
+
+@pytest.mark.parametrize("value", [2**53, -(2**53), 2**53 + 1, -(2**53 + 1)])
+def test_unsafe_integers_do_not_reach_transport(api, value):
+    def forbidden(_payload):
+        pytest.fail("unsafe integer reached transport")
+
+    with pytest.raises(api.ExecutorError) as caught:
+        api.D1Executor(forbidden).execute("SELECT ?", (value,))
+    assert not isinstance(caught.value, api.CommitOutcomeUnknown)
+
+
+def test_integer_and_real_results_keep_python_types(api, executor):
+    row = executor.execute(
+        "SELECT ? AS i, " + _project_real("CAST(? AS REAL)", "r"),
+        (2**53 - 1, float(2**53)),
+    )[0]
+    assert type(row["i"]) is int and row["i"] == 2**53 - 1
+    assert type(row["r"]) is float and row["r"] == float(2**53)
+    one = executor.execute(
+        "SELECT ? AS i, " + _project_real("CAST(? AS REAL)", "r"),
+        (1, 1.0),
+    )[0]
+    assert type(one["i"]) is int and one["i"] == 1
+    assert type(one["r"]) is float and one["r"] == 1.0
+
+
+def test_finite_reals_bind_return_and_reread(api, executor):
+    executor.execute("CREATE TABLE real_probe (id INTEGER PRIMARY KEY, v REAL)", ())
+    insert = (
+        "INSERT INTO real_probe (id, v) VALUES (?, CAST(? AS REAL)) RETURNING "
+        + _project_real("v", "v")
+    )
+    read = "SELECT " + _project_real("v", "v") + " FROM real_probe WHERE id = ?"
+    for index, value in enumerate(_FINITE_REALS, start=1):
+        returned = executor.execute(insert, (index, value))
+        assert returned == [{"v": value}]
+        assert type(returned[0]["v"]) is float
+        stored = executor.execute(read, (index,))
+        assert stored == [{"v": value}]
+        assert type(stored[0]["v"]) is float
+    literal = executor.execute("SELECT " + _project_real("CAST(1e20 AS REAL)", "v"), ())
+    assert literal == [{"v": 1e20}]
+    assert type(literal[0]["v"]) is float
+    assert api.project_real("CAST(? AS REAL)", "v") == _project_real("CAST(? AS REAL)", "v")
+    assert api.project_real("v", "v") == _project_real("v", "v")
+    assert api.project_real("CAST(1e20 AS REAL)", "v") == _project_real("CAST(1e20 AS REAL)", "v")
+
+
+def test_projected_null_stays_none(api, executor):
+    executor.execute("CREATE TABLE null_probe (id INTEGER PRIMARY KEY, v REAL)", ())
+    insert = "INSERT INTO null_probe (id, v) VALUES (1, NULL) RETURNING " + _project_real("v", "v")
+    assert executor.execute(insert, ()) == [{"v": None}]
+    assert executor.execute("SELECT " + _project_real("v", "v") + " FROM null_probe", ()) == [
+        {"v": None}
+    ]
+    bound = "INSERT INTO null_probe (id, v) VALUES (2, ?) RETURNING " + _project_real("v", "v")
+    assert executor.execute(bound, (None,)) == [{"v": None}]
+
+
+def test_nonfinite_real_mutation_is_not_a_successful_null(api, executor):
+    executor.execute("CREATE TABLE nonfinite_probe (id INTEGER PRIMARY KEY)", ())
+    statement = "INSERT INTO nonfinite_probe (id) VALUES (1) RETURNING " + _project_real(
+        "1e999", "v"
+    )
+    with pytest.raises(api.ExecutorError) as caught:
+        executor.execute(statement, ())
+    durable = executor.execute("SELECT id FROM nonfinite_probe", ())
+    assert "1e999" not in str(caught.value)
+    assert caught.value.__cause__ is None
+    if isinstance(executor, api.SQLiteExecutor):
+        assert not isinstance(caught.value, api.CommitOutcomeUnknown)
+        assert durable == []
+    else:
+        assert isinstance(caught.value, api.CommitOutcomeUnknown)
+        assert durable == [{"id": 1}]
 
 
 def test_sqlite_explicit_transactions_work_with_autocommit_connection(api):
