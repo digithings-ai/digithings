@@ -100,12 +100,17 @@ class ScriptedExecutor:
         self.lose_pointer_ack = False
         self.fail_null = False
         self.change_blob: tuple[str, bytes] | None = None
+        self.before_null = None
 
     def execute(self, sql: str, params: object) -> list[dict[str, object]]:
         return self.batch((BoundStatement(sql, tuple(params)),))[0]  # type: ignore[arg-type]
 
     def batch(self, statements: object) -> list[list[dict[str, object]]]:
         batch = tuple(statements)  # type: ignore[arg-type]
+        if self.before_null is not None and any(_null_update(statement.sql) for statement in batch):
+            hook = self.before_null
+            self.before_null = None
+            hook()
         if self.change_blob and any(_null_update(statement.sql) for statement in batch):
             thread_id, blob = self.change_blob
             self.change_blob = None
@@ -932,6 +937,317 @@ def test_guarded_dispatch_uses_the_publisher_and_historical_keys(db, store: Coun
     assert {row["owner"] for row in _pointers(executor)} == {HOUSE}
     assert publisher.workspace_id == HOUSE
     assert all(row["state"] == "verified" for row in _claims(executor))
+
+
+class _S3Error(Exception):
+    def __init__(self, code: str, status: int) -> None:
+        super().__init__(code)
+        self.response = {
+            "Error": {"Code": code},
+            "ResponseMetadata": {"HTTPStatusCode": status},
+        }
+
+
+class S3ShapedStore:
+    """Dict store whose missing key is an S3 NoSuchKey, not KeyError."""
+
+    def __init__(self, inner: object) -> None:
+        self.inner = inner
+        self.puts: list[tuple[str, bytes]] = []
+
+    def put(self, key: str, data: bytes) -> None:
+        self.puts.append((key, bytes(data)))
+        self.inner.put(key, data)  # type: ignore[attr-defined]
+
+    def get(self, key: str) -> bytes:
+        try:
+            return self.inner.get(key)  # type: ignore[attr-defined]
+        except KeyError as exc:
+            raise _S3Error("NoSuchKey", 404) from exc
+
+
+class S3DeniedStore:
+    def __init__(self) -> None:
+        self.puts: list[str] = []
+
+    def get(self, key: str) -> bytes:
+        raise _S3Error("AccessDenied", 403)
+
+    def put(self, key: str, data: bytes) -> None:
+        self.puts.append(key)
+
+
+def test_s3_missing_key_reserves_puts_and_verifies(db) -> None:
+    _connection, executor = db
+    _own(executor)
+    _blob(executor)
+    shaped = S3ShapedStore(FakeR2())
+    client, _publisher = _bind(executor, shaped)
+    key = blob_key(THREAD, "checkpoint_blobs", "phase", "phase/v1")
+    manifest = archive_thread(client, shaped, THREAD)
+    assert len(manifest.entries) == 1
+    assert len(shaped.puts) == 1
+    assert shaped.inner.get(key) == compress_payload(b"live-blob")
+    assert _claims(executor) == [
+        {
+            "r2_key": key,
+            "workspace_id": HOUSE,
+            "source_table": "checkpoint_blobs",
+            "source_key": _claims(executor)[0]["source_key"],
+            "sha256": hashlib.sha256(compress_payload(b"live-blob")).hexdigest(),
+            "size": len(compress_payload(b"live-blob")),
+            "state": "verified",
+        }
+    ]
+    assert _stored_blob(executor) is None
+
+
+def test_s3_access_denied_propagates_without_put(db) -> None:
+    _connection, executor = db
+    _own(executor)
+    _blob(executor)
+    denied = S3DeniedStore()
+    client, _publisher = _bind(executor, denied)
+    with pytest.raises(_S3Error, match="AccessDenied"):
+        archive_thread(client, denied, THREAD)
+    assert denied.puts == []
+    assert _stored_blob(executor) == b"live-blob"
+    claims = _claims(executor)
+    assert len(claims) == 1
+    assert claims[0]["state"] == "pending"
+    assert _pointers(executor) == []
+
+
+def test_document_replacement_is_not_cleared(db, store: CountingStore) -> None:
+    from digiquant.ops.archive_publication import ConcurrentChangeError
+
+    _connection, executor = db
+    payload = {"body": "kept"}
+    old_id = f"{HOUSE}:note:2026-01-01"
+    new_id = f"{old_id}:replacement"
+    _document(executor, document="note", day="2026-01-01", payload=payload)
+    _document(executor, document="note", day="2026-01-02", payload={"body": "newest"})
+    scripted = ScriptedExecutor(executor)
+
+    def replace() -> None:
+        executor.execute(  # type: ignore[attr-defined]
+            'UPDATE "documents" SET "id" = ? WHERE "id" = ?',
+            (new_id, old_id),
+        )
+
+    scripted.before_null = replace
+    client, _publisher = _bind(scripted, store)
+    with pytest.raises(ConcurrentChangeError, match="concurrent-change"):
+        archive_documents(client, store, HOUSE)
+    rows = executor.execute(
+        'SELECT "id", "doc_type", "payload" FROM "documents" WHERE "date" = ?',
+        ("2026-01-01",),
+    )
+    assert rows == [
+        {
+            "id": new_id,
+            "doc_type": "Daily Digest",
+            "payload": encode_column("documents", "payload", payload),
+        }
+    ]
+
+
+def test_already_null_checkpoint_matches_only_the_original_generation(
+    db, store: CountingStore
+) -> None:
+    _connection, executor = db
+    _own(executor)
+    _blob(executor, blob=b"original", type_="json")
+    scripted = ScriptedExecutor(executor)
+
+    def clear_same_generation() -> None:
+        executor.execute(  # type: ignore[attr-defined]
+            'UPDATE "checkpoint_blobs" SET "blob" = NULL WHERE "thread_id" = ?',
+            (THREAD,),
+        )
+
+    scripted.before_null = clear_same_generation
+    client, _publisher = _bind(scripted, store)
+    manifest = archive_thread(client, store, THREAD)
+    assert len(manifest.entries) == 1
+    assert _stored_blob(executor) is None
+    kept = executor.execute(
+        'SELECT "type", "channel" FROM "checkpoint_blobs" WHERE "thread_id" = ?',
+        (THREAD,),
+    )
+    assert kept == [{"type": "json", "channel": "phase"}]
+
+
+def test_already_null_document_matches_only_the_original_generation(
+    db, store: CountingStore
+) -> None:
+    _connection, executor = db
+    old_id = f"{HOUSE}:note:2026-01-01"
+    _document(executor, document="note", day="2026-01-01", payload={"body": "kept"})
+    _document(executor, document="note", day="2026-01-02", payload={"body": "newest"})
+    scripted = ScriptedExecutor(executor)
+
+    def clear_same_generation() -> None:
+        executor.execute(  # type: ignore[attr-defined]
+            'UPDATE "documents" SET "payload" = NULL WHERE "id" = ?',
+            (old_id,),
+        )
+
+    scripted.before_null = clear_same_generation
+    client, _publisher = _bind(scripted, store)
+    assert archive_documents(client, store, HOUSE) == 1
+    rows = executor.execute(
+        'SELECT "id", "doc_type", "payload" FROM "documents" WHERE "date" = ?',
+        ("2026-01-01",),
+    )
+    assert rows == [{"id": old_id, "doc_type": "Daily Digest", "payload": None}]
+
+
+def test_changed_checkpoint_type_with_null_blob_is_concurrent(tmp_path: Path) -> None:
+    from digiquant.ops.archive_publication import ConcurrentChangeError
+
+    _connection, executor = _open(tmp_path / "type-change.sqlite")
+    _own(executor)
+    _blob(executor, blob=b"original", type_="json")
+    store = CountingStore(FileBackend(tmp_path / "type-objects"))
+    scripted = ScriptedExecutor(executor)
+
+    def change_type() -> None:
+        executor.execute(  # type: ignore[attr-defined]
+            'UPDATE "checkpoint_blobs" SET "type" = ?, "blob" = NULL WHERE "thread_id" = ?',
+            ("msgpack", THREAD),
+        )
+
+    scripted.before_null = change_type
+    client, _publisher = _bind(scripted, store)
+    with pytest.raises(ConcurrentChangeError, match="concurrent-change"):
+        archive_thread(client, store, THREAD)
+    rows = executor.execute(
+        'SELECT "type", "blob" FROM "checkpoint_blobs" WHERE "thread_id" = ?',
+        (THREAD,),
+    )
+    assert rows == [{"type": "msgpack", "blob": None}]
+
+
+def test_changed_write_channel_with_null_blob_is_concurrent(db, tmp_path: Path) -> None:
+    from digiquant.ops.archive_publication import ConcurrentChangeError
+
+    _connection, executor = db
+    _own(executor)
+    _write(executor, blob=b"pending")
+    store = CountingStore(FileBackend(tmp_path / "channel-objects"))
+    scripted = ScriptedExecutor(executor)
+
+    def change_channel() -> None:
+        executor.execute(  # type: ignore[attr-defined]
+            'UPDATE "checkpoint_writes" SET "channel" = ?, "blob" = NULL WHERE "thread_id" = ?',
+            ("other", THREAD),
+        )
+
+    scripted.before_null = change_channel
+    client, _publisher = _bind(scripted, store)
+    with pytest.raises(ConcurrentChangeError, match="concurrent-change"):
+        archive_thread(client, store, THREAD)
+    rows = executor.execute(
+        'SELECT "channel", "type", "blob" FROM "checkpoint_writes" WHERE "thread_id" = ?',
+        (THREAD,),
+    )
+    assert rows == [{"channel": "other", "type": "json", "blob": None}]
+
+
+def test_changed_document_generation_with_null_payload_is_concurrent(
+    db, store: CountingStore
+) -> None:
+    from digiquant.ops.archive_publication import ConcurrentChangeError
+
+    _connection, executor = db
+    old_id = f"{HOUSE}:note:2026-01-01"
+    new_id = f"{old_id}:other"
+    _document(executor, document="note", day="2026-01-01", payload={"body": "kept"})
+    _document(executor, document="note", day="2026-01-02", payload={"body": "newest"})
+    scripted = ScriptedExecutor(executor)
+
+    def replace() -> None:
+        executor.execute(  # type: ignore[attr-defined]
+            'UPDATE "documents" SET "id" = ?, "doc_type" = ?, "payload" = NULL WHERE "id" = ?',
+            (new_id, "Daily Delta", old_id),
+        )
+
+    scripted.before_null = replace
+    client, _publisher = _bind(scripted, store)
+    with pytest.raises(ConcurrentChangeError, match="concurrent-change"):
+        archive_documents(client, store, HOUSE)
+    rows = executor.execute(
+        'SELECT "id", "doc_type", "payload" FROM "documents" WHERE "date" = ?',
+        ("2026-01-01",),
+    )
+    assert rows == [{"id": new_id, "doc_type": "Daily Delta", "payload": None}]
+
+
+def test_oversized_raw_payload_is_rejected_before_mutation(db, tmp_path: Path) -> None:
+    _connection, executor = db
+    _own(executor)
+    _blob(executor, blob=b"small")
+    raw = b"\x00" * (16 * 1024 * 1024 + 1)
+    store = CountingStore(FileBackend(tmp_path / "raw-objects"))
+    client, publisher = _bind(executor, store)
+    key = blob_key(THREAD, "checkpoint_blobs", "phase", "phase/v1")
+    with pytest.raises(ValueError, match="archival payload limit"):
+        publisher.prepare(
+            "checkpoint_blobs",
+            {
+                "thread_id": THREAD,
+                "checkpoint_ns": "",
+                "channel": "phase",
+                "version": "v1",
+            },
+            key,
+            raw,
+        )
+    assert store.puts == []
+    assert store.gets == []
+    assert _claims(executor) == []
+
+    class HugeReader:
+        def fetch_row(self, table: str, key_row: dict[str, object]) -> dict[str, object]:
+            return {
+                "thread_id": THREAD,
+                "checkpoint_ns": "",
+                "channel": "phase",
+                "version": "v1",
+                "type": "json",
+                "blob": raw,
+            }
+
+    with pytest.raises(ValueError, match="archival payload limit"):
+        archive_thread(client, store, THREAD, payload_reader=HugeReader())
+    assert store.puts == []
+    assert _claims(executor) == []
+    assert _stored_blob(executor) == b"small"
+
+
+def test_cleanup_sql_over_the_request_cap_publishes_nothing(db, tmp_path: Path) -> None:
+    from digiquant.data.store.d1_executor import ExecutorError
+
+    _connection, executor = db
+    _own(executor)
+    # 262_000 0xFF bytes still fit an insert and a select. The cleanup CAS is
+    # the longer statement, and that request crosses the 1 MiB executor cap.
+    heavy = b"\xff" * 262_000
+    _blob(executor, channel="phase", blob=b"small")
+    _blob(executor, channel="heavy", blob=heavy)
+    store = CountingStore(FileBackend(tmp_path / "sql-objects"))
+    client, _publisher = _bind(executor, store)
+    with pytest.raises(ExecutorError, match="preflight"):
+        archive_thread(client, store, THREAD)
+    assert store.puts == []
+    assert _claims(executor) == []
+    assert _pointers(executor) == []
+    rows = executor.execute(
+        'SELECT "channel", length("blob") AS size FROM "checkpoint_blobs" ORDER BY "channel"',
+        (),
+    )
+    assert rows == [{"channel": "heavy", "size": 262_000}, {"channel": "phase", "size": 5}]
 
 
 def test_zstandard_is_not_imported_at_module_scope() -> None:

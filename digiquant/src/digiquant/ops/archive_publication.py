@@ -14,6 +14,7 @@ from typing import Any
 from digiquant.dashboard.tenancy import resolved_workspace_id
 from digiquant.data.store.d1_codecs import encode_column
 from digiquant.data.store.d1_executor import BoundStatement
+from digiquant.data.store.d1_executor import _preflight as _sql_preflight
 from digiquant.ops.checkpoint_archive import (
     BLOB_KEY_COLUMNS,
     BLOB_TABLES,
@@ -22,6 +23,7 @@ from digiquant.ops.checkpoint_archive import (
     ArchiveManifest,
     ArchiveVerifyError,
     _check_segments,
+    _is_missing_object_error,
     _now_iso,
     _payload_bytes,
     _row_filters,
@@ -33,6 +35,11 @@ from digiquant.ops.checkpoint_archive import (
 )
 
 _PAGE = 500
+# Package cap from the port contract, not a platform maximum. Raw bytes are
+# measured before compression: a tiny zstd body can still hide an oversized
+# source. The cleanup CAS is preflighted with the executor's 1 MiB request cap
+# before any claim or PUT, because that statement binds the live payload.
+_RAW_OBJECT_CAP = 16 * 1024 * 1024
 _IDENTITY_FIELDS = {
     "documents": ("workspace_id", "document_key", "date"),
     "checkpoints": ("thread_id", "checkpoint_ns", "checkpoint_id"),
@@ -177,6 +184,8 @@ class ObjectPublisher:
         _check_segments(key, what="object key", allow_partial_tail=False)
         if type(payload) is not bytes:
             raise ArchiveConflictError("conflict")
+        if len(payload) > _RAW_OBJECT_CAP:
+            raise ValueError("archival payload limit")
         identity, canonical = _canonical(source_table, source_key)
         self._authority(source_table, identity)
         stored = compress_payload(payload)
@@ -358,7 +367,7 @@ def archive_thread_guarded(
                     row=row,
                 )
             )
-    _preflight(candidates)
+    _preflight(publisher, candidates)
     entries: list[ArchiveEntry] = []
     for candidate in _dedupe(candidates):
         prepared = publisher.prepare(
@@ -414,6 +423,7 @@ def archive_documents_guarded(
                 "document_key": doc_key,
                 "date": row.get("date"),
             }
+            row = _with_document_id(publisher, row, identity)
             _identity, canonical = _canonical("documents", identity)
             candidates.append(
                 _Candidate(
@@ -425,7 +435,7 @@ def archive_documents_guarded(
                     row=row,
                 )
             )
-    _preflight(candidates)
+    _preflight(publisher, candidates)
     archived = 0
     for candidate in _dedupe(candidates):
         prepared = publisher.prepare(
@@ -434,7 +444,7 @@ def archive_documents_guarded(
         if prepared is None:
             continue
         _write_pointer(publisher, prepared)
-        _clear_document(publisher, client, candidate, prepared)
+        _clear_document(publisher, candidate, prepared)
         archived += 1
     return archived
 
@@ -487,10 +497,18 @@ def _digest_differs(row: dict[str, Any] | None, digest: str, size: int) -> bool:
 
 
 def _read_object(store: Any, key: str) -> bytes | None:
+    """Return the object, or None only when the key is absent.
+
+    FileBackend raises ``FileNotFoundError`` and a dict store raises
+    ``KeyError``. Production ``R2Backend.get`` raises boto3's ``ClientError``
+    (``NoSuchKey`` / 404). Bucket, authorization, and network faults propagate.
+    """
     try:
         data = store.get(key)
-    except (FileNotFoundError, KeyError):
-        return None
+    except Exception as exc:
+        if _is_missing_object_error(exc):
+            return None
+        raise
     if not isinstance(data, (bytes, bytearray, memoryview)):
         raise ArchiveVerifyError(f"read-back mismatch for {key}")
     return bytes(data)
@@ -577,9 +595,17 @@ def _load_document(client: Any, key_row: dict[str, Any], payload_reader: Any) ->
     return matches[0]
 
 
-def _preflight(candidates: list[_Candidate]) -> None:
+def _preflight(publisher: ObjectPublisher, candidates: list[_Candidate]) -> None:
+    """Reject the batch before any claim, PUT, pointer, or source change."""
     for candidate in candidates:
         _check_segments(candidate.key, what="object key", allow_partial_tail=False)
+        if len(candidate.payload) > _RAW_OBJECT_CAP:
+            raise ValueError("archival payload limit")
+        _sql_preflight(
+            (_source_statement(publisher, candidate),),
+            single=True,
+            operation="execute",
+        )
 
 
 def _dedupe(candidates: list[_Candidate]) -> list[_Candidate]:
@@ -612,38 +638,58 @@ def _write_pointer(publisher: ObjectPublisher, prepared: PreparedObject) -> None
     publisher._executor.execute(statement.sql, statement.params)
 
 
+def _source_statement(publisher: ObjectPublisher, candidate: _Candidate) -> BoundStatement:
+    """The cleanup CAS. Callers preflight this object before reserving the key."""
+    row = candidate.row
+    if candidate.table == "checkpoint_blobs":
+        return BoundStatement(
+            _NULL_BLOB,
+            (
+                row.get("thread_id"),
+                row.get("checkpoint_ns"),
+                row.get("channel"),
+                row.get("version"),
+                row.get("type"),
+                parse_postgrest_bytea(row.get("blob")),
+                publisher.workspace_id,
+            ),
+        )
+    if candidate.table == "checkpoint_writes":
+        return BoundStatement(
+            _NULL_WRITES,
+            (
+                row.get("thread_id"),
+                row.get("checkpoint_ns"),
+                row.get("checkpoint_id"),
+                row.get("task_id"),
+                row.get("idx"),
+                row.get("channel"),
+                row.get("type"),
+                parse_postgrest_bytea(row.get("blob")),
+                publisher.workspace_id,
+            ),
+        )
+    if candidate.table == "documents":
+        identity = candidate.identity
+        return BoundStatement(
+            _NULL_DOCUMENT,
+            (
+                _captured_document_id(row),
+                identity["workspace_id"],
+                identity["document_key"],
+                identity["date"],
+                row.get("doc_type"),
+                encode_column("documents", "payload", row.get("payload")),
+            ),
+        )
+    raise ArchiveConflictError("conflict")
+
+
 def _clear_checkpoint(
     publisher: ObjectPublisher, client: Any, candidate: _Candidate, prepared: PreparedObject
 ) -> None:
-    row = candidate.row
-    blob = parse_postgrest_bytea(row.get("blob"))
-    if candidate.table == "checkpoint_blobs":
-        sql = _NULL_BLOB
-        params: tuple[Any, ...] = (
-            row.get("thread_id"),
-            row.get("checkpoint_ns"),
-            row.get("channel"),
-            row.get("version"),
-            row.get("type"),
-            blob,
-            publisher.workspace_id,
-        )
-    elif candidate.table == "checkpoint_writes":
-        sql = _NULL_WRITES
-        params = (
-            row.get("thread_id"),
-            row.get("checkpoint_ns"),
-            row.get("checkpoint_id"),
-            row.get("task_id"),
-            row.get("idx"),
-            row.get("channel"),
-            row.get("type"),
-            blob,
-            publisher.workspace_id,
-        )
-    else:
-        raise ArchiveConflictError("conflict")
-    found = publisher._executor.execute(sql, params)
+    statement = _source_statement(publisher, candidate)
+    found = publisher._executor.execute(statement.sql, statement.params)
     if len(found) == 1:
         return
     if _checkpoint_cleared(client, candidate) and _pointer_visible(publisher, prepared):
@@ -652,58 +698,86 @@ def _clear_checkpoint(
 
 
 def _clear_document(
-    publisher: ObjectPublisher, client: Any, candidate: _Candidate, prepared: PreparedObject
+    publisher: ObjectPublisher, candidate: _Candidate, prepared: PreparedObject
 ) -> None:
-    row = candidate.row
-    identity = candidate.identity
-    doc_id = _document_id(publisher, row, identity)
-    payload = encode_column("documents", "payload", row.get("payload"))
-    found = publisher._executor.execute(
-        _NULL_DOCUMENT,
-        (
-            doc_id,
-            identity["workspace_id"],
-            identity["document_key"],
-            identity["date"],
-            row.get("doc_type"),
-            payload,
-        ),
-    )
+    statement = _source_statement(publisher, candidate)
+    found = publisher._executor.execute(statement.sql, statement.params)
     if len(found) == 1:
         return
-    if _document_cleared(client, identity) and _pointer_visible(publisher, prepared):
+    if _document_cleared(publisher, candidate) and _pointer_visible(publisher, prepared):
         return
     raise ConcurrentChangeError("concurrent-change")
 
 
-def _document_id(publisher: ObjectPublisher, row: dict[str, Any], identity: dict[str, Any]) -> str:
-    found = row.get("id")
-    if type(found) is str and found:
-        return found
+def _with_document_id(
+    publisher: ObjectPublisher, row: dict[str, Any], identity: dict[str, Any]
+) -> dict[str, Any]:
+    """Copy the row with the id captured before publication starts.
+
+    A later lookup by natural key would see a replacement row and could NULL
+    that generation. The id is not decoded as a UUID: historical rows are read
+    through the executor, which keeps the stored text.
+    """
     rows = publisher._executor.execute(
-        'SELECT "id" FROM "documents" WHERE "workspace_id" = ? AND "document_key" = ? '
-        'AND "date" = ?',
+        'SELECT "id", "doc_type" FROM "documents" WHERE "workspace_id" = ? '
+        'AND "document_key" = ? AND "date" = ?',
         (identity["workspace_id"], identity["document_key"], identity["date"]),
     )
-    if len(rows) != 1 or type(rows[0].get("id")) is not str:
+    if len(rows) != 1:
         raise ConcurrentChangeError("concurrent-change")
-    return str(rows[0]["id"])
+    found_id = rows[0].get("id")
+    if type(found_id) is not str or not found_id:
+        raise ConcurrentChangeError("concurrent-change")
+    if rows[0].get("doc_type") != row.get("doc_type"):
+        raise ConcurrentChangeError("concurrent-change")
+    existing = row.get("id")
+    if existing is not None and existing != found_id:
+        raise ConcurrentChangeError("concurrent-change")
+    stamped = dict(row)
+    stamped["id"] = found_id
+    return stamped
+
+
+def _captured_document_id(row: dict[str, Any]) -> str:
+    found = row.get("id")
+    if type(found) is not str or not found:
+        raise ConcurrentChangeError("concurrent-change")
+    return found
 
 
 def _checkpoint_cleared(client: Any, candidate: _Candidate) -> bool:
-    query = client.table(candidate.table).select("blob")
+    query = client.table(candidate.table).select("blob,type,channel")
     for column in BLOB_KEY_COLUMNS[candidate.table]:
         query = query.eq(column, candidate.row.get(column))
     rows = query.execute().data or []
-    return len(rows) == 1 and rows[0].get("blob") is None
+    if len(rows) != 1:
+        return False
+    current = rows[0]
+    # Type and channel are row attributes, not part of every primary key.
+    # A cleared blob under a new type or channel is a different generation.
+    return (
+        current.get("blob") is None
+        and current.get("type") == candidate.row.get("type")
+        and current.get("channel") == candidate.row.get("channel")
+    )
 
 
-def _document_cleared(client: Any, identity: dict[str, Any]) -> bool:
-    query = client.table("documents").select("payload")
-    for column, value in identity.items():
-        query = query.eq(column, value)
-    rows = query.execute().data or []
-    return len(rows) == 1 and rows[0].get("payload") is None
+def _document_cleared(publisher: ObjectPublisher, candidate: _Candidate) -> bool:
+    """Reread the stored text id. The metadata client decodes ids as UUIDs."""
+    identity = candidate.identity
+    rows = publisher._executor.execute(
+        'SELECT "id", "doc_type", "payload" FROM "documents" WHERE "workspace_id" = ? '
+        'AND "document_key" = ? AND "date" = ?',
+        (identity["workspace_id"], identity["document_key"], identity["date"]),
+    )
+    if len(rows) != 1:
+        return False
+    current = rows[0]
+    return (
+        current.get("payload") is None
+        and current.get("id") == candidate.row.get("id")
+        and current.get("doc_type") == candidate.row.get("doc_type")
+    )
 
 
 def _pointer_visible(publisher: ObjectPublisher, prepared: PreparedObject) -> bool:
