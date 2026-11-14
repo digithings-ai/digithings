@@ -44,3 +44,17 @@ __all__ = [
     "upsert_strategies",
     "upsert_tearsheet",
 ]
+
+from .d1 import D1MetadataClient
+from .d1_executor import BoundStatement, D1Executor, SQLExecutor, SQLiteExecutor
+from .persistence import PersistenceBundle, build_persistence
+
+__all__ += [
+    "D1MetadataClient",
+    "SQLExecutor",
+    "BoundStatement",
+    "D1Executor",
+    "SQLiteExecutor",
+    "build_persistence",
+    "PersistenceBundle",
+]
