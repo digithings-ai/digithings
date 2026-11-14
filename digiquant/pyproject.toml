@@ -165,6 +165,7 @@ dev = ["pytest>=8,<10", "pytest-cov>=4,<8", "ruff>=0.16,<0.17"]
 where = ["src"]
 
 [tool.setuptools.package-data]
+"digiquant.data.store" = ["d1_schema.sql"]
 # Skills, templates, config, and docs live alongside the engine packages
 # (digiquant.research, digiquant.portfolio) so they ship inside the wheel —
 # pip-installs are self-contained, no path-walking outside the package.
