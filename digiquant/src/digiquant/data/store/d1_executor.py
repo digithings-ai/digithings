@@ -13,24 +13,31 @@ rejected.
 
 Project every REAL expression with ``project_real(expression, column)``. The
 fragment is trusted package SQL: it evaluates ``expression`` once and aliases
-``printf('%!.17g')`` text as ``__dq_real_text__<column>``. SQL NULL stays None.
-``Inf`` / ``-Inf`` and any text that is not strictly closer to its parsed float
-than to either neighbor fail closed. After D1 has dispatched, that failure is
-``CommitOutcomeUnknown``; SQLite checks the text before commit and rolls back.
-Naked D1 JSON is not a REAL channel. It turns non-finite REAL into null and can
-turn an integral REAL into an integer token, including values Python then
-rejects or silently reads as ``int``. Do not select a REAL without the
-projection. A later metadata client builds ``project_real(expr, name)`` for
-every REAL select/returning expression and writes ``CAST(? AS REAL)`` for a
-float parameter. ``expr`` and ``name`` are package SQL, not user text.
+the result as ``__dq_real_text__<column>``. Callers use that one helper for
+both backends. SQL NULL stays None. A finite REAL is returned as the value
+itself, not as ``printf`` text: SQLite's ``printf`` decimal is not a lossless
+encoding of every stored double, while SQLite already gave Python the original
+float. D1 JSON may encode an integral REAL as an integer token. Integer and text
+spellings are accepted only when the decimal is strictly closer to its parsed
+float than to either neighbor, then returned as ``float``. ``Inf`` / ``-Inf``, NaN, and non-real
+storage produce the invalid marker and fail closed. After D1 has dispatched,
+that failure is ``CommitOutcomeUnknown``; SQLite checks the value before
+commit and rolls back. Naked D1 JSON is not a REAL channel. It turns
+non-finite REAL into null and can turn an integral REAL into an integer token,
+including values Python then rejects or silently reads as ``int``. Do not
+select a REAL without the projection. A later metadata client builds
+``project_real(expr, name)`` for every REAL select/returning expression and
+writes ``CAST(? AS REAL)`` for a float parameter. ``expr`` and ``name`` are
+package SQL, not user text.
 
 Float parameters are JSON numbers whose token contains ``.`` or an exponent.
 Integer tokens are only the safe range ``±(2**53-1)``. The transport must
 reject every other integer token before ``prepare.bind`` and bind each finite
 real-form token as a JavaScript number; that is what local D1 stores as REAL.
 SQLite receives the original Python ``float``. Unsafe Python ``int`` values
-still fail preflight and make no request. ``printf`` does not preserve signed
-zero. Nothing here is evidence about cloud D1.
+still fail preflight and make no request. Signed zero is outside this
+contract: SQLite REAL affinity stores ``-0`` as ``+0``, and a JSON number has
+no signed zero. Nothing here is evidence about cloud D1.
 
 SQL must be trusted package SQL, with transaction control left to the executor.
 Schema-aware inline/object limits belong to the mutation owner; this port
@@ -88,8 +95,10 @@ def project_real(expression: str, column: str) -> str:
     """Trusted REAL projection. ``expression`` is package SQL, not user text.
 
     A later bounded client wraps every REAL select or RETURNING expression with
-    this helper and writes float parameters as ``CAST(? AS REAL)``. The local
-    D1 transport binds a finite JSON number; it does not accept a typed object.
+    this helper and writes float parameters as ``CAST(? AS REAL)``. Finite
+    REALs are selected as the value itself so neither backend decimal-formats
+    them through ``printf``. The local D1 transport binds a finite JSON number;
+    it does not accept a typed object.
     """
     if (
         type(expression) is not str
@@ -98,9 +107,13 @@ def project_real(expression: str, column: str) -> str:
         or _IDENT.fullmatch(column) is None
     ):
         raise ValueError("invalid real projection")
+    # One subquery evaluates expression once. Finite REAL stays REAL. Non-real
+    # storage and nonfinite values stay a marker so SQL itself still succeeds:
+    # SQLite then rolls back, and a dispatched D1 call stays CommitOutcomeUnknown.
     return (
         "(SELECT CASE WHEN typeof(v) = 'null' THEN NULL "
-        "WHEN typeof(v) = 'real' THEN printf('%!.17g', v) "
+        "WHEN typeof(v) = 'real' AND v <= 1.7976931348623157e308 "
+        "AND v >= -1.7976931348623157e308 AND v = v THEN v "
         "ELSE '__dq_real_invalid__' END FROM (SELECT "
         + expression
         + ' AS v)) AS "__dq_real_text__'
@@ -112,6 +125,15 @@ def project_real(expression: str, column: str) -> str:
 def _decode_real(value: object) -> float | None:
     if value is None:
         return None
+    if type(value) is float:
+        if not math.isfinite(value):
+            raise ValueError("invalid real projection")
+        return value
+    if type(value) is int:
+        # D1 JSON.stringify can emit an integral REAL as a decimal integer.
+        # That spelling is not always the exact integer of the double; the
+        # closest-float rule below recovers it, and rejects ties.
+        value = str(value)
     if type(value) is not str:
         raise ValueError("invalid real projection")
     try:

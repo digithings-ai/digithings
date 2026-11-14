@@ -6,7 +6,9 @@ import importlib
 import importlib.util
 import math
 import os
+import random
 import sqlite3
+import struct
 from dataclasses import FrozenInstanceError
 from pathlib import Path
 
@@ -442,7 +444,8 @@ def _project_real(expression, column):
     """Trusted REAL projection the production helper has to emit unchanged."""
     return (
         "(SELECT CASE WHEN typeof(v) = 'null' THEN NULL "
-        "WHEN typeof(v) = 'real' THEN printf('%!.17g', v) "
+        "WHEN typeof(v) = 'real' AND v <= 1.7976931348623157e308 "
+        "AND v >= -1.7976931348623157e308 AND v = v THEN v "
         "ELSE '__dq_real_invalid__' END FROM (SELECT "
         + expression
         + ' AS v)) AS "__dq_real_text__'
@@ -562,6 +565,119 @@ def test_projected_null_stays_none(api, executor):
     ]
     bound = "INSERT INTO null_probe (id, v) VALUES (2, ?) RETURNING " + _project_real("v", "v")
     assert executor.execute(bound, (None,)) == [{"v": None}]
+
+
+# These three are finite values whose SQLite printf('%!.17g') and '%!.26g'
+# text round to a neighbor. The stored REAL matches the input.
+_REAL_COUNTEREXAMPLES = (
+    -9.097389682345519e286,
+    1.0458220302921197e247,
+    -5.705804795017551e-179,
+)
+
+
+def _exponent_span():
+    """One finite nonzero double per frexp exponent from a fixed 20_000-pattern draw."""
+    drawn = random.Random(58)
+    chosen = {}
+    for _ in range(20000):
+        value = struct.unpack("<d", drawn.getrandbits(64).to_bytes(8, "little"))[0]
+        if not math.isfinite(value) or value == 0.0:
+            continue
+        chosen.setdefault(math.frexp(value)[1], value)
+    return tuple(chosen[exponent] for exponent in sorted(chosen))
+
+
+def _assert_projected_bits(actual, expected):
+    assert type(actual) is float, (expected, actual)
+    assert struct.pack("<d", actual) == struct.pack("<d", expected), (expected, actual)
+
+
+def _roundtrip_reals(api, executor, table, values):
+    executor.execute(f"CREATE TABLE {table} (id INTEGER PRIMARY KEY, v REAL)", ())
+    projected = api.project_real("v", "v")
+    insert = f"INSERT INTO {table} (id, v) VALUES (?, CAST(? AS REAL)) RETURNING " + projected
+    read = f"SELECT {projected} FROM {table} WHERE id = ?"
+    # SQLite returns the stored double on a naked REAL read. D1 JSON turns an
+    # integral REAL above 2**53 into an integer token, which this port rejects
+    # unless it went through project_real. That naked read is not the D1 channel.
+    raw = f"SELECT v AS stored FROM {table} WHERE id = ?"
+    rows = list(enumerate(values, start=1))
+    sqlite = isinstance(executor, api.SQLiteExecutor)
+    for offset in range(0, len(rows), 100):
+        chunk = rows[offset : offset + 100]
+        returned = executor.batch(
+            [api.BoundStatement(insert, (index, value)) for index, value in chunk]
+        )
+        reread = executor.batch([api.BoundStatement(read, (index,)) for index, _ in chunk])
+        stored = (
+            executor.batch([api.BoundStatement(raw, (index,)) for index, _ in chunk])
+            if sqlite
+            else None
+        )
+        assert len(returned) == len(reread) == len(chunk)
+        if stored is not None:
+            assert len(stored) == len(chunk)
+        for position, ((_index, value), back, again) in enumerate(
+            zip(chunk, returned, reread, strict=True)
+        ):
+            assert list(back[0]) == ["v"]
+            _assert_projected_bits(back[0]["v"], value)
+            assert list(again[0]) == ["v"]
+            _assert_projected_bits(again[0]["v"], value)
+            if stored is not None:
+                _assert_projected_bits(stored[position][0]["stored"], value)
+
+
+def test_real_counterexamples_roundtrip_returning_and_reread(api, executor):
+    _roundtrip_reals(api, executor, "real_counter", _REAL_COUNTEREXAMPLES)
+
+
+def test_exponent_spanning_reals_roundtrip_in_bounded_batches(api, executor):
+    _roundtrip_reals(api, executor, "real_span", _exponent_span())
+
+
+def test_projected_json_number_keeps_exact_float_and_rejects_inexact_integer(api):
+    def response(value):
+        return httpx.Response(
+            200,
+            json={
+                "success": True,
+                "result": {"success": True, "results": [{"__dq_real_text__v": value}]},
+            },
+        )
+
+    assert api.D1Executor(lambda _: response(1.25)).execute("SELECT 1", ()) == [{"v": 1.25}]
+    integral = api.D1Executor(lambda _: response(2**53)).execute("SELECT 1", ())
+    assert integral == [{"v": float(2**53)}]
+    assert type(integral[0]["v"]) is float
+    # Not the exact integer of its double (65316304657367072). Still closer to
+    # that double than to either neighbor, which is how D1 JSON spells it.
+    rounded = api.D1Executor(lambda _: response(65316304657367070)).execute("SELECT 1", ())
+    assert rounded == [{"v": 65316304657367072.0}]
+    assert type(rounded[0]["v"]) is float
+    with pytest.raises(api.CommitOutcomeUnknown):
+        api.D1Executor(lambda _: response(2**53 + 1)).execute("SELECT 1", ())
+
+
+def test_real_projection_evaluates_a_volatile_expression_once(api):
+    connection = sqlite3.connect(":memory:")
+    calls = 0
+
+    def counter():
+        nonlocal calls
+        calls += 1
+        return 1.25
+
+    connection.create_function("dq_real_once", 0, counter)
+    try:
+        row = api.SQLiteExecutor(connection).execute(
+            "SELECT " + api.project_real("dq_real_once()", "v"), ()
+        )
+        assert row == [{"v": 1.25}]
+        assert calls == 1
+    finally:
+        connection.close()
 
 
 def test_nonfinite_real_mutation_is_not_a_successful_null(api, executor):
