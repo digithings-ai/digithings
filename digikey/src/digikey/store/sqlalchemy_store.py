@@ -15,6 +15,7 @@ from digikey.db_schema import (
     JtiIssuedRow,
     LicenseRow,
     MembershipRow,
+    ProductSessionRow,
     ProductUserRow,
     ProviderIdentityRow,
     utcnow,
@@ -104,6 +105,19 @@ def _raise_integrity(exc: IntegrityError) -> None:
     if "UNIQUE" in message.upper():
         raise UniqueViolation(message) from exc
     raise StoreUnavailable(message) from exc
+
+
+def _product_session_dict(row: ProductSessionRow) -> dict[str, Any]:
+    return {
+        "session_id": row.session_id,
+        "project": row.project,
+        "user_id": row.user_id,
+        "refresh_hash": row.refresh_hash,
+        "access_jti": row.access_jti,
+        "access_exp": row.access_exp,
+        "used_at": _aware(row.used_at),
+        "revoked_at": _aware(row.revoked_at),
+    }
 
 
 class SqlAlchemyStore:
@@ -412,3 +426,54 @@ class SqlAlchemyStore:
                 "user_id": row.user_id,
                 "role": row.role,
             }
+
+    def get_product_user(self, project: str, user_id: str) -> dict[str, Any] | None:
+        with self._session() as session:
+            row = session.get(ProductUserRow, (project, user_id))
+            return {"project": row.project, "user_id": row.user_id} if row else None
+
+    def insert_product_session(self, fields: dict[str, Any]) -> None:
+        with self._session() as session:
+            session.add(ProductSessionRow(**fields))
+            session.commit()
+
+    def get_product_session(self, session_id: str) -> dict[str, Any] | None:
+        with self._session() as session:
+            row = session.get(ProductSessionRow, session_id)
+            return _product_session_dict(row) if row else None
+
+    def find_product_session(self, refresh_hash: str) -> dict[str, Any] | None:
+        with self._session() as session:
+            row = session.scalar(
+                select(ProductSessionRow).where(ProductSessionRow.refresh_hash == refresh_hash)
+            )
+            return _product_session_dict(row) if row else None
+
+    def rotate_product_session(
+        self, session_id: str, fields: dict[str, Any], used_at: datetime
+    ) -> bool:
+        with self._session() as session:
+            changed = session.execute(
+                update(ProductSessionRow)
+                .where(
+                    ProductSessionRow.session_id == session_id,
+                    ProductSessionRow.used_at.is_(None),
+                    ProductSessionRow.revoked_at.is_(None),
+                )
+                .values(used_at=used_at)
+            )
+            if changed.rowcount != 1:
+                session.rollback()
+                return False
+            session.add(ProductSessionRow(**fields))
+            session.commit()
+            return True
+
+    def set_product_session_revoked_at(self, session_id: str, revoked_at: datetime) -> None:
+        with self._session() as session:
+            session.execute(
+                update(ProductSessionRow)
+                .where(ProductSessionRow.session_id == session_id)
+                .values(revoked_at=revoked_at)
+            )
+            session.commit()

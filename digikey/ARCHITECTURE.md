@@ -759,3 +759,26 @@ and membership lookups, and a sorted project-scoped user-id list. D1 identity an
 membership reads require primary consistency. The D1 adapter is code only in this
 slice; runtime verification uses SQLite. See the
 [consumer census](docs/product-session-consumers.md) for the later opt-in boundary.
+
+
+## Product sessions (local contract)
+
+`product_session.py` issues 900-second RS256 access tokens for an existing product
+user in `core` or `twelve-x`. The claims are `sub`, `iss`, `aud=digikey-product`,
+`iat`, `exp`, `jti`, `principal_kind=product_session`, and `project` only.
+`decode_product_token` verifies this contract with an explicit public key; the
+machine verifier and its `DIGIKEY_AUDIENCE` remain unchanged.
+
+`issue_product_session` returns a `ProductSession` containing access and refresh
+tokens, a session id and access expiry. `digikey_product_sessions` stores only the
+SHA-256 refresh hash. `refresh_product_session` atomically consumes the old row
+and inserts a successor with a new id and refresh credential. Consumed credentials
+raise `RefreshReplay`; missing users, unknown credentials and revoked sessions
+raise `UnknownSession`. SQLAlchemy uses a conditional update in a transaction;
+D1 uses a conditional insert and update in one batch.
+
+`revoke_product_session` disables that session's refresh and marks only its access
+JTI revoked in the existing JTI registry. It does not revoke other sessions for the
+subject or a rotated successor. Verification is stateless and still returns claims
+after revocation; callers must consult revocation state separately. No HTTP route,
+OAuth integration, import or deployment is added by this contract.
