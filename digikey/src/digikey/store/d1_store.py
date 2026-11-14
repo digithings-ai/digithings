@@ -420,3 +420,65 @@ class D1Store:
             operation="revoke_license",
         )
         return False
+
+    def insert_product_user(self, fields: dict[str, Any]) -> None:
+        self._http.query(
+            "INSERT INTO digikey_product_users (project, user_id, email_verified, created_at) "
+            "VALUES (?, ?, ?, ?)",
+            [
+                fields["project"],
+                fields["user_id"],
+                fields["email_verified"],
+                fields.get("created_at") or utcnow(),
+            ],
+            operation="insert_product_user",
+        )
+
+    def insert_provider_identity(self, fields: dict[str, Any]) -> None:
+        self._http.query(
+            "INSERT INTO digikey_provider_identities (project, provider, provider_subject, user_id) "
+            "VALUES (?, ?, ?, ?)",
+            [fields["project"], fields["provider"], fields["provider_subject"], fields["user_id"]],
+            operation="insert_provider_identity",
+        )
+
+    def insert_membership(self, fields: dict[str, Any]) -> None:
+        self._http.query(
+            "INSERT INTO digikey_memberships (project, workspace_id, user_id, role) "
+            "VALUES (?, ?, ?, ?)",
+            [fields["project"], fields["workspace_id"], fields["user_id"], fields["role"]],
+            operation="insert_membership",
+        )
+
+    def get_provider_identity(
+        self, project: str, provider: str, provider_subject: str
+    ) -> dict[str, Any] | None:
+        rows = self._http.query(
+            "SELECT project, provider, provider_subject, user_id FROM digikey_provider_identities "
+            "WHERE project = ? AND provider = ? AND provider_subject = ?",
+            [project, provider, provider_subject],
+            operation="get_provider_identity",
+            require_primary=True,
+        )
+        return rows[0] if rows else None
+
+    def list_product_user_ids(self, project: str) -> list[str]:
+        rows = self._http.query(
+            "SELECT user_id FROM digikey_product_users WHERE project = ? ORDER BY user_id",
+            [project],
+            operation="list_product_user_ids",
+            require_primary=True,
+        )
+        return [row["user_id"] for row in rows]
+
+    def get_membership(
+        self, project: str, workspace_id: str, user_id: str
+    ) -> dict[str, Any] | None:
+        rows = self._http.query(
+            "SELECT project, workspace_id, user_id, role FROM digikey_memberships "
+            "WHERE project = ? AND workspace_id = ? AND user_id = ?",
+            [project, workspace_id, user_id],
+            operation="get_membership",
+            require_primary=True,
+        )
+        return rows[0] if rows else None

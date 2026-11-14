@@ -14,6 +14,9 @@ from digikey.db_schema import (
     ApiKeyRow,
     JtiIssuedRow,
     LicenseRow,
+    MembershipRow,
+    ProductUserRow,
+    ProviderIdentityRow,
     utcnow,
 )
 from digikey.profile_pointer import (
@@ -323,3 +326,89 @@ class SqlAlchemyStore:
             row.revoked_at = utcnow()
             session.commit()
             return False
+
+    def insert_product_user(self, fields: dict[str, Any]) -> None:
+        with self._session() as session:
+            session.add(
+                ProductUserRow(
+                    project=fields["project"],
+                    user_id=fields["user_id"],
+                    email_verified=fields["email_verified"],
+                    created_at=fields.get("created_at") or utcnow(),
+                )
+            )
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                _raise_integrity(exc)
+
+    def insert_provider_identity(self, fields: dict[str, Any]) -> None:
+        with self._session() as session:
+            session.add(
+                ProviderIdentityRow(
+                    project=fields["project"],
+                    provider=fields["provider"],
+                    provider_subject=fields["provider_subject"],
+                    user_id=fields["user_id"],
+                )
+            )
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                _raise_integrity(exc)
+
+    def insert_membership(self, fields: dict[str, Any]) -> None:
+        with self._session() as session:
+            session.add(
+                MembershipRow(
+                    project=fields["project"],
+                    workspace_id=fields["workspace_id"],
+                    user_id=fields["user_id"],
+                    role=fields["role"],
+                )
+            )
+            try:
+                session.commit()
+            except IntegrityError as exc:
+                session.rollback()
+                _raise_integrity(exc)
+
+    def get_provider_identity(
+        self, project: str, provider: str, provider_subject: str
+    ) -> dict[str, Any] | None:
+        with self._session() as session:
+            row = session.get(ProviderIdentityRow, (project, provider, provider_subject))
+            if row is None:
+                return None
+            return {
+                "project": row.project,
+                "provider": row.provider,
+                "provider_subject": row.provider_subject,
+                "user_id": row.user_id,
+            }
+
+    def list_product_user_ids(self, project: str) -> list[str]:
+        with self._session() as session:
+            return list(
+                session.scalars(
+                    select(ProductUserRow.user_id)
+                    .where(ProductUserRow.project == project)
+                    .order_by(ProductUserRow.user_id)
+                )
+            )
+
+    def get_membership(
+        self, project: str, workspace_id: str, user_id: str
+    ) -> dict[str, Any] | None:
+        with self._session() as session:
+            row = session.get(MembershipRow, (project, workspace_id, user_id))
+            if row is None:
+                return None
+            return {
+                "project": row.project,
+                "workspace_id": row.workspace_id,
+                "user_id": row.user_id,
+                "role": row.role,
+            }

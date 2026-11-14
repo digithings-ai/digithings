@@ -735,3 +735,27 @@ CORS is installed via the shared `digibase.cors.install_cors(app, service="digik
 ## Input Validation Posture
 
 All HTTP request bodies are typed with Pydantic v2 models using `ConfigDict(extra="forbid")`, which rejects unknown fields with HTTP 422 at the framework boundary. Shared validation-error shape lives in `digibase.errors`.
+
+## Product identity store (#35 Task 1)
+
+`product_contract.py` reserves audience `digikey-product` and principal kind
+`product_session`, with the same environment-driven issuer as `jwt_issue.py`.
+Machine audience `digi-ecosystem` and license audience `digichat-license` remain
+separate. No product grant or session endpoint is registered.
+
+`product_identity.py` exposes `put_user`, `attach_identity`, `user_for_subject`,
+`list_user_ids`, `put_membership`, and `assert_member` over `DurableStore`.
+Projects must be `core` or `twelve-x`; other values raise `ValueError`.
+The SQLAlchemy and D1 schemas append `digikey_product_users` keyed by
+`(project, user_id)`, `digikey_provider_identities` keyed by
+`(project, provider, provider_subject)`, and `digikey_memberships` keyed by
+`(project, workspace_id, user_id)`. Writes insert new rows; duplicate keys do
+not replace existing rows. Duplicate provider subjects raise `IdentityConflict`.
+Email is never an identity link. Membership checks require the exact project,
+workspace, and user, otherwise raising `NotAMember`.
+
+The store protocol adds insert operations for each table, exact provider identity
+and membership lookups, and a sorted project-scoped user-id list. D1 identity and
+membership reads require primary consistency. The D1 adapter is code only in this
+slice; runtime verification uses SQLite. See the
+[consumer census](docs/product-session-consumers.md) for the later opt-in boundary.

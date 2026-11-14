@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import DateTime, ForeignKey, Index, Integer, String, Text, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Index, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.sqlite import JSON as SQLITE_JSON
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -145,3 +145,40 @@ class LicenseRow(Base):
     #: before a versioned Terms document existed — the honest record, not a
     #: backfilled guess. Present as a JWT claim only when supplied at mint.
     terms_version: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class ProductUserRow(Base):
+    """Original user ids scoped to a product project."""
+
+    __tablename__ = "digikey_product_users"
+
+    project: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    email_verified: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        server_default=func.now(),
+        nullable=False,
+    )
+
+
+class ProviderIdentityRow(Base):
+    """A provider subject links to exactly one user per project."""
+
+    __tablename__ = "digikey_provider_identities"
+
+    project: Mapped[str] = mapped_column(Text, primary_key=True)
+    provider: Mapped[str] = mapped_column(Text, primary_key=True)
+    provider_subject: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class MembershipRow(Base):
+    """Explicit membership within a project and workspace."""
+
+    __tablename__ = "digikey_memberships"
+
+    project: Mapped[str] = mapped_column(Text, primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    user_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    role: Mapped[str] = mapped_column(Text, nullable=False)

@@ -58,3 +58,27 @@ CREATE TABLE IF NOT EXISTS digikey_licenses (
 );
 
 CREATE INDEX IF NOT EXISTS ix_digikey_licenses_customer_slug ON digikey_licenses (customer_slug);
+
+CREATE TABLE IF NOT EXISTS digikey_product_users (
+  project TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  email_verified INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (project, user_id)
+);
+
+CREATE TABLE IF NOT EXISTS digikey_provider_identities (
+  project TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  provider_subject TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  PRIMARY KEY (project, provider, provider_subject)
+);
+
+CREATE TABLE IF NOT EXISTS digikey_memberships (
+  project TEXT NOT NULL,
+  workspace_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  role TEXT NOT NULL,
+  PRIMARY KEY (project, workspace_id, user_id)
+);

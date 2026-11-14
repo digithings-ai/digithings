@@ -151,11 +151,14 @@ def decode_token_local(token: str, private_key_pem: str) -> TokenClaims:
         .decode()
         .strip()
     )
-    payload = jwt.decode(
-        token,
-        pem,
-        algorithms=["RS256"],
-        audience=_audience_list(),
-        issuer=_issuer(),
-    )
+    try:
+        payload = jwt.decode(
+            token,
+            pem,
+            algorithms=["RS256"],
+            audience=_audience_list(),
+            issuer=_issuer(),
+        )
+    except jwt.PyJWTError as exc:
+        raise JwtVerificationError(str(exc)) from exc
     return _payload_to_claims(dict(payload))
