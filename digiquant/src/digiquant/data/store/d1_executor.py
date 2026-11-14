@@ -17,9 +17,11 @@ the result as ``__dq_real_text__<column>``. Callers use that one helper for
 both backends. SQL NULL stays None. A finite REAL is returned as the value
 itself, not as ``printf`` text: SQLite's ``printf`` decimal is not a lossless
 encoding of every stored double, while SQLite already gave Python the original
-float. D1 JSON may encode an integral REAL as an integer token. Integer and text
-spellings are accepted only when the decimal is strictly closer to its parsed
-float than to either neighbor, then returned as ``float``. ``Inf`` / ``-Inf``, NaN, and non-real
+float. D1 JSON may encode an integral REAL as an integer token. Text is accepted
+only when the decimal is strictly closer to its parsed float than to either
+neighbor. An integer token may also be a round-half-even tie when that token
+is the ECMA-262 integer spelling of the parsed float. A crafted midpoint such
+as ``2**53+1`` stays rejected. The result is ``float``. ``Inf`` / ``-Inf``, NaN, and non-real
 storage produce the invalid marker and fail closed. After D1 has dispatched,
 that failure is ``CommitOutcomeUnknown``; SQLite checks the value before
 commit and rolls back. Naked D1 JSON is not a REAL channel. It turns
@@ -122,6 +124,30 @@ def project_real(expression: str, column: str) -> str:
     )
 
 
+def _ecma_integer_token(parsed: float) -> str | None:
+    """ECMA-262 ToString when it is a plain integer token, else None.
+
+    Workerd's JSON.stringify uses that form for integral numbers below 1e21.
+    Python's shortest ``repr`` supplies the same digits; this only decides
+    whether those digits are written as an integer.
+    """
+    if not math.isfinite(parsed):
+        return None
+    negative = math.copysign(1.0, parsed) < 0.0 and parsed != 0.0
+    raw = repr(abs(parsed))
+    match = re.fullmatch(r"(\d+)(?:\.(\d+))?(?:e([+-]\d+))?", raw)
+    if match is None:
+        return None
+    intpart, frac, exp = match.group(1), match.group(2) or "", match.group(3)
+    exponent = len(intpart) if exp is None else int(exp) + len(intpart)
+    digits = (intpart + frac).rstrip("0") or "0"
+    width = 1 if digits == "0" else len(digits)
+    if not width <= exponent <= 21:
+        return None
+    token = "0" if digits == "0" else digits + ("0" * (exponent - width))
+    return ("-" if negative else "") + token
+
+
 def _decode_real(value: object) -> float | None:
     if value is None:
         return None
@@ -129,10 +155,10 @@ def _decode_real(value: object) -> float | None:
         if not math.isfinite(value):
             raise ValueError("invalid real projection")
         return value
-    if type(value) is int:
+    integer_token = type(value) is int
+    if integer_token:
         # D1 JSON.stringify can emit an integral REAL as a decimal integer.
-        # That spelling is not always the exact integer of the double; the
-        # closest-float rule below recovers it, and rejects ties.
+        # That spelling is not always the exact integer of the double.
         value = str(value)
     if type(value) is not str:
         raise ValueError("invalid real projection")
@@ -143,14 +169,19 @@ def _decode_real(value: object) -> float | None:
         raise ValueError("invalid real projection") from None
     if not math.isfinite(parsed):
         raise ValueError("invalid real projection")
-    # Reject ties and any spelling closer to another float. Naked JSON null is
-    # not a proof of SQL NULL, and an unsafe integer token is not a REAL.
+    # Reject a spelling closer to another float. Text ties fail closed. An
+    # integer-token tie is accepted only when it is the ECMA integer spelling
+    # of the parsed float, which is the token workerd emits for that double.
     distance = abs(decimal - Decimal(parsed))
     for edge in (math.inf, -math.inf):
         neighbor = math.nextafter(parsed, edge)
         if neighbor == parsed or not math.isfinite(neighbor):
             continue
-        if abs(decimal - Decimal(neighbor)) <= distance:
+        neighbor_distance = abs(decimal - Decimal(neighbor))
+        if neighbor_distance < distance or (
+            neighbor_distance == distance
+            and not (integer_token and _ecma_integer_token(parsed) == value)
+        ):
             raise ValueError("invalid real projection")
     return parsed
 

@@ -633,6 +633,10 @@ def test_real_counterexamples_roundtrip_returning_and_reread(api, executor):
     _roundtrip_reals(api, executor, "real_counter", _REAL_COUNTEREXAMPLES)
 
 
+def test_d1_integer_token_tie_roundtrips(api, executor):
+    _roundtrip_reals(api, executor, "real_tie", (5.237225627836872e17,))
+
+
 def test_exponent_spanning_reals_roundtrip_in_bounded_batches(api, executor):
     _roundtrip_reals(api, executor, "real_span", _exponent_span())
 
@@ -656,6 +660,14 @@ def test_projected_json_number_keeps_exact_float_and_rejects_inexact_integer(api
     rounded = api.D1Executor(lambda _: response(65316304657367070)).execute("SELECT 1", ())
     assert rounded == [{"v": 65316304657367072.0}]
     assert type(rounded[0]["v"]) is float
+    # Workerd spells this even significand as an integer token that sits on a
+    # midpoint. The integer token round-trips; the same digits as text do not.
+    tie = 523722562783687200
+    tied = api.D1Executor(lambda _: response(tie)).execute("SELECT 1", ())
+    assert tied == [{"v": 5.237225627836872e17}]
+    assert type(tied[0]["v"]) is float
+    with pytest.raises(api.CommitOutcomeUnknown):
+        api.D1Executor(lambda _: response(str(tie))).execute("SELECT 1", ())
     with pytest.raises(api.CommitOutcomeUnknown):
         api.D1Executor(lambda _: response(2**53 + 1)).execute("SELECT 1", ())
 
