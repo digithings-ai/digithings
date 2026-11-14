@@ -1,0 +1,9 @@
+name = "dq-persistence-test-only"
+main = "d1-worker.mjs"
+compatibility_date = "2026-09-04"
+send_metrics = false
+
+[[d1_databases]]
+binding = "DASHBOARD_D1"
+database_name = "dashboard-local"
+database_id = "00000000-0000-4000-8000-000000000000"

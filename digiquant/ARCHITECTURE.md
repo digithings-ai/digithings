@@ -761,3 +761,15 @@ Billing v0 is in [Billing](docs/architecture/billing.md).
 
 Overlay runs are in [Overlay runs](docs/architecture/overlay-runs.md).
 
+
+### Explicit shared D1 persistence (#58)
+
+`data.store.build_persistence` composes caller-owned SQL execution and archive storage into
+`PersistenceBundle(client, checkpointer, archive_store)`. Explicit `d1`/`sqlite` selection
+validates the packaged version-1 schema and actual catalog without provisioning, reads no
+Supabase config and has no memory fallback. The metadata client composes guarded object
+publication; the saver uses the existing MCP-secret redaction wrapper. Bundle close/context
+exit never closes borrowed inputs. Supabase selection delegates to the existing factories;
+legacy constructors and defaults are unchanged. Public SQL ports and the metadata adapter
+are exported from `data.store`; synchronous saver and strict resume stay in their modules.
+See [shared persistence consumption and offline acceptance](docs/d1-persistence.md).
