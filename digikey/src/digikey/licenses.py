@@ -9,11 +9,10 @@ and revoke are CLI-only, against the same database the server reads.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy.orm import Session
 
-from digikey.db_schema import LicenseRow, utcnow
 from digikey.jwt_issue import (
     LICENSE_AUDIENCE,
     LICENSE_KIND,
@@ -104,13 +103,17 @@ class LicenseMintInput(BaseModel):
         return list(v)
 
 
-def get_license_row(session: Session, license_id: str) -> LicenseRow | None:
-    """Fetch a license row by id, or ``None`` when unknown."""
-    return session.get(LicenseRow, license_id)
+def get_license_row(store: Any, license_id: str) -> dict[str, Any] | None:
+    """Fetch a license row by id, or ``None`` when unknown.
+
+    This is the registry helper. The heartbeat's dict reader lives in
+    ``license_heartbeat`` and is not this function.
+    """
+    return store.get_license(license_id)
 
 
 def insert_license_row(
-    session: Session,
+    store: Any,
     *,
     license_id: str,
     customer_slug: str,
@@ -119,34 +122,34 @@ def insert_license_row(
     expires_at: int,
     label: str | None,
     terms_version: str | None = None,
-) -> LicenseRow:
-    """Insert a live license row. Mint is append-only — never upsert."""
-    row = LicenseRow(
-        license_id=license_id,
-        customer_slug=customer_slug,
-        hosts=list(hosts),
-        services=list(services) if services is not None else None,
-        expires_at=expires_at,
-        label=(label or "").strip() or None,
-        terms_version=(terms_version or "").strip() or None,
+) -> dict[str, Any]:
+    """Insert a live license row. Mint is append-only — never upsert.
+
+    ``services is None`` stays NULL, distinct from an empty list.
+    """
+    return store.insert_license(
+        {
+            "license_id": license_id,
+            "customer_slug": customer_slug,
+            "hosts": list(hosts),
+            "services": list(services) if services is not None else None,
+            "expires_at": expires_at,
+            "label": label,
+            "terms_version": terms_version,
+        }
     )
-    session.add(row)
-    session.commit()
-    session.refresh(row)
-    return row
 
 
-def revoke_license(session: Session, license_id: str) -> bool:
+def revoke_license(store: Any, license_id: str) -> bool:
     """Set ``revoked_at`` on a license row.
 
     Returns ``True`` when the row was already revoked (idempotent).
     Raises ``LicenseNotFoundError`` for unknown ids — distinct from revoked.
+    License revoke does not write the Redis blocklist.
     """
-    row = session.get(LicenseRow, license_id)
-    if row is None:
-        raise LicenseNotFoundError(f"license not found: {license_id}")
-    if row.revoked_at is not None:
-        return True
-    row.revoked_at = utcnow()
-    session.commit()
-    return False
+    from digikey.store.errors import NotFound
+
+    try:
+        return bool(store.revoke_license(license_id))
+    except NotFound as exc:
+        raise LicenseNotFoundError(f"license not found: {license_id}") from exc

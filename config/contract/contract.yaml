@@ -745,6 +745,24 @@ env:
     - docker-compose.yml
     env_example_files: []
     compose_literal: []
+- name: DIGIKEY_D1_ACCOUNT_ID
+  description: Cloudflare account id for digikey's D1 REST store. Empty unless DIGIKEY_DATABASE_URL is d1://. SQLite stays the local default.
+  secret: false
+  sources:
+    wrangler_workers: []
+    compose_files:
+    - docker-compose.yml
+    env_example_files: []
+    compose_literal: []
+- name: DIGIKEY_D1_API_TOKEN
+  description: Dedicated account-scoped D1 token for digikey. Read only when DIGIKEY_DATABASE_URL is d1://. No fallback to CLOUDFLARE_API_TOKEN.
+  secret: true
+  sources:
+    wrangler_workers: []
+    compose_files:
+    - docker-compose.yml
+    env_example_files: []
+    compose_literal: []
 - name: DIGIKEY_ISSUER
   description: Expected `iss` claim. Must match the URL services fetch JWKS from.
   secret: false

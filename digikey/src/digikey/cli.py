@@ -114,10 +114,10 @@ def _cmd_issue_key(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
         print("DIGIKEY_DATABASE_URL required", file=sys.stderr)
         sys.exit(1)
 
-    from digikey.db import init_db, session_factory
-    from digikey.db_schema import ApiKeyRow
+    from digikey.db import init_db
     from digikey.key_crypto import generate_raw_key, hash_secret
     from digikey.settings import allow_dev_global_keys
+    from digikey.store import store
 
     if args.kind == "dev_global" and not allow_dev_global_keys():
         print("dev_global keys require DIGIKEY_ALLOW_DEV_GLOBAL=1", file=sys.stderr)
@@ -125,24 +125,20 @@ def _cmd_issue_key(parser: argparse.ArgumentParser, args: argparse.Namespace) ->
 
     init_db()
     raw, prefix = generate_raw_key()
-
-    row = ApiKeyRow(
-        key_hash=hash_secret(raw),
-        key_prefix=prefix,
-        tenant_slug=args.tenant.strip(),
-        project_id=(args.project_id or "").strip() or None,
-        project_config_ref=(args.project_config_ref or "").strip() or None,
-        scopes=scopes,
-        kind=args.kind,
-        label=(args.label or "").strip() or None,
+    saved = store().insert_api_key(
+        {
+            "key_hash": hash_secret(raw),
+            "key_prefix": prefix,
+            "tenant_slug": args.tenant.strip(),
+            "project_id": (args.project_id or "").strip() or None,
+            "project_config_ref": (args.project_config_ref or "").strip() or None,
+            "scopes": scopes,
+            "kind": args.kind,
+            "label": (args.label or "").strip() or None,
+        }
     )
-    sf = session_factory()
-    with sf() as session:
-        session.add(row)
-        session.commit()
-        session.refresh(row)
 
-    print(f"id={row.id}")
+    print(f"id={saved['id']}")
     print(f"key_prefix={prefix}")
     print(f"api_key={raw}")
 
@@ -194,8 +190,9 @@ def _cmd_license_mint(parser: argparse.ArgumentParser, args: argparse.Namespace)
         print(json.dumps(claims, indent=2, sort_keys=True))
         return
 
-    from digikey.db import init_db, session_factory
+    from digikey.db import init_db
     from digikey.licenses import insert_license_row
+    from digikey.store import store
 
     init_db()
     token, license_id, exp = issue_license_token(
@@ -207,18 +204,16 @@ def _cmd_license_mint(parser: argparse.ArgumentParser, args: argparse.Namespace)
         term_days=term_days,
         terms_version=terms_version,
     )
-    sf = session_factory()
-    with sf() as session:
-        insert_license_row(
-            session,
-            license_id=license_id,
-            customer_slug=customer,
-            hosts=hosts,
-            services=services,
-            expires_at=exp,
-            label=args.label,
-            terms_version=terms_version,
-        )
+    insert_license_row(
+        store(),
+        license_id=license_id,
+        customer_slug=customer,
+        hosts=hosts,
+        services=services,
+        expires_at=exp,
+        label=args.label,
+        terms_version=terms_version,
+    )
 
     print(f"license_id={license_id}")
     print(f"customer={customer}")
@@ -235,17 +230,16 @@ def _cmd_license_revoke(parser: argparse.ArgumentParser, args: argparse.Namespac
         print("DIGIKEY_DATABASE_URL required", file=sys.stderr)
         sys.exit(1)
 
-    from digikey.db import init_db, session_factory
+    from digikey.db import init_db
     from digikey.licenses import LicenseNotFoundError, revoke_license
+    from digikey.store import store
 
     init_db()
-    sf = session_factory()
-    with sf() as session:
-        try:
-            already_revoked = revoke_license(session, license_id)
-        except LicenseNotFoundError as exc:
-            print(str(exc), file=sys.stderr)
-            sys.exit(1)
+    try:
+        already_revoked = revoke_license(store(), license_id)
+    except LicenseNotFoundError as exc:
+        print(str(exc), file=sys.stderr)
+        sys.exit(1)
 
     print(f"license_id={license_id}")
     print("revoked=true")
