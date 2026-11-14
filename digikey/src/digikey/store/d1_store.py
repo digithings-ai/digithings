@@ -13,6 +13,9 @@ from digikey.store.d1_http import D1HttpClient, HttpPost, SleepFn
 from digikey.store.errors import NotFound, UniqueViolation
 
 _SCHEMA_PATH = Path(__file__).with_name("d1_schema.sql")
+# D1 allows 100 bound parameters per statement. revoked_at uses one of them.
+_D1_MAX_BOUND_PARAMETERS = 100
+_JTI_REVOKE_CHUNK = _D1_MAX_BOUND_PARAMETERS - 1
 
 _API_KEY_COLUMNS = (
     "id, key_hash, key_prefix, tenant_slug, project_id, project_config_ref, "
@@ -326,12 +329,17 @@ class D1Store:
     def mark_jtis_revoked(self, jtis: list[str], revoked_at: datetime) -> None:
         if not jtis:
             return
-        placeholders = ", ".join("?" for _ in jtis)
-        self._http.query(
-            f"UPDATE digikey_jti_issued SET revoked_at = ? WHERE jti IN ({placeholders})",
-            [revoked_at, *jtis],
-            operation="mark_jtis_revoked",
-        )
+        statements: list[tuple[str, list[Any]]] = []
+        for start in range(0, len(jtis), _JTI_REVOKE_CHUNK):
+            chunk = jtis[start : start + _JTI_REVOKE_CHUNK]
+            placeholders = ", ".join("?" for _ in chunk)
+            statements.append(
+                (
+                    f"UPDATE digikey_jti_issued SET revoked_at = ? WHERE jti IN ({placeholders})",
+                    [revoked_at, *chunk],
+                )
+            )
+        self._http.execute_batch(statements, operation="mark_jtis_revoked")
 
     def list_rehydrate_jtis(self, now_ts: int) -> list[dict[str, Any]]:
         rows = self._http.query(

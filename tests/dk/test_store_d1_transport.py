@@ -3,11 +3,13 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import httpx
 import pytest
 from digikey.store.d1_http import D1HttpClient, stringify_params
+from digikey.store.d1_store import D1Store
 from digikey.store.errors import StoreUnavailable
 
 SENTINEL = "test-token-not-a-secret"
@@ -161,6 +163,51 @@ def test_params_stringify_bool_before_int_and_null() -> None:
     assert posted[0]["params"] == [None, "1", "7"]
     assert "null" in json.dumps(posted[0]["params"])
     assert SENTINEL not in json.dumps(posted[0])
+
+
+def _batch_ok(statement_count: int) -> str:
+    return json.dumps(
+        {
+            "success": True,
+            "result": [
+                {"success": True, "results": [], "meta": {"served_by_primary": True}}
+                for _ in range(statement_count)
+            ],
+        }
+    )
+
+
+def test_mark_jtis_revoked_stays_within_d1_parameter_limit() -> None:
+    """D1 allows 100 bound parameters. revoked_at uses one, so 99 jtis fit."""
+    posted: list[tuple[str, object]] = []
+
+    def post(url, headers, body, content_type):
+        del url, headers, content_type
+        payload = json.loads(body)
+        count = len(payload) if isinstance(payload, list) else 1
+        posted.append((body.decode(), payload))
+        return 200, _batch_ok(count)
+
+    store = D1Store("db-1", account_id="acct", api_token=SENTINEL, http_post=post)
+    revoked_at = datetime(2026, 11, 14, 4, 0, tzinfo=timezone.utc)
+
+    store.mark_jtis_revoked([], revoked_at)
+    assert posted == []
+
+    store.mark_jtis_revoked([f"j{i}" for i in range(99)], revoked_at)
+    assert len(posted) == 1
+    one = posted[0][1]
+    assert isinstance(one, list) and len(one) == 1
+    assert len(one[0]["params"]) == 100
+
+    store.mark_jtis_revoked([f"j{i}" for i in range(100)], revoked_at)
+    assert len(posted) == 2
+    two = posted[1][1]
+    assert isinstance(two, list) and len(two) == 2
+    assert [len(statement["params"]) for statement in two] == [100, 2]
+    seen = [param for statement in two for param in statement["params"][1:]]
+    assert seen == [f"j{i}" for i in range(100)]
+    assert "BEGIN" not in posted[1][0].upper()
 
 
 def test_client_repr_and_source_do_not_carry_the_token() -> None:
