@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from digiquant.dashboard.tenancy import resolved_workspace_id
-from digiquant.data.store.d1_codecs import encode_column
+from digiquant.data.store.d1_codecs import decode_row, encode_column
 from digiquant.data.store.d1_executor import BoundStatement
 from digiquant.data.store.d1_executor import _preflight as _sql_preflight
 from digiquant.ops.checkpoint_archive import (
@@ -415,7 +415,7 @@ def archive_documents_guarded(
     for doc_key, versions in groups.items():
         versions.sort(key=lambda row: str(row.get("date")))
         for key_row in versions[:-1]:
-            row = _load_document(client, key_row, payload_reader)
+            row = _load_document(publisher, key_row, payload_reader)
             if row.get("payload") is None:
                 continue
             identity = {
@@ -423,7 +423,6 @@ def archive_documents_guarded(
                 "document_key": doc_key,
                 "date": row.get("date"),
             }
-            row = _with_document_id(publisher, row, identity)
             _identity, canonical = _canonical("documents", identity)
             candidates.append(
                 _Candidate(
@@ -576,23 +575,43 @@ def _thread_rows(
     return rows
 
 
-def _load_document(client: Any, key_row: dict[str, Any], payload_reader: Any) -> dict[str, Any]:
+def _load_document(
+    publisher: ObjectPublisher, key_row: dict[str, Any], payload_reader: Any
+) -> dict[str, Any]:
+    """Read id, doc_type, and payload together.
+
+    A later lookup by natural key can stamp a replacement id onto the payload
+    that was just read. The metadata client decodes ids as UUIDs, so this read
+    stays on the executor and keeps the stored id text.
+    """
     identity = {
         "workspace_id": key_row.get("workspace_id"),
         "document_key": key_row.get("document_key"),
         "date": key_row.get("date"),
     }
     if payload_reader is not None:
-        return payload_reader.fetch_row("documents", identity)
-    query = client.table("documents").select("workspace_id,document_key,date,doc_type,payload")
-    for column, value in identity.items():
-        query = query.eq(column, value)
-    matches = query.execute().data or []
-    if len(matches) != 1:
+        row = payload_reader.fetch_row("documents", identity)
+        if type(row.get("id")) is not str or not row.get("id"):
+            raise ConcurrentChangeError("concurrent-change")
+        return row
+    rows = publisher._executor.execute(
+        'SELECT "id", "date", "doc_type", "document_key", "payload", "workspace_id" '
+        'FROM "documents" WHERE "workspace_id" = ? AND "document_key" = ? AND "date" = ?',
+        (identity["workspace_id"], identity["document_key"], identity["date"]),
+    )
+    if len(rows) != 1:
         raise ArchiveVerifyError(
-            f"expected 1 row for documents {identity}, found {len(matches)}; Supabase row kept"
+            f"expected 1 row for documents {identity}, found {len(rows)}; Supabase row kept"
         )
-    return matches[0]
+    found_id = rows[0].get("id")
+    if type(found_id) is not str or not found_id:
+        raise ConcurrentChangeError("concurrent-change")
+    decoded = decode_row(
+        "documents",
+        {column: value for column, value in rows[0].items() if column != "id"},
+    )
+    decoded["id"] = found_id
+    return decoded
 
 
 def _preflight(publisher: ObjectPublisher, candidates: list[_Candidate]) -> None:
@@ -707,35 +726,6 @@ def _clear_document(
     if _document_cleared(publisher, candidate) and _pointer_visible(publisher, prepared):
         return
     raise ConcurrentChangeError("concurrent-change")
-
-
-def _with_document_id(
-    publisher: ObjectPublisher, row: dict[str, Any], identity: dict[str, Any]
-) -> dict[str, Any]:
-    """Copy the row with the id captured before publication starts.
-
-    A later lookup by natural key would see a replacement row and could NULL
-    that generation. The id is not decoded as a UUID: historical rows are read
-    through the executor, which keeps the stored text.
-    """
-    rows = publisher._executor.execute(
-        'SELECT "id", "doc_type" FROM "documents" WHERE "workspace_id" = ? '
-        'AND "document_key" = ? AND "date" = ?',
-        (identity["workspace_id"], identity["document_key"], identity["date"]),
-    )
-    if len(rows) != 1:
-        raise ConcurrentChangeError("concurrent-change")
-    found_id = rows[0].get("id")
-    if type(found_id) is not str or not found_id:
-        raise ConcurrentChangeError("concurrent-change")
-    if rows[0].get("doc_type") != row.get("doc_type"):
-        raise ConcurrentChangeError("concurrent-change")
-    existing = row.get("id")
-    if existing is not None and existing != found_id:
-        raise ConcurrentChangeError("concurrent-change")
-    stamped = dict(row)
-    stamped["id"] = found_id
-    return stamped
 
 
 def _captured_document_id(row: dict[str, Any]) -> str:

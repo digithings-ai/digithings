@@ -101,6 +101,7 @@ class ScriptedExecutor:
         self.fail_null = False
         self.change_blob: tuple[str, bytes] | None = None
         self.before_null = None
+        self.after_document_read = None
 
     def execute(self, sql: str, params: object) -> list[dict[str, object]]:
         return self.batch((BoundStatement(sql, tuple(params)),))[0]  # type: ignore[arg-type]
@@ -128,6 +129,12 @@ class ScriptedExecutor:
         if self.lose_pointer_ack and any(_pointer_insert(statement.sql) for statement in batch):
             self.lose_pointer_ack = False
             raise CommitOutcomeUnknown("batch", "commit")
+        if self.after_document_read is not None and any(
+            _document_payload_select(statement.sql) for statement in batch
+        ):
+            hook = self.after_document_read
+            self.after_document_read = None
+            hook()
         return result
 
 
@@ -139,6 +146,11 @@ def _pointer_insert(sql: str) -> bool:
 def _null_update(sql: str) -> bool:
     compact = " ".join(sql.split()).lower()
     return compact.startswith("update") and ("blob" in compact or "payload" in compact)
+
+
+def _document_payload_select(sql: str) -> bool:
+    compact = " ".join(sql.split()).lower()
+    return compact.startswith("select") and 'from "documents"' in compact and '"payload"' in compact
 
 
 def _open(path: str | Path) -> tuple[sqlite3.Connection, object]:
@@ -1016,6 +1028,43 @@ def test_s3_access_denied_propagates_without_put(db) -> None:
     assert len(claims) == 1
     assert claims[0]["state"] == "pending"
     assert _pointers(executor) == []
+
+
+def test_document_replacement_between_payload_and_id_is_not_cleared(
+    db, store: CountingStore
+) -> None:
+    """Replacement after the candidate read must not become the cleanup target."""
+    from digiquant.ops.archive_publication import ConcurrentChangeError
+
+    _connection, executor = db
+    payload = {"body": "kept"}
+    old_id = f"{HOUSE}:note:2026-01-01"
+    new_id = f"{old_id}:replacement"
+    _document(executor, document="note", day="2026-01-01", payload=payload)
+    _document(executor, document="note", day="2026-01-02", payload={"body": "newest"})
+    scripted = ScriptedExecutor(executor)
+
+    def replace() -> None:
+        executor.execute(  # type: ignore[attr-defined]
+            'UPDATE "documents" SET "id" = ? WHERE "id" = ?',
+            (new_id, old_id),
+        )
+
+    scripted.after_document_read = replace
+    client, _publisher = _bind(scripted, store)
+    with pytest.raises(ConcurrentChangeError, match="concurrent-change"):
+        archive_documents(client, store, HOUSE)
+    rows = executor.execute(
+        'SELECT "id", "doc_type", "payload" FROM "documents" WHERE "date" = ?',
+        ("2026-01-01",),
+    )
+    assert rows == [
+        {
+            "id": new_id,
+            "doc_type": "Daily Digest",
+            "payload": encode_column("documents", "payload", payload),
+        }
+    ]
 
 
 def test_document_replacement_is_not_cleared(db, store: CountingStore) -> None:
