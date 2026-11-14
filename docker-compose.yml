@@ -43,6 +43,8 @@ services:
       - .env
     environment:
       - DIGIKEY_DATABASE_URL=${DIGIKEY_DATABASE_URL:-sqlite:////data/digikey.db}
+      - DIGIKEY_D1_ACCOUNT_ID=${DIGIKEY_D1_ACCOUNT_ID:-}
+      - DIGIKEY_D1_API_TOKEN=${DIGIKEY_D1_API_TOKEN:-}
       - DIGIKEY_ISSUER=${DIGIKEY_ISSUER:-http://digikey:8005}
       - DIGIKEY_BLOCKLIST_REDIS_URL=${DIGIKEY_BLOCKLIST_REDIS_URL:-redis://digikey-blocklist-redis:6379/0}
       # Fail closed by default: auth must not silently skip revocation when Redis is

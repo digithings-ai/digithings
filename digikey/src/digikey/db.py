@@ -34,17 +34,25 @@ def database_url() -> str:
     There is deliberately no SQLite fallback: the Cloudflare Container's ``/data``
     is ephemeral, so inventing one silently loses every issued key and the JWT
     revocation state with it (#4080).
+
+    ``d1://<database_id>`` is the D1 backend. It is returned before any Postgres
+    driver rewrite so this path never selects psycopg. A ``postgresql://`` or
+    ``postgres://`` URL stays on SQLAlchemy; it is not a D1 cutover.
     """
     url = (os.environ.get("DIGIKEY_DATABASE_URL") or "").strip()
     if not url:
         raise RuntimeError("DIGIKEY_DATABASE_URL is not set")
+    if url.startswith("d1://"):
+        return url
     return _normalize_postgres_driver(url)
 
 
 def get_engine():
     global _engine
+    url = database_url()
+    if url.startswith("d1://"):
+        raise RuntimeError("d1:// does not use a SQLAlchemy engine")
     if _engine is None:
-        url = database_url()
         connect_args = {}
         if url.startswith("sqlite"):
             connect_args["check_same_thread"] = False
@@ -59,7 +67,8 @@ def session_factory() -> sessionmaker[Session]:
     return _session_factory
 
 
-def init_db() -> None:
+def init_sqlalchemy() -> None:
+    """Apply the SQLAlchemy schema. Not used for ``d1://``."""
     engine = get_engine()
     # Upgrade existing tables *before* ``create_all``. ``create_all`` never
     # alters an existing table, and worse, it would recreate an empty
@@ -73,3 +82,14 @@ def init_db() -> None:
     # fresh install — ``create_all`` creates it complete) or already upgraded.
     upgrade_licenses_table(engine)
     Base.metadata.create_all(bind=engine)
+
+
+def init_db() -> None:
+    """Apply the schema for the one configured backend."""
+    if database_url().startswith("d1://"):
+        # Local import: store() calls back into database_url, not init_db.
+        from digikey.store import store as open_store
+
+        open_store().init()
+        return
+    init_sqlalchemy()

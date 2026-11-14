@@ -64,58 +64,50 @@ def ensure_keys(
         ]
     require_local_database(database_url, what="digikey key rows")
     os.environ["DIGIKEY_DATABASE_URL"] = database_url
-    from digikey.db import session_factory
-    from digikey.db_schema import ApiKeyRow
     from digikey.key_crypto import generate_raw_key, hash_secret
+    from digikey.store import store
 
+    durable = store()
     results: list[KeyResult] = []
     minted: dict[str, str] = {}
-    session = session_factory()
-    try:
-        for label, scopes in SEED_KEYS:
-            existing = (
-                session.query(ApiKeyRow)
-                .filter(ApiKeyRow.label == label, ApiKeyRow.revoked_at.is_(None))
-                .one_or_none()
-            )
-            if existing is not None:
-                results.append(
-                    KeyResult(
-                        label=label,
-                        key_prefix=existing.key_prefix,
-                        tenant_slug=existing.tenant_slug,
-                        scopes=tuple(existing.scopes or ()),
-                        action="reused",
-                    )
-                )
-                continue
-            raw, prefix = generate_raw_key()
-            row = ApiKeyRow(
-                id=stable_uuid("digikey-key", seed, label),
-                key_hash=hash_secret(raw),
-                key_prefix=prefix,
-                tenant_slug=tenant_slug,
-                project_id=None,
-                project_config_ref=None,
-                scopes=list(scopes),
-                kind="standard",
-                label=label,
-            )
-            session.add(row)
-            session.commit()
-            minted[label] = raw
+    for label, scopes in SEED_KEYS:
+        existing = durable.find_live_api_key_by_label(label)
+        if existing is not None:
             results.append(
                 KeyResult(
                     label=label,
-                    key_prefix=prefix,
-                    tenant_slug=tenant_slug,
-                    scopes=scopes,
-                    action="minted",
-                    raw=raw,
+                    key_prefix=existing["key_prefix"],
+                    tenant_slug=existing["tenant_slug"],
+                    scopes=tuple(existing["scopes"] or ()),
+                    action="reused",
                 )
             )
-    finally:
-        session.close()
+            continue
+        raw, prefix = generate_raw_key()
+        durable.insert_api_key(
+            {
+                "id": stable_uuid("digikey-key", seed, label),
+                "key_hash": hash_secret(raw),
+                "key_prefix": prefix,
+                "tenant_slug": tenant_slug,
+                "project_id": None,
+                "project_config_ref": None,
+                "scopes": list(scopes),
+                "kind": "standard",
+                "label": label,
+            }
+        )
+        minted[label] = raw
+        results.append(
+            KeyResult(
+                label=label,
+                key_prefix=prefix,
+                tenant_slug=tenant_slug,
+                scopes=scopes,
+                action="minted",
+                raw=raw,
+            )
+        )
 
     if minted and seed_file:
         _write_secret_file(out_path, tenant_slug, minted)

@@ -409,7 +409,11 @@ _private_key, _kid = load_or_create_signing_key()
 
 ### SQLAlchemy DB schema
 
-Tables: `digikey_api_keys`, `digikey_jti_issued`, `digikey_user_profile_pointers`. The engine is created on first use via `db.py`, and `init_db()` runs the JTI migration plus `create_all` at server startup. SQLite uses `check_same_thread=False` to allow access from FastAPI's async thread pool. Postgres uses the default pool. `pool_pre_ping=True` reconnects stale connections.
+Tables: `digikey_api_keys`, `digikey_jti_issued`, `digikey_user_profile_pointers`, `digikey_licenses`. Call sites that persist those rows go through `digikey.store.store()`. One `DIGIKEY_DATABASE_URL` selects one backend.
+
+`sqlite://` and `postgresql://` / `postgres://` use the SQLAlchemy adapter. A bare Postgres URL is rewritten to `postgresql+psycopg://` and is not a D1 cutover. `d1://<database_id>` uses the D1 REST adapter in `digikey/store/d1_store.py` and never opens a SQLAlchemy engine or psycopg. The composition root reads `DIGIKEY_D1_API_TOKEN` only in that case, plus the non-secret `DIGIKEY_D1_ACCOUNT_ID`. There is no fallback to `CLOUDFLARE_API_TOKEN`, `VECTORIZE_API_TOKEN`, or `D1_API_TOKEN`. The adapter does not read the environment. See `digikey/docs/d1-store.md`.
+
+`init_db()` on D1 applies `d1_schema.sql` as one batch. `db_migrate` still runs for existing SQLite volumes and is not run against D1. SQLite uses `check_same_thread=False` to allow access from FastAPI's async thread pool. Postgres uses the default pool. `pool_pre_ping=True` reconnects stale connections. `profile_version` bumps stay select, add one, flush. Key and BFF revoke write the Redis blocklist before `revoked_at`.
 
 ### Scope matching (wildcards)
 
@@ -609,7 +613,9 @@ digichat depends on `digikey` and `digigraph` being healthy.
 
 | Variable | Default | Required | Purpose |
 |----------|---------|----------|---------|
-| `DIGIKEY_DATABASE_URL` | — | Yes | Postgres or SQLite URL. Required with no fallback: on the Cloudflare Container the `/data` disk is ephemeral, so a synthesized SQLite default would silently lose issued keys and revocation state (#4080) |
+| `DIGIKEY_DATABASE_URL` | — | Yes | Postgres, SQLite, or `d1://<database_id>`. Required with no fallback: on the Cloudflare Container the `/data` disk is ephemeral, so a synthesized SQLite default would silently lose issued keys and revocation state (#4080). A `postgresql://` URL stays on SQLAlchemy |
+| `DIGIKEY_D1_ACCOUNT_ID` | empty | Only for `d1://` | Cloudflare account id. Not a substitute for the database id in the URL |
+| `DIGIKEY_D1_API_TOKEN` | empty | Only for `d1://` | Dedicated account-scoped D1 token. No fallback to other Cloudflare tokens |
 | `DIGIKEY_PRIVATE_KEY_PEM` | — | Prod: Yes | PEM private key for RS256 signing |
 | `DIGIKEY_ALLOW_EPHEMERAL_KEY` | `0` (compose: `0`) | Dev only | Generate ephemeral key if PEM not set (set `1` for local dev only) |
 | `DIGIKEY_KEY_ID` | `digikey-1` | No | `kid` in JWKS and JWT header |

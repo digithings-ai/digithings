@@ -6,8 +6,9 @@ import logging
 import os
 import secrets
 import time
-from typing import Any
+from typing import Any, NoReturn
 
+import jwt
 from digibase.cors import install_cors
 from digibase.errors import register_fastapi_error_handlers
 from digibase.http import install_request_id_logging, install_request_id_middleware
@@ -15,7 +16,7 @@ from digibase.metrics import install_metrics
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select, text
+from sqlalchemy.exc import IntegrityError
 
 from digikey import __version__, blocklist
 from digikey.blocklist_rehydrate import rehydrate_blocklist_from_db
@@ -25,7 +26,7 @@ from digikey.crypto_keys import (
     public_key_to_pem,
 )
 from digikey.db import init_db, session_factory
-from digikey.db_schema import ApiKeyRow, JtiIssuedRow, utcnow
+from digikey.db_schema import JtiIssuedRow, utcnow
 from digikey.jwt_issue import _issuer as _jwt_issuer
 from digikey.jwt_issue import issue_access_token, public_jwks
 from digikey.key_crypto import generate_raw_key, hash_secret, verify_secret
@@ -34,7 +35,6 @@ from digikey.license_heartbeat import (
     ERROR_STORE_UNAVAILABLE,
     ERROR_UNAUTHORIZED,
     count_heartbeat,
-    get_license_row,
     heartbeat_status_body,
     resolve_license_state,
     validate_heartbeat_body,
@@ -48,6 +48,8 @@ from digikey.scopes import (
     scope_grants_required,
 )
 from digikey.settings import KEY_PREFIX_LEN, admin_token, allow_dev_global_keys, bff_token
+from digikey.store import store as open_store
+from digikey.store.errors import NotFound, StoreUnavailable, UniqueViolation
 
 logger = logging.getLogger(__name__)
 
@@ -99,7 +101,7 @@ def _startup() -> None:
         )
     else:
         try:
-            rehydrate_blocklist_from_db(session_factory)
+            rehydrate_blocklist_from_db(open_store())
         except blocklist.BlocklistUnavailable as e:
             logger.error("blocklist rehydrate failed: %s", e)
             raise
@@ -246,24 +248,20 @@ def admin_issue_key(body: AdminIssueBody, request: Request) -> AdminIssueRespons
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     if body.kind == "dev_global" and (not scopes or scopes == ["*"]):
         scopes = ["*"]
-    row = ApiKeyRow(
-        key_hash=hash_secret(raw),
-        key_prefix=prefix,
-        # Validator already stripped; keep strip for clarity if model reused elsewhere.
-        tenant_slug=body.tenant_slug.strip(),
-        project_id=(body.project_id or "").strip() or None,
-        project_config_ref=(body.project_config_ref or "").strip() or None,
-        scopes=scopes,
-        kind=body.kind,
-        label=body.label,
+    saved = open_store().insert_api_key(
+        {
+            "key_hash": hash_secret(raw),
+            "key_prefix": prefix,
+            # Validator already stripped; keep strip for clarity if model reused elsewhere.
+            "tenant_slug": body.tenant_slug.strip(),
+            "project_id": (body.project_id or "").strip() or None,
+            "project_config_ref": (body.project_config_ref or "").strip() or None,
+            "scopes": scopes,
+            "kind": body.kind,
+            "label": body.label,
+        }
     )
-    sf = session_factory()
-    with sf() as session:
-        session.add(row)
-        session.commit()
-        session.refresh(row)
-        rid = row.id
-    return AdminIssueResponse(key_prefix=prefix, api_key=raw, id=rid)
+    return AdminIssueResponse(key_prefix=prefix, api_key=raw, id=saved["id"])
 
 
 class TokenRequest(BaseModel):
@@ -289,6 +287,124 @@ class TokenResponse(BaseModel):
 
 def _jwt_ttl() -> int:
     return int(os.environ.get("DIGIKEY_JWT_TTL_SEC") or "900")
+
+
+def _using_d1() -> bool:
+    from digikey.db import database_url
+
+    return database_url().startswith("d1://")
+
+
+def _minted_exp(token: str) -> int:
+    """Expiry to persist: the ``exp`` claim inside this token, not a new clock read."""
+    claims = jwt.decode(token, options={"verify_signature": False})
+    return int(claims["exp"])
+
+
+def _jti_fields_match(
+    stored: dict[str, Any],
+    *,
+    jti: str,
+    exp: int,
+    api_key_id: str | None,
+    subject: str | None,
+) -> bool:
+    return (
+        stored.get("jti") == jti
+        and int(stored["exp"]) == exp
+        and stored.get("api_key_id") == api_key_id
+        and stored.get("subject") == subject
+    )
+
+
+def _refuse_token(exc: BaseException, log_line: str) -> NoReturn:
+    logger.error(log_line, exc)
+    raise HTTPException(status_code=503, detail="token issuance unavailable") from exc
+
+
+def _persist_sqlite_jti(
+    session: Any,
+    *,
+    token: str,
+    jti: str,
+    api_key_id: str | None,
+    subject: str | None,
+    log_line: str,
+) -> None:
+    """Insert the jti on the open SQLite session. ``JtiIssuedRow`` stays a global.
+
+    Tests patch ``digikey.server.JtiIssuedRow``. A duplicate whose stored jti,
+    exp, api_key_id, and subject all match this token is the one retry that
+    returns it. Any other conflict refuses the token and writes no second row.
+    """
+    exp = _minted_exp(token)
+    try:
+        session.add(
+            JtiIssuedRow(
+                jti=jti,
+                api_key_id=api_key_id,
+                subject=subject,
+                exp=exp,
+            )
+        )
+        session.commit()
+    except IntegrityError as exc:
+        session.rollback()
+        existing = session.get(JtiIssuedRow, jti)
+        if existing is not None and _jti_fields_match(
+            {
+                "jti": existing.jti,
+                "exp": existing.exp,
+                "api_key_id": existing.api_key_id,
+                "subject": existing.subject,
+            },
+            jti=jti,
+            exp=exp,
+            api_key_id=api_key_id,
+            subject=subject,
+        ):
+            return
+        _refuse_token(exc, log_line)
+    except Exception as exc:
+        session.rollback()
+        _refuse_token(exc, log_line)
+
+
+def _persist_d1_jti(
+    *,
+    token: str,
+    jti: str,
+    api_key_id: str | None,
+    subject: str | None,
+    log_line: str,
+) -> None:
+    exp = _minted_exp(token)
+    durable = open_store()
+    try:
+        durable.insert_jti(
+            {
+                "jti": jti,
+                "api_key_id": api_key_id,
+                "subject": subject,
+                "exp": exp,
+            }
+        )
+    except UniqueViolation as exc:
+        try:
+            existing = durable.get_jti(jti)
+        except StoreUnavailable as read_exc:
+            _refuse_token(read_exc, log_line)
+        if existing is not None and _jti_fields_match(
+            existing,
+            jti=jti,
+            exp=exp,
+            api_key_id=api_key_id,
+            subject=subject,
+        ):
+            return
+        _refuse_token(exc, log_line)
+    except StoreUnavailable as exc:
+        _refuse_token(exc, log_line)
 
 
 @app.post(
@@ -344,12 +460,17 @@ def oauth_token(body: TokenRequest, request: Request) -> TokenResponse:
         subject = body.subject.strip()
         profile_id: str | None = None
         profile_version: int | None = None
-        sf = session_factory()
-        with sf() as session:
-            pointer = get_profile_pointer(session, subject)
+        bff_log = "jti_issued insert failed; refusing to issue BFF token: %s"
+        if _using_d1():
+            # Profile read and jti write share this one store. A replica read
+            # fails closed before a token is minted.
+            try:
+                pointer = open_store().get_profile_pointer(subject)
+            except StoreUnavailable as exc:
+                _refuse_token(exc, bff_log)
             if pointer is not None:
-                profile_id = pointer.profile_id
-                profile_version = pointer.profile_version
+                profile_id = pointer["profile_id"]
+                profile_version = pointer["profile_version"]
             token, jti = issue_access_token(
                 _private_key,
                 kid=_kid,
@@ -365,23 +486,46 @@ def oauth_token(body: TokenRequest, request: Request) -> TokenResponse:
                 profile_id=profile_id,
                 profile_version=profile_version,
             )
-            # An untracked BFF jti can never be revoked or rehydrated, so refuse
-            # to emit the token if the durable record can't be written. Mirrors
-            # the api_key path. See ADR-0007 / #3917.
-            try:
-                session.add(
-                    JtiIssuedRow(
-                        jti=jti,
-                        api_key_id=None,
-                        subject=subject,
-                        exp=int(time.time()) + ttl,
-                    )
+            _persist_d1_jti(
+                token=token,
+                jti=jti,
+                api_key_id=None,
+                subject=subject,
+                log_line=bff_log,
+            )
+        else:
+            sf = session_factory()
+            with sf() as session:
+                pointer = get_profile_pointer(session, subject)
+                if pointer is not None:
+                    profile_id = pointer.profile_id
+                    profile_version = pointer.profile_version
+                token, jti = issue_access_token(
+                    _private_key,
+                    kid=_kid,
+                    sub=f"bff:{subject}",
+                    tenant_slug=tenant_slug,
+                    scopes=scopes,
+                    key_pub=None,
+                    project_id=(body.project_id or "").strip() or None,
+                    project_config_ref=(body.project_config_ref or "").strip() or None,
+                    principal_kind="bff_session",
+                    audience=body.audience,
+                    ttl_sec=ttl,
+                    profile_id=profile_id,
+                    profile_version=profile_version,
                 )
-                session.commit()
-            except Exception as e:
-                session.rollback()
-                logger.error("jti_issued insert failed; refusing to issue BFF token: %s", e)
-                raise HTTPException(status_code=503, detail="token issuance unavailable") from e
+                # An untracked BFF jti can never be revoked or rehydrated, so refuse
+                # to emit the token if the durable record can't be written. Mirrors
+                # the api_key path. See ADR-0007 / #3917.
+                _persist_sqlite_jti(
+                    session,
+                    token=token,
+                    jti=jti,
+                    api_key_id=None,
+                    subject=subject,
+                    log_line=bff_log,
+                )
         llm_key = (os.environ.get("DIGIKEY_LITELLM_PROXY_KEY") or "").strip() or None
         return TokenResponse(access_token=token, expires_in=ttl, litellm_proxy_api_key=llm_key)
 
@@ -389,62 +533,75 @@ def oauth_token(body: TokenRequest, request: Request) -> TokenResponse:
         raise HTTPException(status_code=400, detail="api_key required")
     raw = body.api_key.strip()
     prefix = raw[:KEY_PREFIX_LEN]
-    sf = session_factory()
-    with sf() as session:
-        rows = list(session.scalars(select(ApiKeyRow).where(ApiKeyRow.key_prefix == prefix)))
-        row: ApiKeyRow | None = None
-        for r in rows:
-            if verify_secret(raw, r.key_hash):
-                row = r
-                break
-        if row is None:
-            raise HTTPException(status_code=401, detail="invalid api_key")
-        if row.revoked_at is not None:
-            raise HTTPException(status_code=401, detail="key revoked")
-        if row.kind == "dev_global" and not allow_dev_global_keys():
-            raise HTTPException(status_code=403, detail="dev_global exchange disabled")
-        # Defense in depth for any pre-fix row that stored a blank tenant after strip.
+    key_log = "jti_issued insert failed; refusing to issue token: %s"
+    try:
+        rows = open_store().find_api_keys_by_prefix(prefix)
+    except StoreUnavailable as exc:
+        _refuse_token(exc, key_log)
+    row: dict[str, Any] | None = None
+    for candidate in rows:
+        if verify_secret(raw, candidate["key_hash"]):
+            row = candidate
+            break
+    if row is None:
+        raise HTTPException(status_code=401, detail="invalid api_key")
+    if row["revoked_at"] is not None:
+        raise HTTPException(status_code=401, detail="key revoked")
+    if row["kind"] == "dev_global" and not allow_dev_global_keys():
+        raise HTTPException(status_code=403, detail="dev_global exchange disabled")
+    # Defense in depth for any pre-fix row that stored a blank tenant after strip.
+    try:
+        tenant_slug = _nonblank_tenant_slug(row["tenant_slug"] or "")
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    scopes = list(row["scopes"]) if isinstance(row["scopes"], list) else []
+    if body.requested_scopes:
         try:
-            tenant_slug = _nonblank_tenant_slug(row.tenant_slug or "")
+            requested = _normalise_scopes(body.requested_scopes)
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
+        if not requested:
+            raise HTTPException(status_code=400, detail="requested_scopes must not be blank")
+        if not scope_grants_required(scopes, requested):
+            raise HTTPException(status_code=400, detail="requested_scopes not allowed for this key")
+        scopes = requested
 
-        scopes = list(row.scopes) if isinstance(row.scopes, list) else []
-        if body.requested_scopes:
-            try:
-                requested = _normalise_scopes(body.requested_scopes)
-            except ValueError as exc:
-                raise HTTPException(status_code=400, detail=str(exc)) from exc
-            if not requested:
-                raise HTTPException(status_code=400, detail="requested_scopes must not be blank")
-            if not scope_grants_required(scopes, requested):
-                raise HTTPException(
-                    status_code=400, detail="requested_scopes not allowed for this key"
-                )
-            scopes = requested
-
-        token, jti = issue_access_token(
-            _private_key,
-            kid=_kid,
-            sub=f"key:{row.id}",
-            tenant_slug=tenant_slug,
-            scopes=scopes,
-            key_pub=row.key_prefix,
-            project_id=row.project_id,
-            project_config_ref=row.project_config_ref,
-            principal_kind="api_key",
-            audience=body.audience,
-            ttl_sec=ttl,
+    token, jti = issue_access_token(
+        _private_key,
+        kid=_kid,
+        sub=f"key:{row['id']}",
+        tenant_slug=tenant_slug,
+        scopes=scopes,
+        key_pub=row["key_prefix"],
+        project_id=row["project_id"],
+        project_config_ref=row["project_config_ref"],
+        principal_kind="api_key",
+        audience=body.audience,
+        ttl_sec=ttl,
+    )
+    # An untracked jti can never be revoked, so refuse to emit the token
+    # if the durable record can't be written. See ADR-0007. subject stays NULL
+    # on the api-key path.
+    if _using_d1():
+        _persist_d1_jti(
+            token=token,
+            jti=jti,
+            api_key_id=row["id"],
+            subject=None,
+            log_line=key_log,
         )
-        # An untracked jti can never be revoked, so refuse to emit the token
-        # if the durable record can't be written. See ADR-0007.
-        try:
-            session.add(JtiIssuedRow(jti=jti, api_key_id=row.id, exp=int(time.time()) + ttl))
-            session.commit()
-        except Exception as e:
-            session.rollback()
-            logger.error("jti_issued insert failed; refusing to issue token: %s", e)
-            raise HTTPException(status_code=503, detail="token issuance unavailable") from e
+    else:
+        sf = session_factory()
+        with sf() as session:
+            _persist_sqlite_jti(
+                session,
+                token=token,
+                jti=jti,
+                api_key_id=row["id"],
+                subject=None,
+                log_line=key_log,
+            )
     llm_key = (os.environ.get("DIGIKEY_LITELLM_PROXY_KEY") or "").strip() or None
     return TokenResponse(access_token=token, expires_in=ttl, litellm_proxy_api_key=llm_key)
 
@@ -464,33 +621,32 @@ class RevokeResponse(BaseModel):
 def admin_revoke_key(key_id: str, request: Request) -> RevokeResponse:
     """Revoke a key and blocklist all live JWTs issued from it (ADR-0007)."""
     _require_admin(request)
-    sf = session_factory()
+    durable = open_store()
     now_ts = int(time.time())
-    with sf() as session:
-        row = session.get(ApiKeyRow, key_id)
+    try:
+        row = durable.get_api_key(key_id)
         if row is None:
             raise HTTPException(status_code=404, detail="key not found")
-        if row.revoked_at is None:
-            row.revoked_at = utcnow()
-        live = list(
-            session.scalars(
-                select(JtiIssuedRow).where(
-                    JtiIssuedRow.api_key_id == key_id,
-                    JtiIssuedRow.exp > now_ts,
-                )
-            )
-        )
-        entries = [(r.jti, r.exp - now_ts) for r in live]
+        live = durable.list_live_jtis_for_key(key_id, now_ts)
+    except HTTPException:
+        raise
+    except StoreUnavailable as exc:
+        logger.error("revoke blocklist write failed: %s", exc)
+        raise HTTPException(status_code=503, detail="auth_backend_unavailable") from exc
+    entries = [(item["jti"], int(item["exp"]) - now_ts) for item in live]
+    try:
+        written = blocklist.write_blocklist_bulk(entries)
+    except blocklist.BlocklistUnavailable as exc:
+        # Redis first. A failed blocklist write must leave revoked_at NULL.
+        # D1 would autocommit an earlier UPDATE, and that write cannot roll back.
+        logger.error("revoke blocklist write failed: %s", exc)
+        raise HTTPException(status_code=503, detail="auth_backend_unavailable") from exc
+    if row.get("revoked_at") is None:
         try:
-            written = blocklist.write_blocklist_bulk(entries)
-        except blocklist.BlocklistUnavailable as e:
-            # If we can't guarantee every live JWT is blocked, don't mark the
-            # key revoked — otherwise ``revoked_at`` would suggest closure
-            # the blocklist hasn't actually delivered. Caller retries on 503.
-            session.rollback()
-            logger.error("revoke blocklist write failed: %s", e)
-            raise HTTPException(status_code=503, detail="auth_backend_unavailable") from e
-        session.commit()
+            durable.set_api_key_revoked_at(key_id, utcnow())
+        except StoreUnavailable as exc:
+            logger.error("revoke blocklist write failed: %s", exc)
+            raise HTTPException(status_code=503, detail="auth_backend_unavailable") from exc
     return RevokeResponse(revoked=True, jtis_invalidated=written)
 
 
@@ -535,30 +691,27 @@ def admin_revoke_bff_subject(body: RevokeSessionBody, request: Request) -> Revok
     """
     _require_admin(request)
     subject = body.subject.strip()
-    sf = session_factory()
+    durable = open_store()
     now_ts = int(time.time())
-    with sf() as session:
-        live = list(
-            session.scalars(
-                select(JtiIssuedRow).where(
-                    JtiIssuedRow.subject == subject,
-                    JtiIssuedRow.revoked_at.is_(None),
-                    JtiIssuedRow.exp > now_ts,
-                )
-            )
-        )
-        entries = [(r.jti, r.exp - now_ts) for r in live]
+    try:
+        live = durable.list_live_jtis_for_subject(subject, now_ts)
+    except StoreUnavailable as exc:
+        logger.error("bff revoke blocklist write failed: %s", exc)
+        raise HTTPException(status_code=503, detail="auth_backend_unavailable") from exc
+    entries = [(item["jti"], int(item["exp"]) - now_ts) for item in live]
+    try:
+        written = blocklist.write_blocklist_bulk(entries)
+    except blocklist.BlocklistUnavailable as exc:
+        # Fail-closed: don't mark rows revoked if the blocklist write failed,
+        # or rehydrate would treat an un-delivered revocation as done.
+        logger.error("bff revoke blocklist write failed: %s", exc)
+        raise HTTPException(status_code=503, detail="auth_backend_unavailable") from exc
+    if live:
         try:
-            written = blocklist.write_blocklist_bulk(entries)
-        except blocklist.BlocklistUnavailable as e:
-            # Fail-closed: don't mark rows revoked if the blocklist write failed,
-            # or rehydrate would treat an un-delivered revocation as done.
-            session.rollback()
-            logger.error("bff revoke blocklist write failed: %s", e)
-            raise HTTPException(status_code=503, detail="auth_backend_unavailable") from e
-        for r in live:
-            r.revoked_at = utcnow()
-        session.commit()
+            durable.mark_jtis_revoked([item["jti"] for item in live], utcnow())
+        except StoreUnavailable as exc:
+            logger.error("bff revoke blocklist write failed: %s", exc)
+            raise HTTPException(status_code=503, detail="auth_backend_unavailable") from exc
     return RevokeResponse(revoked=True, jtis_invalidated=written)
 
 
@@ -637,9 +790,7 @@ async def license_heartbeat(request: Request) -> JSONResponse:
             status_code=400, content={"error": ERROR_INVALID_BODY, "message": detail}
         )
     try:
-        sf = session_factory()
-        with sf() as session:
-            row = get_license_row(session, info.license_id)
+        row = open_store().heartbeat_license(info.license_id)
     except Exception as e:
         logger.error("license heartbeat store read failed: %s", e)
         count_heartbeat("error")
@@ -701,31 +852,11 @@ def admin_revoke_license(license_id: str, request: Request) -> LicenseRevokeResp
     lid = (license_id or "").strip()
     if not lid:
         raise HTTPException(status_code=404, detail="license not found")
-    sf = session_factory()
     try:
-        with sf() as session:
-            row = (
-                session.execute(
-                    text(
-                        "SELECT license_id, revoked_at FROM digikey_licenses"
-                        " WHERE license_id = :lid"
-                    ),
-                    {"lid": lid},
-                )
-                .mappings()
-                .first()
-            )
-            if row is None:
-                raise HTTPException(status_code=404, detail="license not found")
-            if row["revoked_at"] is None:
-                session.execute(
-                    text("UPDATE digikey_licenses SET revoked_at = :now WHERE license_id = :lid"),
-                    {"now": utcnow(), "lid": lid},
-                )
-            session.commit()
-    except HTTPException:
-        raise
-    except Exception as e:
+        open_store().revoke_license(lid)
+    except NotFound as exc:
+        raise HTTPException(status_code=404, detail="license not found") from exc
+    except StoreUnavailable as e:
         logger.error("license revoke store write failed: %s", e)
         raise HTTPException(status_code=503, detail="license_store_unavailable") from e
     return LicenseRevokeResponse(revoked=True)

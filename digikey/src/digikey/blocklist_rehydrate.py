@@ -23,10 +23,26 @@ def rehydrate_blocklist_from_db(session_factory) -> int:
     subjects (via ``JtiIssuedRow.revoked_at``, written by the subject revoke
     endpoint). Returns the number of entries written. No-op when blocklist Redis
     is unset.
+
+    ``session_factory`` may be the SQLAlchemy sessionmaker factory existing
+    callers pass, or a durable store with ``list_rehydrate_jtis``. The predicate
+    is the same either way: a live ``exp`` whose key or jti row is revoked.
     """
     if not blocklist.is_configured():
         return 0
     now_ts = int(time.time())
+    if hasattr(session_factory, "list_rehydrate_jtis"):
+        rows = session_factory.list_rehydrate_jtis(now_ts)
+        entries = [(str(row["jti"]), int(row["exp"]) - now_ts) for row in rows]
+        if not entries:
+            return 0
+        written = blocklist.write_blocklist_bulk(entries)
+        logger.info(
+            "blocklist rehydrate: wrote %s jti entries from %s revoked-key rows",
+            written,
+            len(entries),
+        )
+        return written
     sf = session_factory()
     with sf() as session:
         rows = session.execute(
