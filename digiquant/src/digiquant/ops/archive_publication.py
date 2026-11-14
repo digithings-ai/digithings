@@ -32,6 +32,7 @@ from digiquant.ops.checkpoint_archive import (
     compress_payload,
     document_key,
     parse_postgrest_bytea,
+    raw_object_length,
 )
 
 _PAGE = 500
@@ -184,7 +185,7 @@ class ObjectPublisher:
         _check_segments(key, what="object key", allow_partial_tail=False)
         if type(payload) is not bytes:
             raise ArchiveConflictError("conflict")
-        if len(payload) > _RAW_OBJECT_CAP:
+        if raw_object_length(payload) > _RAW_OBJECT_CAP:
             raise ValueError("archival payload limit")
         identity, canonical = _canonical(source_table, source_key)
         self._authority(source_table, identity)

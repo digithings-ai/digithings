@@ -38,6 +38,7 @@ from digiquant.data.store.d1_executor import (
 from digiquant.data.store.d1_executor import _preflight as _sql_preflight
 from digiquant.ops.archive_publication import ObjectPublisher, PreparedObject
 from digiquant.ops.checkpoint_archive import (
+    SERDE_TYPES,
     ArchiveVerifyError,
     StorageBackend,
     _is_missing_object_error,
@@ -45,14 +46,15 @@ from digiquant.ops.checkpoint_archive import (
     blob_key,
     compress_payload,
     decompress_payload,
+    frame_typed,
+    unframe_typed,
 )
 
 _INLINE_TYPE = "dq-inline-v1"
 _INLINE_CAP = 64 * 1024
+# Serde payload cap. The type frame is overhead and is not part of this budget.
 _RAW_CAP = 16 * 1024 * 1024
 _SCAN_CAP = 500
-_SERDE_TYPES = frozenset({"null", "bytes", "bytearray", "json", "msgpack"})
-_TYPE_FRAME = b"dq1\n"
 _BLOB_SQL = 'CASE WHEN "blob" IS NULL THEN NULL ELSE hex("blob") END AS "__dq_blob_hex__blob"'
 _OWNER_CLAIM = 'INSERT INTO "checkpoint_thread_owners" ("thread_id", "workspace_id") VALUES (?, ?)'
 _OWNER_RECHECK = (
@@ -153,31 +155,17 @@ def _saved_config(thread_id: str, checkpoint_ns: str, checkpoint_id: str) -> dic
 
 
 def _frame_typed(serde_type: str, payload: bytes) -> bytes:
-    """Bind the serializer tag into the stored bytes.
-
-    The blob row's type column can be changed without touching the object or
-    its digest. The tag has to travel inside those bytes, and the row tag has
-    to match it on read.
-    """
-    if serde_type not in _SERDE_TYPES:
-        raise CheckpointConflictError("channel type")
-    return _TYPE_FRAME + serde_type.encode("ascii") + b"\n" + payload
+    try:
+        return frame_typed(serde_type, payload)
+    except ValueError:
+        raise CheckpointConflictError("channel type") from None
 
 
 def _unframe_typed(stored: bytes) -> tuple[str, bytes]:
-    if not stored.startswith(_TYPE_FRAME):
-        raise CheckpointCorruptionError("channel type")
-    rest = stored[len(_TYPE_FRAME) :]
-    split = rest.find(b"\n")
-    if split < 0:
-        raise CheckpointCorruptionError("channel type")
     try:
-        serde_type = rest[:split].decode("ascii")
-    except UnicodeDecodeError:
+        return unframe_typed(stored)
+    except ValueError:
         raise CheckpointCorruptionError("channel type") from None
-    if serde_type not in _SERDE_TYPES:
-        raise CheckpointCorruptionError("channel type")
-    return serde_type, rest[split + 1 :]
 
 
 def _json_object(value: object) -> dict[str, Any]:
@@ -493,7 +481,7 @@ class D1CheckpointSaver(BaseCheckpointSaver):
         return self._loads_allowed(serde_type, payload)
 
     def _loads_allowed(self, serde_type: str, payload: bytes) -> Any:
-        if serde_type not in _SERDE_TYPES:
+        if serde_type not in SERDE_TYPES:
             raise CheckpointCorruptionError("channel type")
         try:
             return self.serde.loads_typed((serde_type, payload))
@@ -975,8 +963,6 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             if idx < 0 and len(base64.b64encode(payload)) > _INLINE_CAP:
                 raise ValueError("inline write limit")
             framed = _frame_typed(serde_type, payload)
-            if idx >= 0 and len(framed) > _RAW_CAP:
-                raise ValueError("archival payload limit")
             chosen.append(
                 _Write(
                     idx=idx,
@@ -1227,8 +1213,6 @@ def _channel_spec(
     if len(payload) > _RAW_CAP:
         raise ValueError("archival payload limit")
     framed = _frame_typed(serde_type, payload)
-    if len(framed) > _RAW_CAP:
-        raise ValueError("archival payload limit")
     return _Channel(name, version, version_text, serde_type, framed, False)
 
 

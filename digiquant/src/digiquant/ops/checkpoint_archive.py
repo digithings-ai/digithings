@@ -88,6 +88,51 @@ def decompress_payload(blob: bytes) -> bytes:
     return zstd.decompress(blob[1:])
 
 
+SERDE_TYPES = frozenset({"null", "bytes", "bytearray", "json", "msgpack"})
+TYPE_FRAME = b"dq1\n"
+
+
+def frame_typed(serde_type: str, payload: bytes) -> bytes:
+    """Bind a serializer tag into the bytes that are compressed and hashed.
+
+    The row's type column can be changed without touching the object. The tag
+    has to travel inside those bytes.
+    """
+    if serde_type not in SERDE_TYPES:
+        raise ValueError("channel type")
+    return TYPE_FRAME + serde_type.encode("ascii") + b"\n" + payload
+
+
+def unframe_typed(stored: bytes) -> tuple[str, bytes]:
+    """Return the tag and raw payload from a framed object body."""
+    if not stored.startswith(TYPE_FRAME):
+        raise ValueError("channel type")
+    rest = stored[len(TYPE_FRAME) :]
+    split = rest.find(b"\n")
+    if split < 0:
+        raise ValueError("channel type")
+    try:
+        serde_type = rest[:split].decode("ascii")
+    except UnicodeDecodeError:
+        raise ValueError("channel type") from None
+    if serde_type not in SERDE_TYPES:
+        raise ValueError("channel type")
+    return serde_type, rest[split + 1 :]
+
+
+def raw_object_length(payload: bytes) -> int:
+    """Bytes counted against the 16 MiB raw cap.
+
+    A valid type frame is overhead, so a 16 MiB serde payload still fits.
+    Any other byte string counts in full.
+    """
+    try:
+        _serde_type, body = unframe_typed(payload)
+    except ValueError:
+        return len(payload)
+    return len(body)
+
+
 def _is_missing_object_error(exc: BaseException) -> bool:
     """True when *exc* means the R2 object key does not exist.
 

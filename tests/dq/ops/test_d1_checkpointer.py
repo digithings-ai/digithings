@@ -627,6 +627,23 @@ def test_version_alias_and_oversize_reject_before_mutation(tmp_path: Path) -> No
         connection.close()
 
 
+def test_exact_raw_cap_includes_the_type_frame(tmp_path: Path) -> None:
+    """A 16 MiB serde payload stays legal after the type frame is prepended."""
+    connection, _executor, _store, saver = _open(tmp_path)
+    try:
+        payload = b"\x00" * (16 * 1024 * 1024)
+        saved = _put(saver, "cp-exact", {"note": payload}, {"note": 1}, thread="exact")
+        loaded = saver.get_tuple(saved)
+        assert loaded is not None
+        assert loaded.checkpoint["channel_values"]["note"] == payload
+        saver.put_writes(saved, [("blob", payload)], "task", "")
+        loaded = saver.get_tuple(saved)
+        assert loaded is not None
+        assert ("task", "blob", payload) in loaded.pending_writes
+    finally:
+        connection.close()
+
+
 def test_special_write_limit_is_the_base64_size(tmp_path: Path) -> None:
     """The inline cap is the base64 envelope, measured before the type frame."""
     connection, executor, _store, saver = _open(tmp_path)
