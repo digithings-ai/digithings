@@ -51,6 +51,8 @@ _INLINE_TYPE = "dq-inline-v1"
 _INLINE_CAP = 64 * 1024
 _RAW_CAP = 16 * 1024 * 1024
 _SCAN_CAP = 500
+_SERDE_TYPES = frozenset({"null", "bytes", "bytearray", "json", "msgpack"})
+_TYPE_FRAME = b"dq1\n"
 _BLOB_SQL = 'CASE WHEN "blob" IS NULL THEN NULL ELSE hex("blob") END AS "__dq_blob_hex__blob"'
 _OWNER_CLAIM = 'INSERT INTO "checkpoint_thread_owners" ("thread_id", "workspace_id") VALUES (?, ?)'
 _OWNER_RECHECK = (
@@ -148,6 +150,61 @@ def _saved_config(thread_id: str, checkpoint_ns: str, checkpoint_id: str) -> dic
             "checkpoint_id": checkpoint_id,
         }
     }
+
+
+def _frame_typed(serde_type: str, payload: bytes) -> bytes:
+    """Bind the serializer tag into the stored bytes.
+
+    The blob row's type column can be changed without touching the object or
+    its digest. The tag has to travel inside those bytes, and the row tag has
+    to match it on read.
+    """
+    if serde_type not in _SERDE_TYPES:
+        raise CheckpointConflictError("channel type")
+    return _TYPE_FRAME + serde_type.encode("ascii") + b"\n" + payload
+
+
+def _unframe_typed(stored: bytes) -> tuple[str, bytes]:
+    if not stored.startswith(_TYPE_FRAME):
+        raise CheckpointCorruptionError("channel type")
+    rest = stored[len(_TYPE_FRAME) :]
+    split = rest.find(b"\n")
+    if split < 0:
+        raise CheckpointCorruptionError("channel type")
+    try:
+        serde_type = rest[:split].decode("ascii")
+    except UnicodeDecodeError:
+        raise CheckpointCorruptionError("channel type") from None
+    if serde_type not in _SERDE_TYPES:
+        raise CheckpointCorruptionError("channel type")
+    return serde_type, rest[split + 1 :]
+
+
+def _json_object(value: object) -> dict[str, Any]:
+    if type(value) is dict:
+        parsed = value
+    elif type(value) is str:
+        try:
+            parsed = json.loads(value)
+        except json.JSONDecodeError:
+            raise CheckpointCorruptionError("format") from None
+    else:
+        raise CheckpointCorruptionError("format")
+    if type(parsed) is not dict:
+        raise CheckpointCorruptionError("format")
+    return parsed
+
+
+def _legacy_source(source: object) -> bool:
+    return source is None or source == "json"
+
+
+def _envelope_document(body: dict[str, Any]) -> bool:
+    return (
+        body.get("format") == 1
+        and type(body.get("serde_type")) is str
+        and type(body.get("data")) is str
+    )
 
 
 def _inline_text(table: str, column: str, payload: dict[str, Any]) -> str:
@@ -319,14 +376,22 @@ class D1CheckpointSaver(BaseCheckpointSaver):
 
     def _bodies(self, thread_id: str, checkpoint_ns: str) -> list[dict[str, Any]]:
         rows = self._execute(
-            'SELECT "checkpoint" FROM "checkpoints" WHERE "thread_id" = ? AND "checkpoint_ns" = ?',
+            'SELECT "type", "checkpoint" FROM "checkpoints" WHERE "thread_id" = ? AND "checkpoint_ns" = ?',
             (thread_id, checkpoint_ns),
         )
         bodies = []
         for row in rows:
-            _envelope, body = self._decode_envelope(row["checkpoint"], metadata=False)
-            if type(body) is not dict:
-                raise CheckpointCorruptionError("envelope")
+            source = row.get("type")
+            if source == _INLINE_TYPE:
+                _envelope, body = self._decode_envelope(row["checkpoint"], metadata=False)
+                if type(body) is not dict:
+                    raise CheckpointCorruptionError("envelope")
+            elif _legacy_source(source):
+                body = _json_object(row.get("checkpoint"))
+                if _envelope_document(body) or type(body.get("channel_versions")) is not dict:
+                    raise CheckpointCorruptionError("format")
+            else:
+                raise CheckpointCorruptionError("format")
             bodies.append(body)
         return bodies
 
@@ -370,7 +435,9 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             raise CheckpointCorruptionError("envelope") from None
         return envelope, body
 
-    def _load_object(self, table: str, identity: dict[str, Any], key: str, serde_type: str) -> Any:
+    def _load_object(
+        self, table: str, identity: dict[str, Any], key: str, serde_type: str, *, framed: bool
+    ) -> Any:
         pointer = self._pointer(key)
         if pointer is None:
             raise CheckpointCorruptionError("missing pointer")
@@ -395,11 +462,13 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             raise CheckpointCorruptionError("digest")
         try:
             raw = decompress_payload(stored)
-            return self.serde.loads_typed((serde_type, raw))
         except CheckpointCorruptionError:
             raise
         except (ArchiveVerifyError, Exception):
             raise CheckpointCorruptionError("payload") from None
+        if framed:
+            return self._loads_framed(raw, serde_type)
+        return self._loads_allowed(serde_type, raw)
 
     def _channel_values(
         self, thread_id: str, checkpoint_ns: str, versions: dict[str, Any]
@@ -411,13 +480,31 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             row = rows.get((str(name), version_text))
             if row is None:
                 raise CheckpointCorruptionError("missing channel")
-            loaded = self._load_channel(thread_id, checkpoint_ns, row)
+            loaded = self._load_channel(thread_id, checkpoint_ns, row, framed=True)
             if loaded is _MISSING:
                 continue
             values[str(name)] = loaded
         return values
 
-    def _load_channel(self, thread_id: str, checkpoint_ns: str, row: dict[str, Any]) -> Any:
+    def _loads_framed(self, stored: bytes, row_type: str) -> Any:
+        serde_type, payload = _unframe_typed(stored)
+        if serde_type != row_type:
+            raise CheckpointCorruptionError("channel type")
+        return self._loads_allowed(serde_type, payload)
+
+    def _loads_allowed(self, serde_type: str, payload: bytes) -> Any:
+        if serde_type not in _SERDE_TYPES:
+            raise CheckpointCorruptionError("channel type")
+        try:
+            return self.serde.loads_typed((serde_type, payload))
+        except CheckpointCorruptionError:
+            raise
+        except Exception:
+            raise CheckpointCorruptionError("channel") from None
+
+    def _load_channel(
+        self, thread_id: str, checkpoint_ns: str, row: dict[str, Any], *, framed: bool
+    ) -> Any:
         serde_type = row.get("type")
         blob = row.get("blob")
         if type(serde_type) is not str:
@@ -429,10 +516,9 @@ class D1CheckpointSaver(BaseCheckpointSaver):
         if blob is not None:
             if type(blob) is not bytes:
                 raise CheckpointCorruptionError("channel")
-            try:
-                return self.serde.loads_typed((serde_type, blob))
-            except Exception:
-                raise CheckpointCorruptionError("channel") from None
+            if framed:
+                return self._loads_framed(blob, serde_type)
+            return self._loads_allowed(serde_type, blob)
         identity = {
             "thread_id": thread_id,
             "checkpoint_ns": checkpoint_ns,
@@ -445,10 +531,10 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             str(row["channel"]),
             _row_version("checkpoint_blobs", identity),
         )
-        return self._load_object("checkpoint_blobs", identity, key, serde_type)
+        return self._load_object("checkpoint_blobs", identity, key, serde_type, framed=framed)
 
     def _pending(
-        self, thread_id: str, checkpoint_ns: str, checkpoint_id: str
+        self, thread_id: str, checkpoint_ns: str, checkpoint_id: str, *, framed: bool
     ) -> list[tuple[str, str, Any]]:
         pending = []
         for row in self._writes(thread_id, checkpoint_ns, checkpoint_id):
@@ -472,20 +558,28 @@ class D1CheckpointSaver(BaseCheckpointSaver):
                     str(row["channel"]),
                     _row_version("checkpoint_writes", identity),
                 )
-                value = self._load_object("checkpoint_writes", identity, key, serde_type)
+                value = self._load_object(
+                    "checkpoint_writes", identity, key, serde_type, framed=framed
+                )
             else:
                 if type(blob) is not bytes:
                     raise CheckpointCorruptionError("write")
-                try:
-                    value = self.serde.loads_typed((serde_type, blob))
-                except Exception:
-                    raise CheckpointCorruptionError("write") from None
+                if framed:
+                    value = self._loads_framed(blob, serde_type)
+                else:
+                    value = self._loads_allowed(serde_type, blob)
             pending.append((str(row["task_id"]), str(row["channel"]), value))
         return pending
 
     def _tuple_from_row(self, row: dict[str, Any]) -> CheckpointTuple:
-        if row.get("type") != _INLINE_TYPE:
-            raise CheckpointCorruptionError("format")
+        source = row.get("type")
+        if source == _INLINE_TYPE:
+            return self._tuple_from_inline(row)
+        if _legacy_source(source):
+            return self._tuple_from_legacy(row)
+        raise CheckpointCorruptionError("format")
+
+    def _tuple_from_inline(self, row: dict[str, Any]) -> CheckpointTuple:
         _envelope, body = self._decode_envelope(row["checkpoint"], metadata=False)
         _meta_envelope, metadata = self._decode_envelope(row["metadata"], metadata=True)
         if type(body) is not dict or type(metadata) is not dict:
@@ -509,7 +603,57 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             checkpoint=restored,
             metadata=metadata,
             parent_config=parent,
-            pending_writes=self._pending(thread_id, checkpoint_ns, checkpoint_id),
+            pending_writes=self._pending(thread_id, checkpoint_ns, checkpoint_id, framed=True),
+        )
+
+    def _tuple_from_legacy(self, row: dict[str, Any]) -> CheckpointTuple:
+        """Read a historical JSON checkpoint without rewriting it."""
+        body = _json_object(row.get("checkpoint"))
+        if _envelope_document(body):
+            raise CheckpointCorruptionError("format")
+        metadata = _json_object(row.get("metadata"))
+        versions = body.get("channel_versions")
+        if type(versions) is not dict:
+            raise CheckpointCorruptionError("versions")
+        inline_values = body.get("channel_values", {})
+        if inline_values is None:
+            inline_values = {}
+        if type(inline_values) is not dict:
+            raise CheckpointCorruptionError("channel")
+        stored_id = body.get("id")
+        if type(stored_id) is str and stored_id != str(row["checkpoint_id"]):
+            raise CheckpointCorruptionError("format")
+        thread_id = str(row["thread_id"])
+        checkpoint_ns = str(row["checkpoint_ns"])
+        checkpoint_id = str(row["checkpoint_id"])
+        rows = self._blob_rows(thread_id, checkpoint_ns)
+        values: dict[str, Any] = {}
+        for name, version in versions.items():
+            version_text = _version_text(version)
+            blob = rows.get((str(name), version_text))
+            if blob is not None:
+                loaded = self._load_channel(thread_id, checkpoint_ns, blob, framed=False)
+                if loaded is _MISSING:
+                    continue
+                values[str(name)] = loaded
+                continue
+            if name not in inline_values:
+                raise CheckpointCorruptionError("missing channel")
+            values[str(name)] = inline_values[name]
+        restored = dict(body)
+        restored["channel_values"] = values
+        parent_id = row.get("parent_checkpoint_id")
+        parent = (
+            _saved_config(thread_id, checkpoint_ns, str(parent_id))
+            if type(parent_id) is str
+            else None
+        )
+        return CheckpointTuple(
+            config=_saved_config(thread_id, checkpoint_ns, checkpoint_id),
+            checkpoint=restored,
+            metadata=metadata,
+            parent_config=parent,
+            pending_writes=self._pending(thread_id, checkpoint_ns, checkpoint_id, framed=False),
         )
 
     def _get_tuple(self, config: RunnableConfig) -> CheckpointTuple | None:
@@ -574,9 +718,7 @@ class D1CheckpointSaver(BaseCheckpointSaver):
         for row in rows:
             if before_id is not None and str(row["checkpoint_id"]) >= str(before_id):
                 continue
-            _envelope, metadata = self._decode_envelope(row["metadata"], metadata=True)
-            if type(metadata) is not dict:
-                raise CheckpointCorruptionError("metadata")
+            metadata = self._listed_metadata(row)
             if filter and any(metadata.get(key) != value for key, value in filter.items()):
                 continue
             selected_rows.append(row)
@@ -747,12 +889,20 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             return "conflict"
         return "match"
 
+    def _listed_metadata(self, row: dict[str, Any]) -> dict[str, Any]:
+        source = row.get("type")
+        if source == _INLINE_TYPE:
+            _envelope, metadata = self._decode_envelope(row["metadata"], metadata=True)
+        elif _legacy_source(source):
+            metadata = _json_object(row.get("metadata"))
+        else:
+            raise CheckpointCorruptionError("format")
+        if type(metadata) is not dict:
+            raise CheckpointCorruptionError("metadata")
+        return metadata
+
     def _guard_versions(self, intended: _Intended) -> None:
         rows = self._blob_rows(intended.thread_id, intended.checkpoint_ns)
-        if not rows and all(
-            (channel.name, channel.version_text) not in rows for channel in intended.channels
-        ):
-            return
         bodies = self._bodies(intended.thread_id, intended.checkpoint_ns) if rows else []
         fresh = {channel.name: channel for channel in intended.fresh}
         for channel in intended.channels:
@@ -822,14 +972,17 @@ class D1CheckpointSaver(BaseCheckpointSaver):
             serde_type, payload = self.serde.dumps_typed(value)
             if idx >= 0 and len(payload) > _RAW_CAP:
                 raise ValueError("archival payload limit")
-            if idx < 0 and len(payload) > _INLINE_CAP:
+            if idx < 0 and len(base64.b64encode(payload)) > _INLINE_CAP:
                 raise ValueError("inline write limit")
+            framed = _frame_typed(serde_type, payload)
+            if idx >= 0 and len(framed) > _RAW_CAP:
+                raise ValueError("archival payload limit")
             chosen.append(
                 _Write(
                     idx=idx,
                     channel=channel,
                     serde_type=serde_type,
-                    payload=payload,
+                    payload=framed,
                     task_path=task_path,
                     inline=idx < 0,
                 )
@@ -1073,7 +1226,10 @@ def _channel_spec(
     serde_type, payload = serde.dumps_typed(values[name])
     if len(payload) > _RAW_CAP:
         raise ValueError("archival payload limit")
-    return _Channel(name, version, version_text, serde_type, payload, False)
+    framed = _frame_typed(serde_type, payload)
+    if len(framed) > _RAW_CAP:
+        raise ValueError("archival payload limit")
+    return _Channel(name, version, version_text, serde_type, framed, False)
 
 
 def _recheck(thread_id: str, workspace_id: str) -> BoundStatement:

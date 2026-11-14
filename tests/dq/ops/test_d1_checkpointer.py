@@ -627,24 +627,310 @@ def test_version_alias_and_oversize_reject_before_mutation(tmp_path: Path) -> No
         connection.close()
 
 
-def test_four_max_special_writes_fail_the_request_cap_together(tmp_path: Path) -> None:
+def test_special_write_limit_is_the_base64_size(tmp_path: Path) -> None:
+    """The inline cap is the base64 envelope, measured before the type frame."""
     connection, executor, _store, saver = _open(tmp_path)
     try:
         saved = _put(saver, "cp-cap")
-        payload = b"\xff" * (64 * 1024)
-        with pytest.raises(ExecutorError):
-            saver.put_writes(
-                saved,
-                [
-                    ("__error__", payload),
-                    ("__scheduled__", payload),
-                    ("__interrupt__", payload),
-                    ("__resume__", payload),
-                ],
-                "task",
-                "path",
-            )
+        with pytest.raises(ValueError, match="inline write limit"):
+            saver.put_writes(saved, [("__error__", b"\xff" * (50 * 1024))], "task", "")
         assert executor.execute('SELECT COUNT(*) AS n FROM "checkpoint_writes"', ())[0]["n"] == 0
+        exact = b"\xff" * 49152
+        assert len(base64.b64encode(exact)) == 64 * 1024
+        saver.put_writes(saved, [("__error__", exact)], "task", "")
+        loaded = saver.get_tuple(saved)
+        assert loaded is not None
+        assert loaded.pending_writes == [("task", "__error__", exact)]
+    finally:
+        connection.close()
+
+
+def test_four_max_special_writes_commit_together(tmp_path: Path) -> None:
+    """Four writes at the base64 cap stay under the 1 MiB SQL preflight."""
+    connection, executor, _store, saver = _open(tmp_path)
+    try:
+        saved = _put(saver, "cp-cap")
+        payload = b"\xff" * 49152
+        saver.put_writes(
+            saved,
+            [
+                ("__error__", payload),
+                ("__scheduled__", payload),
+                ("__interrupt__", payload),
+                ("__resume__", payload),
+            ],
+            "task",
+            "path",
+        )
+        assert executor.execute('SELECT COUNT(*) AS n FROM "checkpoint_writes"', ())[0]["n"] == 4
+        loaded = saver.get_tuple(saved)
+        assert loaded is not None
+        assert [item[1:] for item in loaded.pending_writes] == [
+            ("__resume__", payload),
+            ("__interrupt__", payload),
+            ("__scheduled__", payload),
+            ("__error__", payload),
+        ]
+    finally:
+        connection.close()
+
+
+def _stored_objects(store: Any) -> dict[str, bytes]:
+    return {key: store.get(key) for key in store.list_keys("")}
+
+
+def test_serializer_tag_swap_is_resume_corruption(tmp_path: Path) -> None:
+    connection, executor, store, saver = _open(tmp_path)
+    try:
+        saved = _put(saver, "cp-tag", {"note": {"n": 1}}, {"note": 1})
+        row = executor.execute(
+            'SELECT "type", "blob" FROM "checkpoint_blobs" WHERE "channel" = ?',
+            ("note",),
+        )[0]
+        assert row["type"] == "msgpack"
+        assert row["blob"] is None
+        objects = _stored_objects(store)
+        assert objects
+        executor.execute(
+            'UPDATE "checkpoint_blobs" SET "type" = ? WHERE "channel" = ?',
+            ("bytes", "note"),
+        )
+        with pytest.raises(CheckpointCorruptionError, match="channel type"):
+            saver.get_tuple(saved)
+        assert _stored_objects(store) == objects
+        executor.execute(
+            'UPDATE "checkpoint_blobs" SET "type" = ? WHERE "channel" = ?',
+            ("msgpack", "note"),
+        )
+        restored = saver.get_tuple(saved)
+        assert restored is not None
+        assert restored.checkpoint["channel_values"]["note"] == {"n": 1}
+
+        saver.put_writes(saved, [("result", {"n": 2})], "task", "")
+        write = executor.execute(
+            'SELECT "type", "blob" FROM "checkpoint_writes" WHERE "channel" = ?',
+            ("result",),
+        )[0]
+        assert write["type"] == "msgpack"
+        assert write["blob"] is None
+        objects = _stored_objects(store)
+        executor.execute(
+            'UPDATE "checkpoint_writes" SET "type" = ? WHERE "channel" = ?',
+            ("bytes", "result"),
+        )
+        with pytest.raises(CheckpointCorruptionError, match="channel type"):
+            saver.get_tuple(saved)
+        assert _stored_objects(store) == objects
+
+        executor.execute('DELETE FROM "checkpoint_writes"', ())
+        clean = saver.get_tuple(saved)
+        assert clean is not None
+        assert clean.pending_writes == []
+        saver.put_writes(saved, [("__error__", {"n": 3})], "task", "")
+        inline = executor.execute(
+            'SELECT "type", "blob" FROM "checkpoint_writes" WHERE "channel" = ?',
+            ("__error__",),
+        )[0]
+        assert inline["type"] == "msgpack"
+        assert inline["blob"].startswith(b"dq1\nmsgpack\n")
+        blob = inline["blob"]
+        executor.execute(
+            'UPDATE "checkpoint_writes" SET "type" = ? WHERE "channel" = ?',
+            ("bytes", "__error__"),
+        )
+        with pytest.raises(CheckpointCorruptionError, match="channel type"):
+            saver.get_tuple(saved)
+        assert (
+            executor.execute(
+                'SELECT "blob" FROM "checkpoint_writes" WHERE "channel" = ?',
+                ("__error__",),
+            )[0]["blob"]
+            == blob
+        )
+        executor.execute(
+            'UPDATE "checkpoint_writes" SET "type" = ? WHERE "channel" = ?',
+            ("msgpack", "__error__"),
+        )
+        loaded = saver.get_tuple(saved)
+        assert loaded is not None
+        assert loaded.pending_writes == [("task", "__error__", {"n": 3})]
+    finally:
+        connection.close()
+
+
+def _legacy_document(checkpoint_id: str, *, document_id: str | None = None) -> dict[str, Any]:
+    return {
+        "v": 1,
+        "id": checkpoint_id if document_id is None else document_id,
+        "ts": TS,
+        "channel_values": {"note": "hello"},
+        "channel_versions": {"note": 1, "raw": 2},
+        "versions_seen": {},
+        "updated_channels": None,
+    }
+
+
+def _insert_owned_checkpoint(
+    executor: SQLiteExecutor,
+    thread: str,
+    checkpoint_id: str,
+    document: dict[str, Any],
+    metadata: dict[str, Any],
+    *,
+    source: str | None,
+    blob: tuple[str, str, str, bytes] | None = None,
+) -> None:
+    executor.execute(
+        'INSERT INTO "checkpoint_thread_owners" ("thread_id", "workspace_id") VALUES (?, ?)',
+        (thread, HOUSE),
+    )
+    executor.execute(
+        'INSERT INTO "checkpoints" ('
+        '"thread_id", "checkpoint_ns", "checkpoint_id", "parent_checkpoint_id", '
+        '"type", "checkpoint", "metadata") VALUES (?, ?, ?, ?, ?, ?, ?)',
+        (thread, "", checkpoint_id, None, source, json.dumps(document), json.dumps(metadata)),
+    )
+    if blob is not None:
+        channel, version, serde_type, data = blob
+        executor.execute(
+            'INSERT INTO "checkpoint_blobs" '
+            '("thread_id", "checkpoint_ns", "channel", "version", "type", "blob") '
+            "VALUES (?, '', ?, ?, ?, ?)",
+            (thread, channel, version, serde_type, data),
+        )
+
+
+def _checkpoint_text(executor: SQLiteExecutor, thread: str) -> dict[str, object]:
+    return executor.execute(
+        'SELECT "type", "checkpoint", "metadata" FROM "checkpoints" WHERE "thread_id" = ?',
+        (thread,),
+    )[0]
+
+
+def test_legacy_json_checkpoints_are_read_without_conversion(tmp_path: Path) -> None:
+    connection, executor, _store, saver = _open(tmp_path)
+    try:
+        metadata = {"source": "input", "step": 4}
+        raw = ("raw", "2", "bytes", b"\x00\xff")
+        _insert_owned_checkpoint(
+            executor,
+            "legacy",
+            "cp-legacy",
+            _legacy_document("cp-legacy"),
+            metadata,
+            source=None,
+            blob=raw,
+        )
+        _insert_owned_checkpoint(
+            executor,
+            "legacy-json",
+            "cp-legacy-json",
+            _legacy_document("cp-legacy-json"),
+            metadata,
+            source="json",
+            blob=raw,
+        )
+        _insert_owned_checkpoint(
+            executor,
+            "legacy-msgpack",
+            "cp-legacy-msgpack",
+            _legacy_document("cp-legacy-msgpack"),
+            metadata,
+            source="msgpack",
+        )
+        _insert_owned_checkpoint(
+            executor,
+            "legacy-envelope",
+            "cp-legacy-envelope",
+            {
+                "format": 1,
+                "serde_type": "json",
+                "data": base64.b64encode(b"{}").decode("ascii"),
+                "ts": TS,
+            },
+            metadata,
+            source="json",
+        )
+        _insert_owned_checkpoint(
+            executor,
+            "legacy-id",
+            "cp-legacy-id",
+            _legacy_document("cp-legacy-id", document_id="cp-other"),
+            metadata,
+            source=None,
+        )
+        _insert_owned_checkpoint(
+            executor,
+            "legacy-missing",
+            "cp-legacy-missing",
+            {
+                "v": 1,
+                "id": "cp-legacy-missing",
+                "ts": TS,
+                "channel_values": {},
+                "channel_versions": {"note": 1},
+                "versions_seen": {},
+                "updated_channels": None,
+            },
+            metadata,
+            source=None,
+        )
+        owners = len(_owners(executor))
+        before = {
+            thread: _checkpoint_text(executor, thread)
+            for thread in (
+                "legacy",
+                "legacy-json",
+                "legacy-msgpack",
+                "legacy-envelope",
+                "legacy-id",
+                "legacy-missing",
+            )
+        }
+
+        loaded = saver.get_tuple(_config("legacy"))
+        assert loaded is not None
+        assert loaded.checkpoint["channel_values"]["note"] == "hello"
+        assert loaded.checkpoint["channel_values"]["raw"] == b"\x00\xff"
+        assert loaded.metadata["step"] == 4
+        listed = list(saver.list(_config("legacy"), filter={"step": 4}))
+        assert [item.checkpoint["id"] for item in listed] == ["cp-legacy"]
+        typed = saver.get_tuple(_config("legacy-json"))
+        assert typed is not None
+        assert typed.checkpoint["channel_values"]["raw"] == b"\x00\xff"
+        with pytest.raises(CheckpointCorruptionError, match="format"):
+            saver.get_tuple(_config("legacy-msgpack"))
+        with pytest.raises(CheckpointCorruptionError, match="format"):
+            saver.get_tuple(_config("legacy-envelope"))
+        with pytest.raises(CheckpointCorruptionError, match="format"):
+            saver.get_tuple(_config("legacy-id"))
+        with pytest.raises(CheckpointCorruptionError, match="missing channel"):
+            saver.get_tuple(_config("legacy-missing"))
+
+        assert len(_owners(executor)) == owners
+        after = {thread: _checkpoint_text(executor, thread) for thread in before}
+        assert after == before
+        assert before["legacy"]["type"] is None
+        assert before["legacy-json"]["type"] == "json"
+    finally:
+        connection.close()
+
+
+def test_unresolved_channel_rejects_before_publication(tmp_path: Path) -> None:
+    connection, executor, store, _saver = _open(tmp_path)
+    counting = _Counting(store)
+    saver = D1CheckpointSaver(executor, counting, workspace_id=HOUSE)
+    try:
+        with pytest.raises(CheckpointConflictError, match="unresolved channel"):
+            saver.put(
+                _config("unresolved"),
+                _checkpoint("cp-unresolved", {}, {"note": 1}),
+                {"source": "loop", "step": 1},
+                {},
+            )
+        assert _checkpoints(executor) == []
+        assert _owners(executor) == []
+        assert counting.puts == []
     finally:
         connection.close()
 
