@@ -151,7 +151,13 @@ def refresh_product_session(
         family_id=str(old["family_id"]),
     )
     if not store.rotate_product_session(old["session_id"], row, timestamp):
-        raise RefreshReplay("refresh credential no longer active")
+        # The first read can miss a consume that wins the race. Re-read and,
+        # when the credential was used, revoke the family the winner extended.
+        current = store.find_product_session(_hash(refresh_token))
+        if current is not None and current["used_at"] is not None:
+            _revoke_family(store, str(current["family_id"]), timestamp)
+            raise RefreshReplay("refresh credential no longer active")
+        raise UnknownSession("unknown or revoked product session")
     _record_jti(store, row)
     return result
 

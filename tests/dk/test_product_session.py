@@ -243,6 +243,41 @@ def test_refresh_replay_revokes_the_family(store, key, issued):
         refresh_product_session(store, key, kid="k", refresh_token=third.refresh_token)
 
 
+def test_lost_refresh_race_revokes_the_winning_family(store, key, issued):
+    """A refresh that loses the consume race still revokes the winner's chain."""
+    real_find = store.find_product_session
+    started = {"done": False, "chain": None}
+
+    def find_with_winner(refresh_hash):
+        row = real_find(refresh_hash)
+        if (
+            not started["done"]
+            and row is not None
+            and row["session_id"] == issued.session_id
+            and row["used_at"] is None
+        ):
+            started["done"] = True
+            child = refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
+            grandchild = refresh_product_session(
+                store, key, kid="k", refresh_token=child.refresh_token
+            )
+            started["chain"] = (child, grandchild)
+            return row
+        return row
+
+    with patch.object(store, "find_product_session", side_effect=find_with_winner):
+        with pytest.raises(RefreshReplay):
+            refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
+    child, grandchild = started["chain"]
+    for session in (issued, child, grandchild):
+        row = store.get_product_session(session.session_id)
+        assert row["revoked_at"] is not None
+        claims = decode_product_token(session.access_token, public_key=key.public_key())
+        assert store.get_jti(claims.jti)["revoked_at"] is not None
+    with pytest.raises(UnknownSession):
+        refresh_product_session(store, key, kid="k", refresh_token=grandchild.refresh_token)
+
+
 def test_expired_access_rejected(store, key):
     put_user(store, project="core", user_id="u1", email_verified=True)
     old = issue_product_session(
