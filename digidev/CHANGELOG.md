@@ -2,6 +2,8 @@
 
 ## Unreleased — profile setup
 
+- Make review independence a preference scaled to risk: prefer a different model, harness and
+  fresh context, and fall back to the best available reviewer rather than block.
 - Add adaptive entry mode, sourced proposals, section acceptance and mode switching.
 - Add revision-aware run state and HTML/text progress snapshots, persisted through apply/undo.
 - Show setup as a timeline of sections and steps, and gate each turn on continue / ask / blocked /
