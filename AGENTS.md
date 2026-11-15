@@ -18,6 +18,7 @@ Both adapters are generated from `agents.yml` + `agents/sources/` by
 | Branches, forge, publishing, refusals | [`docs/agents/source-control.md`](docs/agents/source-control.md) | landing anything |
 | Quality, human gate, stack rules | [`docs/agents/quality.md`](docs/agents/quality.md) | writing or reviewing code |
 | Releases, deploys, liveness | [`docs/agents/release.md`](docs/agents/release.md) | cutting or deploying a version |
+| Repository split (R0–R7) | [`docs/REPO_MAP.md`](docs/REPO_MAP.md) | finding which repo owns a component or site |
 | Commands, services, ports | [`docs/agents/commands.md`](docs/agents/commands.md) | running anything |
 | Naming | [`docs/agents/naming.md`](docs/agents/naming.md) | prose, docs, commits, PRs |
 | Brand and design | [`docs/agents/brand.md`](docs/agents/brand.md) | a mark or a surface |
