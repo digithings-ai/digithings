@@ -95,3 +95,26 @@ class DurableStore(Protocol):
         self, project: str, workspace_id: str, user_id: str
     ) -> dict[str, Any] | None:
         """Exact membership, or None. Security-critical."""
+
+    def get_product_user(self, project: str, user_id: str) -> dict[str, Any] | None:
+        """Exact project/user lookup, or None. Security-critical."""
+
+    def insert_product_session(self, fields: dict[str, Any]) -> None:
+        """Insert a session containing only the refresh hash."""
+
+    def get_product_session(self, session_id: str) -> dict[str, Any] | None:
+        """Fetch one session by id."""
+
+    def find_product_session(self, refresh_hash: str) -> dict[str, Any] | None:
+        """Find a refresh hash using a primary read."""
+
+    def rotate_product_session(
+        self, session_id: str, fields: dict[str, Any], used_at: datetime
+    ) -> bool:
+        """Consume an active, unexpired row and insert its successor. False on replay."""
+
+    def set_product_session_revoked_at(self, session_id: str, revoked_at: datetime) -> None:
+        """Disable refresh for this session."""
+
+    def revoke_product_session_family(self, family_id: str, revoked_at: datetime) -> list[str]:
+        """Revoke every session in this rotation family and return their access JTIs."""

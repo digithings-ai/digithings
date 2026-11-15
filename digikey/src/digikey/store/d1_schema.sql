@@ -82,3 +82,16 @@ CREATE TABLE IF NOT EXISTS digikey_memberships (
   role TEXT NOT NULL,
   PRIMARY KEY (project, workspace_id, user_id)
 );
+
+CREATE TABLE IF NOT EXISTS digikey_product_sessions (
+    session_id TEXT PRIMARY KEY NOT NULL,
+    project TEXT NOT NULL CHECK (project IN ('core', 'twelve-x')),
+    user_id TEXT NOT NULL,
+    refresh_hash TEXT NOT NULL UNIQUE,
+    access_jti TEXT NOT NULL,
+    access_exp INTEGER NOT NULL,
+    family_id TEXT NOT NULL,
+    refresh_exp INTEGER NOT NULL,
+    used_at TEXT,
+    revoked_at TEXT
+);

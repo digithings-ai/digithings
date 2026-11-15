@@ -124,6 +124,27 @@ def _license_dict(row: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+_PRODUCT_SESSION_FIELDS = (
+    "session_id",
+    "project",
+    "user_id",
+    "refresh_hash",
+    "access_jti",
+    "access_exp",
+    "family_id",
+    "refresh_exp",
+)
+
+
+def _product_session_dict(row: dict[str, Any]) -> dict[str, Any]:
+    return {
+        **row,
+        "refresh_exp": int(row["refresh_exp"]),
+        "used_at": _aware(row.get("used_at")),
+        "revoked_at": _aware(row.get("revoked_at")),
+    }
+
+
 class D1Store:
     """Four digikey tables over D1's query API."""
 
@@ -482,3 +503,90 @@ class D1Store:
             require_primary=True,
         )
         return rows[0] if rows else None
+
+    def get_product_user(self, project: str, user_id: str) -> dict[str, Any] | None:
+        rows = self._http.query(
+            "SELECT project, user_id FROM digikey_product_users WHERE project = ? AND user_id = ?",
+            [project, user_id],
+            operation="get_product_user",
+            require_primary=True,
+        )
+        return rows[0] if rows else None
+
+    def insert_product_session(self, fields: dict[str, Any]) -> None:
+        self._http.query(
+            "INSERT INTO digikey_product_sessions "
+            "(session_id, project, user_id, refresh_hash, access_jti, access_exp, "
+            "family_id, refresh_exp) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            [fields[name] for name in _PRODUCT_SESSION_FIELDS],
+            operation="insert_product_session",
+        )
+
+    def get_product_session(self, session_id: str) -> dict[str, Any] | None:
+        rows = self._http.query(
+            "SELECT * FROM digikey_product_sessions WHERE session_id = ?",
+            [session_id],
+            operation="get_product_session",
+            require_primary=True,
+        )
+        return _product_session_dict(rows[0]) if rows else None
+
+    def find_product_session(self, refresh_hash: str) -> dict[str, Any] | None:
+        rows = self._http.query(
+            "SELECT * FROM digikey_product_sessions WHERE refresh_hash = ?",
+            [refresh_hash],
+            operation="find_product_session",
+            require_primary=True,
+        )
+        return _product_session_dict(rows[0]) if rows else None
+
+    def rotate_product_session(
+        self, session_id: str, fields: dict[str, Any], used_at: datetime
+    ) -> bool:
+        # D1 executes a batch transactionally. Insert only while the old row is
+        # active and unexpired, then consume it only if this batch inserted its successor.
+        now_ts = int(used_at.timestamp())
+        self._http.execute_batch(
+            [
+                (
+                    "INSERT INTO digikey_product_sessions "
+                    "(session_id, project, user_id, refresh_hash, access_jti, access_exp, "
+                    "family_id, refresh_exp) "
+                    "SELECT ?, ?, ?, ?, ?, ?, ?, ? FROM digikey_product_sessions "
+                    "WHERE session_id = ? AND used_at IS NULL AND revoked_at IS NULL "
+                    "AND refresh_exp > ?",
+                    [*[fields[name] for name in _PRODUCT_SESSION_FIELDS], session_id, now_ts],
+                ),
+                (
+                    "UPDATE digikey_product_sessions SET used_at = ? WHERE session_id = ? "
+                    "AND used_at IS NULL AND revoked_at IS NULL AND refresh_exp > ? "
+                    "AND EXISTS (SELECT 1 FROM digikey_product_sessions WHERE session_id = ?)",
+                    [used_at, session_id, now_ts, fields["session_id"]],
+                ),
+            ],
+            operation="rotate_product_session",
+        )
+        return self.get_product_session(fields["session_id"]) is not None
+
+    def set_product_session_revoked_at(self, session_id: str, revoked_at: datetime) -> None:
+        self._http.query(
+            "UPDATE digikey_product_sessions SET revoked_at = ? WHERE session_id = ?",
+            [revoked_at, session_id],
+            operation="set_product_session_revoked_at",
+        )
+
+    def revoke_product_session_family(self, family_id: str, revoked_at: datetime) -> list[str]:
+        self._http.query(
+            "UPDATE digikey_product_sessions SET revoked_at = ? "
+            "WHERE family_id = ? AND revoked_at IS NULL",
+            [revoked_at, family_id],
+            operation="revoke_product_session_family",
+        )
+        rows = self._http.query(
+            "SELECT access_jti FROM digikey_product_sessions WHERE family_id = ?",
+            [family_id],
+            operation="revoke_product_session_family",
+            require_primary=True,
+        )
+        return [row["access_jti"] for row in rows]

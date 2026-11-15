@@ -309,7 +309,12 @@ def test_schema_matches_db_schema_and_accepts_hex_jti() -> None:
 
     text = _SCHEMA_PATH.read_text(encoding="utf-8")
     code = "\n".join(line.split("--", 1)[0] for line in text.splitlines())
-    assert "CHECK" not in code.upper()
+    # Existing tables keep their permissive contract. Product sessions restrict
+    # project names independently of the machine-key/JTI storage contract.
+    legacy_code = "\n".join(
+        statement for statement in _split_sql(code) if "digikey_product_sessions" not in statement
+    )
+    assert "CHECK" not in legacy_code.upper()
     assert "CHAR(36)" not in code.upper()
     assert "jti TEXT PRIMARY KEY NOT NULL" in text
     columns: dict[str, dict[str, bool]] = {}
