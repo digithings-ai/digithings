@@ -39,13 +39,12 @@ when supplied. Only Supabase permits absent client/checkpointer/archive store.
 
 ## Offline acceptance
 
-From the feature worktree, use the existing interpreter under the loopback sandbox:
+From the repository root, with Python 3.12:
 
 ```sh
 PYTHONDONTWRITEBYTECODE=1 \
 PYTHONPATH=digiquant/src:digibase/src:digigraph/src:digillm/src \
-/usr/bin/sandbox-exec -f tests/dq/data/fixtures/loopback.sb \
-/Users/chrisstefan/Code/digithings/.venv/bin/python -m pytest \
+python -m pytest \
   tests/dq/data/test_persistence.py tests/dq/research/test_d1_offline_job.py \
   tests/dq/data/test_d1_distribution.py -q
 ```
