@@ -133,6 +133,15 @@ def test_claims_and_hash_only_storage(store, key, issued, backend):
         assert issued.refresh_token not in str(backend[2].posts)
 
 
+def test_issuer_emits_a_single_product_audience(store, key, issued):
+    refreshed = refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
+    for token in (issued.access_token, refreshed.access_token):
+        payload = jwt.decode(token, options={"verify_signature": False})
+        audience = payload["aud"]
+        assert audience == "digikey-product"
+        assert isinstance(audience, str)
+
+
 def test_refresh_replay_refused(store, key, issued):
     second = refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
     assert second.refresh_token != issued.refresh_token
