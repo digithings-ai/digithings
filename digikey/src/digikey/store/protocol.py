@@ -73,3 +73,25 @@ class DurableStore(Protocol):
 
     def revoke_license(self, license_id: str) -> bool:
         """Set ``revoked_at``. True when already revoked. ``NotFound`` when missing."""
+
+    def insert_product_user(self, fields: dict[str, Any]) -> None:
+        """Insert a project-scoped user; duplicate keys raise UniqueViolation."""
+
+    def insert_provider_identity(self, fields: dict[str, Any]) -> None:
+        """Insert a subject link; duplicate keys raise UniqueViolation."""
+
+    def get_provider_identity(
+        self, project: str, provider: str, provider_subject: str
+    ) -> dict[str, Any] | None:
+        """Exact project/provider/subject link, or None. Security-critical."""
+
+    def list_product_user_ids(self, project: str) -> list[str]:
+        """Sorted original ids for this project only."""
+
+    def insert_membership(self, fields: dict[str, Any]) -> None:
+        """Insert a project/workspace/user role; duplicate keys raise UniqueViolation."""
+
+    def get_membership(
+        self, project: str, workspace_id: str, user_id: str
+    ) -> dict[str, Any] | None:
+        """Exact membership, or None. Security-critical."""

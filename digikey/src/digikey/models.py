@@ -6,7 +6,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
-PrincipalKind = Literal["api_key", "bff_session", "legacy_static"]
+PrincipalKind = Literal["api_key", "bff_session", "legacy_static", "product_session"]
 
 
 class TokenClaims(BaseModel):

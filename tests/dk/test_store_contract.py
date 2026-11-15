@@ -318,16 +318,13 @@ def test_schema_matches_db_schema_and_accepts_hex_jti() -> None:
         upper = statement.upper()
         if upper.startswith("CREATE TABLE"):
             name = statement.split("(")[0].split()[-1]
-            body = statement.split("(", 1)[1].rsplit(")", 1)[0]
-            parsed: dict[str, bool] = {}
-            for piece in body.split(","):
-                part = " ".join(piece.split())
-                if not part or part.upper().startswith("FOREIGN KEY"):
-                    continue
-                col = part.split()[0]
-                not_null = "NOT NULL" in part.upper() or "PRIMARY KEY" in part.upper()
-                parsed[col] = not not_null
-            columns[name] = parsed
+            # SQLite understands composite primary keys; splitting on commas does not.
+            with sqlite3.connect(":memory:") as schema_db:
+                schema_db.execute(statement)
+                columns[name] = {
+                    row[1]: not bool(row[3])
+                    for row in schema_db.execute(f"PRAGMA table_info({name})")
+                }
         elif upper.startswith("CREATE"):
             unique = upper.startswith("CREATE UNIQUE INDEX")
             after = statement.split("EXISTS", 1)[1].strip()
