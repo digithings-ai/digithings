@@ -201,8 +201,12 @@ def test_machine_verifier_still_rejects_product(key, issued, monkeypatch):
     monkeypatch.setenv("DIGIKEY_AUDIENCE", "digi-ecosystem")
     monkeypatch.setenv("DIGIKEY_PUBLIC_KEY_PEM", public_key_to_pem(key.public_key()))
     monkeypatch.delenv("DIGIKEY_JWKS_URL", raising=False)
-    with pytest.raises(JwtVerificationError):
+    product = jwt.decode(issued.access_token, options={"verify_signature": False})
+    assert product["aud"] == "digikey-product"
+    with pytest.raises(JwtVerificationError, match="Audience"):
         decode_token(issued.access_token)
+    machine, _ = issue_access_token(key, kid="k", sub="key:1", tenant_slug="t", scopes=["read"])
+    assert decode_token(machine).aud == "digi-ecosystem"
 
 
 def test_unknown_user_before_signing(store, key):
