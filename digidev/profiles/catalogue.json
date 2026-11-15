@@ -3815,7 +3815,7 @@
         {
           "id": "different_family_when_available",
           "label": "Different model and harness when available",
-          "instruction": "Prefer a different model, harness and fresh context for independent review, scaled to risk. Fall back to the best available reviewer rather than block."
+          "instruction": "Prefer a different model, harness and fresh context for independent review, scaled to risk. Fall back to the best available reviewer rather than block, and record which one reviewed."
         },
         {
           "id": "existing_team",

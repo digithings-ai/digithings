@@ -14,11 +14,11 @@ instructions use roles and tiers. Preserve explicit preferences in a private rou
 4. Spend effort where reasoning compounds: planning and review, not typing. When the failure is a
    missed step, raise effort first. When the failure is a wrong idea, change the tier.
 5. The reviewer is not the author's twin, where that can be helped. Prefer a different model, a
-   different harness and a fresh context when available; a model shares its own blind spots. Scale
-   independence to risk: critical or high-risk changes get the strongest independent review
-   available, and a simple change can get a short verification pass in the same context. This is a
-   preference, not a gate. Most setups have one provider, so never block on a family or provider
-   that is unavailable: use the best available reviewer and record which one it was.
+   different harness and a fresh context when available; a reviewer on the author's model shares
+   its blind spots. Scale independence to risk: critical or high-risk changes get the strongest
+   independent review available, and a simple change can get a short verification pass in the same
+   context. This is a preference, not a gate. Most setups have one provider, so never block on a
+   family or provider that is unavailable: use the best available reviewer and record which one.
 6. Escalate on evidence. Two failed attempts at one tier is the signal to move up, not a third try.
 7. Wide reading goes to a read-only scout at a low tier, which returns conclusions, not files.
 8. A tier is resolved at run time by the harness. Validate private preferred models and supported
