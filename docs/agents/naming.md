@@ -5,7 +5,7 @@ instructions, commit messages and PR text — including the first word of a sent
 
 | Correct | Incorrect (do not use) |
 |---|---|
-| digithings | DigiThings, Digithings, Digi Things |
+| digithings | a capital D with a capital T in the same word; a capital D with the rest lowercase; a space between the two halves |
 | digichat | DigiChat, Digichat |
 | digivault | DigiVault, Digivault |
 | digigraph | DigiGraph, Digigraph |
