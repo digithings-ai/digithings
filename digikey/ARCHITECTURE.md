@@ -788,7 +788,9 @@ A consumed credential raises `RefreshReplay` and revokes every session in that
 `family_id`, including later successors, and marks their access JTIs revoked
 (RFC 9700 §4.14.2). A refresh that loses the rotation because another caller
 already consumed the credential is the same reuse: it re-reads the row and
-revokes that family too. A failed rotation of a row that was not consumed
+revokes that family too. The winner registers its access JTI after rotation
+commits. If the family was revoked in that gap, that JTI is marked revoked
+before the winner returns. A failed rotation of a row that was not consumed
 stays `UnknownSession`. Missing users, unknown credentials, expired
 credentials and explicitly revoked sessions raise `UnknownSession`. The library keeps those
 exceptions distinct. A future HTTP route must return one response for both

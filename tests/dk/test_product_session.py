@@ -278,6 +278,30 @@ def test_lost_refresh_race_revokes_the_winning_family(store, key, issued):
         refresh_product_session(store, key, kid="k", refresh_token=grandchild.refresh_token)
 
 
+def test_jti_inserted_after_family_revocation_stays_revoked(store, key, issued):
+    """Registering the winner's access JTI after the loser revokes cannot leave it live."""
+    stale = store.get_product_session(issued.session_id)
+    real_find = store.find_product_session
+    real_insert = store.insert_jti
+
+    def insert_after_loser(fields):
+        reads = iter([stale, real_find(stale["refresh_hash"])])
+
+        def find_snapshot(_refresh_hash):
+            return next(reads)
+
+        with patch.object(store, "find_product_session", side_effect=find_snapshot):
+            with pytest.raises(RefreshReplay):
+                refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
+        real_insert(fields)
+
+    with patch.object(store, "insert_jti", side_effect=insert_after_loser):
+        winner = refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
+    assert store.get_product_session(winner.session_id)["revoked_at"] is not None
+    claims = decode_product_token(winner.access_token, public_key=key.public_key())
+    assert store.get_jti(claims.jti)["revoked_at"] is not None
+
+
 def test_expired_access_rejected(store, key):
     put_user(store, project="core", user_id="u1", email_verified=True)
     old = issue_product_session(

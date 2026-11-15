@@ -159,6 +159,11 @@ def refresh_product_session(
             raise RefreshReplay("refresh credential no longer active")
         raise UnknownSession("unknown or revoked product session")
     _record_jti(store, row)
+    # Rotation commits before this insert. A loser can revoke the family in
+    # that gap and miss this JTI, so a revoked session cannot keep a live JTI.
+    stored = store.get_product_session(result.session_id)
+    if stored is not None and stored["revoked_at"] is not None:
+        store.mark_jtis_revoked([row["access_jti"]], stored["revoked_at"])
     return result
 
 
