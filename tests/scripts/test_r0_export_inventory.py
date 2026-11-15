@@ -955,6 +955,164 @@ def test_pax_safe_override_of_a_safe_raw_name_is_kept(tmp_path: Path) -> None:
     assert entry.sha256 == hashlib.sha256(b"z").hexdigest()
 
 
+def _pax_record(key: str, value: str) -> bytes:
+    body = f"{key}={value}\n".encode()
+    length = len(body) + 2
+    while len(str(length)) + 1 + len(body) != length:
+        length = len(str(length)) + 1 + len(body)
+    return f"{length} ".encode() + body
+
+
+def _extension(data: bytes, kind: bytes = tarfile.XHDTYPE, size: int | None = None) -> bytes:
+    """One extension header plus its padded data block. ``size`` overrides the declared length."""
+    declared = len(data) if size is None else size
+    info = tarfile.TarInfo("meta")
+    info.type = kind
+    info.size = declared
+    info.mtime = 0
+    fmt = tarfile.GNU_FORMAT if declared < 0 else tarfile.USTAR_FORMAT
+    pad = bytes((-len(data)) % 512)
+    return info.tobuf(format=fmt) + data + pad
+
+
+def _gnu_longname(payload: bytes, header: bytes) -> bytes:
+    info = tarfile.TarInfo("././@LongLink")
+    info.type = tarfile.GNUTYPE_LONGNAME
+    info.size = len(payload)
+    info.mtime = 0
+    pad = bytes((-len(payload)) % 512)
+    return info.tobuf(format=tarfile.GNU_FORMAT) + payload + pad + header
+
+
+def test_gnu_longname_does_not_replace_a_raw_traversal(tmp_path: Path) -> None:
+    """The ustar header name is checked before the GNU longname replaces it."""
+    path = tmp_path / "gnu-raw.tar"
+    path.write_bytes(_gnu_longname(b"safe\x00", _tar_block("../raw")) + (b"\x00" * 1024))
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(path)
+    assert (excinfo.value.code, excinfo.value.path) == ("path_traversal", "../raw")
+
+
+def test_gnu_longname_of_110_bytes_is_a_member_path(tmp_path: Path) -> None:
+    name = "n" * 110
+    path = tmp_path / "gnu-110.tar"
+    path.write_bytes(
+        _gnu_longname(name.encode() + b"\x00", _tar_block("placeholder")) + (b"\x00" * 1024)
+    )
+    (entry,) = inventory_from_tar(path)
+    assert entry.path == name
+    assert entry.size == 0
+
+
+def test_pax_path_keeps_an_empty_component(tmp_path: Path) -> None:
+    archive = _pax_member(tmp_path / "slashes.tar", "a", "bad//", b"z")
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(archive)
+    assert excinfo.value.code == "invalid_path"
+    assert excinfo.value.path is not None
+    assert "bad//" in excinfo.value.path
+
+
+def test_one_zero_block_does_not_hide_a_nonzero_tail(tmp_path: Path) -> None:
+    path = tmp_path / "tail.tar"
+    path.write_bytes(_tar_block("a") + (b"\x00" * 512) + (b"x" * 512))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+    path.write_bytes(_tar_block("a") + (b"\x00" * 512))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+def test_concatenated_member_after_the_end_marker_is_malformed(tmp_path: Path) -> None:
+    path = tmp_path / "concat.tar"
+    hidden = _tar_block("../hidden") + (b"\x00" * 1024)
+    path.write_bytes(_tar_block("a") + (b"\x00" * 1024) + hidden)
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+def test_zero_padding_after_the_end_marker_is_accepted(tmp_path: Path) -> None:
+    path = tmp_path / "pad.tar"
+    path.write_bytes(_tar_block("a") + (b"\x00" * 1024) + (b"\x00" * 512 * 8))
+    assert [entry.path for entry in inventory_from_tar(path)] == ["a"]
+
+
+@pytest.mark.parametrize(
+    "pack",
+    [gzip.compress, bz2.compress, lzma.compress],
+    ids=["gzip", "bz2", "xz"],
+)
+def test_compressed_nonzero_tail_and_concatenated_archive_are_malformed(
+    tmp_path: Path, pack: Callable[[bytes], bytes]
+) -> None:
+    blobs = (
+        _tar_block("a") + (b"\x00" * 512) + (b"x" * 512),
+        _tar_block("a") + (b"\x00" * 1024) + _tar_block("../hidden") + (b"\x00" * 1024),
+    )
+    for blob in blobs:
+        path = tmp_path / "c.bin"
+        path.write_bytes(pack(blob))
+        assert code_of(lambda p=path: inventory_from_tar(p)) == "malformed_archive"
+
+
+def test_pax_record_past_the_declared_size_is_malformed(tmp_path: Path) -> None:
+    record = _pax_record("path", "safe")
+    path = tmp_path / "bounds.tar"
+    path.write_bytes(_extension(record, size=1) + _tar_block("a") + (b"\x00" * 1024))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+def test_valid_pax_size_is_the_payload_length(tmp_path: Path) -> None:
+    data = b"wxyz"
+    path = tmp_path / "sized.tar"
+    path.write_bytes(
+        _extension(_pax_record("size", "4"))
+        + _tar_block("a", size=0)
+        + data
+        + bytes(508)
+        + (b"\x00" * 1024)
+    )
+    (entry,) = inventory_from_tar(path)
+    assert (entry.path, entry.size, entry.sha256) == ("a", 4, hashlib.sha256(data).hexdigest())
+
+
+def test_pax_non_numeric_size_is_malformed(tmp_path: Path) -> None:
+    path = tmp_path / "size.tar"
+    path.write_bytes(_extension(_pax_record("size", "no")) + _tar_block("a") + (b"\x00" * 1024))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+@pytest.mark.parametrize("field", ["uid", "gid", "mtime", "atime", "ctime"])
+def test_pax_non_numeric_metadata_is_malformed(tmp_path: Path, field: str) -> None:
+    path = tmp_path / "num.tar"
+    path.write_bytes(_extension(_pax_record(field, "no")) + _tar_block("a") + (b"\x00" * 1024))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+def test_negative_extension_size_is_malformed(tmp_path: Path) -> None:
+    path = tmp_path / "neg.tar"
+    path.write_bytes(_extension(b"", size=-1) + _tar_block("a") + (b"\x00" * 1024))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+def test_sparse_pax_metadata_is_an_inventory_error(tmp_path: Path) -> None:
+    """Sparse metadata is refused before a numeric field is converted."""
+    for value in ("no", "1"):
+        path = tmp_path / "sparse.tar"
+        blob = (
+            _extension(_pax_record("GNU.sparse.size", value)) + _tar_block("a") + (b"\x00" * 1024)
+        )
+        path.write_bytes(blob)
+        with pytest.raises(InventoryError) as excinfo:
+            inventory_from_tar(path)
+        assert excinfo.value.code == "unsupported_member"
+
+
+def test_gnu_sparse_type_is_an_inventory_error(tmp_path: Path) -> None:
+    path = tmp_path / "stype.tar"
+    path.write_bytes(_tar_block("a", kind=tarfile.GNUTYPE_SPARSE) + (b"\x00" * 1024))
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(path)
+    assert excinfo.value.code == "unsupported_member"
+
+
 def test_corrupt_later_tar_header_is_malformed(tmp_path: Path) -> None:
     empty = _tar_block("a") + _corrupt_checksum(_tar_block("b")) + (b"\x00" * 1024)
     sized = _tar_block("a", size=5) + b"hello".ljust(512, b"\x00")

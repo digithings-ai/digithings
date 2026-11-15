@@ -59,10 +59,16 @@ unless ``allow_empty``.
 What this module does and does not promise:
 
 * Archives are read in place and never extracted. Member data is hashed in
-  chunks; no payload is held whole in memory. Tar headers are checked only at
-  header and extension boundaries, so file bytes are never treated as a name.
-  A zero block ends the archive; a later bad checksum or a short header is
-  ``malformed_archive``. gzip, bzip2 and xz trailers are still checked.
+  chunks; no payload is held whole in memory. Tar members are framed here,
+  not by ``tarfile``'s GNU/PAX processors. The ustar name, a GNU longname
+  payload and a PAX path are each checked before a later spelling replaces
+  an earlier one, and before one directory-marker slash is removed. PAX
+  records are read only from the declared extension size. A record past that
+  size, a PAX number that is not a number, and sparse metadata are refused
+  before they can be reinterpreted. The archive ends at two zero blocks;
+  every decompressed byte after them must be zero. One zero block, a short
+  tail, a nonzero byte or another member is ``malformed_archive``. gzip,
+  bzip2 and xz trailers are still checked.
 * Member count, aggregate expanded size, PAX/GNU extension size and trailer
   drain are *not* bounded. A numeric budget is an open integration decision
   for untrusted archives; this module does not invent one. Compressed
@@ -169,6 +175,13 @@ _ARCHIVE_ERRORS = (
     OSError,
 )
 
+_ZERO_BLOCK = bytes(512)
+_PAX_INTEGERS = frozenset({b"size", b"uid", b"gid"})
+_PAX_TIMES = frozenset({b"mtime", b"atime", b"ctime"})
+_PAX_INTEGER = re.compile(rb"[0-9]+")
+_PAX_TIME = re.compile(rb"-?[0-9]+(?:\.[0-9]+)?")
+_REGULAR_TYPES = frozenset({tarfile.REGTYPE, tarfile.AREGTYPE, tarfile.CONTTYPE})
+
 
 class InventoryError(ValueError):
     """An input was refused. ``code`` is one of ``ERROR_CODES``.
@@ -185,6 +198,10 @@ class InventoryError(ValueError):
         self.code = code
         self.path = path
         super().__init__(code if path is None else f"{code}: {_bounded(path)}")
+
+
+class _StructuralError(Exception):
+    """The tar byte stream is not a well-formed archive. No header text."""
 
 
 def _bounded(text: str) -> str:
@@ -356,94 +373,276 @@ def _unterminated(field: bytes) -> bytes:
     return field[:end]
 
 
-def _decode_name(raw: bytes, encoding: str, errors: str) -> str:
-    return raw.decode(encoding, errors)
+def _decode_bytes(raw: bytes) -> str:
+    return raw.decode("utf-8", "surrogateescape")
 
 
-def _structural_name(buf: bytes, encoding: str, errors: str) -> str:
-    """Name stored in this 512-byte header, before PAX replaces it.
+def _checked_name(name: str, is_dir: bool) -> str:
+    """Check one stored spelling. A directory may end in a single ``/``."""
+    if is_dir and name.endswith("/") and not name.endswith("//"):
+        if name.startswith("/") or _DRIVE.match(name):
+            raise InventoryError("absolute_path", name)
+        if ".." in name.split("/"):
+            raise InventoryError("path_traversal", name)
+        name = name[:-1]
+    return validate_member_path(name)
 
-    Trailing slashes are removed only for the header types tar itself treats as
-    directories. A regular member named ``a/`` stays ``a/`` and fails the path
-    rules. Embedded NULs are kept so they fail those rules too.
-    """
-    name = _unterminated(buf[0:100])
-    prefix = _unterminated(buf[345:500])
-    kind = buf[156:157]
+
+@dataclass(frozen=True)
+class _RawMember:
+    """One real tar member, after its own header and extension spellings are checked."""
+
+    raw_name: str
+    name: str
+    raw_linkname: str
+    linkname: str
+    size: int
+    mode: int
+    kind: bytes
+
+
+def _read_exact(stream, size: int) -> bytes:  # type: ignore[no-untyped-def]
+    if size == 0:
+        return b""
+    parts: list[bytes] = []
+    left = size
+    while left:
+        chunk = stream.read(left)
+        if not chunk:
+            break
+        parts.append(chunk)
+        left -= len(chunk)
+    return b"".join(parts)
+
+
+def _read_block(stream) -> bytes | None:  # type: ignore[no-untyped-def]
+    data = _read_exact(stream, 512)
+    if not data:
+        return None
+    if len(data) != 512:
+        raise _StructuralError
+    return data
+
+
+def _skip_pad(stream, size: int) -> None:  # type: ignore[no-untyped-def]
+    pad = (-size) % 512
+    if pad and len(_read_exact(stream, pad)) != pad:
+        raise _StructuralError
+
+
+def _take(stream, size: int) -> bytes:  # type: ignore[no-untyped-def]
+    """Read an extension payload of exactly ``size`` bytes, then its block padding."""
+    if size < 0:
+        raise _StructuralError
+    data = _read_exact(stream, size)
+    if len(data) != size:
+        raise _StructuralError
+    _skip_pad(stream, size)
+    return data
+
+
+def _discard(stream, size: int) -> None:  # type: ignore[no-untyped-def]
+    if size < 0:
+        raise _StructuralError
+    left = size
+    while left:
+        chunk = stream.read(min(_CHUNK, left))
+        if not chunk:
+            raise _StructuralError
+        left -= len(chunk)
+    _skip_pad(stream, size)
+
+
+def _hash_payload(stream, size: int) -> tuple[int, str]:  # type: ignore[no-untyped-def]
+    if size < 0:
+        raise _StructuralError
+    digest = hashlib.sha256()
+    left = size
+    while left:
+        chunk = stream.read(min(_CHUNK, left))
+        if not chunk:
+            raise _StructuralError
+        digest.update(chunk)
+        left -= len(chunk)
+    _skip_pad(stream, size)
+    return size, digest.hexdigest()
+
+
+def _number(field: bytes) -> int:
+    """Octal header field, or GNU base-256. A bad field is structural, not zero."""
+    if not field:
+        raise _StructuralError
+    if field[0] in (0x80, 0xFF):
+        value = 0
+        for byte in field[1:]:
+            value = (value << 8) + byte
+        if field[0] == 0xFF:
+            value -= 256 ** (len(field) - 1)
+        return value
+    text = field.split(b"\x00", 1)[0].strip(b" ")
+    if not text:
+        return 0
+    try:
+        return int(text, 8)
+    except ValueError:
+        raise _StructuralError from None
+
+
+def _checksums(block: bytes) -> tuple[int, int]:
+    unsigned = 256 + sum(struct.unpack_from("148B8x356B", block))
+    signed = 256 + sum(struct.unpack_from("148b8x356b", block))
+    return unsigned, signed
+
+
+def _header_text(block: bytes, kind: bytes) -> tuple[str, str]:
+    name = _unterminated(block[0:100])
+    prefix = _unterminated(block[345:500])
     if prefix and kind not in tarfile.GNU_TYPES:
         raw = prefix + b"/" + name
     else:
         raw = name
-    text = _decode_name(raw, encoding, errors)
-    if kind in (tarfile.DIRTYPE, tarfile.AREGTYPE) and text.endswith("/"):
-        text = text.rstrip("/")
-    return text
+    link = _unterminated(block[157:257])
+    return _decode_bytes(raw), _decode_bytes(link)
 
 
-class _Member(tarfile.TarInfo):
-    """A tar member plus the name it had before an override."""
+def _parse_header(block: bytes) -> tuple[bytes, int, int, str, str]:
+    stored = _number(block[148:156])
+    if stored not in _checksums(block):
+        raise _StructuralError
+    kind = block[156:157]
+    size = _number(block[124:136])
+    mode = _number(block[100:108])
+    if size < 0 or mode < 0:
+        raise _StructuralError
+    name, link = _header_text(block, kind)
+    return kind, size, mode, name, link
 
-    __slots__ = ("header_name", "header_linkname")
 
-    header_name: str
-    header_linkname: str
+def _parse_pax_records(payload: bytes) -> list[tuple[bytes, bytes]]:
+    """PAX records inside ``payload`` only. Padding beyond the declared size is absent."""
+    records: list[tuple[bytes, bytes]] = []
+    pos = 0
+    limit = len(payload)
+    while pos < limit:
+        if payload[pos] == 0:
+            if any(payload[pos:]):
+                raise _StructuralError
+            break
+        start = pos
+        while pos < limit and payload[pos] in b"0123456789":
+            pos += 1
+        if pos == start or pos >= limit or payload[pos] != 0x20:
+            raise _StructuralError
+        length = int(payload[start:pos])
+        if length < 5 or start + length > limit:
+            raise _StructuralError
+        record = payload[start : start + length]
+        if record[-1] != 0x0A:
+            raise _StructuralError
+        body = record[pos - start + 1 : -1]
+        key, sep, value = body.partition(b"=")
+        if sep != b"=" or not key or b"\x00" in key:
+            raise _StructuralError
+        records.append((key, value))
+        pos = start + length
+    return records
 
-    @classmethod
-    def frombuf(cls, buf: bytes, encoding: str, errors: str) -> _Member:
-        obj = super().frombuf(buf, encoding, errors)
-        if len(buf) == tarfile.BLOCKSIZE:
-            obj.header_name = _structural_name(buf, encoding, errors)
-            obj.header_linkname = _decode_name(_unterminated(buf[157:257]), encoding, errors)
-        return obj
 
-    def _proc_gnulong(self, tar_file: tarfile.TarFile) -> tarfile.TarInfo:
-        """Apply a GNU long name or link target, including bytes after a NUL."""
-        buf = tar_file.fileobj.read(self._block(self.size))
+def _pax_text(value: bytes) -> str:
+    try:
+        return value.decode("utf-8")
+    except UnicodeDecodeError:
+        return value.decode("utf-8", "surrogateescape")
+
+
+def _pax_mapping(records: list[tuple[bytes, bytes]]) -> dict[str, str]:
+    """Refuse sparse metadata before any sparse number is converted."""
+    for key, _value in records:
+        if key.startswith(b"GNU.sparse"):
+            raise InventoryError("unsupported_member")
+    mapping: dict[str, str] = {}
+    for key, value in records:
+        if key in _PAX_INTEGERS and _PAX_INTEGER.fullmatch(value) is None:
+            raise _StructuralError
+        if key in _PAX_TIMES and _PAX_TIME.fullmatch(value) is None:
+            raise _StructuralError
         try:
-            nxt = self.fromtarfile(tar_file)
-        except tarfile.HeaderError as exc:
-            raise tarfile.SubsequentHeaderError(str(exc)) from None
-        nxt.offset = self.offset
-        text = _decode_name(_unterminated(buf[: self.size]), tar_file.encoding, tar_file.errors)
-        if self.type == tarfile.GNUTYPE_LONGNAME:
-            if "\0" not in text and nxt.isdir():
-                text = text.rstrip("/")
-            nxt.name = text
-            nxt.header_name = text
-        elif self.type == tarfile.GNUTYPE_LONGLINK:
-            nxt.linkname = text
-            nxt.header_linkname = text
-        return nxt
+            keyword = key.decode("utf-8")
+        except UnicodeDecodeError:
+            raise _StructuralError from None
+        mapping[keyword] = _pax_text(value)
+    return mapping
 
 
-class _StrictTar(tarfile.TarFile):
-    """Tar reader that does not treat a damaged later header as the end."""
+def _require_zero_tail(stream) -> None:  # type: ignore[no-untyped-def]
+    """The second end block, then only zero bytes through the decompressed end."""
+    if _read_exact(stream, 512) != _ZERO_BLOCK:
+        raise _StructuralError
+    while chunk := stream.read(_CHUNK):
+        if any(chunk):
+            raise _StructuralError
 
-    def next(self) -> tarfile.TarInfo | None:
-        self._check("ra")
-        if self.firstmember is not None:
-            member = self.firstmember
-            self.firstmember = None
-            return member
-        if self.offset != self.fileobj.tell():
-            if self.offset == 0:
-                return None
-            self.fileobj.seek(self.offset - 1)
-            if not self.fileobj.read(1):
-                raise tarfile.ReadError("unexpected end of data")
-        try:
-            tarinfo = self.tarinfo.fromtarfile(self)
-        except tarfile.EOFHeaderError:
-            self._loaded = True
-            return None
-        except tarfile.HeaderError as exc:
-            raise tarfile.ReadError(str(exc)) from None
-        self.members.append(tarinfo)
-        return tarinfo
+
+def _boundary_members(stream):  # type: ignore[no-untyped-def]
+    """Yield real members. Extension headers are not members and are not name-checked."""
+    global_pax: dict[str, str] = {}
+    gnu_name: bytes | None = None
+    gnu_link: bytes | None = None
+    local_pax: dict[str, str] | None = None
+    while True:
+        block = _read_block(stream)
+        if block is None:
+            raise _StructuralError
+        if block == _ZERO_BLOCK:
+            if gnu_name is not None or gnu_link is not None or local_pax is not None:
+                raise _StructuralError
+            _require_zero_tail(stream)
+            return
+        kind, size, mode, header_name, header_link = _parse_header(block)
+        if kind in (tarfile.XHDTYPE, tarfile.XGLTYPE, tarfile.SOLARIS_XHDTYPE):
+            parsed = _pax_mapping(_parse_pax_records(_take(stream, size)))
+            if kind == tarfile.XGLTYPE:
+                global_pax.update(parsed)
+            else:
+                local_pax = parsed if local_pax is None else {**local_pax, **parsed}
+            continue
+        if kind == tarfile.GNUTYPE_LONGNAME:
+            gnu_name = _take(stream, size)
+            continue
+        if kind == tarfile.GNUTYPE_LONGLINK:
+            gnu_link = _take(stream, size)
+            continue
+
+        is_dir = kind == tarfile.DIRTYPE or (kind == tarfile.AREGTYPE and header_name.endswith("/"))
+        if is_dir:
+            kind = tarfile.DIRTYPE
+        pax = global_pax.copy()
+        if local_pax is not None:
+            pax.update(local_pax)
+        raw_name = _checked_name(header_name, is_dir)
+        effective = raw_name
+        if gnu_name is not None:
+            effective = _checked_name(_decode_bytes(_unterminated(gnu_name)), is_dir)
+        if "path" in pax:
+            effective = _checked_name(pax["path"], is_dir)
+        raw_link = header_link if gnu_link is None else _decode_bytes(_unterminated(gnu_link))
+        data_size = int(pax["size"]) if "size" in pax else size
+        yield _RawMember(
+            raw_name=raw_name,
+            name=effective,
+            raw_linkname=raw_link,
+            linkname=pax.get("linkpath", raw_link),
+            size=data_size,
+            mode=mode,
+            kind=kind,
+        )
+        gnu_name = None
+        gnu_link = None
+        local_pax = None
 
 
 def _tar_stream(raw):  # type: ignore[no-untyped-def]
-    """Decompress for ``tarfile``'s stream reader, which only sees tar bytes."""
+    """Decompress so the boundary reader sees tar bytes. The trailer is checked on read."""
     magic = raw.read(6)
     raw.seek(0)
     if magic[:2] == b"\x1f\x8b":
@@ -453,12 +652,6 @@ def _tar_stream(raw):  # type: ignore[no-untyped-def]
     if magic == b"\xfd7zXZ\x00":
         return lzma.LZMAFile(raw)
     return raw
-
-
-def _drain(stream) -> None:  # type: ignore[no-untyped-def]
-    """Read the rest of a compressed stream so its trailer checksum is checked."""
-    while stream.read(_CHUNK):
-        pass
 
 
 # --------------------------------------------------------------------------- #
@@ -488,14 +681,14 @@ def inventory_from_tar(
         stream = _tar_stream(raw)
         try:
             try:
-                with _StrictTar(fileobj=stream, mode="r", tarinfo=_Member) as tf:
-                    for member in tf:
-                        gone = _tar_member(tf, member, strip_components, collector)
-                        if gone is not None and vanished is None:
-                            vanished = gone
-                    _drain(stream)
+                for member in _boundary_members(stream):
+                    gone = _tar_member(stream, member, strip_components, collector)
+                    if gone is not None and vanished is None:
+                        vanished = gone
             except InventoryError:
                 raise
+            except _StructuralError as exc:
+                raise InventoryError("malformed_archive") from exc
             except UnicodeDecodeError as exc:
                 raise InventoryError("malformed_archive") from exc
             except _ARCHIVE_ERRORS as exc:
@@ -511,14 +704,9 @@ def inventory_from_tar(
     return collector.finish(allow_empty)
 
 
-def _raw_member_name(member: tarfile.TarInfo) -> str:
-    raw = getattr(member, "header_name", None)
-    return member.name if raw is None else raw
-
-
-def _refuse_link(member: tarfile.TarInfo, location: str, report: str) -> None:
+def _refuse_link(member: _RawMember, location: str, report: str) -> None:
     """Refuse a link. A raw target that escapes or contains NUL wins over a PAX one."""
-    raw_target = getattr(member, "header_linkname", member.linkname)
+    raw_target = member.raw_linkname
     if raw_target != member.linkname and (
         "\x00" in raw_target or _link_error(location, raw_target, report).code == "link_escape"
     ):
@@ -526,13 +714,13 @@ def _refuse_link(member: tarfile.TarInfo, location: str, report: str) -> None:
     raise _link_error(location, member.linkname, report)
 
 
-def _tar_member(
-    tf: tarfile.TarFile,
-    member: tarfile.TarInfo,
+def _tar_member(  # type: ignore[no-untyped-def]
+    stream,
+    member: _RawMember,
     strip: int,
     collector: _Collector,
 ) -> str | None:
-    raw_name = _raw_member_name(member)
+    raw_name = member.raw_name
     validate_member_path(raw_name)  # before an override or a stripped prefix
     effective = member.name
     if effective != raw_name:
@@ -541,31 +729,27 @@ def _tar_member(
     if kept:
         validate_member_path(kept)
 
-    if member.issparse():
+    if member.kind == tarfile.GNUTYPE_SPARSE:
         raise InventoryError("unsupported_member", effective)
-    if member.isdir():
+    if member.kind == tarfile.DIRTYPE:
         if kept:
             collector.note_dir(kept)
+        _discard(stream, member.size)
         return None
-    if member.issym():
+    if member.kind == tarfile.SYMTYPE:
         _refuse_link(member, kept, effective)
-    if member.islnk():
+    if member.kind == tarfile.LNKTYPE:
         _refuse_link(member, "", effective)
-    if member.isfifo() or member.ischr() or member.isblk():
+    if member.kind in (tarfile.FIFOTYPE, tarfile.CHRTYPE, tarfile.BLKTYPE):
         raise InventoryError("device_unsupported", effective)
-    if not member.isreg():
+    if member.kind not in _REGULAR_TYPES:
         raise InventoryError("unsupported_member", effective)
 
     if not kept:
+        _discard(stream, member.size)
         return effective
     collector.claim_file(kept)
-    fh = tf.extractfile(member)
-    if fh is None:  # pragma: no cover - isreg() members always have a file object
-        raise InventoryError("unsupported_member", effective)
-    with fh:
-        size, digest = _stream_hash(fh)
-    if size != member.size:
-        raise InventoryError("malformed_archive")
+    size, digest = _hash_payload(stream, member.size)
     collector.add(Entry(path=kept, size=size, sha256=digest, mode=_normalized_mode(member.mode)))
     return None
 
