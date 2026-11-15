@@ -2,6 +2,20 @@
 
 Agents maintain `package.json` flags and this checklist. Only Chris runs `npm publish` / `npm unpublish`.
 
+## Forgejo registry (LAN) status
+
+On 2026-11-15 Chris authorized publishing the umbrella set to the LAN Forgejo
+npm registry (`digithings-ai` owner): `@digithings-ai/ui@0.2.0`,
+`@digithings-ai/catalog@0.1.1` and `@digiquant-io/contract@0.1.0`. npmjs is
+unchanged: the checklist below still applies there.
+
+`@digithings-ai/perf-math@0.1.0` is already on the Forgejo registry and must stay
+there: ui 0.2.0 and contract 0.1.0 both pin it, and `private: true` blocks any
+new publish from this tree. Consumers that install from the LAN registry map the
+scopes in their own `.npmrc` (or lockfile `resolved` URLs), e.g.
+`@digithings-ai:registry=http://<forge>/api/packages/digithings-ai/npm/` and the
+same for `@digiquant-io`.
+
 ## Public packages (publish these at EOY)
 
 | Registry name | Workspace path |
