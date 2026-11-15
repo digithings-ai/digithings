@@ -272,7 +272,11 @@ gpt-5/6, gpt-oss, Gemini 3), and digigraph registers them at import because
 digillm reads no files. Without a registered policy no model gets the field.
 Models with configurable levels get the requested level. With none requested they keep their default,
 which means the field is omitted, except 1017, which only reasons when asked and
-gets `medium`. Other models never get the field. A 400 that names
+gets `medium`. The house slug `deepseek/deepseek-v4.1-flash` and
+`openrouter/deepseek/deepseek-v4.1-flash` use that same policy key, so an unset
+/effort sends `medium` and an explicit low/medium/high is sent as given. Their
+Cheaper Inference catalog id stays `deepseek-v4.1-flash`, and that bare catalog
+id still omits the field. Other models never get the field. A 400 that names
 `reasoning_effort` or `stream_options` drops that field once and retries, so the
 turn falls back to the model's default reasoning instead of failing.
 Non-streaming calls never send it. The CI LiteLLM overlay sets

@@ -781,9 +781,10 @@ _DEFAULT_CHEAPERINFERENCE_API_BASE = "https://api.cheaperinference.com/v1"
 _CHEAPERINFERENCE_HOUSE_SLUG_TO_BARE: dict[str, str] = {
     "deepseek/deepseek-v4.1-flash-1017": "deepseek-v4.1-flash-1017",
     # House chats run the 1017 checkpoint (the maintainer, 23 Oct 2026); this slug stays
-    # its own id so a picker selection is never silently rewritten. 1017 reasons
-    # only when asked — the digichat chain sends reasoning_effort for it — while
-    # the bare id reasons unprompted (live check 2026-10-22).
+    # its own catalog id so a picker selection is never silently rewritten. Chat
+    # reasoning keys the house and OpenRouter spellings as 1017 (see
+    # ``_REASONING_POLICY_ALIASES``): 1017 reasons only when a level is sent,
+    # while the bare catalog id reasons unprompted (live check 2026-10-22).
     "deepseek/deepseek-v4.1-flash": "deepseek-v4.1-flash",
     "deepseek/deepseek-v4-flash": "deepseek-v4.1-flash-1017",
     "deepseek/deepseek-v4-flash-0731": "deepseek-v4.1-flash-1017",
@@ -975,14 +976,26 @@ def get_reasoning_effort_policy() -> ReasoningEffortPolicy:
     return _reasoning_effort_policy
 
 
+# House and OpenRouter spellings that share 1017's chat-reasoning default.
+# The Cheaper Inference catalog id stays ``deepseek-v4.1-flash``; only the
+# policy key is the checkpoint that reasons when a level is sent.
+_REASONING_POLICY_ALIASES: dict[str, str] = {
+    "deepseek/deepseek-v4.1-flash": "deepseek-v4.1-flash-1017",
+}
+
+
 def _reasoning_wire_id(model: str) -> str:
     """Catalog id the reasoning policy keys on.
 
-    An ``openrouter/`` prefix is stripped first. A house slug then maps to its
-    Cheaper Inference bare id; anything else keeps its last slug segment, without
-    a ``:variant`` suffix.
+    An ``openrouter/`` prefix is stripped first. A spelling in
+    ``_REASONING_POLICY_ALIASES`` uses that checkpoint's policy key. Any other
+    house slug maps to its Cheaper Inference bare id; anything else keeps its
+    last slug segment, without a ``:variant`` suffix.
     """
     slug = model.removeprefix("openrouter/")
+    aliased = _REASONING_POLICY_ALIASES.get(slug)
+    if aliased is not None:
+        return aliased
     bare = cheaperinference_bare_id_for_house_slug(slug)
     if bare is not None:
         return bare
