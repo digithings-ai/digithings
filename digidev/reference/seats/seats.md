@@ -12,8 +12,8 @@ Tier: throughput. One bounded change in one or two files, plus its test. Stops a
 the change turns out to be bigger than one unit.
 
 ## reviewer
-Tier: judgement, deliberately a different family from the author. A fresh reader with no knowledge
-of the author's reasoning. Records a verdict bound to the revision it read.
+Tier: judgement. A fresh reader, on a different model and harness when available, scaled to
+risk; never blocks for one, it uses the best available. Records a verdict bound to the revision.
 
 ## scout
 Tier: wide-read, read-only. Returns the conclusion and the evidence — paths, line numbers, short
