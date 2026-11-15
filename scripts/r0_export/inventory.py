@@ -19,9 +19,10 @@ not import this module):
    encode as UTF-8, and add no trailing newline.
 3. ``tree_digest`` is the lowercase hex SHA-256 of those bytes.
 
-Proposed vocabulary (an R5 interoperability choice, not yet agreed; the
-contract at ``private/lanes/digithings-51-contract-v1.md`` stays authoritative
-and only says "relative path, type, normalized mode, size and SHA-256"):
+PM-accepted vocabulary for the golden vectors (R5 still confirms it on its
+own; the contract at ``private/lanes/digithings-51-contract-v1.md`` stays
+authoritative and only says "relative path, type, normalized mode, size and
+SHA-256"):
 
 * ``type`` is ``"file"`` and nothing else. Symlinks, hardlinks, devices, FIFOs
   and sockets are rejected, never recorded. Directories carry no entry.
@@ -29,9 +30,14 @@ and only says "relative path, type, normalized mode, size and SHA-256"):
   set. Every other permission bit, owner, group and timestamp is ignored.
 * ``size`` is the byte count of the content; ``sha256`` its lowercase hex digest.
 
-Path rules, applied to every member before anything else (and, for archives,
-to the *raw* member name before ``strip_components`` removes a prefix, so a
-traversal that lives in the prefix cannot vanish with it):
+Path rules, applied to every member before anything else. For an archive the
+raw name is checked first, at the header or extension record that actually
+holds it (the ustar name and prefix, a GNU longname, or the name those
+replace), before a PAX path overrides it and before ``strip_components``
+removes a prefix. A traversal in the raw name therefore cannot disappear
+behind a safe override or a stripped prefix. The nonempty path that remains
+after the strip is checked again, so a drive prefix that was not at the start
+of the raw name is still ``absolute_path``.
 
 * relative, ``/``-separated, valid UTF-8, NFC;
 * no empty, ``.`` or ``..`` component, no backslash, no control character
@@ -53,19 +59,29 @@ unless ``allow_empty``.
 What this module does and does not promise:
 
 * Archives are read in place and never extracted. Member data is hashed in
-  chunks; no payload is held whole in memory. Member count and uncompressed
-  size are *not* bounded, so a caller reading an untrusted archive must bound
-  those itself.
-* ``inventory_from_dir`` walks with directory descriptors: the root and each
-  directory are opened with ``O_NOFOLLOW``, entries are examined relative to
-  the open descriptor, each file is opened with ``O_NOFOLLOW`` and
-  ``O_NONBLOCK`` and its type is checked with ``fstat`` on the descriptor. A
-  symlink, FIFO or directory swapped in after the listing is therefore refused,
-  not followed. This is **not** an atomic snapshot: a regular file that is
-  rewritten while it is hashed yields the digest of whatever was read, and the
-  ancestors *above* ``root`` are resolved normally (only the final component of
-  ``root`` is refused if it is a symlink). Callers that need a stable result
-  must stop writers first.
+  chunks; no payload is held whole in memory. Tar headers are checked only at
+  header and extension boundaries, so file bytes are never treated as a name.
+  A zero block ends the archive; a later bad checksum or a short header is
+  ``malformed_archive``. gzip, bzip2 and xz trailers are still checked.
+* Member count, aggregate expanded size, PAX/GNU extension size and trailer
+  drain are *not* bounded. A numeric budget is an open integration decision
+  for untrusted archives; this module does not invent one. Compressed
+  transport size is not that budget.
+* Directory spelling aliases are an open decision too. ``A/x`` and ``a/y`` are
+  different file paths and are both kept. Case-distinct directory spellings
+  are not refused here.
+* ``inventory_from_dir`` does not change mode, owner or timestamps. A file the
+  process cannot read raises ``PermissionError`` and is left untouched. The
+  walk uses directory descriptors: the root and each directory are opened with
+  ``O_NOFOLLOW``, entries are examined relative to the open descriptor, each
+  file is opened with ``O_NOFOLLOW`` and ``O_NONBLOCK`` and its type is
+  checked with ``fstat`` on the descriptor. A symlink, FIFO or directory
+  swapped in after the listing is therefore refused, not followed. This is
+  **not** an atomic snapshot: a regular file that is rewritten while it is
+  hashed yields the digest of whatever was read, and the ancestors *above*
+  ``root`` are resolved normally (only the final component of ``root`` is
+  refused if it is a symlink). Callers that need a stable result must stop
+  writers first.
 * Windows reserved device names and trailing dots or spaces are not checked.
 * Errors carry a code and the offending member path, never file content.
 """
@@ -332,58 +348,98 @@ def _check_strip(strip_components: int) -> None:
         raise ValueError("strip_components must not be negative")
 
 
-def _field_has_embedded_nul(field: bytes) -> bool:
-    """A name field that keeps bytes after its first NUL is not the name tarfile reports."""
-    if b"\x00" not in field:
-        return False
-    _head, _sep, tail = field.partition(b"\x00")
-    return any(tail)
+def _unterminated(field: bytes) -> bytes:
+    """Drop trailing NUL padding. A NUL with bytes after it stays in the field."""
+    end = len(field)
+    while end and field[end - 1] == 0:
+        end -= 1
+    return field[:end]
 
 
-class _HeaderWatch:
-    """Byte stream that remembers a ustar header hiding a NUL inside its name.
+def _decode_name(raw: bytes, encoding: str, errors: str) -> str:
+    return raw.decode(encoding, errors)
 
-    ``tarfile`` stops a name at the first NUL, so ``pack\\x00age`` arrives as
-    ``pack``. The 512-byte header still holds the rest.
+
+def _structural_name(buf: bytes, encoding: str, errors: str) -> str:
+    """Name stored in this 512-byte header, before PAX replaces it.
+
+    Trailing slashes are removed only for the header types tar itself treats as
+    directories. A regular member named ``a/`` stays ``a/`` and fails the path
+    rules. Embedded NULs are kept so they fail those rules too.
     """
+    name = _unterminated(buf[0:100])
+    prefix = _unterminated(buf[345:500])
+    kind = buf[156:157]
+    if prefix and kind not in tarfile.GNU_TYPES:
+        raw = prefix + b"/" + name
+    else:
+        raw = name
+    text = _decode_name(raw, encoding, errors)
+    if kind in (tarfile.DIRTYPE, tarfile.AREGTYPE) and text.endswith("/"):
+        text = text.rstrip("/")
+    return text
 
-    def __init__(self, raw) -> None:  # type: ignore[no-untyped-def]
-        self.raw = raw
-        self.pending = b""
-        self.bad_name: str | None = None
 
-    def read(self, size: int = -1) -> bytes:
-        data = self.raw.read(size)
-        if not isinstance(data, bytes) or not data:
-            return data
-        buf = self.pending + data
-        usable = len(buf) - (len(buf) % 512)
-        self.pending = buf[usable:]
-        for at in range(0, usable, 512):
-            self._consider(buf[at : at + 512])
-        return data
+class _Member(tarfile.TarInfo):
+    """A tar member plus the name it had before an override."""
 
-    def _consider(self, block: bytes) -> None:
-        if self.bad_name is not None or block[257:262] != b"ustar":
-            return
-        if not (_field_has_embedded_nul(block[0:100]) or _field_has_embedded_nul(block[345:500])):
-            return
-        unsigned, signed = tarfile.calc_chksums(block)
+    __slots__ = ("header_name", "header_linkname")
+
+    header_name: str
+    header_linkname: str
+
+    @classmethod
+    def frombuf(cls, buf: bytes, encoding: str, errors: str) -> _Member:
+        obj = super().frombuf(buf, encoding, errors)
+        if len(buf) == tarfile.BLOCKSIZE:
+            obj.header_name = _structural_name(buf, encoding, errors)
+            obj.header_linkname = _decode_name(_unterminated(buf[157:257]), encoding, errors)
+        return obj
+
+    def _proc_gnulong(self, tar_file: tarfile.TarFile) -> tarfile.TarInfo:
+        """Apply a GNU long name or link target, including bytes after a NUL."""
+        buf = tar_file.fileobj.read(self._block(self.size))
         try:
-            recorded = int(block[148:156].split(b"\x00", 1)[0].strip() or b"0", 8)
-        except ValueError:
-            return
-        if recorded not in (unsigned, signed):
-            return
-        self.bad_name = block[0:100].rstrip(b"\x00").decode("utf-8", "surrogateescape")
+            nxt = self.fromtarfile(tar_file)
+        except tarfile.HeaderError as exc:
+            raise tarfile.SubsequentHeaderError(str(exc)) from None
+        nxt.offset = self.offset
+        text = _decode_name(_unterminated(buf[: self.size]), tar_file.encoding, tar_file.errors)
+        if self.type == tarfile.GNUTYPE_LONGNAME:
+            if "\0" not in text and nxt.isdir():
+                text = text.rstrip("/")
+            nxt.name = text
+            nxt.header_name = text
+        elif self.type == tarfile.GNUTYPE_LONGLINK:
+            nxt.linkname = text
+            nxt.header_linkname = text
+        return nxt
 
-    def close(self) -> None:
-        closer = getattr(self.raw, "close", None)
-        if closer is not None:
-            closer()
 
-    def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
-        return getattr(self.raw, name)
+class _StrictTar(tarfile.TarFile):
+    """Tar reader that does not treat a damaged later header as the end."""
+
+    def next(self) -> tarfile.TarInfo | None:
+        self._check("ra")
+        if self.firstmember is not None:
+            member = self.firstmember
+            self.firstmember = None
+            return member
+        if self.offset != self.fileobj.tell():
+            if self.offset == 0:
+                return None
+            self.fileobj.seek(self.offset - 1)
+            if not self.fileobj.read(1):
+                raise tarfile.ReadError("unexpected end of data")
+        try:
+            tarinfo = self.tarinfo.fromtarfile(self)
+        except tarfile.EOFHeaderError:
+            self._loaded = True
+            return None
+        except tarfile.HeaderError as exc:
+            raise tarfile.ReadError(str(exc)) from None
+        self.members.append(tarinfo)
+        return tarinfo
 
 
 def _tar_stream(raw):  # type: ignore[no-untyped-def]
@@ -429,21 +485,45 @@ def inventory_from_tar(
     # must not hide a traversal in a later member: the raw name is checked first.
     vanished: str | None = None
     with open(archive, "rb") as raw:
-        watch = _HeaderWatch(_tar_stream(raw))
+        stream = _tar_stream(raw)
         try:
-            with tarfile.open(fileobj=watch, mode="r|") as tf:
-                for member in tf:
-                    gone = _tar_member(tf, member, strip_components, collector, watch)
-                    if gone is not None and vanished is None:
-                        vanished = gone
-                _drain(watch)
-        except InventoryError:
-            raise
-        except _ARCHIVE_ERRORS as exc:
-            raise InventoryError("malformed_archive") from exc
+            try:
+                with _StrictTar(fileobj=stream, mode="r", tarinfo=_Member) as tf:
+                    for member in tf:
+                        gone = _tar_member(tf, member, strip_components, collector)
+                        if gone is not None and vanished is None:
+                            vanished = gone
+                    _drain(stream)
+            except InventoryError:
+                raise
+            except UnicodeDecodeError as exc:
+                raise InventoryError("malformed_archive") from exc
+            except _ARCHIVE_ERRORS as exc:
+                raise InventoryError("malformed_archive") from exc
+        finally:
+            if stream is not raw:
+                try:
+                    stream.close()
+                except OSError:
+                    pass
     if vanished is not None:
         raise InventoryError("invalid_path", vanished)
     return collector.finish(allow_empty)
+
+
+def _raw_member_name(member: tarfile.TarInfo) -> str:
+    raw = getattr(member, "header_name", None)
+    return member.name if raw is None else raw
+
+
+def _refuse_link(member: tarfile.TarInfo, location: str, report: str) -> None:
+    """Refuse a link. A raw target that escapes or contains NUL wins over a PAX one."""
+    raw_target = getattr(member, "header_linkname", member.linkname)
+    if raw_target != member.linkname and (
+        "\x00" in raw_target or _link_error(location, raw_target, report).code == "link_escape"
+    ):
+        raise _link_error(location, raw_target, report)
+    raise _link_error(location, member.linkname, report)
 
 
 def _tar_member(
@@ -451,37 +531,37 @@ def _tar_member(
     member: tarfile.TarInfo,
     strip: int,
     collector: _Collector,
-    watch: _HeaderWatch,
 ) -> str | None:
-    if watch.bad_name is not None:
-        bad = watch.bad_name
-        watch.bad_name = None
-        raise InventoryError("invalid_path", bad)
-    raw_name = member.name
-    validate_member_path(raw_name)  # before the prefix is removed
-    kept = "/".join(raw_name.split("/")[strip:])  # a suffix of a valid path is valid
+    raw_name = _raw_member_name(member)
+    validate_member_path(raw_name)  # before an override or a stripped prefix
+    effective = member.name
+    if effective != raw_name:
+        validate_member_path(effective)
+    kept = "/".join(effective.split("/")[strip:])
+    if kept:
+        validate_member_path(kept)
 
     if member.issparse():
-        raise InventoryError("unsupported_member", raw_name)
+        raise InventoryError("unsupported_member", effective)
     if member.isdir():
         if kept:
             collector.note_dir(kept)
         return None
     if member.issym():
-        raise _link_error(kept, member.linkname, raw_name)
+        _refuse_link(member, kept, effective)
     if member.islnk():
-        raise _link_error("", member.linkname, raw_name)
+        _refuse_link(member, "", effective)
     if member.isfifo() or member.ischr() or member.isblk():
-        raise InventoryError("device_unsupported", raw_name)
+        raise InventoryError("device_unsupported", effective)
     if not member.isreg():
-        raise InventoryError("unsupported_member", raw_name)
+        raise InventoryError("unsupported_member", effective)
 
     if not kept:
-        return raw_name
+        return effective
     collector.claim_file(kept)
     fh = tf.extractfile(member)
     if fh is None:  # pragma: no cover - isreg() members always have a file object
-        raise InventoryError("unsupported_member", raw_name)
+        raise InventoryError("unsupported_member", effective)
     with fh:
         size, digest = _stream_hash(fh)
     if size != member.size:
@@ -510,6 +590,8 @@ def inventory_from_zip(
                     _zip_member(zf, info, collector)
         except InventoryError:
             raise
+        except UnicodeDecodeError as exc:
+            raise InventoryError("malformed_archive") from exc
         except _ARCHIVE_ERRORS as exc:
             raise InventoryError("malformed_archive") from exc
     return collector.finish(allow_empty)
@@ -626,23 +708,10 @@ def _open_dir(name: str, dir_fd: int | None, location: str, report: str | None) 
 
 def _hash_file(name: str, dir_fd: int, rel: str) -> tuple[int, str, str]:
     flags = os.O_RDONLY | os.O_NOFOLLOW | _NONBLOCK | _CLOEXEC
-    # Mode 0100 is owner-execute and not owner-readable. The bytes are still
-    # the file we were asked to hash, so grant ourselves read for the hash and
-    # put the mode back. The recorded mode is the original one.
-    restore: int | None = None
     try:
         fd = os.open(name, flags, dir_fd=dir_fd)
     except PermissionError:
-        info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
-        if not stat.S_ISREG(info.st_mode):
-            raise
-        restore = stat.S_IMODE(info.st_mode)
-        try:
-            os.chmod(name, restore | stat.S_IRUSR, dir_fd=dir_fd, follow_symlinks=False)
-            fd = os.open(name, flags, dir_fd=dir_fd)
-        except OSError:
-            os.chmod(name, restore, dir_fd=dir_fd, follow_symlinks=False)
-            raise
+        raise
     except OSError as exc:
         failure = _open_failure(exc, name, dir_fd, rel, rel, want_dir=False)
         if failure is exc:
@@ -652,7 +721,6 @@ def _hash_file(name: str, dir_fd: int, rel: str) -> tuple[int, str, str]:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             raise _special_error(st.st_mode, rel)
-        mode_bits = restore if restore is not None else st.st_mode
         fh = os.fdopen(fd, "rb")
         fd = -1  # the file object owns it now
         with fh:
@@ -660,9 +728,7 @@ def _hash_file(name: str, dir_fd: int, rel: str) -> tuple[int, str, str]:
     finally:
         if fd >= 0:
             os.close(fd)
-        if restore is not None:
-            os.chmod(name, restore, dir_fd=dir_fd, follow_symlinks=False)
-    return size, digest, _normalized_mode(mode_bits)
+    return size, digest, _normalized_mode(st.st_mode)
 
 
 def _walk(dir_fd: int, prefix: str, collector: _Collector) -> None:

@@ -17,9 +17,12 @@ Archives are only ever read in place; no test extracts anything.
 
 from __future__ import annotations
 
+import bz2
+import gzip
 import hashlib
 import io
 import json
+import lzma
 import os
 import stat
 import struct
@@ -224,7 +227,6 @@ def test_contract_version_is_one() -> None:
         (0o700, "0755"),
         (0o750, "0755"),
         (0o775, "0755"),
-        (0o100, "0755"),
     ],
 )
 def test_mode_normalization(tmp_path: Path, mode: int, expected: str) -> None:
@@ -235,6 +237,42 @@ def test_mode_normalization(tmp_path: Path, mode: int, expected: str) -> None:
     assert inventory_from_tar(tgz)[0].mode == expected
     zp = make_zip(tmp_path / "m.zip", [Z("f", b"x", mode=mode)])
     assert inventory_from_zip(zp)[0].mode == expected
+
+
+def test_execute_only_mode_normalizes_from_archive_metadata(tmp_path: Path) -> None:
+    """0100 is owner-execute. Archives record that bit; a directory read must not."""
+    tgz = make_tar(tmp_path / "m.tgz", [T("f", b"x", mode=0o100)], gz=True)
+    zp = make_zip(tmp_path / "m.zip", [Z("f", b"x", mode=0o100)])
+    assert inventory_from_tar(tgz)[0].mode == "0755"
+    assert inventory_from_zip(zp)[0].mode == "0755"
+
+
+def test_unreadable_directory_entry_is_refused_without_metadata_changes(tmp_path: Path) -> None:
+    """A mode the process cannot read is an OS error. The inode stays as it was."""
+    root = write_tree(tmp_path / "t", {"f": (b"x", 0o644)})
+    target = root / "f"
+    target.chmod(0o100)
+    before = target.stat()
+    with pytest.raises(PermissionError):
+        inventory_from_dir(root)
+    after = target.stat()
+    assert stat.S_IMODE(after.st_mode) == 0o100
+    assert after.st_ctime_ns == before.st_ctime_ns
+    assert after.st_mtime_ns == before.st_mtime_ns
+    assert after.st_ino == before.st_ino
+
+
+def test_readable_directory_inventory_does_not_touch_file_metadata(tmp_path: Path) -> None:
+    root = write_tree(tmp_path / "t", {"f": (b"x", 0o640), "d/g": (b"y", 0o755)})
+    before = {path: path.stat() for path in (root / "f", root / "d", root / "d" / "g")}
+    entries = inventory_from_dir(root)
+    assert [(e.path, e.mode) for e in entries] == [("d/g", "0755"), ("f", "0644")]
+    for path, old in before.items():
+        now = path.stat()
+        assert stat.S_IMODE(now.st_mode) == stat.S_IMODE(old.st_mode)
+        assert now.st_ctime_ns == old.st_ctime_ns
+        assert now.st_mtime_ns == old.st_mtime_ns
+        assert now.st_ino == old.st_ino
 
 
 def test_zip_without_unix_mode_is_0644(tmp_path: Path) -> None:
@@ -803,6 +841,216 @@ def test_zip_trailing_slash_name_with_regular_mode_is_malformed(tmp_path: Path) 
 def test_zip_with_unknown_file_type_is_unsupported(tmp_path: Path) -> None:
     zp = make_zip(tmp_path / "w.zip", [Z("w", kind=0o030000)])
     assert code_of(lambda: inventory_from_zip(zp)) == "unsupported_member"
+
+
+# --------------------------------------------------------------------------- #
+# tar structure: headers, extension records, payload, tails
+# --------------------------------------------------------------------------- #
+
+
+def _tar_block(name: str, size: int = 0, kind: bytes = tarfile.REGTYPE) -> bytes:
+    info = tarfile.TarInfo(name)
+    info.size = size
+    info.type = kind
+    info.mtime = 0
+    return info.tobuf(format=tarfile.USTAR_FORMAT)
+
+
+def _corrupt_checksum(block: bytes) -> bytes:
+    bad = bytearray(block)
+    bad[0] ^= 0x01
+    return bytes(bad)
+
+
+def test_header_shaped_payload_matches_across_directory_tar_and_zip(tmp_path: Path) -> None:
+    """A checksum-valid header stored as file bytes is content, not a member name."""
+    payload = tarfile.TarInfo("SECRET-MARKER\x00suffix").tobuf()
+    assert b"SECRET-MARKER" in payload
+    digest = hashlib.sha256(payload).hexdigest()
+    root = write_tree(tmp_path / "t", {"payload.bin": payload})
+    tgz = tar_files(tmp_path / "p.tgz", {"payload.bin": payload})
+    zp = zip_files(tmp_path / "p.zip", {"payload.bin": payload})
+    inventories = (
+        inventory_from_dir(root),
+        inventory_from_tar(tgz),
+        inventory_from_zip(zp),
+    )
+    for entries in inventories:
+        assert [(e.path, e.size, e.sha256, e.mode, e.type) for e in entries] == [
+            ("payload.bin", len(payload), digest, "0644", "file")
+        ]
+    assert canonical_inventory_json(inventories[0]) == canonical_inventory_json(inventories[1])
+    assert canonical_inventory_json(inventories[1]) == canonical_inventory_json(inventories[2])
+
+
+def test_gnu_longname_is_the_member_path(tmp_path: Path) -> None:
+    name = "a" * 120
+    path = make_tar(tmp_path / "long.tar", [T(name, b"xyz")], fmt=tarfile.GNU_FORMAT)
+    (entry,) = inventory_from_tar(path)
+    assert entry.path == name
+    assert entry.size == 3
+    assert entry.sha256 == hashlib.sha256(b"xyz").hexdigest()
+
+
+def test_gnu_longname_with_embedded_nul_is_invalid_path(tmp_path: Path) -> None:
+    raw_name = b"a" * 110 + b"\x00hidden"
+    header = tarfile.TarInfo("././@LongLink")
+    header.type = tarfile.GNUTYPE_LONGNAME
+    header.size = len(raw_name)
+    header.mtime = 0
+    pad = (512 - (len(raw_name) % 512)) % 512
+    blob = (
+        header.tobuf(format=tarfile.GNU_FORMAT)
+        + raw_name
+        + (b"\x00" * pad)
+        + _tar_block("placeholder")
+        + (b"\x00" * 1024)
+    )
+    path = tmp_path / "long.tar"
+    path.write_bytes(blob)
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(path)
+    assert excinfo.value.code == "invalid_path"
+    assert excinfo.value.path is not None
+    assert "\x00" in excinfo.value.path
+    assert "hidden" in excinfo.value.path
+    assert "a" * 110 in excinfo.value.path
+
+
+def _pax_member(path: Path, raw: str, override: str | None, data: bytes = b"z") -> Path:
+    with tarfile.open(path, "w", format=tarfile.PAX_FORMAT) as tf:
+        info = tarfile.TarInfo(raw)
+        info.size = len(data)
+        info.mtime = 0
+        if override is not None:
+            info.pax_headers = {"path": override}
+        tf.addfile(info, io.BytesIO(data))
+    return path
+
+
+def test_pax_override_does_not_hide_a_raw_traversal(tmp_path: Path) -> None:
+    archive = _pax_member(tmp_path / "raw.tar", "../raw", "safe")
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(archive)
+    assert (excinfo.value.code, excinfo.value.path) == ("path_traversal", "../raw")
+
+
+@pytest.mark.parametrize(
+    ("override", "code"),
+    [("../bad", "path_traversal"), ("a\x00b", "invalid_path")],
+)
+def test_pax_effective_path_is_validated(tmp_path: Path, override: str, code: str) -> None:
+    archive = _pax_member(tmp_path / "eff.tar", "safe", override)
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(archive)
+    assert excinfo.value.code == code
+    assert excinfo.value.path is not None
+    assert override in excinfo.value.path or excinfo.value.path == override
+
+
+def test_pax_safe_override_of_a_safe_raw_name_is_kept(tmp_path: Path) -> None:
+    archive = _pax_member(tmp_path / "ok.tar", "placeholder", "kept/name", b"z")
+    (entry,) = inventory_from_tar(archive)
+    assert entry.path == "kept/name"
+    assert entry.sha256 == hashlib.sha256(b"z").hexdigest()
+
+
+def test_corrupt_later_tar_header_is_malformed(tmp_path: Path) -> None:
+    empty = _tar_block("a") + _corrupt_checksum(_tar_block("b")) + (b"\x00" * 1024)
+    sized = _tar_block("a", size=5) + b"hello".ljust(512, b"\x00")
+    sized += _corrupt_checksum(_tar_block("b")) + (b"\x00" * 1024)
+    for blob in (empty, sized):
+        path = tmp_path / "bad.tar"
+        path.write_bytes(blob)
+        assert code_of(lambda p=path: inventory_from_tar(p)) == "malformed_archive"
+
+
+def test_short_tar_header_tail_is_malformed(tmp_path: Path) -> None:
+    path = tmp_path / "short.tar"
+    path.write_bytes(_tar_block("a") + (b"\x00" * 100))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+    path.write_bytes(_tar_block("a", size=5) + b"hello".ljust(512, b"\x00") + (b"\x00" * 100))
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+@pytest.mark.parametrize(
+    "pack",
+    [gzip.compress, bz2.compress, lzma.compress],
+    ids=["gzip", "bz2", "xz"],
+)
+def test_compressed_corrupt_header_and_short_tail_are_malformed(
+    tmp_path: Path, pack: Callable[[bytes], bytes]
+) -> None:
+    blobs = (
+        _tar_block("a") + _corrupt_checksum(_tar_block("b")) + (b"\x00" * 1024),
+        _tar_block("a") + (b"\x00" * 100),
+        _tar_block("a", size=5)
+        + b"hello".ljust(512, b"\x00")
+        + _corrupt_checksum(_tar_block("later"))
+        + (b"\x00" * 1024),
+    )
+    for blob in blobs:
+        path = tmp_path / "c.bin"
+        path.write_bytes(pack(blob))
+        assert code_of(lambda p=path: inventory_from_tar(p)) == "malformed_archive"
+
+
+@pytest.mark.parametrize(
+    "pack",
+    [gzip.compress, bz2.compress, lzma.compress],
+    ids=["gzip", "bz2", "xz"],
+)
+def test_truncated_compression_trailer_is_still_malformed(
+    tmp_path: Path, pack: Callable[[bytes], bytes]
+) -> None:
+    good = _tar_block("a") + (b"\x00" * 1024)
+    path = tmp_path / "cut.bin"
+    path.write_bytes(pack(good)[:-4])
+    assert code_of(lambda: inventory_from_tar(path)) == "malformed_archive"
+
+
+def test_strip_keeps_a_drive_prefix_on_a_file(tmp_path: Path) -> None:
+    tgz = make_tar(tmp_path / "f.tgz", [T("package/C:/x", b"abc")], gz=True)
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(tgz, strip_components=1)
+    assert (excinfo.value.code, excinfo.value.path) == ("absolute_path", "C:/x")
+
+
+def test_strip_keeps_a_drive_prefix_on_a_directory(tmp_path: Path) -> None:
+    tgz = make_tar(
+        tmp_path / "d.tgz",
+        [T("package/C:/d", type=tarfile.DIRTYPE), T("package/C:/d/f", b"abc")],
+        gz=True,
+    )
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(tgz, strip_components=1)
+    assert excinfo.value.code == "absolute_path"
+    assert excinfo.value.path == "C:/d"
+
+
+def test_raw_traversal_wins_over_a_drive_prefix_revealed_by_strip(tmp_path: Path) -> None:
+    tgz = make_tar(tmp_path / "t.tgz", [T("../C:/x", b"abc")], gz=True)
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_tar(tgz, strip_components=1)
+    assert (excinfo.value.code, excinfo.value.path) == ("path_traversal", "../C:/x")
+
+
+def test_zip_malformed_utf8_name_is_an_inventory_error(tmp_path: Path) -> None:
+    path = tmp_path / "bad.zip"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("x", b"x")
+    raw = bytearray(path.read_bytes())
+    for sig, flag_off, name_off in ((b"PK\x03\x04", 6, 30), (b"PK\x01\x02", 8, 46)):
+        at = raw.index(sig)
+        raw[at + flag_off + 1] |= 0x08
+        raw[at + name_off] = 0xFF
+    path.write_bytes(bytes(raw))
+    with pytest.raises(InventoryError) as excinfo:
+        inventory_from_zip(path)
+    assert excinfo.value.code == "malformed_archive"
+    assert excinfo.value.path is None
+    assert isinstance(excinfo.value.__cause__, UnicodeDecodeError)
+    assert "x" not in str(excinfo.value)
 
 
 # --------------------------------------------------------------------------- #
