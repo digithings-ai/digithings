@@ -153,6 +153,96 @@ def test_refresh_replay_refused(store, key, issued):
             refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
 
 
+def _successor(session_id: str, now: datetime) -> dict:
+    return {
+        "session_id": "successor-of-" + session_id,
+        "project": "core",
+        "user_id": "u1",
+        "refresh_hash": "c" * 64,
+        "access_jti": "d" * 32,
+        "access_exp": int(now.timestamp()) + 900,
+        "family_id": session_id,
+        "refresh_exp": int(now.timestamp()) + 30 * 24 * 60 * 60,
+    }
+
+
+def test_refresh_expires_on_both_stores(store, key, backend):
+    """An unused refresh credential dies at its expiry, including one issued 365 days ago."""
+    from digikey.product_session import REFRESH_TTL_SEC
+
+    put_user(store, project="core", user_id="u1", email_verified=True)
+    start = datetime(2026, 6, 1, tzinfo=timezone.utc)
+    live = issue_product_session(store, key, kid="k", project="core", user_id="u1", now=start)
+    stored = store.get_product_session(live.session_id)
+    assert stored["family_id"] == live.session_id
+    assert stored["refresh_exp"] == int(start.timestamp()) + REFRESH_TTL_SEC
+    refreshed = refresh_product_session(
+        store,
+        key,
+        kid="k",
+        refresh_token=live.refresh_token,
+        now=start + timedelta(seconds=REFRESH_TTL_SEC - 1),
+    )
+    assert refreshed.session_id != live.session_id
+    assert store.get_product_session(refreshed.session_id)["family_id"] == live.session_id
+
+    stale = issue_product_session(store, key, kid="k", project="core", user_id="u1", now=start)
+    deadline = start + timedelta(seconds=REFRESH_TTL_SEC)
+    with patch("digikey.product_session.jwt.encode", side_effect=AssertionError("signed expired")):
+        with pytest.raises(UnknownSession):
+            refresh_product_session(
+                store, key, kid="k", refresh_token=stale.refresh_token, now=deadline
+            )
+    assert store.get_product_session(stale.session_id)["used_at"] is None
+    rotated = store.rotate_product_session(
+        stale.session_id, _successor(stale.session_id, deadline), deadline
+    )
+    assert rotated is False
+    assert store.get_product_session(stale.session_id)["used_at"] is None
+    assert store.get_product_session("successor-of-" + stale.session_id) is None
+
+    ancient_at = datetime.now(timezone.utc) - timedelta(days=365)
+    ancient = issue_product_session(
+        store, key, kid="k", project="core", user_id="u1", now=ancient_at
+    )
+    present = datetime.now(timezone.utc)
+    with patch("digikey.product_session.jwt.encode", side_effect=AssertionError("signed ancient")):
+        with pytest.raises(UnknownSession):
+            refresh_product_session(
+                store, key, kid="k", refresh_token=ancient.refresh_token, now=present
+            )
+    conn = sqlite3.connect(backend[3])
+    try:
+        assert conn.execute("SELECT count(*) FROM digikey_product_sessions").fetchone()[0] == 4
+    finally:
+        conn.close()
+
+
+def test_refresh_replay_revokes_the_family(store, key, issued):
+    """Reusing a consumed refresh revokes the successor chain, not only the presented row."""
+    second = refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
+    third = refresh_product_session(store, key, kid="k", refresh_token=second.refresh_token)
+    family = {
+        row["family_id"]
+        for row in (
+            store.get_product_session(issued.session_id),
+            store.get_product_session(second.session_id),
+            store.get_product_session(third.session_id),
+        )
+    }
+    assert family == {issued.session_id}
+    with patch("digikey.product_session.jwt.encode", side_effect=AssertionError("signed replay")):
+        with pytest.raises(RefreshReplay):
+            refresh_product_session(store, key, kid="k", refresh_token=issued.refresh_token)
+    for session in (issued, second, third):
+        row = store.get_product_session(session.session_id)
+        assert row["revoked_at"] is not None
+        claims = decode_product_token(session.access_token, public_key=key.public_key())
+        assert store.get_jti(claims.jti)["revoked_at"] is not None
+    with pytest.raises(UnknownSession):
+        refresh_product_session(store, key, kid="k", refresh_token=third.refresh_token)
+
+
 def test_expired_access_rejected(store, key):
     put_user(store, project="core", user_id="u1", email_verified=True)
     old = issue_product_session(
@@ -291,6 +381,8 @@ def test_session_table_rejects_unknown_project(store):
                 "refresh_hash": "a" * 64,
                 "access_jti": "b" * 32,
                 "access_exp": 1700000000,
+                "family_id": "invalid-project",
+                "refresh_exp": 1700000000,
             }
         )
     assert store.get_product_session("invalid-project") is None

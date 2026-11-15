@@ -90,6 +90,8 @@ CREATE TABLE IF NOT EXISTS digikey_product_sessions (
     refresh_hash TEXT NOT NULL UNIQUE,
     access_jti TEXT NOT NULL,
     access_exp INTEGER NOT NULL,
+    family_id TEXT NOT NULL,
+    refresh_exp INTEGER NOT NULL,
     used_at TEXT,
     revoked_at TEXT
 );

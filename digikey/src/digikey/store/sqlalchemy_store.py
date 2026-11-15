@@ -115,6 +115,8 @@ def _product_session_dict(row: ProductSessionRow) -> dict[str, Any]:
         "refresh_hash": row.refresh_hash,
         "access_jti": row.access_jti,
         "access_exp": row.access_exp,
+        "family_id": row.family_id,
+        "refresh_exp": int(row.refresh_exp),
         "used_at": _aware(row.used_at),
         "revoked_at": _aware(row.revoked_at),
     }
@@ -452,6 +454,7 @@ class SqlAlchemyStore:
     def rotate_product_session(
         self, session_id: str, fields: dict[str, Any], used_at: datetime
     ) -> bool:
+        now_ts = int(used_at.timestamp())
         with self._session() as session:
             changed = session.execute(
                 update(ProductSessionRow)
@@ -459,6 +462,7 @@ class SqlAlchemyStore:
                     ProductSessionRow.session_id == session_id,
                     ProductSessionRow.used_at.is_(None),
                     ProductSessionRow.revoked_at.is_(None),
+                    ProductSessionRow.refresh_exp > now_ts,
                 )
                 .values(used_at=used_at)
             )
@@ -477,3 +481,20 @@ class SqlAlchemyStore:
                 .values(revoked_at=revoked_at)
             )
             session.commit()
+
+    def revoke_product_session_family(self, family_id: str, revoked_at: datetime) -> list[str]:
+        with self._session() as session:
+            session.execute(
+                update(ProductSessionRow)
+                .where(
+                    ProductSessionRow.family_id == family_id,
+                    ProductSessionRow.revoked_at.is_(None),
+                )
+                .values(revoked_at=revoked_at)
+            )
+            rows = session.scalars(
+                select(ProductSessionRow).where(ProductSessionRow.family_id == family_id)
+            ).all()
+            jtis = [row.access_jti for row in rows]
+            session.commit()
+            return jtis

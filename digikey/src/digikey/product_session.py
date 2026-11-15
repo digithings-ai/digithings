@@ -27,6 +27,10 @@ class UnknownSession(Exception):
     """The user or active session does not exist."""
 
 
+# Each refresh credential expires this long after it is issued. A successor gets a new window.
+REFRESH_TTL_SEC = 30 * 24 * 60 * 60
+
+
 @dataclass(frozen=True)
 class ProductSession:
     access_token: str = field(repr=False)
@@ -40,10 +44,17 @@ def _hash(token: str) -> str:
 
 
 def _prepare(
-    private_key: RSAPrivateKey, *, kid: str, project: str, user_id: str, now: datetime
+    private_key: RSAPrivateKey,
+    *,
+    kid: str,
+    project: str,
+    user_id: str,
+    now: datetime,
+    family_id: str | None = None,
 ) -> tuple[ProductSession, dict[str, Any]]:
     iat = int(now.timestamp())
     exp = iat + 900
+    refresh_exp = iat + REFRESH_TTL_SEC
     jti = uuid.uuid4().hex
     token = jwt.encode(
         {
@@ -60,14 +71,17 @@ def _prepare(
         algorithm="RS256",
         headers={"kid": kid},
     )
-    result = ProductSession(str(token), secrets.token_urlsafe(32), uuid.uuid4().hex, exp)
+    session_id = uuid.uuid4().hex
+    result = ProductSession(str(token), secrets.token_urlsafe(32), session_id, exp)
     return result, {
-        "session_id": result.session_id,
+        "session_id": session_id,
         "project": project,
         "user_id": user_id,
         "refresh_hash": _hash(result.refresh_token),
         "access_jti": jti,
         "access_exp": exp,
+        "family_id": family_id or session_id,
+        "refresh_exp": refresh_exp,
     }
 
 
@@ -116,21 +130,35 @@ def refresh_product_session(
     now: datetime | None = None,
 ) -> ProductSession:
     """Consume the old credential and insert its successor atomically."""
+    timestamp = now or datetime.now(timezone.utc)
     old = store.find_product_session(_hash(refresh_token))
     if old is None or old["revoked_at"] is not None:
         raise UnknownSession("unknown or revoked product session")
     if old["used_at"] is not None:
+        # Reuse of a consumed credential revokes the whole rotation family.
+        _revoke_family(store, str(old["family_id"]), timestamp)
         raise RefreshReplay("refresh credential already consumed")
+    if int(old["refresh_exp"]) <= int(timestamp.timestamp()):
+        raise UnknownSession("expired product session")
     if store.get_product_user(old["project"], old["user_id"]) is None:
         raise UnknownSession("unknown product user")
-    timestamp = now or datetime.now(timezone.utc)
     result, row = _prepare(
-        private_key, kid=kid, project=old["project"], user_id=old["user_id"], now=timestamp
+        private_key,
+        kid=kid,
+        project=old["project"],
+        user_id=old["user_id"],
+        now=timestamp,
+        family_id=str(old["family_id"]),
     )
     if not store.rotate_product_session(old["session_id"], row, timestamp):
         raise RefreshReplay("refresh credential no longer active")
     _record_jti(store, row)
     return result
+
+
+def _revoke_family(store: DurableStore, family_id: str, revoked_at: datetime) -> None:
+    jtis = store.revoke_product_session_family(family_id, revoked_at)
+    store.mark_jtis_revoked(list(jtis), revoked_at)
 
 
 def revoke_product_session(

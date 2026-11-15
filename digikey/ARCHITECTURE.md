@@ -771,14 +771,29 @@ machine verifier and its `DIGIKEY_AUDIENCE` remain unchanged.
 
 `issue_product_session` returns a `ProductSession` containing access and refresh
 tokens, a session id and access expiry. `digikey_product_sessions` stores only the
-SHA-256 refresh hash. `refresh_product_session` atomically consumes the old row
-and inserts a successor with a new id and refresh credential. Consumed credentials
-raise `RefreshReplay`; missing users, unknown credentials and revoked sessions
-raise `UnknownSession`. SQLAlchemy uses a conditional update in a transaction;
-D1 uses a conditional insert and update in one batch.
+SHA-256 refresh hash, a `family_id`, and `refresh_exp` (unix seconds). `family_id`
+is the original session id and is copied onto each successor. Each refresh
+credential expires `REFRESH_TTL_SEC` (30 days) after it is issued. A successor
+receives a new 30-day window. The family has no separate absolute lifetime.
 
-`revoke_product_session` disables that session's refresh and marks only its access
-JTI revoked in the existing JTI registry. It does not revoke other sessions for the
-subject or a rotated successor. Verification is stateless and still returns claims
-after revocation; callers must consult revocation state separately. No HTTP route,
+`refresh_product_session` rejects an expired credential with `UnknownSession`
+before it signs anything. Both stores also refuse to rotate a row whose
+`refresh_exp` is not still in the future, so a direct store call cannot rotate
+an expired credential either. Rotation then atomically consumes the old row and
+inserts a successor with a new id and refresh credential. SQLAlchemy uses a
+conditional update in a transaction; D1 uses a conditional insert and update in
+one batch.
+
+A consumed credential raises `RefreshReplay` and revokes every session in that
+`family_id`, including later successors, and marks their access JTIs revoked
+(RFC 9700 §4.14.2). Missing users, unknown credentials, expired credentials and
+explicitly revoked sessions raise `UnknownSession`. The library keeps those
+exceptions distinct. A future HTTP route must return one response for both
+(digithings#130).
+
+`revoke_product_session` disables that one session's refresh and marks only its
+access JTI revoked in the existing JTI registry. It does not revoke other
+sessions for the subject or a rotated successor. Reuse of a consumed refresh
+credential does. Verification is stateless and still returns claims after
+revocation; callers must consult revocation state separately. No HTTP route,
 OAuth integration, import or deployment is added by this contract.

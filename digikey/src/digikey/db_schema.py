@@ -205,6 +205,8 @@ class ProductSessionRow(Base):
     refresh_hash: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
     access_jti: Mapped[str] = mapped_column(String(36), nullable=False)
     access_exp: Mapped[int] = mapped_column(Integer, nullable=False)
+    family_id: Mapped[str] = mapped_column(Text, nullable=False)
+    refresh_exp: Mapped[int] = mapped_column(Integer, nullable=False)
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 

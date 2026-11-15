@@ -111,7 +111,10 @@ class DurableStore(Protocol):
     def rotate_product_session(
         self, session_id: str, fields: dict[str, Any], used_at: datetime
     ) -> bool:
-        """Atomically consume an active row and insert its successor; False on replay."""
+        """Consume an active, unexpired row and insert its successor. False on replay."""
 
     def set_product_session_revoked_at(self, session_id: str, revoked_at: datetime) -> None:
         """Disable refresh for this session."""
+
+    def revoke_product_session_family(self, family_id: str, revoked_at: datetime) -> list[str]:
+        """Revoke every session in this rotation family and return their access JTIs."""
