@@ -253,8 +253,13 @@ def test_unreadable_directory_entry_is_refused_without_metadata_changes(tmp_path
     target = root / "f"
     target.chmod(0o100)
     before = target.stat()
-    with pytest.raises(PermissionError):
-        inventory_from_dir(root)
+    if os.access(target, os.R_OK):
+        # Root and ACL grants can make an execute-only file readable.
+        (entry,) = inventory_from_dir(root)
+        assert (entry.path, entry.mode, entry.size) == ("f", "0755", 1)
+    else:
+        with pytest.raises(PermissionError):
+            inventory_from_dir(root)
     after = target.stat()
     assert stat.S_IMODE(after.st_mode) == 0o100
     assert after.st_ctime_ns == before.st_ctime_ns
