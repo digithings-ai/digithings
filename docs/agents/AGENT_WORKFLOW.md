@@ -1,6 +1,6 @@
 # Autonomous Agent Development Workflow
 
-Protocol for agents working in the digithings monorepo. Canonical rules: [AGENTS.md](../../AGENTS.md), which points at the pages — including [Merging](source-control.md#merging) and picking the skills that fit the task rather than following a numbered ritual.
+Protocol for agents working in this repository (the R0 open-source core). Canonical rules: [AGENTS.md](../../AGENTS.md), which points at the pages — including [Merging](source-control.md#merging) and picking the skills that fit the task rather than following a numbered ritual.
 
 **Pick skills.** Do not treat this file as a 12-step checklist. Use the session's available skills to structure the work: `/spec`, test-driven-development / `test-first-implementer`, `fix-ci`, `make-pr-easy-to-review`, `finishing-a-development-branch`, `deslop`, `review-and-ship`. Skip any that do not apply.
 
