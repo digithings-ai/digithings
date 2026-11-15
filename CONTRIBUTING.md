@@ -13,10 +13,10 @@ Python 3.12 and [uv](https://docs.astral.sh/uv/) are the supported toolchain. In
 
 ```bash
 uv python install 3.12
-make test-baseline
+uv run --all-packages --all-extras --frozen pytest -m baseline --tb=short -q
 ```
 
-That installs the workspace from `uv.lock` and runs the baseline tests. It does not need an API key and it does not make paid model calls. `make test-unit` is the wider unit run. `make test-e2e` needs the stack from `make up`.
+`uv python install` installs the interpreter. The `uv run` line installs every workspace package and extra from `uv.lock`, then runs the baseline tests in that environment. It does not need an API key and it does not make paid model calls. The wider unit run is the same command with `-m unit` instead of `-m baseline`. End-to-end tests need the stack from `make up`, then the same command with `-m e2e`.
 
 ## Changes
 

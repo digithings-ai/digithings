@@ -44,7 +44,7 @@ Paste the commands you ran and the result.
 Baseline and unit tests do not need an API key and do not make paid model calls:
 
     uv python install 3.12
-    make test-baseline
+    uv run --all-packages --all-extras --frozen pytest -m baseline --tb=short -q
 -->
 
 ```
