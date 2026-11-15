@@ -1493,6 +1493,25 @@ def test_1017_chat_without_effort_sends_its_default_to_turn_reasoning_on(model: 
     assert _streamed_kwargs(model)["reasoning_effort"] == "medium"
 
 
+@pytest.mark.parametrize(
+    "model",
+    [
+        "deepseek/deepseek-v4.1-flash",
+        "openrouter/deepseek/deepseek-v4.1-flash",
+    ],
+)
+@pytest.mark.parametrize("effort", ["low", "HIGH "])
+def test_unversioned_flash_alias_sends_explicit_effort(model: str, effort: str) -> None:
+    """An explicit /effort on the unversioned flash spellings is sent, not replaced."""
+    assert _streamed_kwargs(model, effort)["reasoning_effort"] == effort.strip().lower()
+
+
+def test_bare_unversioned_flash_catalog_id_omits_reasoning_effort() -> None:
+    """The catalog id reasons unprompted, so neither a default nor /effort is sent."""
+    assert "reasoning_effort" not in _streamed_kwargs("deepseek-v4.1-flash")
+    assert "reasoning_effort" not in _streamed_kwargs("deepseek-v4.1-flash", "high")
+
+
 @pytest.mark.parametrize("effort", ["low", "medium", "high", "HIGH "])
 def test_chat_effort_maps_to_reasoning_effort_on_1017(effort: str) -> None:
     """The chat's /effort becomes the request's reasoning_effort."""
