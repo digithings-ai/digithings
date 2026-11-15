@@ -121,7 +121,7 @@ def test_offline_enriched_markdown_quality(monkeypatch):
     # real-extractor leg: trafilatura is an optional extra, so skip (never
     # fail) when it is absent — same importorskip pattern as the single-case
     # test below. providers + fetcher stay mocked, so this is fully offline.
-    trafilatura = pytest.importorskip("trafilatura", reason="needs [web-search] extra")
+    trafilatura = pytest.importorskip("trafilatura", reason="needs [web-extract] extra")
     assert trafilatura is not None
     from digisearch.web_search import service as svc
     from digisearch.web_search.models import WebSearchRequest

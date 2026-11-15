@@ -1634,7 +1634,8 @@ core needs. The HTTP/MCP/CLI service stack and the parser deps are extras:
 | `[embedding]` | `openai`, `digillm>=0.1.0` (declared, not base) | OpenAI embedder; digillm client behind lazy-import guards on the web-research/websets path (`web/answer.py`, `web/structured.py`, `websets/verify.py`, `websets/enrich.py`) + `digillm.egress_record` (DIG-1141) |
 | `[rerank]` | `sentence-transformers` | BGE cross-encoder (`Reranker` provider=`bge`); kept separate from `[embedding]` so OpenAI-only installs stay light (#2441) |
 | `[agent]` | `langgraph` | research-turn graph (§11) |
-| `[web-search]` | `digifetch`, `ddgs`, `trafilatura`, `readability-lxml`, `markdownify` | proprietary web search: searxng sidecar (httpx, base only) + ddgs fallback + digifetch fetch → trafilatura/readability extract enrichment (§3 `POST /v1/web_search`; #3853) |
+| `[web-search]` | `digifetch`, `ddgs`, `readability-lxml`, `markdownify` | proprietary web search: searxng sidecar (httpx, base only) + ddgs fallback + digifetch fetch → readability extract enrichment (§3 `POST /v1/web_search`; #3853). The published image installs this extra. |
+| `[web-extract]` | `trafilatura` | optional extractor. The published image and the R5 stack input do not install it, because trafilatura pulls `tld` (digithings#134). Readability on `[web-search]` remains the installed fallback. |
 | `[dev]` | `[server]` + `[ingestion]` + pytest/ruff/langgraph | CI + local dev (so every dev install exercises and pip-audits the full shipped surface) |
 
 The **running service** installs `digisearch[server,ingestion,azure,chroma,web-search]`
@@ -2296,7 +2297,7 @@ Live verification record (2026-09-11, #3859 Task 10 — honest not-measured + wh
   returns 429, so no p50/quality measured). Supplementary offline evidence on
   this branch: `pytest digisearch/tests/test_web_search_eval.py -v` → 3
   passed, 3 skipped (live leg behind `DIGISEARCH_WEB_SEARCH_LIVE=1`; two
-  extractor legs skip — `trafilatura` from the `[web-search]` extra is not
+  extractor legs skip — `trafilatura` from the `[web-extract]` extra is not
   installed in this env), zero `Traceback`. p50 fetch+extract < 5s and
   quality sampling remain unmeasured until the limiter is resolved.
 - Pipeline e2e: blocked — `DIGIQUANT_DIGIKEY_API_KEY` is absent from both the

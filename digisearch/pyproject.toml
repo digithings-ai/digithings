@@ -103,14 +103,19 @@ edgar-corpus = ["datasets>=3.0"]
 # Proprietary web-search stack (#3853). All optional: the searxng provider needs
 # only base httpx; ddgs is the embedded fallback; digifetch (workspace sibling,
 # installed alongside digibase/digikey in the service image) powers fetch with
-# retry + rate limiting; trafilatura (+readability-lxml and markdownify
-# fallback) powers fetch -> extract enrichment in web_search/service.
+# retry + rate limiting; readability-lxml and markdownify are the extract
+# fallback that the published image can install. trafilatura stays on
+# web-extract because it pulls tld (digithings#134).
 web-search = [
     "digifetch>=0.1.0",
     "ddgs>=9.0",
-    "trafilatura>=2.0",
     "readability-lxml>=0.8",
     "markdownify>=1.0",
+]
+# Not part of the published image or the R5 stack input. trafilatura requires
+# courlan, which requires tld (MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later).
+web-extract = [
+    "trafilatura>=2.0",
 ]
 # dev folds in [server] + [ingestion] so every CI/dev install (and pip-audit's
 # [dev] row) exercises and audits the full shipped surface, not just the light
@@ -130,6 +135,7 @@ all = [
     "digisearch[pgvector]",
     "digisearch[lightrag]",
     "digisearch[web-search]",
+    "digisearch[web-extract]",
 ]
 
 [project.scripts]
