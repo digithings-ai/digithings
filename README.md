@@ -44,6 +44,15 @@ Every module is a small service with its own MCP server, so you can run the whol
 
 Requires Docker with Compose v2, `make`, and one LLM API key ([OpenRouter](https://openrouter.ai) is the default; see [docs/providers/](docs/providers/README.md) for the others).
 
+To run the tests on a clean machine you need Python 3.12 and [uv](https://docs.astral.sh/uv/), not the stack and not an API key. Baseline and unit tests do not make paid model calls.
+
+```bash
+uv python install 3.12
+make test-baseline
+```
+
+`make test-baseline`, `make test-unit` and `make test` install every workspace package and extra from `uv.lock`, including digillm's `openai` dependency, then run pytest in that environment.
+
 ```bash
 git clone https://github.com/digithings-ai/digithings.git
 cd digithings

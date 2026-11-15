@@ -42,25 +42,27 @@ up-ghcr-digichat:
 down:
 	docker compose down
 
-# Run all tests (unit + e2e if stack is up). From repo root with venv activated.
+# Run all tests (unit + e2e if stack is up).
+# uv installs every workspace member first. Bare pytest on a fresh clone
+# collects digillm tests and dies on a missing openai.
 test:
-	pytest -v --tb=short
+	uv run --all-packages --all-extras --frozen pytest -v --tb=short
 
 # Unit only (no stack required). digichat Vitest included; dashboard is npm-only (REM-130).
 test-unit:
-	pytest -m unit -v --tb=short
+	uv run --all-packages --all-extras --frozen pytest -m unit -v --tb=short
 	cd apps/digichat && npm run test --if-present
 
 # Dashboard frontend (not part of test-unit — use CI test-dashboard.yml or run locally):
 #   cd apps/dashboard && npm run lint && npm run test && npm run build
 
-# Baseline gate — always-green imports + schemas + CLI help (no Docker, no network).
+# Baseline gate — always-green imports + schemas + CLI help (no Docker, no paid calls).
 test-baseline:
-	pytest -m baseline --tb=short -q
+	uv run --all-packages --all-extras --frozen pytest -m baseline --tb=short -q
 
 # E2E only (requires: docker compose up -d). Skips if stack not up.
 test-e2e:
-	pytest -v -m e2e --tb=short
+	uv run --all-packages --all-extras --frozen pytest -v -m e2e --tb=short
 
 # Internal markdown links (agent-facing docs). Same check as CI workflow docs.yml.
 doc-check:

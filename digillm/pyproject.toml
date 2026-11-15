@@ -31,6 +31,12 @@ trace = ["digitrace>=0.1.0"]
 mcp = ["mcp>=1.2,<2"]
 dev = ["pytest>=8,<10", "ruff>=0.16,<0.17", "pyyaml>=6"]
 
+[dependency-groups]
+# Installed by a normal `uv sync` of this package. The `dev` extra above is
+# the same list for callers that pass `--extra dev`. openai stays a runtime
+# dependency, so installing the package is what makes `import openai` work.
+dev = ["pytest>=8,<10", "ruff>=0.16,<0.17", "pyyaml>=6"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
