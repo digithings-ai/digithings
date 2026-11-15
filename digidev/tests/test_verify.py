@@ -318,10 +318,11 @@ class TestVerifyGate:
         gate_findings = [item for item in verify.verify(repo) if item["check"] == "gate"]
         assert [item["state"] for item in gate_findings] == ["ok"]
 
-    def test_mutation_uses_an_installed_workspace_gate(self, home):
-        tools = home / ".digidev-workspace" / "tools"
+    def test_mutation_uses_the_gate_named_by_the_environment(self, home, monkeypatch):
+        tools = home / "installed-gate"
         tools.mkdir(parents=True)
-        (tools / "gate.py").write_text(
+        gate_file = tools / "gate.py"
+        gate_file.write_text(
             "import json\nfrom pathlib import Path\n"
             "BASE=Path(__file__).resolve().parents[1]\n"
             "def key(repo):\n    return 'repo'\n"
@@ -332,11 +333,12 @@ class TestVerifyGate:
             "    return 0 if data.get('verdict')=='approved' else 1\n",
             encoding="utf-8",
         )
+        monkeypatch.setenv("DIGIDEV_GATE", str(gate_file))
         repo = make_repo(home)
         result = verify.gate_mutation(repo)
         assert result["state"] == "ok"
         assert "installed gate" in result["detail"]
-        (tools / "gate.py").write_text(
+        gate_file.write_text(
             "def key(repo):\n    return 'repo'\n"
             "def check(repo, sha):\n    return 0\n",
             encoding="utf-8",
@@ -344,6 +346,21 @@ class TestVerifyGate:
         blind = verify.gate_mutation(repo)
         assert blind["state"] == "fail"
         assert "cannot fail" in blind["detail"]
+
+    def test_mutation_ignores_a_private_workspace_above_the_repo(self, home, monkeypatch):
+        """A public checkout never resolves the private overlay by walking upwards."""
+        monkeypatch.delenv("DIGIDEV_GATE", raising=False)
+        private = home / ".digidev-workspace" / "tools"
+        private.mkdir(parents=True)
+        (private / "gate.py").write_text(
+            "raise SystemExit('the private gate was picked up without DIGIDEV_GATE')\n",
+            encoding="utf-8",
+        )
+        repo = make_repo(home)
+        assert verify.installed_gate(repo) is None
+        result = verify.gate_mutation(repo)
+        assert result["state"] == "ok", result["detail"]
+        assert "installed gate" not in result["detail"]
 
     def test_mutation_proves_the_gate_can_fail(self, home):
         result = verify.gate_mutation()
