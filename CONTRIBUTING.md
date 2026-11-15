@@ -9,7 +9,13 @@ Thanks for contributing to digithings.
 3. [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 4. The `ARCHITECTURE.md` in the module you are changing.
 
-Python 3.12 and [uv](https://docs.astral.sh/uv/) are the supported toolchain. Install them, then from a fresh clone:
+Python 3.12 and [uv](https://docs.astral.sh/uv/) are the supported toolchain. `pyproject.toml` requires Python `>=3.12`. Install the interpreter with `uv python install 3.12`.
+
+The repo has no `.nvmrc`, `.node-version`, or `.tool-versions`. The workspace root `package.json` has no `engines` field. `digidev/package.json` requires Node `>=18`. `apps/digichat/cli/package.json` requires Node `>=20`. Node 20 or newer satisfies both.
+
+Public CI is `.github/workflows/public-ci.yml`. Every job runs on `ubuntu-latest`. The workflow declares no strategy matrix. Jobs that install uv use `astral-sh/setup-uv@v5` with uv `0.12.24`.
+
+This checkout is the public tree: `scripts/split/manifest.py` is absent, and Public CI runs. When that file is present, the scope job treats the checkout as the monorepo and skips the other jobs in this workflow. The monorepo runs its own CI. From a fresh clone of this public tree:
 
 ```bash
 uv python install 3.12
