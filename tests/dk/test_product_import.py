@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import shutil
 import sqlite3
 import tempfile
 from pathlib import Path
@@ -99,6 +100,20 @@ def test_apply_refuses_a_wrong_suffix_inside_temp(tmp_path):
     with pytest.raises(ValueError):
         apply_product_import(core, twelvex, sqlite_path=inside)
     assert not inside.exists()
+
+
+def test_apply_refuses_a_sqlite_symlink_to_a_db_file(tmp_path):
+    core, twelvex = _project_dumps(tmp_path)
+    directory = Path(tempfile.mkdtemp())
+    target = directory / "digikey.db"
+    alias = directory / "import.sqlite"
+    alias.symlink_to(target)
+    try:
+        with pytest.raises(ValueError):
+            apply_product_import(core, twelvex, sqlite_path=alias)
+        assert not target.exists()
+    finally:
+        shutil.rmtree(directory, ignore_errors=True)
 
 
 def test_apply_keeps_two_users_and_the_first_subject(tmp_path):

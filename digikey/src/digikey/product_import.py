@@ -195,6 +195,8 @@ def _temp_sqlite(sqlite_path: Path | str) -> Path:
     if path.suffix != ".sqlite":
         raise ValueError("sqlite_path must use the .sqlite suffix")
     resolved = path.resolve()
+    if resolved.suffix != ".sqlite":
+        raise ValueError("sqlite_path must use the .sqlite suffix")
     temp_root = Path(tempfile.gettempdir()).resolve()
     try:
         resolved.relative_to(temp_root)
