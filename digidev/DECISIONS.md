@@ -48,7 +48,7 @@ about the project correctly. If it cannot, the setup is not finished.
     the budget and network fence actually saw.
 11. **The two old design docs are deleted** (`docs/design/2026-11-10-digidev-orchestration*.md`).
     Git history keeps them; the repo keeps one current spec.
-12. **Local test repo: `twelve-x`.** It has a Makefile, an `AGENTS.md` and a `CLAUDE.md`, so it
+12. **Local test repo.** The fixture repo has a Makefile, an `AGENTS.md` and a `CLAUDE.md`, so it
     exercises the hardest path — `fix` judging a file digidev did not write.
 
 ## Third round — the remaining domains, handed over 11 Nov 2026
@@ -71,7 +71,7 @@ These are the calls it made. Each one is reversible, and the owner can overrule 
 17. **Identity defaults to a `Co-authored-by` trailer** with the developer as author. History says
     which tool did the work, and accountability stays with the person.
 18. **Every objective page has a `## Consent` section**, enforced by `tests/test_playbook.py`.
-19. **The first real install failed its own probes, so two probes were added.** On twelve-x, the hub
+19. **The first real install failed its own probes, so two probes were added.** The hub
     named six pages that did not exist and a make target that did not exist. `commands` fails a
     `make X` with no target, and `headings` reports two hubs glued together. `render` now drops a
     heading whose lines were all dropped, and refuses a JSON file it would break.
