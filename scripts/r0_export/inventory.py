@@ -72,7 +72,9 @@ What this module does and does not promise:
 
 from __future__ import annotations
 
+import bz2
 import errno
+import gzip
 import hashlib
 import json
 import lzma
@@ -330,6 +332,79 @@ def _check_strip(strip_components: int) -> None:
         raise ValueError("strip_components must not be negative")
 
 
+def _field_has_embedded_nul(field: bytes) -> bool:
+    """A name field that keeps bytes after its first NUL is not the name tarfile reports."""
+    if b"\x00" not in field:
+        return False
+    _head, _sep, tail = field.partition(b"\x00")
+    return any(tail)
+
+
+class _HeaderWatch:
+    """Byte stream that remembers a ustar header hiding a NUL inside its name.
+
+    ``tarfile`` stops a name at the first NUL, so ``pack\\x00age`` arrives as
+    ``pack``. The 512-byte header still holds the rest.
+    """
+
+    def __init__(self, raw) -> None:  # type: ignore[no-untyped-def]
+        self.raw = raw
+        self.pending = b""
+        self.bad_name: str | None = None
+
+    def read(self, size: int = -1) -> bytes:
+        data = self.raw.read(size)
+        if not isinstance(data, bytes) or not data:
+            return data
+        buf = self.pending + data
+        usable = len(buf) - (len(buf) % 512)
+        self.pending = buf[usable:]
+        for at in range(0, usable, 512):
+            self._consider(buf[at : at + 512])
+        return data
+
+    def _consider(self, block: bytes) -> None:
+        if self.bad_name is not None or block[257:262] != b"ustar":
+            return
+        if not (_field_has_embedded_nul(block[0:100]) or _field_has_embedded_nul(block[345:500])):
+            return
+        unsigned, signed = tarfile.calc_chksums(block)
+        try:
+            recorded = int(block[148:156].split(b"\x00", 1)[0].strip() or b"0", 8)
+        except ValueError:
+            return
+        if recorded not in (unsigned, signed):
+            return
+        self.bad_name = block[0:100].rstrip(b"\x00").decode("utf-8", "surrogateescape")
+
+    def close(self) -> None:
+        closer = getattr(self.raw, "close", None)
+        if closer is not None:
+            closer()
+
+    def __getattr__(self, name: str):  # type: ignore[no-untyped-def]
+        return getattr(self.raw, name)
+
+
+def _tar_stream(raw):  # type: ignore[no-untyped-def]
+    """Decompress for ``tarfile``'s stream reader, which only sees tar bytes."""
+    magic = raw.read(6)
+    raw.seek(0)
+    if magic[:2] == b"\x1f\x8b":
+        return gzip.GzipFile(fileobj=raw)
+    if magic[:3] == b"BZh":
+        return bz2.BZ2File(raw)
+    if magic == b"\xfd7zXZ\x00":
+        return lzma.LZMAFile(raw)
+    return raw
+
+
+def _drain(stream) -> None:  # type: ignore[no-untyped-def]
+    """Read the rest of a compressed stream so its trailer checksum is checked."""
+    while stream.read(_CHUNK):
+        pass
+
+
 # --------------------------------------------------------------------------- #
 # tar
 # --------------------------------------------------------------------------- #
@@ -350,21 +425,38 @@ def inventory_from_tar(
     """
     _check_strip(strip_components)
     collector = _Collector(declared)
+    # A file whose whole name is a stripped prefix is invalid, but that error
+    # must not hide a traversal in a later member: the raw name is checked first.
+    vanished: str | None = None
     with open(archive, "rb") as raw:
+        watch = _HeaderWatch(_tar_stream(raw))
         try:
-            with tarfile.open(fileobj=raw, mode="r:*") as tf:
+            with tarfile.open(fileobj=watch, mode="r|") as tf:
                 for member in tf:
-                    _tar_member(tf, member, strip_components, collector)
+                    gone = _tar_member(tf, member, strip_components, collector, watch)
+                    if gone is not None and vanished is None:
+                        vanished = gone
+                _drain(watch)
         except InventoryError:
             raise
         except _ARCHIVE_ERRORS as exc:
             raise InventoryError("malformed_archive") from exc
+    if vanished is not None:
+        raise InventoryError("invalid_path", vanished)
     return collector.finish(allow_empty)
 
 
 def _tar_member(
-    tf: tarfile.TarFile, member: tarfile.TarInfo, strip: int, collector: _Collector
-) -> None:
+    tf: tarfile.TarFile,
+    member: tarfile.TarInfo,
+    strip: int,
+    collector: _Collector,
+    watch: _HeaderWatch,
+) -> str | None:
+    if watch.bad_name is not None:
+        bad = watch.bad_name
+        watch.bad_name = None
+        raise InventoryError("invalid_path", bad)
     raw_name = member.name
     validate_member_path(raw_name)  # before the prefix is removed
     kept = "/".join(raw_name.split("/")[strip:])  # a suffix of a valid path is valid
@@ -374,7 +466,7 @@ def _tar_member(
     if member.isdir():
         if kept:
             collector.note_dir(kept)
-        return
+        return None
     if member.issym():
         raise _link_error(kept, member.linkname, raw_name)
     if member.islnk():
@@ -385,14 +477,17 @@ def _tar_member(
         raise InventoryError("unsupported_member", raw_name)
 
     if not kept:
-        raise InventoryError("invalid_path", raw_name)
+        return raw_name
     collector.claim_file(kept)
     fh = tf.extractfile(member)
     if fh is None:  # pragma: no cover - isreg() members always have a file object
         raise InventoryError("unsupported_member", raw_name)
     with fh:
         size, digest = _stream_hash(fh)
+    if size != member.size:
+        raise InventoryError("malformed_archive")
     collector.add(Entry(path=kept, size=size, sha256=digest, mode=_normalized_mode(member.mode)))
+    return None
 
 
 # --------------------------------------------------------------------------- #
@@ -468,6 +563,8 @@ def _zip_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo, collector: _Collecto
     collector.claim_file(path)
     with zf.open(info) as fh:  # the CRC is verified when the stream ends
         size, digest = _stream_hash(fh)
+    if size != info.file_size:
+        raise InventoryError("malformed_archive")
     collector.add(Entry(path=path, size=size, sha256=digest, mode=_normalized_mode(unix_mode)))
 
 
@@ -529,8 +626,23 @@ def _open_dir(name: str, dir_fd: int | None, location: str, report: str | None) 
 
 def _hash_file(name: str, dir_fd: int, rel: str) -> tuple[int, str, str]:
     flags = os.O_RDONLY | os.O_NOFOLLOW | _NONBLOCK | _CLOEXEC
+    # Mode 0100 is owner-execute and not owner-readable. The bytes are still
+    # the file we were asked to hash, so grant ourselves read for the hash and
+    # put the mode back. The recorded mode is the original one.
+    restore: int | None = None
     try:
         fd = os.open(name, flags, dir_fd=dir_fd)
+    except PermissionError:
+        info = os.stat(name, dir_fd=dir_fd, follow_symlinks=False)
+        if not stat.S_ISREG(info.st_mode):
+            raise
+        restore = stat.S_IMODE(info.st_mode)
+        try:
+            os.chmod(name, restore | stat.S_IRUSR, dir_fd=dir_fd, follow_symlinks=False)
+            fd = os.open(name, flags, dir_fd=dir_fd)
+        except OSError:
+            os.chmod(name, restore, dir_fd=dir_fd, follow_symlinks=False)
+            raise
     except OSError as exc:
         failure = _open_failure(exc, name, dir_fd, rel, rel, want_dir=False)
         if failure is exc:
@@ -540,6 +652,7 @@ def _hash_file(name: str, dir_fd: int, rel: str) -> tuple[int, str, str]:
         st = os.fstat(fd)
         if not stat.S_ISREG(st.st_mode):
             raise _special_error(st.st_mode, rel)
+        mode_bits = restore if restore is not None else st.st_mode
         fh = os.fdopen(fd, "rb")
         fd = -1  # the file object owns it now
         with fh:
@@ -547,7 +660,9 @@ def _hash_file(name: str, dir_fd: int, rel: str) -> tuple[int, str, str]:
     finally:
         if fd >= 0:
             os.close(fd)
-    return size, digest, _normalized_mode(st.st_mode)
+        if restore is not None:
+            os.chmod(name, restore, dir_fd=dir_fd, follow_symlinks=False)
+    return size, digest, _normalized_mode(mode_bits)
 
 
 def _walk(dir_fd: int, prefix: str, collector: _Collector) -> None:

@@ -23,11 +23,13 @@ import json
 import os
 import stat
 import struct
+import subprocess
 import sys
 import tarfile
 import tracemalloc
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -35,9 +37,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-from r0_export import CONTRACT_VERSION  # noqa: E402  (path set up above)
-from r0_export import inventory as inv  # noqa: E402
-from r0_export.inventory import (  # noqa: E402
+from r0_export import CONTRACT_VERSION
+from r0_export import inventory as inv
+from r0_export.inventory import (
     ERROR_CODES,
     Entry,
     InventoryError,
@@ -406,10 +408,11 @@ def test_rejects_non_ascii_zip_name_without_utf8_flag(tmp_path: Path) -> None:
     """Extractors disagree on the encoding of such a name, so it is not a stable identity."""
     path = tmp_path / "cp437.zip"
     with zipfile.ZipFile(path, "w") as zf:
-        info = zipfile.ZipInfo("caf\u00e9", date_time=(1980, 1, 1, 0, 0, 0))
+        # ASCII placeholder, same length as the CP437 name, so the UTF-8 flag
+        # stays off and the central-directory offsets stay valid. 0x82 is é.
+        info = zipfile.ZipInfo("cafX", date_time=(1980, 1, 1, 0, 0, 0))
         zf.writestr(info, b"x")
-    raw = path.read_bytes().replace("caf\u00e9".encode(), b"caf\x82")
-    path.write_bytes(raw)
+    path.write_bytes(path.read_bytes().replace(b"cafX", b"caf\x82"))
     assert code_of(lambda: inventory_from_zip(path)) == "invalid_path"
 
 
@@ -517,10 +520,77 @@ def test_rejects_case_and_casefold_collisions(tmp_path: Path, one: str, two: str
     assert code_of(lambda: inventory_from_zip(zp)) == "duplicate_path"
 
 
+@contextmanager
+def _directory_with_distinct_casefold_pair(tmp_path: Path) -> Iterator[Path]:
+    """A directory that holds both ``ß.txt`` and ``ss.txt`` as two files.
+
+    Python casefold maps U+00DF to ``ss``. A case-insensitive APFS volume
+    folds those names into one entry, so the collision is not stored there.
+    ext4 and a case-sensitive volume keep both, which is what this checks.
+    """
+    root = tmp_path / "t"
+    root.mkdir()
+    (root / "\u00df.txt").write_bytes(b"1")
+    try:
+        fd = os.open(root / "ss.txt", os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
+    except FileExistsError:
+        root = None
+    else:
+        os.write(fd, b"2")
+        os.close(fd)
+        yield root
+        return
+
+    volume = f"r0inv{os.getpid()}"
+    image = tmp_path / "cs.dmg"
+    subprocess.run(
+        [
+            "hdiutil",
+            "create",
+            "-size",
+            "8m",
+            "-fs",
+            "Case-sensitive APFS",
+            "-volname",
+            volume,
+            "-ov",
+            str(image),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    attached = subprocess.run(
+        ["hdiutil", "attach", "-nobrowse", str(image)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    mount = next(
+        (
+            Path(line.split("\t")[-1].strip())
+            for line in attached.stdout.splitlines()
+            if "/Volumes/" in line
+        ),
+        None,
+    )
+    if mount is None or not mount.is_dir():
+        raise RuntimeError("case-sensitive volume did not mount")
+    try:
+        tree = mount / "t"
+        tree.mkdir()
+        (tree / "\u00df.txt").write_bytes(b"1")
+        (tree / "ss.txt").write_bytes(b"2")
+        yield tree
+    finally:
+        subprocess.run(["hdiutil", "detach", str(mount)], check=False, capture_output=True)
+
+
 def test_casefold_collision_in_a_real_directory(tmp_path: Path) -> None:
-    """Distinct on APFS and ext4 alike; only the casefold key makes them collide."""
-    root = write_tree(tmp_path / "t", {"\u00df.txt": b"1", "ss.txt": b"2"})
-    assert code_of(lambda: inventory_from_dir(root)) == "duplicate_path"
+    """Two real directory entries that meet only after casefold."""
+    with _directory_with_distinct_casefold_pair(tmp_path) as root:
+        names = set(os.listdir(root))
+        assert names == {"\u00df.txt", "ss.txt"}
+        assert code_of(lambda: inventory_from_dir(root)) == "duplicate_path"
 
 
 def test_collision_appears_only_after_the_prefix_is_stripped(tmp_path: Path) -> None:
@@ -538,9 +608,7 @@ def test_collision_appears_only_after_the_prefix_is_stripped(tmp_path: Path) -> 
         [("a/b/c", b"2"), ("A/B", b"1")],
     ],
 )
-def test_rejects_file_directory_conflicts(
-    tmp_path: Path, members: list[tuple[str, bytes]]
-) -> None:
+def test_rejects_file_directory_conflicts(tmp_path: Path, members: list[tuple[str, bytes]]) -> None:
     tgz = make_tar(tmp_path / "f.tgz", [T(n, d) for n, d in members], gz=True)
     assert code_of(lambda: inventory_from_tar(tgz)) == "file_type_conflict"
     zp = make_zip(tmp_path / "f.zip", [Z(n, d) for n, d in members])
