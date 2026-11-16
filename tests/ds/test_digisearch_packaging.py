@@ -67,6 +67,8 @@ ABSENT_FROM_IMAGE: dict[str, str] = {
     "otel": "digibase[otel]: tracing is configured per deployment, not baked into the image.",
     "all": "the umbrella extra. Installing it into the image would pull every absent extra "
     "above, which is the opposite of each reason here.",
+    "web-extract": "trafilatura, which pulls tld. The published image keeps the readability "
+    "fallback on [web-search] and does not install this extra (digithings#134).",
 }
 
 _INSTALL_LINE = re.compile(r"^\s*RUN\s.*\bpip\s+install\b")

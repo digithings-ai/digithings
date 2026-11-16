@@ -1770,12 +1770,14 @@ server = [
     { name = "typer" },
     { name = "uvicorn", extra = ["standard"] },
 ]
+web-extract = [
+    { name = "trafilatura" },
+]
 web-search = [
     { name = "ddgs" },
     { name = "digifetch" },
     { name = "markdownify" },
     { name = "readability-lxml" },
-    { name = "trafilatura" },
 ]
 
 [package.dev-dependencies]
@@ -1815,6 +1817,7 @@ requires-dist = [
     { name = "digisearch", extras = ["rerank"], marker = "extra == 'all'", editable = "digisearch" },
     { name = "digisearch", extras = ["server"], marker = "extra == 'all'", editable = "digisearch" },
     { name = "digisearch", extras = ["server"], marker = "extra == 'dev'", editable = "digisearch" },
+    { name = "digisearch", extras = ["web-extract"], marker = "extra == 'all'", editable = "digisearch" },
     { name = "digisearch", extras = ["web-search"], marker = "extra == 'all'", editable = "digisearch" },
     { name = "fastapi", marker = "extra == 'server'", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.27" },
@@ -1840,11 +1843,11 @@ requires-dist = [
     { name = "sentence-transformers", marker = "extra == 'rerank'", specifier = ">=3.0" },
     { name = "tokenizers", marker = "extra == 'embedding-multilingual'", specifier = ">=0.21" },
     { name = "tokenizers", marker = "extra == 'minilm'", specifier = ">=0.21" },
-    { name = "trafilatura", marker = "extra == 'web-search'", specifier = ">=2.0" },
+    { name = "trafilatura", marker = "extra == 'web-extract'", specifier = ">=2.0" },
     { name = "typer", marker = "extra == 'server'", specifier = ">=0.12" },
     { name = "uvicorn", extras = ["standard"], marker = "extra == 'server'", specifier = ">=0.30" },
 ]
-provides-extras = ["server", "chroma", "minilm", "embedding", "embedding-multilingual", "rerank", "azure", "pgvector", "lightrag", "ingestion", "agent", "edgar-corpus", "web-search", "dev", "otel", "all"]
+provides-extras = ["server", "chroma", "minilm", "embedding", "embedding-multilingual", "rerank", "azure", "pgvector", "lightrag", "ingestion", "agent", "edgar-corpus", "web-search", "web-extract", "dev", "otel", "all"]
 
 [package.metadata.requires-dev]
 dev = [

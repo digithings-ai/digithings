@@ -47,7 +47,8 @@ WORKDIR /app/digisearch
 # [server] = FastAPI/uvicorn/mcp/typer/digikey/digibot + json logging (base is now light);
 # [ingestion] = parser deps incl. pdfplumber for PDF ingest; [azure]+[minilm] backend;
 # [minilm] = ONNX embeddings without Chroma; [web-search] =
-# ddgs fallback + digifetch fetch + trafilatura/readability extract.
+# ddgs fallback + digifetch fetch + readability/markdownify extract.
+# trafilatura stays on [web-extract], which this image does not install (digithings#134).
 # The constraints file is the frozen lock, so patched pins ship even though the
 # image installs the workspace packages in editable mode.
 RUN set -eux; \
