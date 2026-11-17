@@ -5,8 +5,7 @@ import { fileURLToPath } from "node:url";
 import { captureDeskPane } from "./capture";
 import { parseArgs } from "./export-frame";
 
-const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
-const ARTIFACT = resolve(REPO_ROOT, "apps/dashboard/fixtures/tui-frames/digiquant-tui.json");
+const ARTIFACT = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/digiquant-tui.json");
 
 /** The capture date is the only thing that moves between two captures. */
 function normalize(frame: string): string {
@@ -16,6 +15,12 @@ function normalize(frame: string): string {
 describe("the exporter command line", () => {
   test("it refuses an unknown flag instead of ignoring it", () => {
     expect(() => parseArgs(["--width", "80"])).toThrow(/unknown flag/);
+  });
+
+  test("the default output sits beside the client, not in a deleted app tree", () => {
+    expect(
+      parseArgs([]).out.endsWith("/clients/digiquant-tui/fixtures/digiquant-tui.json"),
+    ).toBe(true);
   });
 
   test("it takes --path=/x as well as --path /x", () => {
