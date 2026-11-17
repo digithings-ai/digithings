@@ -1,143 +1,61 @@
 # Contributing to digithings
 
-Thanks for your interest in contributing to **digithings** (digithings.ai) — the open-core agentic stack.
+Thanks for contributing to digithings.
 
-All AI coding agents read [AGENTS.md](AGENTS.md) first. Human contributors: the rules below apply to you too.
+## Before you start
 
-## Required reading
+1. [README.md](README.md) for the quick start.
+2. [SECURITY.md](SECURITY.md) for the security rules.
+3. [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+4. The `ARCHITECTURE.md` in the module you are changing.
 
-1. [README.md](README.md) — repo overview.
-2. [docs/VISION.md](docs/VISION.md) — strategy and strategic decisions.
-3. [ARCHITECTURE.md](ARCHITECTURE.md) — system diagram and interfaces.
-4. [ROADMAP.md](ROADMAP.md) — phases and current priorities.
-5. [SECURITY.md](SECURITY.md) — non-negotiable security defaults.
-6. [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — Contributor Covenant 2.1.
-7. The `ARCHITECTURE.md` and `AGENTS.md` in the component you're touching (e.g. `digigraph/`).
+Python 3.12 and [uv](https://docs.astral.sh/uv/) are the supported toolchain. `pyproject.toml` requires Python `>=3.12`. Install the interpreter with `uv python install 3.12`.
 
-## Hard rules (non-negotiable)
+The repo has no `.nvmrc`, `.node-version`, or `.tool-versions`. The workspace root `package.json` has no `engines` field. `digidev/package.json` requires Node `>=18`. `apps/digichat/cli/package.json` requires Node `>=20`. Node 20 or newer satisfies both.
 
-- **MCP-first** — every new capability is a discoverable MCP tool.
-- **Polars only** — never pandas.
-- **NautilusTrader core** — all backtest/optimize/live execution goes through Nautilus.
-- **LiteLLM with caching** — token efficiency is mandatory.
-- **Dockerized** — every component runs via the root `docker-compose.yml`.
-- **LangGraph supervisor + sub-graph** — all agent logic in digigraph follows this pattern.
-- **Security** — follow every rule in [SECURITY.md](SECURITY.md): loopback by default, least privilege, human gates before any live trade.
-- **Projects** — anything under `projects/` is confidential client/pilot work. Never push to public remotes.
+Public CI is `.github/workflows/public-ci.yml`. Every job runs on `ubuntu-latest`. The workflow declares no strategy matrix. Jobs that install uv use `astral-sh/setup-uv@v5` with uv `0.12.24`.
 
-## Code style
+This repository is R0, the public core; [docs/REPO_MAP.md](docs/REPO_MAP.md) maps the eight split repositories. `scripts/split/manifest.py` is absent, so every Public CI job runs. The scope job keeps that file test as a guard for the retired export tree, which skipped the other jobs when the manifest was present; that export is gone, and there is no upstream copy of this workflow. From a fresh clone:
 
-- Python 3.12+ with strict type hints.
-- ruff-compliant (line length 100, target `py312`).
-- All LLM outputs use Pydantic v2 models, never raw strings.
-- File layout matches the component's existing structure.
-- Update the relevant `{component}/ARCHITECTURE.md` when interfaces change.
+```bash
+uv python install 3.12
+uv run --all-packages --all-extras --frozen pytest -m baseline --tb=short -q
+```
 
-## Workflow
+`uv python install` installs the interpreter. The `uv run` line installs every workspace package and extra from `uv.lock`, then runs the baseline tests in that environment. It does not need an API key and it does not make paid model calls. The wider unit run is the same command with `-m unit` instead of `-m baseline`. End-to-end tests need the stack from `make up`, then the same command with `-m e2e`.
 
-1. Pick or open an issue on the [GitHub Project](https://github.com/orgs/digithings-ai/projects/1). Scope the work.
-2. Branch: `feat/<short-description>`, `fix/<short-description>`, or `revert/<short-description>` to roll back an earlier change (full taxonomy in [BRANCHING.md](BRANCHING.md)).
-3. Implement with small, focused commits (conventional commit messages — `make commit MSG="feat(x): ..."` helps).
-4. Open a PR with the template. Include: what changed, why, how it was tested. Quality bar is review ([CODE_REVIEW_POLICY.md](docs/agents/CODE_REVIEW_POLICY.md)), not a self-score.
-5. CI runs lint, unit tests, and doc-link checks. Fix failures before requesting review.
+## Changes
 
-For agent-driven work, the full end-to-end workflow is in [docs/agents/AGENT_WORKFLOW.md](docs/agents/AGENT_WORKFLOW.md).
+- Match the surrounding code. Python uses strict type hints. ruff line length is 100, target `py312`.
+- LLM outputs use Pydantic v2 models.
+- Update the module's `ARCHITECTURE.md` when you change a public interface.
+- Do not commit secrets, credentials, or unpublished client material.
+- Tests exercise the real behavior. Do not add a test that only asserts true, and do not mock away the path you claim to cover.
 
-## PR titles (into develop)
+## Pull requests
 
-Pull requests targeting **develop** must use a [Conventional Commits](https://www.conventionalcommits.org/) title with a **required scope** from the module allow-list. Squash merges use the PR title as the commit subject, so scoped titles keep release-please working.
+Branch from `develop`:
 
-Examples:
+- `feat/<short-description>`
+- `fix/<short-description>`
+- `docs/<short-description>`
 
-- `feat(digillm): add streaming tool calls`
-- `ci(root): conventional-commit PR title lint`
-- `fix(digiquant): correct fill timestamp timezone`
+Open the pull request against `develop`. The title is a [Conventional Commit](https://www.conventionalcommits.org/) with a scope, for example `fix(digillm): retry a timed-out call`. The body follows [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md). Name the issue it closes, say what changed, and paste the test command and result.
 
-Canonical scopes live in `.github/workflows/ci-pr-title.yml` (includes digichat, digiskills, digillm, digifetch, digibase, digikey, digigraph, digivault, digibot, digismith, **digitrace**, digisearch, digiquant, digivoice, digidev, digiweb, ui, web, dashboard, root, deps, release).
-
-Exempt patterns (not blocked):
-
-- `chore(*): release …` / `chore(release): …` (release-please)
-- `chore: promote develop to main`
-- PRs labeled `autorelease: pending`
-
-## Testing
-
-- Unit tests for every new MCP tool, LangGraph node, and HTTP endpoint.
-- Real tests only — no `assert True`, no smoke stubs, no tests that mock out the entire code path being claimed as "tested."
-- End-to-end: `chat idea → backtest → cached strategy` continues to pass.
-- Performance: 10 M-row Nautilus backtest stays under 2 s.
-
-## Always requires human review
-
-- Auth, JWT, or cryptography code.
-- Broker adapters or live-trading paths.
-- Any score below threshold on any dimension.
-- New external service or infrastructure dependency.
-- Novel architectural decisions not covered by an ADR — open an ADR in `docs/adr/` first.
-
-## Questions
-
-- Default to the most conservative, secure, and token-efficient option.
-- If unclear, open an issue on the [GitHub Project](https://github.com/orgs/digithings-ai/projects/1) referencing the relevant `ARCHITECTURE.md` section.
+A maintainer reviews the change before it merges. Pull requests are squash-merged.
 
 ## Develop merge rule (the maintainer, 15 Oct 2026)
 
-DCO sign-off is dropped entirely (DIG-3845): do not add `Signed-off-by`
-lines, do not ask for them, and never gate on them. A PR is ready to merge
-into protected `develop` when all three hold:
+DCO sign-off is dropped entirely. Do not add `Signed-off-by` lines, do not ask for them, and never gate on them.
 
-(a) The PR description follows the standard template
-    (`.github/PULL_REQUEST_TEMPLATE.md`): modules, files and folders touched;
-    what the PR delivers; which feature or epic it belongs to; how it fits
-    the project vision.
-(b) CI passes, locally (`local-ci`) or on GitHub.
-(c) An agentic review pass left comments (default: in-session multi-subagent
-    review hunting bugs; Copilot, CodeRabbit or Bugbot also count) and every
-    comment is addressed (fix commit or reply).
+A pull request is ready to merge into `develop` when:
 
-Pull requests are squash-merged. A GitHub squash keeps the full message body of
-each squashed commit, separated by `---------`, on the squash commit itself,
-on `develop`. Only history states that older commits carry `Signed-off-by`
-trailers; nothing requires them anymore.
+- The description follows `.github/PULL_REQUEST_TEMPLATE.md`.
+- The tests for the change pass.
+- Review comments are addressed.
 
-## Commit attribution
+## Questions
 
-Every commit names the platform that wrote it in a `Source-Platform:` git
-trailer. The value is one of `claude`, `cursor`, `grok` or `paperclip`
-(matched without regard to case). `grok` means Grok Bot, and Paperclip board
-seats use `paperclip`:
+Open a GitHub issue and point at the `ARCHITECTURE.md` section you are unsure about. Prefer the more conservative and safer option when the docs disagree.
 
-```
-feat(scope): what the commit does
-
-Why it does it.
-
-Source-Platform: grok
-```
-
-- The committer (and author) stays the platform's own identity,
-  `<platform>@local.invalid` (for example
-  `git -c user.name=grok -c user.email=grok@local.invalid commit`). The trailer
-  matches it.
-- The trailer survives a squash merge, because GitHub keeps every squashed
-  commit's message body.
-- Paperclip commits keep their `Paperclip-Run-Id:` and `Paperclip-Agent-Id:`
-  trailers as well.
-- The PR description carries the same value on its `Source-Platform:` line,
-  under `## Source platform` in the template.
-
-The `local-ci` runner checks both (`scripts/local-ci/source_platform.py`) and
-**only warns**: a missing or invalid value, more than one value, or a trailer that
-disagrees with a `<platform>@local.invalid` committer is logged as
-`source-platform WARN:` and never fails a PR. It ignores HTML comments and
-fenced code blocks in the PR body.
-
-**Source-Platform is an unverified, self-declared claim.** Anyone who can write
-a commit message or a PR body can write any value, and nothing ties it to the
-platform that really wrote the change until commits are signed. No gate may
-ever treat it as evidence of authorship, review or trust: it is attribution for
-people reading history, nothing more.
-
-MIT covers copyright only. See [TRADEMARKS.md](TRADEMARKS.md) for what you may
-not reuse.
+The license is MIT for copyright. [TRADEMARKS.md](TRADEMARKS.md) says what you may not reuse.
