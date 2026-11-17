@@ -18,6 +18,7 @@
     "./book-reconciliation": "./src/book-reconciliation.ts",
     "./brief-book-event": "./src/brief-book-event.ts",
     "./dashboard-ssot": "./src/dashboard-ssot.ts",
+    "./desk-manifest": "./src/desk-manifest.ts",
     "./performance-ssot": "./src/performance-ssot.ts",
     "./position-event-economics": "./src/position-event-economics.ts",
     "./types": "./src/types.ts"
