@@ -9,33 +9,22 @@ export type DeskChoice = { id: string; label: string; blurb: string };
 
 export type CommandHit = { path: string; label: string; desk: string };
 
-/** Invite-only copy the public tree must not surface in the command UI. */
-const INVITE_TEXT = /fx hub/i;
-
-function inviteText(value: string): boolean {
-  return INVITE_TEXT.test(value);
-}
-
 function isFxPath(path: string): boolean {
   return path === "/fx" || path.startsWith("/fx/");
 }
 
 /** A desk whose pages are only invite `/fx` routes is not on the public terminal. */
-export function isPublicDesk(desk: { id: string; label: string; blurb: string; pages: { path: string }[] }): boolean {
-  if (desk.id === "fx") return false;
-  if (inviteText(desk.label) || inviteText(desk.blurb)) return false;
+export function isPublicDesk(desk: { pages: { path: string }[] }): boolean {
   if (desk.pages.length > 0 && desk.pages.every((page) => isFxPath(page.path))) return false;
   return true;
 }
 
-/** Invite pages stay out of the public page list, whatever desk currently owns them. */
-export function isPublicPage(path: string, label = ""): boolean {
-  if (isFxPath(path)) return false;
-  if (inviteText(path) || inviteText(label)) return false;
-  return true;
+/** Invite pages stay out of the public page list by path only (`/fx` and subpaths). */
+export function isPublicPage(path: string): boolean {
+  return !isFxPath(path);
 }
 
-/** Desks the live manifest served, minus invite-only FX. */
+/** Desks the live manifest served, minus invite-only FX (path filter). */
 export function deskChoices(manifest: Manifest): DeskChoice[] {
   return manifest.desks
     .filter((desk) => isPublicDesk(desk))
@@ -68,15 +57,14 @@ function withoutEmptyTitles(rows: RailRow[]): RailRow[] {
   });
 }
 
-/** The public web rail: same pages, order, and labels, without invite rows. */
+/** The public web rail: same pages, order, and labels, without invite `/fx` rows. */
 export function publicRailRows(manifest: Manifest, id: string): RailRow[] {
   const choices = deskChoices(manifest);
   const desk = choices.find((item) => item.id === id) ?? choices[0];
   if (!desk) return [];
   const rows = railRows(manifest, desk.id).flatMap((row) => {
-    if (row.kind === "title") return inviteText(row.text) ? [] : [row];
-    if (!isPublicPage(row.path, row.label)) return [];
-    if (row.tag && inviteText(row.tag)) return [];
+    if (row.kind === "title") return [row];
+    if (!isPublicPage(row.path)) return [];
     return [row];
   });
   return withoutEmptyTitles(rows);

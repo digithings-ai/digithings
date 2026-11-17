@@ -3,6 +3,8 @@ import { parseManifest, type Manifest } from "../../../packages/contract/src/des
 import {
   commandPages,
   deskChoices,
+  isPublicDesk,
+  isPublicPage,
   nextDesk,
   publicRailPaths,
   searchCommandPages,
@@ -104,4 +106,39 @@ test("a query matches the public path, label, and web href", () => {
   expect(searchCommandPages(manifest, "/", "baseline").map((hit) => hit.path)).toEqual(
     publicRailPaths(manifest, "baseline"),
   );
+});
+
+test("palette filtering is path-only: a desk labelled FX Hub public overview stays", () => {
+  const manifest = parseManifest({
+    caller: { tier: "desk", groups: [] },
+    desks: [
+      {
+        id: "overview",
+        label: "FX Hub public overview",
+        blurb: "FX Hub desk blurb that must not hide non-/fx pages.",
+        access: "granted",
+        pages: [
+          page("/brief", "Brief"),
+          page("/fx", "FX Hub"),
+          page("/pipeline", "Pipeline"),
+        ],
+      },
+      {
+        id: "fx-only",
+        label: "Rates",
+        blurb: "Invite routes only.",
+        access: "granted",
+        pages: [page("/fx", "FX Hub"), page("/fx/ideas", "Ideas")],
+      },
+    ],
+  });
+  expect(isPublicDesk(manifest.desks[0]!)).toBe(true);
+  expect(isPublicDesk(manifest.desks[1]!)).toBe(false);
+  expect(isPublicPage("/brief")).toBe(true);
+  expect(isPublicPage("/fx")).toBe(false);
+  expect(isPublicPage("/fx/ideas")).toBe(false);
+  expect(deskChoices(manifest).map((desk) => desk.id)).toEqual(["overview"]);
+  expect(deskChoices(manifest)[0]?.label).toBe("FX Hub public overview");
+  expect(publicRailPaths(manifest, "overview")).toEqual(["/brief", "/pipeline"]);
+  expect(commandPages(manifest, "overview").map((hit) => hit.path)).toEqual(["/brief", "/pipeline"]);
 });

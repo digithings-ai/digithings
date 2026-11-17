@@ -4,13 +4,18 @@ import { fileURLToPath } from "node:url";
 import { expect, test } from "bun:test";
 import { parseManifest, type Manifest } from "../../../packages/contract/src/desk-manifest";
 import {
+  MANIFEST_FAIL_REASON,
   MANIFEST_UNAVAILABLE,
   deskFor,
   loadManifest,
   railRows,
+  type ManifestFailCategory,
 } from "./manifest";
 
 const SRC = dirname(fileURLToPath(import.meta.url));
+
+/** Sentinel that must never appear in a failure reason (M1). */
+const SENTINEL = "SENTINEL_PARSER_LEAK_BODY_xyzzy";
 
 function page(
   path: string,
@@ -52,6 +57,20 @@ function orderManifest(): Manifest {
   });
 }
 
+function expectFail(
+  result: Awaited<ReturnType<typeof loadManifest>>,
+  category: ManifestFailCategory,
+): void {
+  expect(result.ok).toBe(false);
+  if (result.ok) return;
+  expect(result.category).toBe(category);
+  expect(result.reason).toBe(MANIFEST_FAIL_REASON[category]);
+  expect(result.reason).not.toContain(SENTINEL);
+  expect(result.reason).not.toMatch(/at fetch|SyntaxError|manifest:/i);
+  expect(MANIFEST_UNAVAILABLE).toMatch(/API did not answer/i);
+  expect(MANIFEST_UNAVAILABLE).not.toContain("—");
+}
+
 test("the rail follows the manifest order, with Traces between Pipeline and Strategies", () => {
   const rows = railRows(orderManifest(), "baseline").filter((row) => row.kind === "page");
   expect(rows.map((row) => row.path)).toEqual([
@@ -66,6 +85,34 @@ test("the rail follows the manifest order, with Traces between Pipeline and Stra
   expect(paths.indexOf("/observability/traces")).toBe(paths.indexOf("/pipeline") + 1);
   expect(paths.indexOf("/strategies")).toBe(paths.indexOf("/observability/traces") + 1);
   expect(paths).not.toContain("/performance");
+});
+
+test("interleaved children stay where the API put them", () => {
+  const manifest = parseManifest({
+    caller: { tier: "desk", groups: [] },
+    desks: [
+      {
+        id: "baseline",
+        label: "Baseline",
+        blurb: "The book.",
+        access: "granted",
+        pages: [
+          page("/portfolio", "Portfolio"),
+          page("/pipeline", "Pipeline"),
+          page("/portfolio/holdings", "Holdings"),
+        ],
+      },
+    ],
+  });
+  const rows = railRows(manifest, "baseline").filter((row) => row.kind === "page");
+  expect(rows.map((row) => row.path)).toEqual([
+    "/portfolio",
+    "/pipeline",
+    "/portfolio/holdings",
+  ]);
+  expect(rows[0]).toMatchObject({ path: "/portfolio", depth: 0, folder: true });
+  expect(rows[1]).toMatchObject({ path: "/pipeline", depth: 0, folder: false });
+  expect(rows[2]).toMatchObject({ path: "/portfolio/holdings", depth: 1, folder: false });
 });
 
 test("deskFor finds a served desk and misses a withheld one", () => {
@@ -150,50 +197,93 @@ test("folder, depth, and status tags still fold the way the rail paints them", (
   expect(vela).toMatchObject({ depth: 0, folder: false, tag: "soon" });
 });
 
-test("fetch reject, timeout, malformed payload, and empty desks each yield the empty-state sentence", async () => {
+test("loadManifest success parses desks and clears the timeout timer", async () => {
+  let seenSignal: AbortSignal | undefined;
+  const payload = {
+    caller: { tier: "desk", groups: [] },
+    desks: [
+      {
+        id: "baseline",
+        label: "Baseline",
+        blurb: "The book.",
+        access: "granted",
+        pages: [page("/brief", "Brief"), page("/pipeline", "Pipeline")],
+      },
+    ],
+  };
+  const result = await loadManifest({
+    apiBase: "http://example.test",
+    timeoutMs: 5_000,
+    fetch: async (_input, init) => {
+      seenSignal = init?.signal;
+      expect(seenSignal).toBeDefined();
+      expect(seenSignal?.aborted).toBe(false);
+      return new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    },
+  });
+  expect(result.ok).toBe(true);
+  if (!result.ok) return;
+  expect(result.manifest.desks.map((desk) => desk.id)).toEqual(["baseline"]);
+  expect(railRows(result.manifest, "baseline").map((row) => (row.kind === "page" ? row.path : null)).filter(Boolean)).toEqual([
+    "/brief",
+    "/pipeline",
+  ]);
+  // Timer cleared on success: the AbortSignal must not fire after load returns.
+  await new Promise((resolve) => setTimeout(resolve, 30));
+  expect(seenSignal?.aborted).toBe(false);
+});
+
+test("fetch reject, timeout, malformed payload, and empty desks use closed failure categories", async () => {
   const reject = await loadManifest({
     apiBase: "http://127.0.0.1:9",
     fetch: async () => {
-      throw new Error("connect ECONNREFUSED\n    at fetch (/tmp/stack.ts:1:1)");
+      throw new Error(`connect ECONNREFUSED ${SENTINEL}\n    at fetch (/tmp/stack.ts:1:1)`);
     },
   });
-  expect(reject.ok).toBe(false);
-  if (!reject.ok) {
-    expect(reject.reason.length).toBeLessThanOrEqual(120);
-    expect(reject.reason).not.toContain("\n");
-    expect(reject.reason).not.toMatch(/at fetch/);
-  }
+  expectFail(reject, "unreachable");
 
+  let abortReached = false;
   const timeout = await loadManifest({
     apiBase: "http://example.test",
     timeoutMs: 20,
     fetch: (_input, init) =>
       new Promise((_resolve, rejectFetch) => {
+        expect(init?.signal).toBeDefined();
         init?.signal?.addEventListener("abort", () => {
+          abortReached = true;
           const err = new Error("The operation was aborted");
           err.name = "AbortError";
           rejectFetch(err);
         });
       }),
   });
-  expect(timeout.ok).toBe(false);
-  if (!timeout.ok) {
-    expect(timeout.reason.length).toBeLessThanOrEqual(120);
-    expect(timeout.reason).not.toContain("\n");
-  }
+  expect(abortReached).toBe(true);
+  expectFail(timeout, "timeout");
 
-  const malformed = await loadManifest({
+  const malformedJson = await loadManifest({
     apiBase: "http://example.test",
     fetch: async () =>
-      new Response(JSON.stringify({ caller: { tier: "desk", groups: [] }, desks: "nope" }), {
+      new Response(`{${SENTINEL}`, {
         status: 200,
         headers: { "content-type": "application/json" },
       }),
   });
-  expect(malformed.ok).toBe(false);
-  if (!malformed.ok) {
-    expect(malformed.reason.length).toBeLessThanOrEqual(120);
-    expect(malformed.reason).not.toContain("\n");
+  expectFail(malformedJson, "invalid_response");
+
+  const malformedShape = await loadManifest({
+    apiBase: "http://example.test",
+    fetch: async () =>
+      new Response(JSON.stringify({ caller: { tier: "desk", groups: [] }, desks: "nope", leak: SENTINEL }), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+  });
+  expectFail(malformedShape, "invalid_response");
+  if (!malformedShape.ok) {
+    expect(malformedShape.reason).not.toContain("desks must be a list");
   }
 
   const empty = await loadManifest({
@@ -204,10 +294,7 @@ test("fetch reject, timeout, malformed payload, and empty desks each yield the e
         headers: { "content-type": "application/json" },
       }),
   });
-  expect(empty.ok).toBe(false);
-  if (!empty.ok) {
-    expect(empty.reason.length).toBeLessThanOrEqual(120);
-  }
+  expectFail(empty, "no_desks");
 
   expect(MANIFEST_UNAVAILABLE).toMatch(/API did not answer/i);
   expect(MANIFEST_UNAVAILABLE).not.toContain("—");

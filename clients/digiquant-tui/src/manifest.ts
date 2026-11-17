@@ -20,8 +20,17 @@ import type { RailRow } from "./rail";
 export const MANIFEST_UNAVAILABLE =
   "The API did not answer. The rail stays empty until it does.";
 
+/** Closed set of load failures. Reasons never include parser text or body bytes. */
+export type ManifestFailCategory = "unreachable" | "timeout" | "invalid_response" | "no_desks";
+
+export const MANIFEST_FAIL_REASON: Record<ManifestFailCategory, string> = {
+  unreachable: "The access manifest could not be reached.",
+  timeout: "The access manifest timed out.",
+  invalid_response: "The access manifest response was invalid.",
+  no_desks: "The access manifest has no desks.",
+};
+
 const DEFAULT_TIMEOUT_MS = 5_000;
-const REASON_LIMIT = 120;
 
 /** Injectable fetch: only the call shape loadManifest needs (no `preconnect`). */
 export type ManifestFetch = (
@@ -37,30 +46,26 @@ export type LoadManifestOptions = {
 
 export type LoadManifestResult =
   | { ok: true; manifest: Manifest }
-  | { ok: false; reason: string };
+  | { ok: false; category: ManifestFailCategory; reason: string };
 
-function boundReason(raw: string): string {
-  const first = raw.replace(/\s+/g, " ").trim().split("\n")[0] ?? "unavailable";
-  const cleaned = first.replace(/\s+at\s+\S+.*/g, "").trim();
-  const text = cleaned.length > 0 ? cleaned : "unavailable";
-  return text.length <= REASON_LIMIT ? text : `${text.slice(0, REASON_LIMIT - 1)}…`;
+function fail(category: ManifestFailCategory): LoadManifestResult {
+  return { ok: false, category, reason: MANIFEST_FAIL_REASON[category] };
 }
 
-function reasonFromError(error: unknown): string {
+function categoryFromError(error: unknown): ManifestFailCategory {
   if (error instanceof Error) {
     if (error.name === "AbortError" || /aborted|timed out|timeout/i.test(error.message)) {
-      return boundReason("timed out waiting for the access manifest");
+      return "timeout";
     }
-    return boundReason(error.message || error.name || "request failed");
   }
-  return boundReason(String(error));
+  return "unreachable";
 }
 
 /**
  * Fetch and parse `GET {apiBase}/access/manifest`.
  *
- * Failures (network, timeout, non-OK HTTP, malformed JSON, empty desks) return
- * `{ ok: false, reason }` with a short, bounded reason — never a stack or body.
+ * Failures return a closed category and its fixed sentence — never a stack,
+ * parser message, HTTP body, or `error.message`.
  */
 export async function loadManifest(options: LoadManifestOptions): Promise<LoadManifestResult> {
   const base = options.apiBase.replace(/\/+$/, "");
@@ -72,26 +77,26 @@ export async function loadManifest(options: LoadManifestOptions): Promise<LoadMa
   try {
     const response = await fetchImpl(`${base}/access/manifest`, { signal: controller.signal });
     if (!response.ok) {
-      return { ok: false, reason: boundReason(`access manifest HTTP ${response.status}`) };
+      return fail("invalid_response");
     }
     let raw: unknown;
     try {
       raw = await response.json();
-    } catch (error) {
-      return { ok: false, reason: reasonFromError(error) };
+    } catch {
+      return fail("invalid_response");
     }
     let manifest: Manifest;
     try {
       manifest = parseManifest(raw);
-    } catch (error) {
-      return { ok: false, reason: reasonFromError(error) };
+    } catch {
+      return fail("invalid_response");
     }
     if (manifest.desks.length === 0) {
-      return { ok: false, reason: boundReason("access manifest has no desks") };
+      return fail("no_desks");
     }
     return { ok: true, manifest };
   } catch (error) {
-    return { ok: false, reason: reasonFromError(error) };
+    return fail(categoryFromError(error));
   } finally {
     clearTimeout(timer);
   }
@@ -113,80 +118,57 @@ function lockTag(reason?: string): string {
   return tag || "locked";
 }
 
-type NavNode = {
-  path: string;
-  label: string;
-  status?: "wip" | "soon";
-  lock?: string;
-  children?: NavNode[];
-};
-
-type NavGroup = { title: string | null; items: NavNode[] };
+function parentOf(path: string): string {
+  const index = path.lastIndexOf("/");
+  return index > 0 ? path.slice(0, index) : "";
+}
 
 /**
- * Fold contract nav items into the terminal's folder groups (web sidebar shape).
- * Blocks never appear: `navFromDesk` already dropped them.
+ * Fold contract nav items into rail rows in API order.
+ *
+ * A child keeps depth 1 where the API placed it. Folder marks and section
+ * titles do not pull children ahead of later siblings.
  */
-function foldGroups(items: NavItem[]): NavGroup[] {
+function foldRows(items: NavItem[]): RailRow[] {
   const pages = items.filter((item) => !isFxPath(item.path));
   const paths = new Set(pages.map((page) => page.path));
-  const node = (page: NavItem): NavNode => ({
-    path: page.path,
-    label: page.label,
-    ...(page.status ? { status: page.status } : {}),
-    ...(page.access === "locked" ? { lock: lockTag(page.reason) } : {}),
-  });
-  const parentOf = (path: string) => path.slice(0, path.lastIndexOf("/"));
-  const tops: NavNode[] = [];
+  const hasChild = (path: string) => pages.some((page) => parentOf(page.path) === path);
+  const rows: RailRow[] = [];
+  let lastTitle: string | null = null;
+
   for (const page of pages) {
     const parent = parentOf(page.path);
-    if (parent && paths.has(parent)) continue;
-    const item = node(page);
-    const kids = pages.filter((child) => parentOf(child.path) === page.path).map(node);
-    if (kids.length) item.children = kids;
-    tops.push(item);
+    const child = Boolean(parent && paths.has(parent));
+    if (!child) {
+      const segments = page.path.split("/").filter(Boolean);
+      const title = segments.length >= 2 ? segments[0]! : null;
+      if (title !== null && title !== lastTitle) {
+        rows.push({ kind: "title", text: title });
+      }
+      lastTitle = title;
+    }
+
+    rows.push({
+      kind: "page",
+      path: page.path,
+      label: page.label,
+      depth: child ? 1 : 0,
+      folder: !child && hasChild(page.path),
+      ...(page.access === "locked"
+        ? { tag: lockTag(page.reason) }
+        : page.status
+          ? { tag: page.status }
+          : {}),
+    });
   }
-  const groups: NavGroup[] = [];
-  for (const item of tops) {
-    const seg = item.path.split("/").filter(Boolean);
-    const title = seg.length >= 2 ? seg[0]! : null;
-    const last = groups[groups.length - 1];
-    if (last && last.title === title) last.items.push(item);
-    else groups.push({ title, items: [item] });
-  }
-  return groups;
+  return rows;
 }
 
 /** Folder rows in API order. `/fx` paths are filtered by path only. */
 export function railRows(manifest: Manifest, id: string): RailRow[] {
   const desk = findDesk(manifest, id);
   if (!desk) return [];
-  const rows: RailRow[] = [];
-  for (const group of foldGroups(navFromDesk(desk))) {
-    if (group.title) rows.push({ kind: "title", text: group.title });
-    for (const item of group.items) {
-      const kids = item.children ?? [];
-      rows.push({
-        kind: "page",
-        path: item.path,
-        label: item.label,
-        depth: 0,
-        folder: kids.length > 0,
-        ...(item.lock ? { tag: item.lock } : item.status ? { tag: item.status } : {}),
-      });
-      for (const child of kids) {
-        rows.push({
-          kind: "page",
-          path: child.path,
-          label: child.label,
-          depth: 1,
-          folder: false,
-          ...(child.lock ? { tag: child.lock } : child.status ? { tag: child.status } : {}),
-        });
-      }
-    }
-  }
-  return rows;
+  return foldRows(navFromDesk(desk));
 }
 
 export function railPaths(manifest: Manifest, id: string): string[] {
