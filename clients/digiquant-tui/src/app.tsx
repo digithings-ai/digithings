@@ -2,6 +2,7 @@ import { API_BASE as API } from "./api";
 import { writeFile } from "node:fs/promises";
 import { useKeyboard, useRenderer } from "@opentui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Manifest } from "../../../packages/contract/src/desk-manifest";
 import { WEB_SLOTS } from "./web-slots";
 import { BLOCKS, layoutFor, layoutMatchesPage, pageByPath } from "./catalog";
 import {
@@ -22,12 +23,18 @@ import { ChatPage } from "./pages/chat";
 import { PipelinePage } from "./pages/pipeline";
 import { PortfolioPages, isPortfolioPath } from "./pages/portfolio";
 import { StrategiesPages } from "./pages/strategies";
-import { deskForPath, railLine, stepRailCols, RAIL_COLS_DEFAULT } from "./rail";
+import { deskForPath, loadManifest } from "./manifest";
+import { railLine, stepRailCols, RAIL_COLS_DEFAULT } from "./rail";
 import { readBlock, type ReadResult } from "./read";
 import { ACCENT, BG, DANGER, DOWN, HAIR, HAIR_STRONG, INK, MUTE, SOFT, UP, WARN, WASH } from "./theme";
 import { asOfStatus, stateLines, stateTone } from "./format";
 
 const STATUS = process.env.DQ_TUI_STATUS;
+
+export type AppProps = {
+  /** Test seam: use this manifest and skip the network. */
+  initialManifest?: Manifest;
+};
 
 type Key = { name?: string; shift?: boolean; sequence?: string };
 
@@ -73,17 +80,19 @@ function PixelMark() {
 }
 
 function DeskList({
+  manifest,
   current,
   cursor,
   onPick,
 }: {
+  manifest: Manifest;
   current: string;
   cursor: number;
   onPick: (id: string) => void;
 }) {
   return (
     <box width="100%" border borderColor={HAIR_STRONG} backgroundColor={BG} flexDirection="column">
-      {deskChoices().map((choice, index) => {
+      {deskChoices(manifest).map((choice, index) => {
         const on = index === cursor;
         const here = choice.id === current;
         return (
@@ -144,18 +153,18 @@ function PathHits({
   );
 }
 
-function canOpen(path: string): boolean {
-  if (!isPublicPage(path)) return false;
-  return deskChoices().some((desk) => publicRailPaths(desk.id).includes(path));
+function canOpen(manifest: Manifest | null, path: string): boolean {
+  if (!manifest || !isPublicPage(path)) return false;
+  return deskChoices(manifest).some((desk) => publicRailPaths(manifest, desk.id).includes(path));
 }
 
-function isWebSlot(path: string): boolean {
-  return WEB_ONLY.has(path) && canOpen(path);
+function isWebSlot(manifest: Manifest | null, path: string): boolean {
+  return WEB_ONLY.has(path) && canOpen(manifest, path);
 }
 
 /** Dedicated pages paint themselves. Any other public catalog path keeps the grid. */
-function isCatalogPath(path: string): boolean {
-  if (!canOpen(path) || isWebSlot(path)) return false;
+function isCatalogPath(manifest: Manifest | null, path: string): boolean {
+  if (!canOpen(manifest, path) || isWebSlot(manifest, path)) return false;
   if (path === "/brief" || path === "/pipeline") return false;
   if (isPortfolioPath(path) || STRATEGY_PATHS.has(path)) return false;
   return true;
@@ -169,24 +178,28 @@ function mountedView(path: string) {
   return null;
 }
 
-function publicDeskId(path: string): string {
-  const owner = deskForPath(path);
-  return deskChoices().find((desk) => desk.id === owner)?.id ?? deskChoices()[0]?.id ?? "baseline";
+function publicDeskId(manifest: Manifest, path: string): string {
+  const owner = deskForPath(manifest, path);
+  return deskChoices(manifest).find((desk) => desk.id === owner)?.id ?? deskChoices(manifest)[0]?.id ?? "baseline";
 }
 
-export function App() {
+export function App({ initialManifest }: AppProps = {}) {
   const renderer = useRenderer();
-  const arg = process.argv.find((entry) => entry.startsWith("/") && canOpen(entry));
-  const start = arg && canOpen(arg) ? arg : "/brief";
+  const [manifest, setManifest] = useState<Manifest | null>(initialManifest ?? null);
+  const [manifestReady, setManifestReady] = useState(initialManifest !== undefined);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
+  const start = "/brief";
   const [path, setPath] = useState(start);
-  const [desk, setDesk] = useState(() => publicDeskId(start));
+  const [desk, setDesk] = useState(() => (initialManifest ? publicDeskId(initialManifest, start) : "baseline"));
   const [layout, setLayout] = useState<Layout>(() => layoutFor(start));
   const [focus, setFocus] = useState(-1);
   const [mode, setMode] = useState<"desk" | "path">("desk");
   const [draft, setDraft] = useState("");
   const [hitIndex, setHitIndex] = useState(0);
   const [deskOpen, setDeskOpen] = useState(false);
-  const [deskCursor, setDeskCursor] = useState(() => deskIndex(publicDeskId(start)));
+  const [deskCursor, setDeskCursor] = useState(() =>
+    initialManifest ? deskIndex(initialManifest, publicDeskId(initialManifest, start)) : 0,
+  );
   const [railCols, setRailCols] = useState(RAIL_COLS_DEFAULT);
   const [chatThreads, setChatThreads] = useState<DeskThread[]>([]);
   const [chatActive, setChatActive] = useState<string | undefined>();
@@ -203,6 +216,7 @@ export function App() {
   const hitIndexRef = useRef(hitIndex);
   const deskOpenRef = useRef(deskOpen);
   const deskCursorRef = useRef(deskCursor);
+  const manifestRef = useRef(manifest);
   const catalogRef = useRef(true);
   const chatTypingRef = useRef(false);
   const setTyping = useCallback((on: boolean) => {
@@ -218,21 +232,61 @@ export function App() {
   hitIndexRef.current = hitIndex;
   deskOpenRef.current = deskOpen;
   deskCursorRef.current = deskCursor;
+  manifestRef.current = manifest;
+
+  useEffect(() => {
+    if (initialManifest !== undefined) {
+      setManifest(initialManifest);
+      setManifestReady(true);
+      setUnavailable(null);
+      return;
+    }
+    let cancel = false;
+    void loadManifest({ apiBase: API }).then((result) => {
+      if (cancel) return;
+      if (result.ok) {
+        setManifest(result.manifest);
+        setUnavailable(null);
+        const arg = process.argv.find((entry) => entry.startsWith("/") && canOpen(result.manifest, entry));
+        if (arg) {
+          const owner = publicDeskId(result.manifest, arg);
+          pathRef.current = arg;
+          deskRef.current = owner;
+          setPath(arg);
+          setDesk(owner);
+          setLayout(layoutFor(arg));
+          setDeskCursor(deskIndex(result.manifest, owner));
+        } else {
+          setDesk(publicDeskId(result.manifest, pathRef.current));
+        }
+      } else {
+        setManifest(null);
+        setUnavailable(result.reason);
+      }
+      setManifestReady(true);
+    });
+    return () => {
+      cancel = true;
+    };
+  }, [initialManifest]);
 
   const page = pageByPath(path);
-  catalogRef.current = isCatalogPath(path);
+  catalogRef.current = isCatalogPath(manifest, path);
   const aligned = page ? layoutMatchesPage(path, layout) : false;
   const shown = aligned ? layout : layoutFor(path);
   const shownReads = aligned ? reads : {};
   const shownFocus = aligned ? focus : -1;
-  const rows = publicRailRows(desk);
-  const hits = mode === "path" ? searchCommandPages(draft, desk).slice(0, COMMAND_LIMIT) : [];
+  const rows = manifest ? publicRailRows(manifest, desk) : [];
+  const hits =
+    manifest && mode === "path" ? searchCommandPages(manifest, draft, desk).slice(0, COMMAND_LIMIT) : [];
   const selectedHit = hits.length ? Math.min(hitIndex, hits.length - 1) : 0;
-  const deskLabelText = deskChoices().find((choice) => choice.id === desk)?.label ?? "Baseline";
+  const deskLabelText =
+    (manifest && deskChoices(manifest).find((choice) => choice.id === desk)?.label) || "Baseline";
 
   const openPath = (next: string) => {
-    if (!canOpen(next) || next === pathRef.current) return;
-    const owner = publicDeskId(next);
+    const live = manifestRef.current;
+    if (!live || !canOpen(live, next) || next === pathRef.current) return;
+    const owner = publicDeskId(live, next);
     const placements = layoutFor(next);
     pathRef.current = next;
     deskRef.current = owner;
@@ -247,10 +301,11 @@ export function App() {
   };
 
   const chooseDesk = (id: string) => {
-    if (!deskChoices().some((choice) => choice.id === id)) return;
+    const live = manifestRef.current;
+    if (!live || !deskChoices(live).some((choice) => choice.id === id)) return;
     setDeskOpen(false);
     if (id === deskRef.current) return;
-    const home = publicRailPaths(id)[0];
+    const home = publicRailPaths(live, id)[0];
     if (home) openPath(home);
   };
 
@@ -274,10 +329,11 @@ export function App() {
   };
 
   const startDesk = () => {
+    const live = manifestRef.current;
     setMode("desk");
     setDraft("");
     setHitIndex(0);
-    setDeskCursor(deskIndex(deskRef.current));
+    if (live) setDeskCursor(deskIndex(live, deskRef.current));
     setDeskOpen(true);
   };
 
@@ -289,7 +345,7 @@ export function App() {
   };
 
   useEffect(() => {
-    if (!isCatalogPath(path)) return;
+    if (!isCatalogPath(manifest, path)) return;
     const placements = layoutFor(path);
     setLayout(placements);
     setFocus(-1);
@@ -307,7 +363,7 @@ export function App() {
       cancel = true;
       ac.abort();
     };
-  }, [path]);
+  }, [path, manifest]);
 
   useEffect(() => {
     if (!STATUS) return;
@@ -347,7 +403,9 @@ export function App() {
         return;
       }
       if (name === "up" || name === "down") {
-        const count = searchCommandPages(draftRef.current, deskRef.current).slice(0, COMMAND_LIMIT).length;
+        const live = manifestRef.current;
+        if (!live) return;
+        const count = searchCommandPages(live, draftRef.current, deskRef.current).slice(0, COMMAND_LIMIT).length;
         if (!count) return;
         const next =
           name === "up"
@@ -367,7 +425,8 @@ export function App() {
         setDeskOpen(false);
         return;
       }
-      setDeskCursor(deskIndex(deskRef.current));
+      const live = manifestRef.current;
+      if (live) setDeskCursor(deskIndex(live, deskRef.current));
       setDeskOpen(true);
       return;
     }
@@ -381,13 +440,15 @@ export function App() {
         return;
       }
       if (name === "enter") {
-        const choice = deskChoices()[deskCursorRef.current];
+        const live = manifestRef.current;
+        const choice = live ? deskChoices(live)[deskCursorRef.current] : undefined;
         if (choice) chooseDesk(choice.id);
         return;
       }
       const move = name === "up" || name === "k" ? -1 : name === "down" || name === "j" ? 1 : 0;
       if (move !== 0) {
-        const count = deskChoices().length;
+        const live = manifestRef.current;
+        const count = live ? deskChoices(live).length : 0;
         const next = Math.min(Math.max(deskCursorRef.current + move, 0), Math.max(count - 1, 0));
         deskCursorRef.current = next;
         setDeskCursor(next);
@@ -422,7 +483,8 @@ export function App() {
         if (dx > 0 && catalogRef.current && layoutRef.current.length) setFocus(0);
         return;
       }
-      const pages = publicRailPaths(deskRef.current);
+      const live = manifestRef.current;
+      const pages = live ? publicRailPaths(live, deskRef.current) : [];
       const index = pages.indexOf(pathRef.current);
       const next = pages[index + dy];
       if (next) openPath(next);
@@ -441,8 +503,9 @@ export function App() {
   useKeyboard((key) => onKey.current(key));
 
   const go = (raw: string) => {
+    const live = manifestRef.current;
     const text = typeof raw === "string" ? raw : draftRef.current;
-    const found = searchCommandPages(text, deskRef.current).slice(0, COMMAND_LIMIT);
+    const found = live ? searchCommandPages(live, text, deskRef.current).slice(0, COMMAND_LIMIT) : [];
     const picked = found[Math.min(hitIndexRef.current, Math.max(found.length - 1, 0))];
     if (!picked) {
       setNote("no such page");
@@ -454,9 +517,9 @@ export function App() {
     openHit(picked.path);
   };
 
-  const catalog = isCatalogPath(path);
+  const catalog = isCatalogPath(manifest, path);
   const chat = path === "/tools/digichat";
-  const undrawn = isWebSlot(path) && !chat;
+  const undrawn = isWebSlot(manifest, path) && !chat;
   const view = chat ? (
     <ChatPage
       api={API}
@@ -519,7 +582,9 @@ export function App() {
                 </box>
               </box>
             </box>
-            {deskOpen ? <DeskList current={desk} cursor={deskCursor} onPick={chooseDesk} /> : null}
+            {deskOpen && manifest ? (
+              <DeskList manifest={manifest} current={desk} cursor={deskCursor} onPick={chooseDesk} />
+            ) : null}
           </box>
         </box>
         <box height={1} border={["bottom"]} borderColor={HAIR} />
@@ -536,16 +601,22 @@ export function App() {
               <text fg={SOFT}>+</text>
             </box>
           </box>
-          {rows.map((row) =>
-            row.kind === "title" ? (
-              <box key={row.text} height={1} paddingLeft={1}>
-                <text fg={MUTE}>{row.text}</text>
-              </box>
-            ) : (
-              <box key={row.path} height={1} paddingLeft={1} paddingRight={1} backgroundColor={row.path === path ? WASH : BG}>
-                <text fg={row.path === path ? ACCENT : SOFT}>{railLine(row)}</text>
-              </box>
-            ),
+          {manifestReady && unavailable ? (
+            <box height={2} paddingLeft={1} paddingRight={1}>
+              <text fg={MUTE}>{unavailable}</text>
+            </box>
+          ) : (
+            rows.map((row) =>
+              row.kind === "title" ? (
+                <box key={row.text} height={1} paddingLeft={1}>
+                  <text fg={MUTE}>{row.text}</text>
+                </box>
+              ) : (
+                <box key={row.path} height={1} paddingLeft={1} paddingRight={1} backgroundColor={row.path === path ? WASH : BG}>
+                  <text fg={row.path === path ? ACCENT : SOFT}>{railLine(row)}</text>
+                </box>
+              ),
+            )
           )}
           {path === "/tools/digichat" && chatThreads.length > 0 ? (
             <box flexDirection="column">

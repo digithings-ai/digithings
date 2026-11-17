@@ -1,10 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "bun:test";
-import { DESKS } from "./desk-access";
 
 test("the header is mark, then desk, then the path field", () => {
-  expect(DESKS.every((desk) => desk.group === undefined)).toBe(true);
-  expect(DESKS.some((desk) => desk.id === "fx")).toBe(false);
   const src = readFileSync(new URL("./app.tsx", import.meta.url), "utf8");
   const mark = src.indexOf("<PixelMark />");
   const desk = src.indexOf("desk:");
@@ -17,9 +14,13 @@ test("the header is mark, then desk, then the path field", () => {
   expect(src).toContain("isPublicPage");
   expect(src).toContain("stepRailCols");
   expect(src).toContain("[ ] sidebar");
+  expect(src).toContain("loadManifest");
+  expect(src).toContain("{unavailable}");
   expect(src).not.toContain("#d4b483");
   expect(src).not.toContain("#14120f");
   expect(src).not.toContain("FX Hub");
+  expect(src).not.toContain("desk-access");
+  expect(src).not.toMatch(/\bDESKS\b/);
   const headerEnd = src.indexOf('border={["bottom"]}');
   const overlay = src.indexOf('position="absolute" top={0} left={0} width="100%" zIndex={8}');
   const hits = src.indexOf("<PathHits");

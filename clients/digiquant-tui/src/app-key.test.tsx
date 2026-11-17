@@ -2,7 +2,10 @@ import { describe, expect, test } from "bun:test";
 import { act } from "react";
 import { testRender } from "@opentui/react/test-utils";
 import { App } from "./app";
+import { fixtureManifest } from "./fixture-api";
 import { ACCENT } from "./theme";
+
+const TEST_MANIFEST = fixtureManifest();
 
 /** App-level pins for key handling and view switching.
  *
@@ -33,7 +36,11 @@ import { ACCENT } from "./theme";
  *   animated mark cannot shift. */
 
 async function renderApp(kitty = false) {
-  const setup = await testRender(<App />, { width: 100, height: 30, kittyKeyboard: kitty });
+  const setup = await testRender(<App initialManifest={TEST_MANIFEST} />, {
+    width: 100,
+    height: 30,
+    kittyKeyboard: kitty,
+  });
   await setup.renderOnce();
   return setup;
 }
