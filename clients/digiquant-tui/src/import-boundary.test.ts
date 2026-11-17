@@ -98,16 +98,6 @@ function dashFixture(name: string): string {
 
 const KNOWN_GAPS: KnownGap[] = [
   {
-    file: "clients/digiquant-tui/src/export-frame.ts",
-    path: dashFixture("digiquant-tui.json"),
-    issue: 166,
-  },
-  {
-    file: "clients/digiquant-tui/src/export-frame.test.ts",
-    path: dashFixture("digiquant-tui.json"),
-    issue: 166,
-  },
-  {
     file: "packages/tui-frame/src/write.test.ts",
     path: dashFixture("digichat-tui.json"),
     issue: 112,
