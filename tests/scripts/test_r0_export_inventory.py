@@ -1674,3 +1674,17 @@ def test_module_is_stdlib_only() -> None:
         elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
             imported.add(node.module.split(".")[0])
     assert imported <= set(sys.stdlib_module_names), imported - set(sys.stdlib_module_names)
+
+
+@pytest.mark.parametrize("field", ["record_length", "size"])
+def test_pax_excessive_decimal_is_a_typed_error(tmp_path: Path, field: str) -> None:
+    """Python's decimal guard must not escape the archive refusal API."""
+    payload = (
+        b"0" * 5000 + b"9 path=x\n" if field == "record_length" else _pax_record("size", "0" * 5000)
+    )
+    path = tmp_path / "long-decimal.tar"
+    path.write_bytes(_extension(payload) + _tar_block("a") + bytes(1024))
+    with pytest.raises(InventoryError) as caught:
+        inventory_from_tar(path)
+    assert caught.value.code == "malformed_archive"
+    assert caught.value.path is None

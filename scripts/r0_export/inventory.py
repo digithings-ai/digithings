@@ -518,6 +518,14 @@ def _parse_header(block: bytes) -> tuple[bytes, int, int, str, str]:
     return kind, size, mode, name, link
 
 
+def _pax_decimal(value: bytes | str) -> int:
+    """Keep Python's integer-conversion refusal inside the structural boundary."""
+    try:
+        return int(value)
+    except ValueError:
+        raise _StructuralError from None
+
+
 def _parse_pax_records(payload: bytes) -> list[tuple[bytes, bytes]]:
     """PAX records inside ``payload`` only. Padding beyond the declared size is absent."""
     records: list[tuple[bytes, bytes]] = []
@@ -533,7 +541,7 @@ def _parse_pax_records(payload: bytes) -> list[tuple[bytes, bytes]]:
             pos += 1
         if pos == start or pos >= limit or payload[pos] != 0x20:
             raise _StructuralError
-        length = int(payload[start:pos])
+        length = _pax_decimal(payload[start:pos])
         if length < 5 or start + length > limit:
             raise _StructuralError
         record = payload[start : start + length]
@@ -626,7 +634,7 @@ def _boundary_members(stream):  # type: ignore[no-untyped-def]
         if "path" in pax:
             effective = _checked_name(pax["path"], is_dir)
         raw_link = header_link if gnu_link is None else _decode_bytes(_unterminated(gnu_link))
-        data_size = int(pax["size"]) if "size" in pax else size
+        data_size = _pax_decimal(pax["size"]) if "size" in pax else size
         yield _RawMember(
             raw_name=raw_name,
             name=effective,
