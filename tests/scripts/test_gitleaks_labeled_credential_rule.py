@@ -189,8 +189,15 @@ def test_gitleaks_is_silent_on_the_reference_shapes(tmp_path: Path) -> None:
 
 @pytest.mark.unit
 @pytest.mark.skipif(_gitleaks() is None, reason="gitleaks binary not installed")
-@pytest.mark.xfail(strict=False, reason="quarantined: pre-existing develop failure, see #157: the new rule reports findings in the current tree")
 def test_repository_has_no_findings_from_the_new_rules(tmp_path: Path) -> None:
     """The FP control that matters: this repo is large and reference-heavy."""
-    rules_hit = {f["RuleID"] for f in _scan(Path("."))} & {_RULE_LONG, _RULE_DELIMITED}
-    assert not rules_hit, f"the two rules must not fire anywhere in this repository, got {rules_hit}"
+    findings = [f for f in _scan(Path(".")) if f["RuleID"] in {_RULE_LONG, _RULE_DELIMITED}]
+    paths = sorted({str(f.get("File") or f.get("file") or "<unknown path>") for f in findings})
+    assert not findings, (
+        "the two labeled-credential rules fired in the working tree, so the tree is dirty "
+        "(untracked or gitignored files count) or a tracked file regressed. "
+        "This scan covers the working copy, not committed content only. "
+        f"Offending paths ({len(findings)} findings): {', '.join(paths)}. "
+        "These are scanner findings matched on credential-shaped text, not proof of a real "
+        "secret: read the paths, and delete or rewrite your scratch files if they are yours."
+    )
