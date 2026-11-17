@@ -1688,3 +1688,82 @@ def test_pax_excessive_decimal_is_a_typed_error(tmp_path: Path, field: str) -> N
         inventory_from_tar(path)
     assert caught.value.code == "malformed_archive"
     assert caught.value.path is None
+
+
+# --------------------------------------------------------------------------- #
+# tar structure: base-256 size fields on extension headers
+# --------------------------------------------------------------------------- #
+
+
+def _base256(value: int, width: int = 12) -> bytes:
+    """A GNU base-256 numeric field: marker byte, then the big-endian magnitude."""
+    return b"\x80" + value.to_bytes(width - 1, "big")
+
+
+def _header_with_size_field(name: str, size_field: bytes, kind: bytes) -> bytes:
+    """A checksum-correct 512-byte header whose size field is supplied verbatim."""
+    block = bytearray(512)
+    raw_name = name.encode()
+    block[0 : len(raw_name)] = raw_name
+    block[100:108] = b"0000644\x00"
+    block[108:116] = b"0000000\x00"
+    block[116:124] = b"0000000\x00"
+    block[124:136] = size_field
+    block[136:148] = b"00000000000\x00"
+    block[148:156] = b" " * 8
+    block[156:157] = kind
+    block[257:263] = b"ustar\x00"
+    block[263:265] = b"00"
+    block[148:156] = f"{sum(block):06o}\x00 ".encode()
+    return bytes(block)
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        pytest.param(tarfile.GNUTYPE_LONGNAME, id="gnu-longname"),
+        pytest.param(tarfile.GNUTYPE_LONGLINK, id="gnu-longlink"),
+        pytest.param(tarfile.XHDTYPE, id="pax-extended"),
+        pytest.param(tarfile.XGLTYPE, id="pax-global"),
+    ],
+)
+def test_huge_base256_extension_size_is_a_typed_error(tmp_path: Path, kind: bytes) -> None:
+    """A 2**70 declared size must short-read, not request the whole field from the stream."""
+    crafted = tmp_path / "huge-b256.tar"
+    crafted.write_bytes(_header_with_size_field("meta", _base256(2**70), kind) + (b"x" * 16))
+    with pytest.raises(InventoryError) as caught:
+        inventory_from_tar(crafted)
+    assert caught.value.code == "malformed_archive"
+    assert caught.value.path is None
+
+    # Control: a plain regular member still inventories.
+    plain = tmp_path / "plain.tar"
+    plain.write_bytes(_tar_block("plain") + bytes(1024))
+    (entry,) = inventory_from_tar(plain)
+    assert (entry.path, entry.size) == ("plain", 0)
+
+    # Control: a small base-256 size still inventories, so the encoding path is intact.
+    payload = b"xyz"
+    small = tmp_path / "small-b256.tar"
+    small.write_bytes(
+        _header_with_size_field("small-b256", _base256(len(payload)), tarfile.REGTYPE)
+        + payload.ljust(512, b"\x00")
+        + bytes(1024)
+    )
+    (encoded,) = inventory_from_tar(small)
+    assert (encoded.path, encoded.size) == ("small-b256", 3)
+    assert encoded.sha256 == hashlib.sha256(payload).hexdigest()
+
+
+def test_huge_extension_header_is_processed_without_allocating_its_size(tmp_path: Path) -> None:
+    """A regression to whole-payload reads would try to allocate the declared 2**70 bytes."""
+    crafted = tmp_path / "huge-b256.tar"
+    crafted.write_bytes(
+        _header_with_size_field("meta", _base256(2**70), tarfile.XHDTYPE) + (b"x" * 16)
+    )
+
+    def attempt() -> None:
+        with pytest.raises(InventoryError):
+            inventory_from_tar(crafted)
+
+    assert _peak(attempt) < 4 * 1024 * 1024

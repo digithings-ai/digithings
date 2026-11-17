@@ -407,7 +407,7 @@ def _read_exact(stream, size: int) -> bytes:  # type: ignore[no-untyped-def]
     parts: list[bytes] = []
     left = size
     while left:
-        chunk = stream.read(left)
+        chunk = stream.read(min(_CHUNK, left))
         if not chunk:
             break
         parts.append(chunk)
