@@ -18,6 +18,7 @@
     "test": "bun test"
   },
   "files": [
-    "src"
+    "src",
+    "!src/**/*.test.ts"
   ]
 }
