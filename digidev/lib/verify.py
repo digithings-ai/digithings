@@ -19,6 +19,7 @@ never inside the repo. Crash/gate findings are never baselined.
 import hashlib
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -152,16 +153,21 @@ def _git(repo, *args):
 
 
 def installed_gate(repo):
-    """The workspace gate above this repo, when the overlay installed one."""
+    """The gate file named by DIGIDEV_GATE, when that file exists.
+
+    A public checkout does not walk parent directories for a private
+    workspace. An overlay that has its own gate sets DIGIDEV_GATE to that
+    file. An empty repo, an unset variable, or a missing file means there
+    is no installed gate, and the kit gate is used instead.
+    """
     if not repo:
         return None
-    current = Path(repo).expanduser().resolve()
-    for parent in (current, *current.parents):
-        candidate = parent / ".digidev-workspace" / "tools" / "gate.py"
-        if candidate.is_file():
-            return candidate
-        if parent == parent.parent:
-            break
+    raw = os.environ.get("DIGIDEV_GATE", "").strip()
+    if not raw:
+        return None
+    candidate = Path(raw).expanduser()
+    if candidate.is_file():
+        return candidate
     return None
 
 
