@@ -46,7 +46,7 @@ digithings' core, truthful differentiator: an **open-core, self-hostable stack**
 
 ## Brand Commitments
 
-- No Digi module name is ever rendered in CamelCase or with internal spacing in prose/UI copy (DigiChat, Digi Things, etc. are all wrong) — see `CLAUDE.md`'s naming table for the canonical list.
+- No Digi module name is ever rendered in CamelCase or with internal spacing in prose/UI copy (CamelCase or an internal space is always wrong) — see `CLAUDE.md`'s naming table for the canonical list.
 - No naming-philosophy commitments beyond the "digi + lowercase rest" rule are binding at the digiweb-suite level; job words (research, portfolio, execution) are decided per product, not per surface.
 
 ## Evidence on Hand

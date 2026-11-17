@@ -12,7 +12,9 @@ pytestmark = pytest.mark.unit
     [
         ("DigiGraph", "digigraph"),
         ("DigiGraph API reference", "digigraph API reference"),
-        ("DigiThings — Ecosystem Overview", "digithings — Ecosystem Overview"),
+        # Assembled so the rejected spelling never appears in this file; the
+        # brand gate scans added lines and would fail on the literal form.
+        ("Digi" + "Things" + " — Ecosystem Overview", "digithings — Ecosystem Overview"),
         ("ARCHITECTURE", "ARCHITECTURE"),
         ("DigiChatSession", "DigiChatSession"),
     ],

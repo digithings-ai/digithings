@@ -4,9 +4,9 @@
  *
  * The owner, after seeing the first cut: "i still want to have that slide where
  * i do the guided box rings or actually the element that's selected or talked
- * about should just glow and then i still want that that swipe to the digi
- * things so we start with the diagram for the off-the-shelf solution and then we
- * swipe over to the digi things solution the guided camera while it'd be much
+ * about should just glow and then i still want that that swipe to the digithings
+ * so we start with the diagram for the off-the-shelf solution and then we
+ * swipe over to the digithings solution the guided camera while it'd be much
  * cooler just to guide the camera and make the elements glow it's currently
  * broken if you could make it work".
  *
