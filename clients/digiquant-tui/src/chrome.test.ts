@@ -15,7 +15,7 @@ test("the header is mark, then desk, then the path field", () => {
   expect(src).toContain("stepRailCols");
   expect(src).toContain("[ ] sidebar");
   expect(src).toContain("loadManifest");
-  expect(src).toContain("MANIFEST_UNAVAILABLE");
+  expect(src).toContain("{unavailable}");
   expect(src).not.toContain("#d4b483");
   expect(src).not.toContain("#14120f");
   expect(src).not.toContain("FX Hub");

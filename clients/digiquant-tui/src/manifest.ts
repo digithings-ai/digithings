@@ -16,10 +16,6 @@ import {
 } from "../../../packages/contract/src/desk-manifest";
 import type { RailRow } from "./rail";
 
-/** Shown when the rail cannot load. Plain sentence, no em dash. */
-export const MANIFEST_UNAVAILABLE =
-  "The API did not answer. The rail stays empty until it does.";
-
 /** Closed set of load failures. Reasons never include parser text or body bytes. */
 export type ManifestFailCategory = "unreachable" | "timeout" | "invalid_response" | "no_desks";
 

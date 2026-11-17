@@ -23,7 +23,7 @@ import { ChatPage } from "./pages/chat";
 import { PipelinePage } from "./pages/pipeline";
 import { PortfolioPages, isPortfolioPath } from "./pages/portfolio";
 import { StrategiesPages } from "./pages/strategies";
-import { MANIFEST_UNAVAILABLE, deskForPath, loadManifest } from "./manifest";
+import { deskForPath, loadManifest } from "./manifest";
 import { railLine, stepRailCols, RAIL_COLS_DEFAULT } from "./rail";
 import { readBlock, type ReadResult } from "./read";
 import { ACCENT, BG, DANGER, DOWN, HAIR, HAIR_STRONG, INK, MUTE, SOFT, UP, WARN, WASH } from "./theme";
@@ -187,7 +187,7 @@ export function App({ initialManifest }: AppProps = {}) {
   const renderer = useRenderer();
   const [manifest, setManifest] = useState<Manifest | null>(initialManifest ?? null);
   const [manifestReady, setManifestReady] = useState(initialManifest !== undefined);
-  const [unavailable, setUnavailable] = useState(false);
+  const [unavailable, setUnavailable] = useState<string | null>(null);
   const start = "/brief";
   const [path, setPath] = useState(start);
   const [desk, setDesk] = useState(() => (initialManifest ? publicDeskId(initialManifest, start) : "baseline"));
@@ -238,7 +238,7 @@ export function App({ initialManifest }: AppProps = {}) {
     if (initialManifest !== undefined) {
       setManifest(initialManifest);
       setManifestReady(true);
-      setUnavailable(false);
+      setUnavailable(null);
       return;
     }
     let cancel = false;
@@ -246,7 +246,7 @@ export function App({ initialManifest }: AppProps = {}) {
       if (cancel) return;
       if (result.ok) {
         setManifest(result.manifest);
-        setUnavailable(false);
+        setUnavailable(null);
         const arg = process.argv.find((entry) => entry.startsWith("/") && canOpen(result.manifest, entry));
         if (arg) {
           const owner = publicDeskId(result.manifest, arg);
@@ -261,7 +261,7 @@ export function App({ initialManifest }: AppProps = {}) {
         }
       } else {
         setManifest(null);
-        setUnavailable(true);
+        setUnavailable(result.reason);
       }
       setManifestReady(true);
     });
@@ -603,7 +603,7 @@ export function App({ initialManifest }: AppProps = {}) {
           </box>
           {manifestReady && unavailable ? (
             <box height={2} paddingLeft={1} paddingRight={1}>
-              <text fg={MUTE}>{MANIFEST_UNAVAILABLE}</text>
+              <text fg={MUTE}>{unavailable}</text>
             </box>
           ) : (
             rows.map((row) =>

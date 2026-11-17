@@ -5,7 +5,6 @@ import { expect, test } from "bun:test";
 import { parseManifest, type Manifest } from "../../../packages/contract/src/desk-manifest";
 import {
   MANIFEST_FAIL_REASON,
-  MANIFEST_UNAVAILABLE,
   deskFor,
   loadManifest,
   railRows,
@@ -67,8 +66,6 @@ function expectFail(
   expect(result.reason).toBe(MANIFEST_FAIL_REASON[category]);
   expect(result.reason).not.toContain(SENTINEL);
   expect(result.reason).not.toMatch(/at fetch|SyntaxError|manifest:/i);
-  expect(MANIFEST_UNAVAILABLE).toMatch(/API did not answer/i);
-  expect(MANIFEST_UNAVAILABLE).not.toContain("—");
 }
 
 test("the rail follows the manifest order, with Traces between Pipeline and Strategies", () => {
@@ -199,6 +196,13 @@ test("folder, depth, and status tags still fold the way the rail paints them", (
 
 test("loadManifest success parses desks and clears the timeout timer", async () => {
   let seenSignal: AbortSignal | undefined;
+  const cleared: unknown[] = [];
+  const realClear = globalThis.clearTimeout;
+  globalThis.clearTimeout = ((handle?: Parameters<typeof clearTimeout>[0]) => {
+    cleared.push(handle);
+    return realClear(handle);
+  }) as typeof clearTimeout;
+  try {
   const payload = {
     caller: { tier: "desk", groups: [] },
     desks: [
@@ -231,9 +235,13 @@ test("loadManifest success parses desks and clears the timeout timer", async () 
     "/brief",
     "/pipeline",
   ]);
-  // Timer cleared on success: the AbortSignal must not fire after load returns.
-  await new Promise((resolve) => setTimeout(resolve, 30));
+  // The pending timer must be cleared, not merely left not-to-have-fired yet:
+  // spy on clearTimeout so deleting the finally block fails this test.
+  expect(cleared).toHaveLength(1);
   expect(seenSignal?.aborted).toBe(false);
+  } finally {
+    globalThis.clearTimeout = realClear;
+  }
 });
 
 test("fetch reject, timeout, malformed payload, and empty desks use closed failure categories", async () => {
@@ -296,9 +304,19 @@ test("fetch reject, timeout, malformed payload, and empty desks use closed failu
   });
   expectFail(empty, "no_desks");
 
-  expect(MANIFEST_UNAVAILABLE).toMatch(/API did not answer/i);
-  expect(MANIFEST_UNAVAILABLE).not.toContain("—");
-  expect(MANIFEST_UNAVAILABLE.length).toBeGreaterThan(10);
+  const sentences = Object.values(MANIFEST_FAIL_REASON);
+  expect(new Set(sentences).size).toBe(sentences.length);
+  for (const sentence of sentences) {
+    expect(sentence.length).toBeGreaterThan(10);
+    expect(sentence.length).toBeLessThanOrEqual(120);
+    expect(sentence).not.toContain("—");
+    expect(sentence).not.toMatch(/SENTINEL|stack|\bat .*\(/);
+  }
+  // The rail must paint the failure the loader reported, not a fixed string:
+  // a constant in the JSX would pass every other test in this file.
+  const app = readFileSync(new URL("./app.tsx", import.meta.url), "utf8");
+  expect(app).toContain("{unavailable}");
+  expect(app).not.toMatch(/<text fg=\{MUTE\}>The (API|access manifest)/);
 });
 
 test("rail.ts and desk-access.ts carry no hard-coded DESKS table", () => {
