@@ -15,7 +15,7 @@ The repo has no `.nvmrc`, `.node-version`, or `.tool-versions`. The workspace ro
 
 Public CI is `.github/workflows/public-ci.yml`. Every job runs on `ubuntu-latest`. The workflow declares no strategy matrix. Jobs that install uv use `astral-sh/setup-uv@v5` with uv `0.12.24`.
 
-This checkout is the public tree: `scripts/split/manifest.py` is absent, and Public CI runs. When that file is present, the scope job treats the checkout as the monorepo and skips the other jobs in this workflow. The monorepo runs its own CI. From a fresh clone of this public tree:
+This repository is R0, the public core; [docs/REPO_MAP.md](docs/REPO_MAP.md) maps the eight split repositories. `scripts/split/manifest.py` is absent, so every Public CI job runs. The scope job keeps that file test as a guard for the retired export tree, which skipped the other jobs when the manifest was present; that export is gone, and there is no upstream copy of this workflow. From a fresh clone:
 
 ```bash
 uv python install 3.12
