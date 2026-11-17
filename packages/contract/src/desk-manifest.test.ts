@@ -90,15 +90,6 @@ function validManifest(): Record<string, unknown> {
   };
 }
 
-/** A manifest whose baseline desk can be mutated field by field. */
-function desk(): Record<string, unknown> {
-  return (validManifest().desks as Record<string, unknown>[])[0];
-}
-
-function page(index = 0): Record<string, unknown> {
-  return (desk().pages as Record<string, unknown>[])[index];
-}
-
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
@@ -254,14 +245,30 @@ describe("parseManifest", () => {
     expect(() => parseManifest(manifest)).toThrow(message);
   });
 
-  it("never emits a doubled phrase like 'must be an object must be an object'", () => {
-    expect(() => parseManifest("not a manifest")).toThrow(
-      /^(?!.*must be an object must be)/,
-    );
-    try {
-      parseManifest(validManifest() as unknown as Record<string, unknown>);
-    } catch (error) {
-      expect(String(error)).not.toMatch(/must be an object must be/);
+  it("gives every refusal exactly one clause, nested fields included", () => {
+    const cases: Array<() => unknown> = [
+      () => parseManifest("not a manifest"),
+      () => parseManifest({ ...validManifest(), caller: "caller" }),
+      () => {
+        const manifest = validManifest();
+        const pages = (manifest.desks as Record<string, unknown>[])[0]
+          .pages as Record<string, unknown>[];
+        pages[0].blocks = ["nope"];
+        return parseManifest(manifest);
+      },
+    ];
+
+    const messages = cases.map((broken) => {
+      try {
+        broken();
+      } catch (error) {
+        return (error as Error).message;
+      }
+      throw new Error("expected a refusal");
+    });
+
+    for (const message of messages) {
+      expect(message.match(/must be/g) ?? []).toHaveLength(1);
     }
   });
 });
