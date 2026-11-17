@@ -5,7 +5,18 @@
 build:
 	docker compose build
 
-up:
+# Fail fast with a clear message when .env is missing. Without this, docker compose
+# aborts on a raw interpolation error ("required variable AUTH_SECRET is missing a value").
+.PHONY: require-env
+require-env:
+	@test -f .env || { \
+		echo "error: .env is missing." >&2; \
+		echo "  Copy the template first:  cp .env.example .env" >&2; \
+		echo "  Then set OPENROUTER_API_KEY and a real AUTH_SECRET (openssl rand -base64 32)." >&2; \
+		exit 1; \
+	}
+
+up: require-env
 	docker compose up -d
 
 # Service groups (S4 / an internal ticket). Table + rationale in docker-compose.yml and docs/LOCAL_STACK.md.
@@ -14,15 +25,15 @@ up:
 # NOTE: there is deliberately no `quant` profile. digiquant + ollama are the whole of it and
 # they are always-on; giving them a profile would make `make up` silently skip them.
 .PHONY: up-core up-chat up-trace up-edge up-all proxy-validate
-up-core:
+up-core: require-env
 	docker compose --profile core up -d
-up-chat:
+up-chat: require-env
 	docker compose --profile chat up -d
-up-trace:
+up-trace: require-env
 	docker compose --profile trace up -d
-up-edge:
+up-edge: require-env
 	docker compose --profile edge up -d
-up-all:
+up-all: require-env
 	docker compose --profile core --profile chat --profile trace --profile edge up -d
 # Parse-check the Caddyfile with the image that will run it. Needs the Docker daemon.
 proxy-validate:
@@ -34,9 +45,9 @@ proxy-validate:
 GHCR_COMPOSE := -f docker-compose.yml
 pull-ghcr:
 	docker compose $(GHCR_COMPOSE) pull
-up-ghcr:
+up-ghcr: require-env
 	docker compose $(GHCR_COMPOSE) up -d
-up-ghcr-digichat:
+up-ghcr-digichat: require-env
 	docker compose $(GHCR_COMPOSE) --profile digichat up -d
 
 down:
