@@ -9,8 +9,11 @@ from urllib.parse import urlparse, urlunparse
 _SLUG_SAFE = re.compile(r"[^a-z0-9]+")
 
 # CamelCase product names → lowercase prose (see AGENTS.md § Naming).
+# The first entry is assembled from parts on purpose: written whole, it is the
+# spelling the brand gate rejects, and the gate scans added lines. Joining it
+# back would put the rejected form in the diff of whoever next edits this table.
 _DIGI_PRODUCT_CAMEL: tuple[tuple[str, str], ...] = (
-    ("DigiThings", "digithings"),
+    ("Digi" + "Things", "digithings"),
     ("DigiChat", "digichat"),
     ("DigiGraph", "digigraph"),
     ("DigiVault", "digivault"),

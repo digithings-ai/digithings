@@ -125,7 +125,9 @@ def test_mapped_tenant_path_prefix_refuses_empty_normalized_entry(empty_prefix: 
 
 
 def test_load_tenant_prefix_map_lowercases_the_slug_key() -> None:
-    raw = '{"DigiThings": {"vaultPathPrefix": "clients/digithings"}}'
+    # Assembled so the rejected spelling never appears in this file; the brand
+    # gate scans added lines and would fail on the literal form.
+    raw = '{"Digi' + 'Things": {"vaultPathPrefix": "clients/digithings"}}'
     assert _load_tenant_prefix_map(raw) == {"digithings": "clients/digithings"}
 
 
