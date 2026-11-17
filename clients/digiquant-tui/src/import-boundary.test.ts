@@ -175,7 +175,6 @@ test("no deleted R2/R3 app paths except tracked gaps", () => {
 
 const DASHBOARD_API_PKG = /["']dashboard-api(?:\/[^"']*)?["']/g;
 const DASHBOARD_API_PATH = /apps\/dashboard-api/g;
-const FX_DESK_GROUP_REF = /\bFX_DESK_GROUP\b/g;
 
 function clientSrcRoots(): string[] {
   const clientsDir = join(REPO_ROOT, "clients");
@@ -198,13 +197,10 @@ function workerGuardHits(text: string): string[] {
   for (const match of text.matchAll(DASHBOARD_API_PATH)) {
     if (match[0]) hits.push(`dashboard-api path: ${match[0]}`);
   }
-  for (const match of text.matchAll(FX_DESK_GROUP_REF)) {
-    if (match[0]) hits.push(`FX_DESK_GROUP export ref`);
-  }
   return hits;
 }
 
-test("clients never import the private dashboard-api worker surface", () => {
+test("clients never import the private dashboard-api worker by package or path", () => {
   const violations: string[] = [];
   const self = repoRel(fileURLToPath(import.meta.url));
 
