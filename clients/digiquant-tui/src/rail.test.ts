@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { navFromDesk } from "../../../apps/digiquant-web/components/desk/desk-manifest";
+import { navFromDesk } from "./desk-nav";
 import { RAIL_COLS, RAIL_COLS_DEFAULT, grantedDesk, railLine, railPaths, railRows, stepRailCols } from "./rail";
 
 function webPaths(id: string): string[] {
@@ -31,6 +31,7 @@ test("the baseline rail is the web sidebar, in order", () => {
     "/portfolio/tearsheet",
     "/portfolio/theses",
     "/pipeline",
+    "/observability/traces",
     "/strategies",
     "/strategies/detail",
     "/strategies/deploy",
@@ -57,9 +58,8 @@ test("the rail steps larger and smaller and stops at the ends", () => {
   expect(stepRailCols(RAIL_COLS[RAIL_COLS.length - 1], 1)).toBe(RAIL_COLS[RAIL_COLS.length - 1]);
 });
 
-test("the FX rail is the FX desk, not a second menu", () => {
-  expect(railPaths("fx")).toEqual(webPaths("fx"));
-  expect(railPaths("fx")).toEqual(["/fx", "/fx/ideas", "/fx/watch", "/fx/rates", "/fx/settings"]);
-  const labels = railRows("fx").flatMap((row) => (row.kind === "page" ? [row.label] : []));
-  expect(labels).toEqual(webLabels("fx"));
+test("the public catalog has no invite-only desk", () => {
+  expect(grantedDesk("fx")).toBeNull();
+  expect(railPaths("fx")).toEqual([]);
+  expect(railRows("fx")).toEqual([]);
 });

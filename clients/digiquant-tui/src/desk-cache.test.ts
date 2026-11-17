@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 
 // The desk cache is shared with the web desk by relative path, the way this client already
-// reaches across trees (theme.ts -> packages/ui, app.tsx -> apps/digiquant-web). This file
-// exists so the shared module is exercised in the lane that consumes it: if a future edit
-// reaches for React, fetch or a DOM global, `bun test` is what fails first.
-import { createDeskCache } from "../../../apps/digiquant-web/lib/live/desk-cache";
+// reaches across trees (theme.ts -> packages/ui). This file exercises the TUI-owned
+// desk cache copied from the former web desk; if a future edit reaches for React, fetch
+// or a DOM global, `bun test` is what fails first.
+import { createDeskCache } from "./desk-cache";
 
 test("shares one read across concurrent callers and serves it afterwards", async () => {
   const cache = createDeskCache<string>({ maxAgeMs: 1_000 });

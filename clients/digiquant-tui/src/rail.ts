@@ -1,9 +1,5 @@
-import { DESKS } from "../../../apps/dashboard-api/src/access";
-import {
-  navFromDesk,
-  type ManifestDesk,
-  type NavGroup,
-} from "../../../apps/digiquant-web/components/desk/desk-manifest";
+import { DESKS } from "./desk-access";
+import { navFromDesk, type ManifestDesk, type NavGroup } from "./desk-nav";
 
 export type RailPage = {
   kind: "page";

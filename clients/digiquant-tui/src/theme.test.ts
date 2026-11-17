@@ -19,7 +19,6 @@ function sources(dir: string): string[] {
 
 test("terminal colors are the web desk tokens", () => {
   const tokens = readFileSync(new URL("../../../packages/ui/design/tokens.css", import.meta.url), "utf8");
-  const globals = readFileSync(new URL("../../../apps/digiquant-web/app/globals.css", import.meta.url), "utf8");
   const dark = tokens.slice(tokens.indexOf(':root[data-theme="dark"]'), tokens.indexOf(':root[data-theme="light"]'));
   expect(dark).toMatch(/--ink:\s+#ECEEF0/);
   expect(dark).toMatch(/--ink-soft:\s+#9AA0A6/);
@@ -29,7 +28,6 @@ test("terminal colors are the web desk tokens", () => {
   expect(dark).toMatch(/--danger:\s+#E94959/);
   expect(dark).toMatch(/--hair:\s+rgba\(255,\s*255,\s*255,\s*0\.09\)/);
   expect(dark).toMatch(/--hair-2:\s+rgba\(255,\s*255,\s*255,\s*0\.15\)/);
-  expect(globals).toContain("--bg: #000");
   expect(dark).toMatch(/--term-fill:\s+rgba\(255,\s*255,\s*255,\s*0\.05\)/);
   expect(INK).toBe("#ECEEF0");
   expect(SOFT).toBe("#9AA0A6");

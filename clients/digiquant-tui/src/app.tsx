@@ -2,7 +2,7 @@ import { API_BASE as API } from "./api";
 import { writeFile } from "node:fs/promises";
 import { useKeyboard, useRenderer } from "@opentui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { WEB_SLOTS } from "../../../apps/digiquant-web/components/desk/web-slots";
+import { WEB_SLOTS } from "./web-slots";
 import { BLOCKS, layoutFor, layoutMatchesPage, pageByPath } from "./catalog";
 import {
   COMMAND_LIMIT,
@@ -16,7 +16,7 @@ import {
 } from "./command";
 import { COLS, ROWS, nudge, type Layout } from "./grid";
 import { MARK_COLS, MARK_ROWS, REVEAL_MS, glintCell, markDirection, markElapsed, markLines, revealedColumns } from "./mark";
-import type { DeskThread } from "../../../apps/digiquant-web/components/desk/chat-model";
+import type { DeskThread } from "./chat-model";
 import { BriefPage } from "./pages/brief";
 import { ChatPage } from "./pages/chat";
 import { PipelinePage } from "./pages/pipeline";
