@@ -70,7 +70,7 @@ body:
         **No third-party data access merges without a vendor terms record; a maintainer records it when the integration is proposed.**
 
         Give the vendor and say whether the record exists. If the entry does not exist yet, say
-        so; writing it is part of this task. An open-source `LICENSE` in the
+        so. A maintainer writes it when the integration is proposed. An open-source `LICENSE` in the
         vendor's repository does not cover their data. Reading their public terms
         is not outreach — contacting them is the maintainer's decision.
       placeholder: "Vendor: <name>\nRecord: exists | a maintainer writes it when the integration is proposed"
