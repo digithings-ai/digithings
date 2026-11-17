@@ -67,3 +67,41 @@ export function assertDevAuthDisabledInProduction(
       "Remove DIGICHAT_DEV_AUTH (and DIGICHAT_DEV_PASSWORD) from the production environment.",
   );
 }
+
+/**
+ * The repo `.env.example` ships `replace-with-openssl-rand-base64-32`, and the
+ * documented first-run path copies it into `.env`. It is public, so a boot that
+ * accepts it signs and encrypts every session with a value an attacker who read
+ * the repository already knows. These values are refused.
+ */
+const AUTH_SECRET_PLACEHOLDERS = new Set([
+  "replace-with-openssl-rand-base64-32",
+]);
+
+/**
+ * Throw when the Auth.js session secret is unset or a shipped placeholder.
+ *
+ * `AUTH_SECRET` signs and encrypts every session cookie; an empty or public
+ * value is a working install with a forgeable key. `NEXTAUTH_SECRET` is the
+ * legacy alias and resolves exactly like `auth.ts`
+ * (`AUTH_SECRET || NEXTAUTH_SECRET`). Fail closed at startup rather than serve
+ * sessions that can be forged or decrypted.
+ */
+export function assertAuthSecretUsable(
+  env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env,
+): void {
+  const secret = env.AUTH_SECRET?.trim() || env.NEXTAUTH_SECRET?.trim() || "";
+  if (!secret) {
+    throw new Error(
+      "digichat refused to start: AUTH_SECRET is not set. " +
+        "Set it to a random value: `openssl rand -base64 32`.",
+    );
+  }
+  if (AUTH_SECRET_PLACEHOLDERS.has(secret)) {
+    throw new Error(
+      "digichat refused to start: AUTH_SECRET is the example placeholder " +
+        `(${JSON.stringify(secret)}), which is public. ` +
+        "Set it to a random value: `openssl rand -base64 32`.",
+    );
+  }
+}

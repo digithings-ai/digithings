@@ -3,10 +3,13 @@ export async function register() {
   // Fail closed on the dev password provider in a production environment.
   // Runs before every other initializer: no database, license or migration work
   // starts on a deployment that is misconfigured this way.
-  const { assertDevAuthDisabledInProduction } = await import(
+  const { assertDevAuthDisabledInProduction, assertAuthSecretUsable } = await import(
     "@/lib/startup-env-guards"
   );
   assertDevAuthDisabledInProduction();
+  // Fail closed on a missing/public AUTH_SECRET (the .env.example placeholder)
+  // before anything signs or accepts a session.
+  assertAuthSecretUsable();
   const { warnTrustedProxiesUnset } = await import("@/lib/embed-ip-rate-limit");
   warnTrustedProxiesUnset();
   // Fail closed on invalid digichat.yaml / DIGICHAT_EMBED_TENANTS before serving.
