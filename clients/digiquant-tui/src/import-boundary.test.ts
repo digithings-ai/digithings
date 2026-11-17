@@ -109,22 +109,28 @@ const KNOWN_GAPS: KnownGap[] = [
   },
   {
     file: "packages/tui-frame/src/write.test.ts",
+    path: dashFixture("digichat-tui.json"),
+    issue: 112,
+  },
+  {
+    file: "packages/tui-frame/src/write.test.ts",
     path: dashFixture("digiquant-tui.json"),
     issue: 112,
   },
 ];
 
-const SCAN_ROOTS = [
-  join(REPO_ROOT, "clients/digiquant-tui/src"),
-  join(REPO_ROOT, "packages/tui-frame/src"),
-];
+/**
+ * Every client that ships in this repo, not just this one: a deleted-app import
+ * re-added in a sibling client is the same regression as one re-added here.
+ * The worker guard below scans the same set, so the two cannot drift apart.
+ */
 
 function repoRel(filePath: string): string {
   return relative(REPO_ROOT, filePath).split("\\").join("/");
 }
 
-function gapForFile(repoPath: string): KnownGap | undefined {
-  return KNOWN_GAPS.find((gap) => gap.file === repoPath);
+function gapsForFile(repoPath: string): KnownGap[] {
+  return KNOWN_GAPS.filter((gap) => gap.file === repoPath);
 }
 
 function deletedAppHits(text: string): string[] {
@@ -137,7 +143,9 @@ function deletedAppHits(text: string): string[] {
 
 test("no deleted R2/R3 app paths except tracked gaps", () => {
   const violations: string[] = [];
-  const hitsByFile = new Map<string, string[]>();
+  const stale: string[] = [];
+  const satisfied = new Set<string>();
+  const gapKey = (gap: KnownGap): string => `${gap.file}\u0000${gap.path}`;
 
   const self = repoRel(fileURLToPath(import.meta.url));
   for (const root of SCAN_ROOTS) {
@@ -147,25 +155,30 @@ test("no deleted R2/R3 app paths except tracked gaps", () => {
       const text = readFileSync(file, "utf8");
       const hits = deletedAppHits(text);
       if (hits.length === 0) continue;
-      hitsByFile.set(rel, hits);
-      const gap = gapForFile(rel);
-      if (!gap) {
+      const gaps = gapsForFile(rel);
+      if (gaps.length === 0) {
         for (const hit of hits) {
           violations.push(`${rel} → ${hit} (not in KNOWN_GAPS)`);
         }
         continue;
       }
-      if (!text.includes(gap.path)) {
-        violations.push(`${rel} → expected gap path "${gap.path}" (#${gap.issue}) missing from file`);
+      // A gap exempts one exact fixture reference, never the whole file: strip
+      // the tracked paths out and anything left over is an untracked regression.
+      let remainder = text;
+      for (const gap of gaps) {
+        if (!text.includes(gap.path)) continue;
+        satisfied.add(gapKey(gap));
+        remainder = remainder.split(gap.path).join("");
+      }
+      for (const hit of deletedAppHits(remainder)) {
+        violations.push(`${rel} → ${hit} (not in KNOWN_GAPS)`);
       }
     }
   }
 
-  const stale: string[] = [];
   for (const gap of KNOWN_GAPS) {
-    const hits = hitsByFile.get(gap.file);
-    if (!hits || hits.length === 0) {
-      stale.push(`${gap.file} (#${gap.issue}) — no apps/* match; remove or refresh KNOWN_GAPS`);
+    if (!satisfied.has(gapKey(gap))) {
+      stale.push(`${gap.file} (#${gap.issue}) — fixture "${gap.path}" not referenced; remove or refresh KNOWN_GAPS`);
     }
   }
 
@@ -188,6 +201,7 @@ function clientSrcRoots(): string[] {
 }
 
 const WORKER_GUARD_ROOTS = [...clientSrcRoots(), join(REPO_ROOT, "packages/tui-frame/src")];
+const SCAN_ROOTS = WORKER_GUARD_ROOTS;
 
 function workerGuardHits(text: string): string[] {
   const hits: string[] = [];
