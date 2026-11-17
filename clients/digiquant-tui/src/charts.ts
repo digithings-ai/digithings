@@ -15,7 +15,7 @@
  *  No colours here. A terminal cell is one character; the pane paints the fg
  *  per cell from `theme.ts`. */
 
-import { SHORTCUTS } from "../../../apps/digiquant-web/components/desk/shortcuts";
+import { SHORTCUTS } from "./shortcuts";
 
 /** The four paintable kinds, in the order the toggle key cycles them. */
 export type ChartKind = "line" | "bars" | "stacked" | "heatmap";
@@ -304,7 +304,7 @@ export function pieLegend(slices: readonly PieSlice[]): string[] {
 }
 
 /** The key that steps a pane to the next chart kind. The web app declares its
- *  own key map in `apps/digiquant-web/components/desk/shortcuts.ts`, and that
+ *  own key map in `digiquant-web/components/desk/shortcuts.ts`, and that
  *  file says the keys match this terminal where it has one. So the key here is
  *  not chosen freely: it is a key the web map has not claimed, and
  *  `chartToggleKeyIsFree` fails the day the web claims it. */

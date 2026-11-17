@@ -18,7 +18,7 @@ const envelope = (asOf: string | null, source: string): ReadResult => ({
   asOf,
 });
 
-/** Payloads shaped as `apps/dashboard-api/src/routes/fx.ts` actually returns them. */
+/** Payloads shaped as `dashboard-api/src/routes/fx.ts` actually returns them. */
 const payload = {
   "fx-summary": {
     desk: "fx",

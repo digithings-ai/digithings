@@ -8,7 +8,7 @@ import {
   sessionRows,
   type DeskMessage,
   type DeskThread,
-} from "../../../../apps/digiquant-web/components/desk/chat-model";
+} from "../chat-model";
 import { chatFailureSentence } from "./chat-format";
 import { presentResponse, type ReadResult } from "../read";
 import { BG, INK, MUTE } from "../theme";

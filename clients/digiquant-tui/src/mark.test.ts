@@ -31,11 +31,12 @@ test("the terminal hero uses the web DIGIQUANT cells", () => {
     expect(overrides[letter] ?? PIXEL_7X10.glyphs[letter]).toEqual(cells[letter]);
   }
 
+  // QuantWordmark.tsx left with digiquant-web; the kit HeroBanner still binds DIGIQUANT the same way.
   const component = readFileSync(
-    new URL("../../../apps/digiquant-web/app/_chrome/QuantWordmark.tsx", import.meta.url),
+    new URL("../../../packages/ui/src/hero-banner/test/web.test.ts", import.meta.url),
     "utf8",
   );
-  expect(component).toContain("def={DIGIQUANT}");
+  expect(component).toContain("def: DIGIQUANT");
 });
 
 test("the header mark is two braille rows of the web glyphs", () => {

@@ -1,4 +1,4 @@
-import { DESKS, FX_DESK_GROUP } from "../../../apps/dashboard-api/src/access";
+import { DESKS } from "./desk-access";
 import { deskForPath, railRows, type RailRow } from "./rail";
 
 /** How many path matches the web desk shows at once. */
@@ -8,8 +8,8 @@ export type DeskChoice = { id: string; label: string; blurb: string };
 
 export type CommandHit = { path: string; label: string; desk: string };
 
-/** Invite-only copy, matched without spelling the client name in the public tree. */
-const INVITE_TEXT = new RegExp(`${FX_DESK_GROUP}|fx hub`, "i");
+/** Invite-only copy the public tree must not surface in the command UI. */
+const INVITE_TEXT = /fx hub/i;
 
 function inviteText(value: string): boolean {
   return INVITE_TEXT.test(value);
@@ -17,7 +17,8 @@ function inviteText(value: string): boolean {
 
 /** A desk with an invite group is not on the public terminal. */
 export function isPublicDesk(desk: { id: string; label: string; blurb: string; group?: string }): boolean {
-  if (desk.group === FX_DESK_GROUP || desk.id === "fx") return false;
+  if (desk.group) return false;
+  if (desk.id === "fx") return false;
   if (inviteText(desk.label) || inviteText(desk.blurb)) return false;
   return true;
 }
