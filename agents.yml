@@ -228,17 +228,16 @@ claude_code_surface:
       path: .claude/commands/opsx-apply.md
     - name: /opsx-archive
       path: .claude/commands/opsx-archive.md
-    # DELIBERATE PUBLIC DIVERGENCE — do not "fix" by re-adding the entry.
-    # The `/review` command body is internal operating mechanics: it names the
-    # board's agent and run ids and states the merge queue's role-ownership
-    # rules, none of which appears anywhere else in this repository. The public
-    # repo keeps the review policy in docs/agents/CODE_REVIEW_POLICY.md and the
-    # generated instructions still refer to `/review` as policy shorthand, but
-    # the command source is intentionally absent here. The internal copy lives
-    # with the private sources. Re-adding it publishes merge-queue internals.
-    # Follow-up (separate change): a public/internal profile in
-    # scripts/agents_init.py so the internal source can stay whole with no
-    # divergence in this file.
+    # `internal_only` entries are declared here but ship only in the internal
+    # profile (DIGIDEV_AGENTS_PROFILE=internal). The public profile neither
+    # renders nor requires them, so one agents.yml serves both trees with no
+    # divergence, and `make agents-init` stays green in this repository without
+    # the internal source. The /review body names the board's agent and run ids
+    # and states the merge queue's role-ownership rules, so its source stays in
+    # the private tree and must not be added here.
+    - name: /review
+      path: .claude/commands/review.md
+      internal_only: true
 
 orchestration:
   workflow_doc: docs/agents/AGENT_WORKFLOW.md
