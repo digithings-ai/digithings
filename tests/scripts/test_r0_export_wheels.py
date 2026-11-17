@@ -22,6 +22,7 @@ import hashlib
 import re
 import subprocess
 import sys
+import tomllib
 import zipfile
 from pathlib import Path
 from types import SimpleNamespace
@@ -384,7 +385,12 @@ def test_output_is_sorted_and_newline_terminated() -> None:
 # hash-pinned export and verification
 # --------------------------------------------------------------------------- #
 
-EXPORT_HELP = "Usage: uv export [OPTIONS]\n  --no-hashes  Omit hashes\n"
+EXPORT_HELP = (
+    "Usage: uv export [OPTIONS]\n"
+    "  --no-hashes  Omit hashes\n"
+    "  --no-emit-workspace  Do not emit any workspace members\n"
+)
+LEGACY_EXPORT_HELP = "Usage: uv export [OPTIONS]\n  --no-hashes  Omit hashes\n"
 ALPHA_LINE = requirement("alpha", "1.0.0")
 BETA_LINE = requirement("beta", "2.0.0", marker='python_version >= "3.12"')
 EXPORT_TEXT = {
@@ -393,11 +399,11 @@ EXPORT_TEXT = {
 }
 
 
-def fake_export_run(calls: list[list[str]]):  # type: ignore[no-untyped-def]
+def fake_export_run(calls: list[list[str]], *, help_text: str = EXPORT_HELP):  # type: ignore[no-untyped-def]
     def run(cmd, **kwargs):  # type: ignore[no-untyped-def]
         calls.append(list(cmd))
         if "--help" in cmd:
-            return SimpleNamespace(returncode=0, stdout=EXPORT_HELP, stderr="")
+            return SimpleNamespace(returncode=0, stdout=help_text, stderr="")
         package = cmd[cmd.index("--package") + 1]
         return SimpleNamespace(returncode=0, stdout=EXPORT_TEXT[package], stderr="")
 
@@ -426,6 +432,29 @@ def test_export_writes_a_hash_pinned_file(tmp_path: Path) -> None:
     for cmd in export_calls:
         assert "--frozen" in cmd
         assert "--no-emit-project" in cmd
+        assert "--offline" in cmd
+        assert "--no-emit-workspace" in cmd
+    assert sum(1 for cmd in calls if "--help" in cmd) == 1
+
+
+def test_export_without_workspace_flag_support_still_runs(tmp_path: Path) -> None:
+    """A uv older than the flag must export cleanly, without it in the command."""
+    calls: list[list[str]] = []
+    record = w.export_requirements(
+        repo_root=tmp_path,
+        out_path=tmp_path / "requirements.txt",
+        packages=["alpha", "beta"],
+        run=fake_export_run(calls, help_text=LEGACY_EXPORT_HELP),
+    )
+
+    assert record.text.splitlines() == [ALPHA_LINE, BETA_LINE]
+    w.verify_requirements(record.text, record)
+    export_calls = [cmd for cmd in calls if "--package" in cmd]
+    assert len(export_calls) == 2
+    for cmd in export_calls:
+        assert "--no-emit-workspace" not in cmd
+        assert "--generate-hashes" not in cmd
+        assert "--frozen" in cmd
         assert "--offline" in cmd
 
 
@@ -470,21 +499,177 @@ def test_a_lost_hash_is_caught(tmp_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------- #
-# waits on L2/L3/L4 — written last, skipped until those modules merge
+# the declared nine, the real repository and the real lock
 # --------------------------------------------------------------------------- #
 
+#: The nine workspace wheels the stack image installs, with the extras each is
+#: built with. This is the export contract, mirrored from ``STACK_PACKAGES`` in
+#: ``scripts/package_r5_image_inputs.py``; the tests below hold both the
+#: synthetic build path and the real pyprojects to it.
+STACK_MEMBERS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("digibase", ()),
+    ("digikey", ()),
+    ("digitrace", ("tracing",)),
+    ("digillm", ()),
+    ("digigraph", ("mcp",)),
+    ("digifetch", ()),
+    ("digibot", ()),
+    ("digisearch", ("server", "ingestion", "chroma", "web-search", "embedding-multilingual")),
+    ("digivault", ("service",)),
+)
 
-@pytest.mark.skip(reason="waits on L2/L3/L4")
-def test_builds_the_real_nine_members(tmp_path: Path) -> None: ...
+WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.skip(reason="waits on L2/L3/L4")
-def test_uses_the_real_toolchain_lock(tmp_path: Path) -> None: ...
+def stack_pyproject(name: str, extras: tuple[str, ...]) -> bytes:
+    """A minimal but real setuptools project, one module, declared extras."""
+    lines = [
+        "[build-system]",
+        'requires = ["setuptools>=61"]',
+        'build-backend = "setuptools.build_meta"',
+        "",
+        "[project]",
+        f'name = "{name}"',
+        'version = "0.1.0"',
+        'requires-python = ">=3.12"',
+    ]
+    if extras:
+        lines += ["", "[project.optional-dependencies]"]
+        lines += [f"{extra.replace('-', '_')} = []" for extra in extras]
+    lines += ["", "[tool.setuptools]", f'packages = ["{name}"]', ""]
+    return "\n".join(lines).encode()
 
 
-@pytest.mark.skip(reason="waits on L2/L3/L4")
-def test_reads_a_real_signed_release(tmp_path: Path) -> None: ...
+def nine_member_workspace() -> tuple[dict[str, bytes], list[SimpleNamespace]]:
+    files: dict[str, bytes] = {}
+    members: list[SimpleNamespace] = []
+    for name, extras in STACK_MEMBERS:
+        directory = f"packages/{name}"
+        files[f"{directory}/pyproject.toml"] = stack_pyproject(name, extras)
+        files[f"{directory}/{name}/__init__.py"] = b"VALUE = 1\n"
+        members.append(SimpleNamespace(name=name, version="0.1.0", extras=extras, path=directory))
+    return files, members
 
 
-@pytest.mark.skip(reason="waits on L2/L3/L4")
-def test_exports_the_real_workspace_lock(tmp_path: Path) -> None: ...
+def test_builds_the_declared_nine_members(tmp_path: Path) -> None:
+    """Nine tiny packages, two real builds each, byte identical across runs.
+
+    ``build_wheels`` already refuses a member whose two passes differ; building
+    the whole set a second time proves the artefacts handed over are stable, not
+    just the passes inside one call.
+    """
+    files, members = nine_member_workspace()
+    calls: list[list[str]] = []
+
+    def recording_run(cmd, **kwargs):  # type: ignore[no-untyped-def]
+        calls.append(list(cmd))
+        return subprocess.run(cmd, **kwargs)
+
+    release = SimpleNamespace(commit_time=1_700_000_000)
+    first = w.build_wheels(
+        release,
+        tmp_path / "repo",
+        members,
+        SimpleNamespace(),
+        tmp_path / "dist-1",
+        source=TreeSource(files),
+        run=recording_run,
+    )
+
+    assert [cmd[:2] for cmd in calls] == [["uv", "build"]] * 18
+    assert len(first) == 9
+    assert [artifact.name for artifact in first] == sorted(name for name, _ in STACK_MEMBERS)
+    declared = dict(STACK_MEMBERS)
+    for artifact in first:
+        assert artifact.path.exists()
+        assert artifact.path == tmp_path / "dist-1" / artifact.filename
+        assert artifact.version == "0.1.0"
+        assert artifact.tag == "py3-none-any"
+        assert artifact.extras == tuple(sorted(declared[artifact.name]))
+
+    second = w.build_wheels(
+        release,
+        tmp_path / "repo",
+        members,
+        SimpleNamespace(),
+        tmp_path / "dist-2",
+        source=TreeSource(files),
+    )
+
+    assert [artifact.sha256 for artifact in second] == [artifact.sha256 for artifact in first]
+
+
+def test_member_count_other_than_nine_is_refused(tmp_path: Path) -> None:
+    files, member = synthetic_package()
+
+    def never(cmd, **kwargs):  # type: ignore[no-untyped-def]
+        raise AssertionError("no build may start when the count is wrong")
+
+    release = SimpleNamespace(commit_time=1_700_000_000)
+    for count in (8, 10):
+        members = SimpleNamespace(wheels=[member] * count)
+        with pytest.raises(w.WheelError) as excinfo:
+            w.build_wheels(
+                release,
+                tmp_path,
+                members,
+                SimpleNamespace(),
+                tmp_path / "dist",
+                source=TreeSource(files),
+                run=never,
+            )
+        assert excinfo.value.code == "wheel_count_mismatch"
+
+
+def test_workspace_declares_the_nine_wheel_members() -> None:
+    """Anchor "nine" to the real pyprojects, without importing L2."""
+    root = tomllib.loads((WORKSPACE_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    declared = [Path(entry).name for entry in root["tool"]["uv"]["workspace"]["members"]]
+
+    assert len(STACK_MEMBERS) == 9
+    assert len({name for name, _ in STACK_MEMBERS}) == 9
+    for name, extras in STACK_MEMBERS:
+        assert name in declared, name
+        project = tomllib.loads(
+            (WORKSPACE_ROOT / name / "pyproject.toml").read_text(encoding="utf-8")
+        )
+        assert project["project"]["name"] == name
+        available = project["project"].get("optional-dependencies", {})
+        for extra in extras:
+            assert extra in available, f"{name} has no {extra} extra"
+    # Three members are deliberately not stack wheels: digiquant runs its own
+    # image, digiskills and digivoice are not installed by the stack image.
+    assert set(declared) - {name for name, _ in STACK_MEMBERS} == {
+        "digiquant",
+        "digiskills",
+        "digivoice",
+    }
+
+
+def test_exports_the_real_workspace_lock(tmp_path: Path) -> None:
+    """One real package, the real frozen lock, no editable or URL line."""
+    record = w.export_requirements(
+        repo_root=WORKSPACE_ROOT,
+        out_path=tmp_path / "requirements.txt",
+        packages=["digisearch"],
+    )
+
+    written = (tmp_path / "requirements.txt").read_text(encoding="utf-8")
+    lines = written.splitlines()
+    assert lines
+    assert written == record.text
+    for line in lines:
+        assert not line.startswith("-"), line
+        assert "@ file:" not in line and "@ http" not in line, line
+        assert "git+" not in line, line
+        assert re.search(r"--hash=sha256:[0-9a-f]{64}", line), line
+    assert record.sha256 == hashlib.sha256(written.encode()).hexdigest()
+    w.verify_requirements(written, record)
+
+    line = lines[0]
+    start = line.index("sha256:") + len("sha256:")
+    replacement = "0" if line[start] != "0" else "1"
+    altered_line = line[:start] + replacement + line[start + 1 :]
+    altered = written.replace(line, altered_line)
+    assert altered_line != line
+    assert code_of(lambda: w.verify_requirements(altered, record)) == "altered_dependency_bytes"

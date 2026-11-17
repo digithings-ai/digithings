@@ -598,13 +598,8 @@ def verify_requirements(text: str, record: RequirementsRecord) -> None:
         raise WheelError("altered_dependency_bytes", record.path.name)
 
 
-def _supports_generate_hashes(uv: str, run: Callable[..., Any]) -> bool:
-    """Whether this uv knows ``--generate-hashes``.
-
-    uv 0.10.2 has no such flag: ``uv export`` emits hashes by default and only
-    ``--no-hashes`` opts out. The flag is added when a future uv accepts it, so
-    the command matches the contract on both.
-    """
+def _export_help(uv: str, run: Callable[..., Any]) -> str:
+    """Probe ``uv export --help`` once; every flag decision reads this text."""
     try:
         result = run([uv, "export", "--help"], check=False, capture_output=True, text=True)
     except FileNotFoundError as exc:
@@ -613,7 +608,30 @@ def _supports_generate_hashes(uv: str, run: Callable[..., Any]) -> bool:
         raise WheelError("build_failed") from exc
     if getattr(result, "returncode", 1) != 0:
         raise WheelError("build_failed")
-    return "--generate-hashes" in (getattr(result, "stdout", "") or "")
+    return getattr(result, "stdout", "") or ""
+
+
+def _export_flags(uv: str, run: Callable[..., Any]) -> list[str]:
+    """The ``uv export`` flags for this installed uv, decided from one probe.
+
+    ``--generate-hashes`` is added only where uv knows it: 0.10.2 has no such
+    flag, because ``uv export`` emits hashes by default and only ``--no-hashes``
+    opts out.
+
+    ``--no-emit-workspace`` is added where uv knows it, and it matters: without
+    it uv 0.10.2 emits ``-e ./digibase`` for a workspace member, and
+    ``merge_requirements`` rightly refuses that editable line as
+    ``unexpected_export_line``. Workspace members must not appear in the
+    requirement file at all — R5 installs our wheels separately and the export
+    covers only what comes from an index.
+    """
+    help_text = _export_help(uv, run)
+    flags = ["--frozen", "--no-emit-project", "--offline"]
+    if "--generate-hashes" in help_text:
+        flags.insert(0, "--generate-hashes")
+    if "--no-emit-workspace" in help_text:
+        flags.append("--no-emit-workspace")
+    return flags
 
 
 def _workspace_members(repo_root: Path) -> list[str]:
@@ -641,18 +659,19 @@ def export_requirements(
     """Export one hash-pinned requirements file from the frozen workspace lock.
 
     Runs ``uv export --frozen --no-emit-project --offline --package <name>`` for
-    every package (``--generate-hashes`` is added when that uv supports it),
-    merges the results, writes ``out_path`` and returns the file digest, the
-    merged text and a digest per line. R5 installs with ``--require-hashes``.
+    every package. ``--generate-hashes`` and ``--no-emit-workspace`` are added
+    when the installed uv supports them: members are installed as wheels, never
+    as editable requirements, and every line that survives must come from an
+    index. The results are merged, ``out_path`` is written and the file digest,
+    the merged text and a digest per line are returned. R5 installs with
+    ``--require-hashes``.
     """
     runner = run or subprocess.run
     repo_root = Path(repo_root)
     out_path = Path(out_path)
     names = list(packages) if packages is not None else _workspace_members(repo_root)
 
-    flags = ["--frozen", "--no-emit-project", "--offline"]
-    if _supports_generate_hashes(uv, runner):
-        flags.insert(0, "--generate-hashes")
+    flags = _export_flags(uv, runner)
     environment = {**os.environ, "UV_OFFLINE": "1"}
 
     per_package: list[list[str]] = []
