@@ -94,6 +94,11 @@ function text(value: unknown, where: string): string {
   return value;
 }
 
+function plainText(value: unknown, where: string): string {
+  if (typeof value !== "string") throw new ManifestError(`${where} must be a string`);
+  return value;
+}
+
 function optionalText(value: unknown, where: string): string | undefined {
   if (value === undefined) return undefined;
   if (typeof value !== "string") throw new ManifestError(`${where} must be a string`);
@@ -119,7 +124,7 @@ function blocks(value: unknown, where: string): BlockEntry[] {
   if (!Array.isArray(value)) throw new ManifestError(`${where} must be a list`);
   return value.map((raw, index) => {
     const at = `${where}[${index}]`;
-    const block = record(raw, `${at} must be an object`);
+    const block = record(raw, at);
     return {
       id: text(block.id, `${at}.id`),
       route: text(block.route, `${at}.route`),
@@ -135,7 +140,7 @@ function pages(value: unknown, where: string): PageEntry[] {
   if (!Array.isArray(value)) throw new ManifestError(`${where} must be a list`);
   return value.map((raw, index) => {
     const at = `${where}[${index}]`;
-    const page = record(raw, `${at} must be an object`);
+    const page = record(raw, at);
     const status = optionalStatus(page.status, `${at}.status`);
     const reason = optionalText(page.reason, `${at}.reason`);
     return {
@@ -157,8 +162,8 @@ function pages(value: unknown, where: string): PageEntry[] {
  * nothing in the input is mutated.
  */
 export function parseManifest(raw: unknown): Manifest {
-  const payload = record(raw, "payload must be an object");
-  const caller = record(payload.caller, "caller must be an object");
+  const payload = record(raw, "payload");
+  const caller = record(payload.caller, "caller");
   if (!TIERS.includes(caller.tier as Tier)) {
     throw new ManifestError("caller.tier is not a known tier");
   }
@@ -169,12 +174,12 @@ export function parseManifest(raw: unknown): Manifest {
 
   const desks = payload.desks.map((rawDesk, index) => {
     const at = `desks[${index}]`;
-    const desk = record(rawDesk, `${at} must be an object`);
+    const desk = record(rawDesk, at);
     const reason = optionalText(desk.reason, `${at}.reason`);
     return {
       id: text(desk.id, `${at}.id`),
       label: text(desk.label, `${at}.label`),
-      blurb: text(desk.blurb, `${at}.blurb`),
+      blurb: plainText(desk.blurb, `${at}.blurb`),
       access: access(desk.access, `${at}.access`),
       ...(reason === undefined ? {} : { reason }),
       pages: pages(desk.pages, `${at}.pages`),
