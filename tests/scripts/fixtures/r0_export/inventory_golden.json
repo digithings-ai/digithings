@@ -1,0 +1,125 @@
+{
+  "fixture_version": 1,
+  "algorithm": "sort entries by UTF-8 bytes of path; json.dumps(list of {mode,path,sha256,size,type}, sort_keys=True, separators=(',',':'), ensure_ascii=False) as UTF-8, no trailing newline; tree_digest = sha256 hex of those bytes",
+  "vectors": [
+    {
+      "name": "plan-leaf1-two-files",
+      "files": [
+        {
+          "path": "a.txt",
+          "content_utf8": "alpha\n",
+          "mode": "0644"
+        },
+        {
+          "path": "bin/run.sh",
+          "content_utf8": "#!/bin/sh\n",
+          "mode": "0755"
+        }
+      ],
+      "canonical_json": "[{\"mode\":\"0644\",\"path\":\"a.txt\",\"sha256\":\"b6a98d9ce9a2d9149288fa3df42d377c3e42737afdcdaf714e33c0a100b51060\",\"size\":6,\"type\":\"file\"},{\"mode\":\"0755\",\"path\":\"bin/run.sh\",\"sha256\":\"a8076d3d28d21e02012b20eaf7dbf75409a6277134439025f282e368e3305abf\",\"size\":10,\"type\":\"file\"}]",
+      "tree_digest": "7bed9e07f7a9a5e55cc0967bdd611af9a0ac489690875cdfe30893ac90343394"
+    },
+    {
+      "name": "utf8-byte-order-and-empty-file",
+      "files": [
+        {
+          "path": "z.txt",
+          "content_utf8": "zed\n",
+          "mode": "0644"
+        },
+        {
+          "path": "\ud83d\ude00.txt",
+          "content_utf8": "smile\n",
+          "mode": "0755"
+        },
+        {
+          "path": "\uff5e.txt",
+          "content_utf8": "tilde\n",
+          "mode": "0644"
+        },
+        {
+          "path": "\u00e9/\u00fc.txt",
+          "content_utf8": "umlaut\n",
+          "mode": "0644"
+        },
+        {
+          "path": "empty.txt",
+          "content_utf8": "",
+          "mode": "0644"
+        }
+      ],
+      "canonical_json": "[{\"mode\":\"0644\",\"path\":\"empty.txt\",\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\",\"size\":0,\"type\":\"file\"},{\"mode\":\"0644\",\"path\":\"z.txt\",\"sha256\":\"e4c81d6e661b430d874616bb2f2bbf7d5546cfd34097840a4a077991e80ef0dc\",\"size\":4,\"type\":\"file\"},{\"mode\":\"0644\",\"path\":\"\u00e9/\u00fc.txt\",\"sha256\":\"eefeabce9a2687ecae740bf791ad4e768b642ec837cc05e9677b25de098e2547\",\"size\":7,\"type\":\"file\"},{\"mode\":\"0644\",\"path\":\"\uff5e.txt\",\"sha256\":\"2e5eb29909463e08e713d1d4d0ea9f31efb7eb634eccd7682132a847bdbc855c\",\"size\":6,\"type\":\"file\"},{\"mode\":\"0755\",\"path\":\"\ud83d\ude00.txt\",\"sha256\":\"afdbe5c62eaa85fb1610acd334f294a746bbd9e361d6c336bceaf4e04edc8b3f\",\"size\":6,\"type\":\"file\"}]",
+      "tree_digest": "34fee784eecdafe2ee11439a7225298990255d30f5786b8c49c2a4547fc78f3c"
+    }
+  ],
+  "rejected_paths": [
+    {
+      "path": "../x",
+      "code": "path_traversal"
+    },
+    {
+      "path": "a/../../b",
+      "code": "path_traversal"
+    },
+    {
+      "path": "a/..",
+      "code": "path_traversal"
+    },
+    {
+      "path": "/etc/x",
+      "code": "absolute_path"
+    },
+    {
+      "path": "C:/x",
+      "code": "absolute_path"
+    },
+    {
+      "path": "C:\\x",
+      "code": "absolute_path"
+    },
+    {
+      "path": "a\\b",
+      "code": "invalid_path"
+    },
+    {
+      "path": "a//b",
+      "code": "invalid_path"
+    },
+    {
+      "path": "./a",
+      "code": "invalid_path"
+    },
+    {
+      "path": "a/./b",
+      "code": "invalid_path"
+    },
+    {
+      "path": "a/",
+      "code": "invalid_path"
+    },
+    {
+      "path": "",
+      "code": "invalid_path"
+    },
+    {
+      "path": "a\u0000b",
+      "code": "invalid_path"
+    },
+    {
+      "path": "a\u0001b",
+      "code": "invalid_path"
+    },
+    {
+      "path": "a\u007fb",
+      "code": "invalid_path"
+    },
+    {
+      "path": "e\u0301.txt",
+      "code": "invalid_path"
+    },
+    {
+      "path": "a\udcffb",
+      "code": "invalid_path"
+    }
+  ]
+}
