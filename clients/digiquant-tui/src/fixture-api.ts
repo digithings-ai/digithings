@@ -24,8 +24,54 @@ import {
   startFixtureApi as startServer,
   type FixtureApi,
 } from '../../../packages/tui-frame/src/fixture-server.ts';
+import { parseManifest, type Manifest } from '../../../packages/contract/src/desk-manifest';
 
 export type { FixtureApi };
+
+function page(path: string, label: string, status?: 'wip' | 'soon') {
+  return {
+    path,
+    label,
+    access: 'granted' as const,
+    ...(status ? { status } : {}),
+    blocks: [] as { id: string; route: string; access: 'granted' | 'locked' }[],
+  };
+}
+
+/** Public baseline the fixture serves at `/access/manifest`. */
+export function fixtureManifest(): Manifest {
+  return parseManifest({
+    caller: { tier: 'desk', groups: [] },
+    desks: [
+      {
+        id: 'baseline',
+        label: 'Baseline',
+        blurb: 'The house pipeline desk: brief, portfolio, pipeline and tools.',
+        access: 'granted',
+        pages: [
+          page('/brief', 'Brief'),
+          page('/portfolio', 'Portfolio'),
+          page('/portfolio/holdings', 'Holdings'),
+          page('/portfolio/attribution', 'Attribution'),
+          page('/portfolio/ledger', 'Ledger'),
+          page('/portfolio/tearsheet', 'Tearsheet'),
+          page('/portfolio/theses', 'Theses'),
+          page('/pipeline', 'Pipeline'),
+          page('/observability/traces', 'Traces'),
+          page('/strategies', 'Strategies', 'wip'),
+          page('/strategies/detail', 'Detail', 'wip'),
+          page('/strategies/deploy', 'Deploy', 'wip'),
+          page('/tools/terminal', 'Terminal', 'soon'),
+          page('/tools/gloomberb', 'Gloomberb', 'soon'),
+          page('/tools/vela', 'Vela', 'soon'),
+          page('/tools/digichat', 'digichat', 'wip'),
+          page('/settings', 'Settings'),
+          page('/settings/paper', 'Paper'),
+        ],
+      },
+    ],
+  });
+}
 
 type FixturePayload = {
   as_of: string;
@@ -136,9 +182,13 @@ function unpublishedRoute(route: string): { error: { code: string; message: stri
 
 /** Start the fixture API on a free loopback port. */
 export function startFixtureApi(options?: { unref?: boolean }): Promise<FixtureApi> {
+  const manifest = fixtureManifest();
   return startServer({
     unref: options?.unref,
     route: (pathname) => {
+      if (pathname === '/access/manifest') {
+        return { status: 200, body: manifest };
+      }
       const body = PAYLOADS[pathname];
       return body
         ? { status: 200, body }

@@ -23,7 +23,7 @@
 
 import { act } from 'react';
 import { testRender } from '@opentui/react/test-utils';
-import { startFixtureApi, type FixtureApi } from './fixture-api';
+import { fixtureManifest, startFixtureApi, type FixtureApi } from './fixture-api';
 import { makeRecordedFrame, type RecordedFrame } from '../../../packages/tui-frame/src/record.ts';
 import {
   cropMainDeskPane,
@@ -100,7 +100,7 @@ export async function captureDeskPane(options: CaptureOptions = {}): Promise<Rec
     process.argv = [argv[0] ?? 'digiquant-tui', path];
 
     const { App } = await import('./app');
-    const setup = await testRender(<App />, { width, height });
+    const setup = await testRender(<App initialManifest={fixtureManifest()} />, { width, height });
     try {
       // Two passes: the first lays the body out and measures it, the second
       // paints the face that fits.
