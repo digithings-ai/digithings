@@ -44,7 +44,7 @@ Every module is a small service with its own MCP server, so you can run the whol
 
 Requires Docker with Compose v2, `make`, and one LLM API key ([OpenRouter](https://openrouter.ai) is the default; see [docs/providers/](docs/providers/README.md) for the others).
 
-To run the tests on a clean machine you need Python 3.12 and [uv](https://docs.astral.sh/uv/), not the stack and not an API key. Baseline and unit tests do not make paid model calls.
+To run the tests on a clean machine you need Python 3.12 and [uv](https://docs.astral.sh/uv/), not the stack and not an API key. Node 20 or newer covers the Node packages. Public CI runs on Linux (`ubuntu-latest`). Baseline and unit tests do not make paid model calls.
 
 ```bash
 uv python install 3.12
