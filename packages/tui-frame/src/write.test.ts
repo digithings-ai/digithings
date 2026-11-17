@@ -18,11 +18,10 @@ const RECORD = makeRecordedFrame({
   cropped: { frame: "  chat thread\n  recorded", width: 17, height: 2 },
 });
 
-/** The committed fixtures the dashboard ships today. */
+/** The recorded-frame fixtures committed beside the TUI clients. */
 const FIXTURES = [
-  new URL("../../../apps/dashboard/fixtures/tui-frames/digichat-tui.json", import.meta.url),
-  new URL("../../../apps/dashboard/fixtures/tui-frames/digiquant-tui.json", import.meta.url),
   new URL("../../../clients/digichat-tui/fixtures/digichat-tui.json", import.meta.url),
+  new URL("../../../clients/digiquant-tui/fixtures/digiquant-tui.json", import.meta.url),
 ];
 
 test("the writer creates the parent directory and writes the serialized bytes", async () => {
