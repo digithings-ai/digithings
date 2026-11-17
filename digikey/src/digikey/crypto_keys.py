@@ -95,9 +95,14 @@ def load_or_create_signing_key() -> tuple[RSAPrivateKey, str]:
         "yes",
     )
     if not allow:
+        from digikey.startup_env import missing_required_env
+
+        missing = missing_required_env()
         raise RuntimeError(
-            "digikey requires DIGIKEY_PRIVATE_KEY_PEM, or set DIGIKEY_ALLOW_EPHEMERAL_KEY=1 "
-            "for a non-persistent dev key (JWKS rotates on restart)."
+            "digikey cannot start; set every required variable in one pass:\n  - "
+            + "\n  - ".join(missing)
+            + "\n(For local dev, .env.example ships DIGIKEY_ALLOW_EPHEMERAL_KEY=1; "
+            "production sets a stable DIGIKEY_PRIVATE_KEY_PEM.)"
         )
     # Parsed with int(), as uvicorn does; an unparseable value is refused too,
     # since it is not a clear single-process setting.

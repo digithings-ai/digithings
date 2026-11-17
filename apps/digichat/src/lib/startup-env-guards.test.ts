@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  assertAuthSecretUsable,
   assertDevAuthDisabledInProduction,
   isDevAuthEnabled,
   isProductionLike,
@@ -181,5 +182,49 @@ describe("guard call sites", () => {
     const guardIndex = auth.indexOf("assertDevAuthDisabledInProduction()");
     expect(guardIndex).toBeGreaterThan(-1);
     expect(guardIndex).toBeLessThan(auth.indexOf("const dev = devProvider()"));
+  });
+
+  it("refuses a missing or example AUTH_SECRET at startup", () => {
+    const instrumentation = read("../instrumentation.ts");
+    const guardIndex = instrumentation.indexOf("assertAuthSecretUsable()");
+    expect(guardIndex).toBeGreaterThan(-1);
+    // Before config/license/migration work and before the server serves.
+    for (const later of ["initDigichatConfigAtStartup", "initLicenseStateAtStartup", "runMigrate"]) {
+      expect(guardIndex).toBeLessThan(instrumentation.indexOf(later));
+    }
+  });
+});
+
+/** Values the app must refuse as the Auth.js session secret. */
+const UNUSABLE_AUTH_SECRETS: Array<string | undefined> = [
+  undefined,
+  "",
+  "   ",
+  "replace-with-openssl-rand-base64-32",
+];
+
+describe("assertAuthSecretUsable", () => {
+  it("refuses an unset, empty or example-placeholder secret", () => {
+    for (const value of UNUSABLE_AUTH_SECRETS) {
+      const env = value === undefined ? {} : { AUTH_SECRET: value };
+      expect(() => assertAuthSecretUsable(env)).toThrow(/AUTH_SECRET/);
+    }
+  });
+
+  it("treats the legacy NEXTAUTH_SECRET alias exactly like AUTH_SECRET", () => {
+    expect(() =>
+      assertAuthSecretUsable({ NEXTAUTH_SECRET: "replace-with-openssl-rand-base64-32" }),
+    ).toThrow(/AUTH_SECRET/);
+    // AUTH_SECRET wins when both are set, matching resolveAuthSecret().
+    expect(() =>
+      assertAuthSecretUsable({
+        AUTH_SECRET: "a-real-random-secret-value",
+        NEXTAUTH_SECRET: "replace-with-openssl-rand-base64-32",
+      }),
+    ).not.toThrow();
+  });
+
+  it("accepts a real random secret", () => {
+    expect(() => assertAuthSecretUsable({ AUTH_SECRET: "x".repeat(43) })).not.toThrow();
   });
 });
