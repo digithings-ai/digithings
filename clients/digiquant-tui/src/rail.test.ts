@@ -1,28 +1,62 @@
 import { expect, test } from "bun:test";
-import { navFromDesk } from "./desk-nav";
-import { RAIL_COLS, RAIL_COLS_DEFAULT, grantedDesk, railLine, railPaths, railRows, stepRailCols } from "./rail";
+import { parseManifest, type Manifest } from "../../../packages/contract/src/desk-manifest";
+import { deskFor, railPaths, railRows } from "./manifest";
+import { RAIL_COLS, RAIL_COLS_DEFAULT, railLine, stepRailCols } from "./rail";
 
-function webPaths(id: string): string[] {
-  const desk = grantedDesk(id);
-  if (!desk) return [];
-  return navFromDesk(desk).flatMap((group) =>
-    group.items.flatMap((item) => [item.path, ...(item.children ?? []).map((child) => child.path)]),
-  );
+function page(
+  path: string,
+  label: string,
+  extra: { status?: "wip" | "soon"; access?: "granted" | "locked"; reason?: string } = {},
+) {
+  return {
+    path,
+    label,
+    access: extra.access ?? ("granted" as const),
+    ...(extra.status ? { status: extra.status } : {}),
+    ...(extra.reason ? { reason: extra.reason } : {}),
+    blocks: [] as { id: string; route: string; access: "granted" | "locked" }[],
+  };
 }
 
-function webLabels(id: string): string[] {
-  const desk = grantedDesk(id);
-  if (!desk) return [];
-  return navFromDesk(desk).flatMap((group) =>
-    group.items.flatMap((item) => [item.label, ...(item.children ?? []).map((child) => child.label)]),
-  );
+/** Public baseline page list the live manifest serves (blocks omitted; they never become rows). */
+function baselineManifest(): Manifest {
+  return parseManifest({
+    caller: { tier: "desk", groups: [] },
+    desks: [
+      {
+        id: "baseline",
+        label: "Baseline",
+        blurb: "The house pipeline desk: brief, portfolio, pipeline and tools.",
+        access: "granted",
+        pages: [
+          page("/brief", "Brief"),
+          page("/portfolio", "Portfolio"),
+          page("/portfolio/holdings", "Holdings"),
+          page("/portfolio/attribution", "Attribution"),
+          page("/portfolio/ledger", "Ledger"),
+          page("/portfolio/tearsheet", "Tearsheet"),
+          page("/portfolio/theses", "Theses"),
+          page("/pipeline", "Pipeline"),
+          page("/observability/traces", "Traces"),
+          page("/strategies", "Strategies", { status: "wip" }),
+          page("/strategies/detail", "Detail", { status: "wip" }),
+          page("/strategies/deploy", "Deploy", { status: "wip" }),
+          page("/tools/terminal", "Terminal", { status: "soon" }),
+          page("/tools/gloomberb", "Gloomberb", { status: "soon" }),
+          page("/tools/vela", "Vela", { status: "soon" }),
+          page("/tools/digichat", "digichat", { status: "wip" }),
+          page("/settings", "Settings"),
+          page("/settings/paper", "Paper"),
+        ],
+      },
+    ],
+  });
 }
 
 test("the baseline rail is the web sidebar, in order", () => {
-  const rows = railRows("baseline").filter((row) => row.kind === "page");
-  expect(railPaths("baseline")).toEqual(webPaths("baseline"));
-  expect(rows.map((row) => row.label)).toEqual(webLabels("baseline"));
-  expect(railPaths("baseline")).toEqual([
+  const manifest = baselineManifest();
+  const rows = railRows(manifest, "baseline").filter((row) => row.kind === "page");
+  expect(railPaths(manifest, "baseline")).toEqual([
     "/brief",
     "/portfolio",
     "/portfolio/holdings",
@@ -42,13 +76,33 @@ test("the baseline rail is the web sidebar, in order", () => {
     "/settings",
     "/settings/paper",
   ]);
-  expect(railPaths("baseline")).not.toContain("/performance");
-  expect(railPaths("baseline")).not.toContain("/fx");
+  expect(rows.map((row) => row.label)).toEqual([
+    "Brief",
+    "Portfolio",
+    "Holdings",
+    "Attribution",
+    "Ledger",
+    "Tearsheet",
+    "Theses",
+    "Pipeline",
+    "Traces",
+    "Strategies",
+    "Detail",
+    "Deploy",
+    "Terminal",
+    "Gloomberb",
+    "Vela",
+    "digichat",
+    "Settings",
+    "Paper",
+  ]);
+  expect(railPaths(manifest, "baseline")).not.toContain("/performance");
+  expect(railPaths(manifest, "baseline")).not.toContain("/fx");
   const strategies = rows.find((row) => row.path === "/strategies");
   expect(strategies && railLine(strategies)).toBe("▾ /strategies [wip]");
   const vela = rows.find((row) => row.path === "/tools/vela");
   expect(vela && railLine(vela)).toBe("▸ /tools/vela [soon]");
-  expect(railRows("baseline").some((row) => row.kind === "title" && row.text === "tools")).toBe(true);
+  expect(railRows(manifest, "baseline").some((row) => row.kind === "title" && row.text === "tools")).toBe(true);
 });
 
 test("the rail steps larger and smaller and stops at the ends", () => {
@@ -59,7 +113,8 @@ test("the rail steps larger and smaller and stops at the ends", () => {
 });
 
 test("the public catalog has no invite-only desk", () => {
-  expect(grantedDesk("fx")).toBeNull();
-  expect(railPaths("fx")).toEqual([]);
-  expect(railRows("fx")).toEqual([]);
+  const manifest = baselineManifest();
+  expect(deskFor(manifest, "fx")).toBeUndefined();
+  expect(railPaths(manifest, "fx")).toEqual([]);
+  expect(railRows(manifest, "fx")).toEqual([]);
 });

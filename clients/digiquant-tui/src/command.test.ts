@@ -1,35 +1,90 @@
 import { expect, test } from "bun:test";
-import { commandPages, deskChoices, nextDesk, publicRailPaths, searchCommandPages } from "./command";
-import { DESKS } from "./desk-access";
-import { railPaths, railRows } from "./rail";
+import { parseManifest, type Manifest } from "../../../packages/contract/src/desk-manifest";
+import {
+  commandPages,
+  deskChoices,
+  nextDesk,
+  publicRailPaths,
+  searchCommandPages,
+} from "./command";
+import { railPaths, railRows } from "./manifest";
 
-function labels(id: string): string[] {
-  return railRows(id).flatMap((row) => (row.kind === "page" ? [row.label] : []));
+function page(
+  path: string,
+  label: string,
+  extra: { status?: "wip" | "soon" } = {},
+) {
+  return {
+    path,
+    label,
+    access: "granted" as const,
+    ...(extra.status ? { status: extra.status } : {}),
+    blocks: [] as { id: string; route: string; access: "granted" | "locked" }[],
+  };
+}
+
+function baselineManifest(): Manifest {
+  return parseManifest({
+    caller: { tier: "desk", groups: [] },
+    desks: [
+      {
+        id: "baseline",
+        label: "Baseline",
+        blurb: "The house pipeline desk: brief, portfolio, pipeline and tools.",
+        access: "granted",
+        pages: [
+          page("/brief", "Brief"),
+          page("/portfolio", "Portfolio"),
+          page("/portfolio/holdings", "Holdings"),
+          page("/portfolio/attribution", "Attribution"),
+          page("/portfolio/ledger", "Ledger"),
+          page("/portfolio/tearsheet", "Tearsheet"),
+          page("/portfolio/theses", "Theses"),
+          page("/pipeline", "Pipeline"),
+          page("/observability/traces", "Traces"),
+          page("/strategies", "Strategies", { status: "wip" }),
+          page("/strategies/detail", "Detail", { status: "wip" }),
+          page("/strategies/deploy", "Deploy", { status: "wip" }),
+          page("/tools/terminal", "Terminal", { status: "soon" }),
+          page("/tools/gloomberb", "Gloomberb", { status: "soon" }),
+          page("/tools/vela", "Vela", { status: "soon" }),
+          page("/tools/digichat", "digichat", { status: "wip" }),
+          page("/settings", "Settings"),
+          page("/settings/paper", "Paper"),
+        ],
+      },
+    ],
+  });
+}
+
+function labels(manifest: Manifest, id: string): string[] {
+  return railRows(manifest, id).flatMap((row) => (row.kind === "page" ? [row.label] : []));
 }
 
 test("the public desk dropdown is Baseline", () => {
-  expect(DESKS.every((desk) => desk.group === undefined)).toBe(true);
-  expect(DESKS.some((desk) => desk.id === "fx")).toBe(false);
-  expect(deskChoices().map((desk) => desk.id)).toEqual(["baseline"]);
-  expect(deskChoices().map((desk) => desk.label)).toEqual(["Baseline"]);
-  expect(deskChoices().some((desk) => desk.label.toLowerCase().includes("fx hub"))).toBe(false);
-  expect(nextDesk("baseline")).toBe("baseline");
-  expect(nextDesk("fx")).toBe("baseline");
+  const manifest = baselineManifest();
+  expect(deskChoices(manifest).map((desk) => desk.id)).toEqual(["baseline"]);
+  expect(deskChoices(manifest).map((desk) => desk.label)).toEqual(["Baseline"]);
+  expect(deskChoices(manifest).some((desk) => desk.label.toLowerCase().includes("fx hub"))).toBe(false);
+  expect(nextDesk(manifest, "baseline")).toBe("baseline");
+  expect(nextDesk(manifest, "fx")).toBe("baseline");
 });
 
 test("the public page list is the baseline rail", () => {
-  const hits = commandPages("baseline");
-  expect(hits.map((hit) => hit.path)).toEqual(railPaths("baseline"));
-  expect(hits.map((hit) => hit.label)).toEqual(labels("baseline"));
-  expect(publicRailPaths("fx")).toEqual(railPaths("baseline"));
-  expect(commandPages("fx").map((hit) => hit.path)).toEqual(railPaths("baseline"));
+  const manifest = baselineManifest();
+  const hits = commandPages(manifest, "baseline");
+  expect(hits.map((hit) => hit.path)).toEqual(railPaths(manifest, "baseline"));
+  expect(hits.map((hit) => hit.label)).toEqual(labels(manifest, "baseline"));
+  expect(publicRailPaths(manifest, "fx")).toEqual(railPaths(manifest, "baseline"));
+  expect(commandPages(manifest, "fx").map((hit) => hit.path)).toEqual(railPaths(manifest, "baseline"));
   expect(hits.some((hit) => hit.path === "/fx" || hit.path.startsWith("/fx/"))).toBe(false);
   const blob = JSON.stringify(hits).toLowerCase();
   expect(blob).not.toContain("fx hub");
 });
 
 test("a query matches the public path, label, and web href", () => {
-  expect(searchCommandPages("portfolio", "baseline").map((hit) => hit.path)).toEqual([
+  const manifest = baselineManifest();
+  expect(searchCommandPages(manifest, "portfolio", "baseline").map((hit) => hit.path)).toEqual([
     "/portfolio",
     "/portfolio/holdings",
     "/portfolio/attribution",
@@ -37,12 +92,16 @@ test("a query matches the public path, label, and web href", () => {
     "/portfolio/tearsheet",
     "/portfolio/theses",
   ]);
-  expect(searchCommandPages("vela", "baseline")[0]?.path).toBe("/tools/vela");
-  expect(searchCommandPages("gloomberb", "baseline")[0]?.path).toBe("/tools/gloomberb");
-  expect(searchCommandPages("digichat", "baseline").map((hit) => hit.label)).toEqual(["digichat"]);
-  expect(searchCommandPages("/app/tools/terminal/", "baseline").map((hit) => hit.label)).toEqual(["Terminal"]);
-  expect(searchCommandPages("fx", "baseline")).toEqual([]);
-  expect(searchCommandPages("fx hub", "baseline")).toEqual([]);
-  expect(searchCommandPages("luxalgo", "baseline")).toEqual([]);
-  expect(searchCommandPages("/", "baseline").map((hit) => hit.path)).toEqual(publicRailPaths("baseline"));
+  expect(searchCommandPages(manifest, "vela", "baseline")[0]?.path).toBe("/tools/vela");
+  expect(searchCommandPages(manifest, "gloomberb", "baseline")[0]?.path).toBe("/tools/gloomberb");
+  expect(searchCommandPages(manifest, "digichat", "baseline").map((hit) => hit.label)).toEqual(["digichat"]);
+  expect(searchCommandPages(manifest, "/app/tools/terminal/", "baseline").map((hit) => hit.label)).toEqual([
+    "Terminal",
+  ]);
+  expect(searchCommandPages(manifest, "fx", "baseline")).toEqual([]);
+  expect(searchCommandPages(manifest, "fx hub", "baseline")).toEqual([]);
+  expect(searchCommandPages(manifest, "luxalgo", "baseline")).toEqual([]);
+  expect(searchCommandPages(manifest, "/", "baseline").map((hit) => hit.path)).toEqual(
+    publicRailPaths(manifest, "baseline"),
+  );
 });
