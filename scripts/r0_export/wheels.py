@@ -10,7 +10,9 @@ This module is the evidence-producing half of the build-input contract:
 * ``export_requirements`` and ``merge_requirements`` turn ``uv export`` output
   into one deterministic, hash-pinned requirements file; ``verify_requirements``
   re-checks it line by line, because a whole-file hash alone would hide which
-  dependency changed.
+  dependency changed. The merged document holds exact pins only: R5 installs it
+  with ``--require-hashes``, so every line must use ``==`` and anything else is
+  refused as ``unexpected_export_line``.
 
 L2 (``members``), L3 (``source``) and L4 (``toolchain``) are not merged yet, so
 the functions take them by injection and duck-type only the fields they need.
@@ -531,10 +533,17 @@ def merge_requirements(
 ) -> str:
     """Merge per-package requirement lines into one deterministic document.
 
-    Identical lines collapse; the same package at two versions is a conflict;
-    markers are kept verbatim. Only registry lines carrying at least one
-    lowercase ``--hash=sha256:`` digest are accepted. Output is sorted by
-    package name then line, and newline-terminated.
+    Every line must be an exact pin: R5 installs the result with
+    ``--require-hashes``, so a frozen, hash-pinned export contains ``==``
+    requirements and nothing else. Any other operator (``!=``, ``>=``, ``<=``,
+    ``>``, ``<``, ``~=``, ``===``) or a line with no operator at all is refused
+    as ``unexpected_export_line`` before any pin is recorded.
+
+    Identical lines collapse; the same normalised package name at two different
+    versions is ``conflicting_requirement``; markers are kept verbatim. Only
+    registry lines carrying at least one lowercase ``--hash=sha256:`` digest are
+    accepted. Output is sorted by package name then line, and
+    newline-terminated.
     """
     groups = (
         list(lines_per_package.values())
@@ -554,17 +563,16 @@ def merge_requirements(
             _require_registry_line(line)
             _hash_coverage(line)
             match = _REQUIREMENT.match(line)
-            if match is None:
+            if match is None or match.group("operator") != "==":
                 raise WheelError("unexpected_export_line")
             name = _normalize(match.group("name"))
             version = match.group("version")
             if line in seen:
                 continue
-            if match.group("operator").startswith("=="):
-                previous = pins.get(name)
-                if previous is not None and previous != version:
-                    raise WheelError("conflicting_requirement", name)
-                pins[name] = version
+            previous = pins.get(name)
+            if previous is not None and previous != version:
+                raise WheelError("conflicting_requirement", name)
+            pins[name] = version
             seen.add(line)
             merged.append((name, line))
 

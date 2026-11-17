@@ -374,6 +374,43 @@ def test_a_line_without_hashes_is_refused() -> None:
     assert code_of(lambda: w.merge_requirements([["demo==1.0.0"]])) == "missing_hash_coverage"
 
 
+@pytest.mark.parametrize(
+    "line",
+    [
+        f"demo!=1.0 --hash={digest('demo-1.0')}",
+        f"demo>=1.0 --hash={digest('demo-1.0')}",
+        f"demo<2.0 --hash={digest('demo-2.0')}",
+        f"demo~=1.0 --hash={digest('demo-1.0')}",
+        f"demo===1.0 --hash={digest('demo-1.0')}",
+        f"demo --hash={digest('demo-1.0')}",
+    ],
+)
+def test_a_non_exact_pin_is_refused(line: str) -> None:
+    assert code_of(lambda: w.merge_requirements([[line]])) == "unexpected_export_line"
+
+
+def test_an_exact_pin_marker_is_preserved_verbatim() -> None:
+    line = f'demo==1.0 ; python_version < "3.12" --hash={digest("demo-1.0")}'
+    merged = w.merge_requirements([[line]])
+    assert merged.splitlines() == [line]
+
+
+def test_two_versions_of_one_package_are_a_conflict() -> None:
+    group = [
+        f"demo==1.0 --hash={digest('demo-1.0')}",
+        f"demo==2.0 --hash={digest('demo-2.0')}",
+    ]
+    assert code_of(lambda: w.merge_requirements([group])) == "conflicting_requirement"
+
+
+def test_normalised_names_are_still_a_conflict() -> None:
+    group = [
+        f"Foo_Bar==1.0 --hash={digest('foo-bar-1.0')}",
+        f"foo-bar==2.0 --hash={digest('foo-bar-2.0')}",
+    ]
+    assert code_of(lambda: w.merge_requirements([group])) == "conflicting_requirement"
+
+
 def test_output_is_sorted_and_newline_terminated() -> None:
     zeta = requirement("zeta", "1.0.0")
     alpha = requirement("alpha", "2.0.0")
