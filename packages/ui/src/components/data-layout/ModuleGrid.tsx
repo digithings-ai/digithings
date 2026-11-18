@@ -67,6 +67,13 @@ export interface ModuleGridItem {
 
 export interface ModuleGridProps {
   items: ModuleGridItem[];
+  /**
+   * Editorial reading order, by module id. Listed items lead, in the given
+   * order; unlisted items follow in the size order below. Sizes and weights
+   * still come from `lines`, so the mosaic stays sized by code — only the
+   * reading order changes. Default (absent) is the size order, unchanged.
+   */
+  order?: readonly string[];
   /** Shows the focused tile's "ask digichat" control and handles it. */
   onAsk?: (id: string) => void;
   /** Accessible name of the tile list. */
@@ -135,6 +142,26 @@ function sortBySize(items: ModuleGridItem[]): ModuleGridItem[] {
     if (b.lines === null) return -1;
     return b.lines - a.lines;
   });
+}
+
+/**
+ * Editorial order when `props.order` is set: listed ids lead in the given
+ * order, unlisted items follow in the size order. An id in `order` without a
+ * matching item is skipped, so the list stays truthful to what was handed in.
+ */
+function sortByOrder(
+  items: ModuleGridItem[],
+  order: readonly string[],
+): ModuleGridItem[] {
+  const rank = new Map<string, number>();
+  order.forEach((id, index) => {
+    if (!rank.has(id)) rank.set(id, index);
+  });
+  const sizeOrder = sortBySize(items);
+  const lead = sizeOrder.filter((item) => rank.has(item.module.id));
+  lead.sort((a, b) => (rank.get(a.module.id) ?? 0) - (rank.get(b.module.id) ?? 0));
+  const rest = sizeOrder.filter((item) => !rank.has(item.module.id));
+  return [...lead, ...rest];
 }
 
 /**
@@ -308,12 +335,16 @@ function readProbe(probe: HTMLElement, width: number): ContentNeed {
 
 export function ModuleGrid({
   items,
+  order,
   onAsk,
   label = "digithings modules, sized by lines of code",
   vhPerModule = 48,
   className,
 }: ModuleGridProps) {
-  const ordered = useMemo(() => sortBySize(items), [items]);
+  const ordered = useMemo(
+    () => (order ? sortByOrder(items, order) : sortBySize(items)),
+    [items, order],
+  );
   const baseWeights = useMemo(() => sizeWeights(ordered), [ordered]);
   const count = ordered.length;
 

@@ -24,12 +24,10 @@ export type SocialProfile = {
 };
 
 /** Live company profiles only. Do not add networks we do not run. */
+/** The profiles the row renders. The GitHub repository is withheld under the
+ * 2026-11 site embargo (no public-repo links until the cutover is decided);
+ * the row keeps the other profiles. */
 export const DIGITHINGS_SOCIALS: readonly SocialProfile[] = [
-  {
-    network: "github",
-    href: "https://github.com/digithings-ai/digithings",
-    label: "digithings on GitHub",
-  },
   {
     network: "x",
     href: "https://x.com/digithingsai",
