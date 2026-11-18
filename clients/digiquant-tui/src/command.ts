@@ -62,7 +62,7 @@ export function publicRailRows(manifest: Manifest, id: string): RailRow[] {
   const choices = deskChoices(manifest);
   const desk = choices.find((item) => item.id === id) ?? choices[0];
   if (!desk) return [];
-  const rows = railRows(manifest, desk.id).flatMap((row) => {
+  const rows = railRows(manifest, desk.id).flatMap((row): RailRow[] => {
     if (row.kind === "title") return [row];
     if (!isPublicPage(row.path)) return [];
     return [row];
