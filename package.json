@@ -29,8 +29,7 @@
     "nanoid@^3": "3.3.19",
     "express-rate-limit": "^8.7.0",
     "proxy-addr": "^2.0.8",
-    "source-map-js": "^1.2.2",
-    "@modelcontextprotocol/sdk": "^1.31.0"
+    "source-map-js": "^1.2.2"
   },
   "devDependencies": {
     "prettier": "^3.9.10"
