@@ -1,3 +1,4 @@
+import type { SubmitEvent } from "@opentui/core";
 import { useEffect, useRef, useState } from "react";
 import {
   CHAT_ROUTES,
@@ -154,7 +155,7 @@ export function ChatPage({
     };
   }, [activeId, api]);
 
-  const submit = (raw: string) => {
+  const submit = (raw: string | SubmitEvent) => {
     const text = (typeof raw === "string" ? raw : draft).trim();
     if (!text || notice) return;
     setDraft("");

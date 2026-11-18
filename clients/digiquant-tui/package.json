@@ -16,6 +16,9 @@
     "probe": "bun src/probe.ts",
     "test": "bun test"
   },
+  "devDependencies": {
+    "@types/bun": "1.4.4"
+  },
   "dependencies": {
     "@opentui/core": "0.5.14",
     "@opentui/react": "0.5.14",

@@ -1,5 +1,6 @@
 import { API_BASE as API } from "./api";
 import { writeFile } from "node:fs/promises";
+import type { SubmitEvent } from "@opentui/core";
 import { useKeyboard, useRenderer } from "@opentui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Manifest } from "../../../packages/contract/src/desk-manifest";
@@ -502,7 +503,7 @@ export function App({ initialManifest }: AppProps = {}) {
   };
   useKeyboard((key) => onKey.current(key));
 
-  const go = (raw: string) => {
+  const go = (raw: string | SubmitEvent) => {
     const live = manifestRef.current;
     const text = typeof raw === "string" ? raw : draftRef.current;
     const found = live ? searchCommandPages(live, text, deskRef.current).slice(0, COMMAND_LIMIT) : [];
