@@ -102,8 +102,6 @@ Every code change must trace to an issue on [Project #1](https://github.com/orgs
 1. `make task ISSUE=N` — puts you on `task/<N>-<slug>` (auto-links). This is the normal path.
 2. Or open a PR whose body contains `Fixes #N` / `Closes #N` / `Resolves #N`.
 
-`.github/workflows/pr-linkage.yml` fails PRs that satisfy neither.
-
 ### The normal loop
 
 ```bash
@@ -125,8 +123,6 @@ Quality bar is **review** ([CODE_REVIEW_POLICY.md](docs/agents/CODE_REVIEW_POLIC
 ### GitHub project automation
 
 - `scripts/create_issue.sh` auto-adds new issues to Project #1.
-- `.github/workflows/project-route-issues.yml` routes each issue to its module project based on `component:*` label (epics + cross-cutting → Project #1); also the backup for UI-filed issues.
-- `.github/workflows/pr-linkage.yml` enforces issue↔PR linkage.
 
 ---
 
@@ -151,7 +147,6 @@ Full list in [AGENTS.md](AGENTS.md). The ones that most often trip new contribut
 - **Pydantic v2 structured outputs** — no raw dicts crossing module boundaries.
 - **Loopback binding** for local dev servers; never `0.0.0.0` by default.
 - **Human gates before any live trade** — the live-trading path guard is hard-wired into the pre-push hook.
-- **`projects/` is confidential** — never push to public remotes.
 
 ### Before touching a component
 

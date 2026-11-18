@@ -8,7 +8,7 @@ body:
       value: |
         Add labels `component:<name>` and `priority:<critical|high|medium|low>`.
         Dispatch tier comes from the component (`tiers` in `scripts/project_routing.json`).
-        Conventions: `docs/agent-backlog/README.md`.
+        See `docs/agents/EXECUTION_TIERS.md`.
   - type: dropdown
     id: component
     attributes:
@@ -67,14 +67,13 @@ body:
         someone else's data, endpoint, authentication flow or vendor-specific
         constant.
 
-        **No third-party data access merges without a vendor terms record in the private vendor-records store
-        (local only, never committed here), written when the integration is proposed — not at review time.**
+        **No third-party data access merges without a vendor terms record; a maintainer records it when the integration is proposed.**
 
         Give the vendor and say whether the record exists. If the entry does not exist yet, say
-        so; writing it is part of this task. An open-source `LICENSE` in the
+        so. A maintainer writes it when the integration is proposed. An open-source `LICENSE` in the
         vendor's repository does not cover their data. Reading their public terms
         is not outreach — contacting them is the maintainer's decision.
-      placeholder: "Vendor: <name>\nRecord: private vendor-records store (exists | to write)"
+      placeholder: "Vendor: <name>\nRecord: exists | a maintainer writes it when the integration is proposed"
     validations:
       required: false
   - type: textarea
