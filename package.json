@@ -20,7 +20,7 @@
     "format:check": "prettier --check ."
   },
   "overrides": {
-    "next": "16.4.2",
+    "next": "16.4.6",
     "js-yaml": "^4.3.2",
     "hono": "^4.13.8",
     "fast-uri": "^3.1.8",
@@ -29,8 +29,7 @@
     "nanoid@^3": "3.3.19",
     "express-rate-limit": "^8.7.0",
     "proxy-addr": "^2.0.8",
-    "source-map-js": "^1.2.2",
-    "@modelcontextprotocol/sdk": "^1.31.0"
+    "source-map-js": "^1.2.2"
   },
   "devDependencies": {
     "prettier": "^3.9.10"
