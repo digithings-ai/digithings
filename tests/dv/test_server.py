@@ -1676,7 +1676,7 @@ def test_filesystem_route_503_when_the_only_mapped_prefix_normalizes_to_empty(
     resp = TestClient(server.app).get(
         "/v1/notes", headers=auth_headers(scopes=[SCOPE_READ], tenant_slug="digithings")
     )
-    assert resp.status_code == 503
+    assert resp.status_code == 503, resp.text
 
 
 @pytest.mark.parametrize("empty_prefix", ["/", "///", "   ", ".md"])

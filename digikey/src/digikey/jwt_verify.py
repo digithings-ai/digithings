@@ -22,6 +22,11 @@ class JwtVerificationError(Exception):
 
 
 _DEFAULT_JWKS_CACHE_SEC = 300
+# PyJWT rejects an iat even a fraction of a second in the future. A backward
+# clock step between issue and verify is a 401 before the route runs (Public CI
+# unit, one request). 10s covers that step and stays under the 30s-expired
+# rejection in tests/dg/test_mcp_server.py.
+_CLOCK_SKEW_LEEWAY_SEC = 10
 _jwks_client: PyJWKClient | None = None
 _jwks_client_url: str | None = None
 
@@ -69,6 +74,7 @@ def decode_token(token: str, *, options: dict[str, Any] | None = None) -> TokenC
                 algorithms=["RS256"],
                 audience=_audience_list(),
                 issuer=_issuer(),
+                leeway=_CLOCK_SKEW_LEEWAY_SEC,
                 options=opts,  # type: ignore[arg-type]
             )
         except (jwt.PyJWTError, httpx.HTTPError, OSError, ValueError, TypeError) as e:
@@ -81,6 +87,7 @@ def decode_token(token: str, *, options: dict[str, Any] | None = None) -> TokenC
                 algorithms=["RS256"],
                 audience=_audience_list(),
                 issuer=_issuer(),
+                leeway=_CLOCK_SKEW_LEEWAY_SEC,
                 options=opts,  # type: ignore[arg-type]
             )
         except jwt.PyJWTError as e:
