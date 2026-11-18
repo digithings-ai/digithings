@@ -1,14 +1,11 @@
-# digiquant app — keyboard shortcuts
+# digiquant keyboard shortcuts
 
-The digiquant app is the Brief desk, served at **`/app`** on digiquant.io
-(`/app/brief` redirects to `/app`). The old terminal app (`apps/digiquant-app`)
-is parked, not deleted: its keyboard map was carried over to the desk (owner
-decision 2026-10-11), and the package stays in the tree as one of the inputs to
-the desk consolidation (`docs/plans/deslop-epic.md`, slice UC).
+The map in this tree is `clients/digiquant-tui/src/shortcuts.ts`.
+`apps/digiquant-web/components/desk/shortcuts.ts` and `apps/digiquant-app`
+are not in this tree.
 
-Source of truth: `apps/digiquant-web/components/desk/shortcuts.ts`. Press `?`
-anywhere in the app to see this list. Keys match the digiquant TUI
-(`clients/digiquant-tui/src/app.tsx`) where the TUI has the same action.
+Keys match the digiquant TUI (`clients/digiquant-tui/src/app.tsx`) where the
+TUI has the same action.
 
 | Keys | Action | TUI |
 |---|---|---|
