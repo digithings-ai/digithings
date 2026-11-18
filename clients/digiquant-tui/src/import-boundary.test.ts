@@ -92,22 +92,8 @@ const DELETED_APP_RE = /apps\/(?:digiquant-web|dashboard-api|dashboard)/g;
 
 type KnownGap = { file: string; path: string; issue: number };
 
-function dashFixture(name: string): string {
-  return ["apps", "dashboard", "fixtures", "tui-frames", name].join("/");
-}
-
-const KNOWN_GAPS: KnownGap[] = [
-  {
-    file: "packages/tui-frame/src/write.test.ts",
-    path: dashFixture("digichat-tui.json"),
-    issue: 112,
-  },
-  {
-    file: "packages/tui-frame/src/write.test.ts",
-    path: dashFixture("digiquant-tui.json"),
-    issue: 112,
-  },
-];
+/** Empty. The apps/dashboard fixture paths are no longer referenced. */
+const KNOWN_GAPS: KnownGap[] = [];
 
 /**
  * Every client that ships in this repo, not just this one: a deleted-app import
