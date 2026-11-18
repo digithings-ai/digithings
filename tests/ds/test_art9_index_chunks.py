@@ -23,6 +23,8 @@ from digisearch.pipeline import ingest as ingest_module
 from digisearch.pipeline.ingest import IngestError, index_chunks
 from digisearch.search import _stub
 
+pytestmark = pytest.mark.unit
+
 REFUSED_CODE = "art9_special_category"
 REFUSED_STATUS = 422
 
