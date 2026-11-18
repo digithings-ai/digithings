@@ -35,3 +35,4 @@ A bundler that already compiles TS (Vite, tsup, Bun) resolves the source
 directly and needs no extra configuration.
 
 Tests: `npm test --workspace @digithings-ai/catalog`.
+Typecheck: `npm run typecheck --workspace @digithings-ai/catalog`.
