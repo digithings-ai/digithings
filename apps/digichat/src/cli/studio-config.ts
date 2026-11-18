@@ -7,12 +7,13 @@
  * get and diff read the raw overlay. validate, set and unset check the
  * document after `extends` expansion. set and unset edit that raw file with
  * the YAML document API so comments stay, and they rename a temp file in the
- * same directory into place. A value that is already there, or a path that
+ * same directory into place after copying the original file mode. A value that
+ * is already there, or a path that
  * is already absent, does not rewrite the file. A write is refused when the
  * expanded document would no longer parse.
  */
 
-import { readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { isMap, isSeq, parseDocument, type Document, type Node } from "yaml";
 import { expandDigichatDocument } from "../lib/deploy-config/loader";
@@ -260,9 +261,16 @@ function unsetPath(doc: Document, parts: string[]): { changed: boolean; error?: 
 
 function writeAtomic(file: string, text: string): StudioOutcome | null {
   const body = text.endsWith("\n") ? text : `${text}\n`;
+  let mode: number;
+  try {
+    mode = statSync(file).mode & 0o777;
+  } catch {
+    return fail(2, `cannot write ${file}`, { path: file });
+  }
   const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.${Date.now()}.tmp`);
   try {
     writeFileSync(tmp, body, "utf8");
+    chmodSync(tmp, mode);
     renameSync(tmp, file);
     return null;
   } catch {

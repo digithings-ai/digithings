@@ -1,4 +1,4 @@
-# Studio S2 extend target. Not a shipped tenant.
+# Studio S2 extend target. Not a shipped tenant and not a devkit example.
 version: 1
 schema_version: 2
 deployment:

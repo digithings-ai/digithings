@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -121,18 +121,34 @@ describe("studio config verbs", () => {
     expect(result.body.value).toBe(1);
   });
 
-  it("validates an extends: examples/base.yaml overlay instead of rejecting the key", () => {
+  it("validates an extends: fixtures/base.yaml overlay instead of rejecting the key", () => {
     const dir = mkdtempSync(join(tmpdir(), "studio-config-"));
     dirs.push(dir);
     const file = join(dir, "overlay.yaml");
     writeFileSync(
       file,
-      "# keep me\nversion: 1\nschema_version: 2\nextends: examples/base.yaml\ndeployment:\n  chrome:\n    title: from overlay\n",
+      "# keep me\nversion: 1\nschema_version: 2\nextends: fixtures/base.yaml\ndeployment:\n  chrome:\n    title: from overlay\n",
     );
     const result = runStudioConfig(["config", "validate", "--config", file], {});
     expect(result.exitCode).toBe(0);
     expect(String(result.body.error ?? "")).not.toContain("Unrecognized key");
     expect(result.body.schema_version).toBe(2);
+  });
+
+  it("keeps mode 0600 after set", () => {
+    const file = fixture();
+    chmodSync(file, 0o600);
+    const set = runStudioConfig([
+      "config",
+      "set",
+      "deployment.chrome.title",
+      JSON.stringify("kept mode"),
+      "--config",
+      file,
+    ]);
+    expect(set.exitCode).toBe(0);
+    expect(set.body.changed).toBe(true);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
   });
 
   it("keeps a schema_version 1 file readable and settable without dropping its comment", () => {
