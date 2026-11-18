@@ -1426,3 +1426,102 @@ describe("YAML token tenants default to auth: session (DIG-3585)", () => {
     expect(cfg.hosts?.["tenantb.example.com"]?.auth).toBe("session");
   });
 });
+
+describe("schema_version: the document format marker reaches the loaded config", () => {
+  const DOC = (marker?: string) =>
+    [
+      "version: 1",
+      ...(marker ? [marker] : []),
+      "deployment:",
+      "  slug: house",
+      "  backend:",
+      "    type: digigraph",
+      "",
+    ].join("\n");
+
+  it("loads a schema_version: 2 document and carries the marker", () => {
+    const cfg = loadDigichatConfig({ env: { DIGICHAT_CONFIG_YAML: DOC("schema_version: 2") } });
+    expect(cfg.deployment?.slug).toBe("house");
+    expect(cfg.schema_version).toBe(2);
+  });
+
+  it("keeps a marker-less document exactly as before", () => {
+    const cfg = loadDigichatConfig({ env: { DIGICHAT_CONFIG_YAML: DOC() } });
+    expect(cfg.deployment?.slug).toBe("house");
+    expect(cfg.schema_version).toBeUndefined();
+  });
+
+  it("migrates an explicit schema_version: 1 document forward (identity)", () => {
+    const cfg = loadDigichatConfig({ env: { DIGICHAT_CONFIG_YAML: DOC("schema_version: 1") } });
+    expect(cfg.deployment?.slug).toBe("house");
+    expect(cfg.schema_version).toBe(2);
+  });
+
+  it("fails closed on an unknown version, naming the winning source", () => {
+    expect(() =>
+      loadDigichatConfig({ env: { DIGICHAT_CONFIG_YAML: DOC("schema_version: 3") } }),
+    ).toThrow(/DIGICHAT_CONFIG_YAML: unsupported schema_version 3/);
+  });
+
+  it("keeps the marker through the DIGICHAT_EMBED_TENANTS registry merge", () => {
+    const cfg = loadDigichatConfig({
+      env: {
+        DIGICHAT_CONFIG_YAML: DOC("schema_version: 2"),
+        DIGICHAT_EMBED_TENANTS: JSON.stringify({
+          "tenant.example.com": {
+            slug: "tenant",
+            token: "fixture-token",
+            gateMode: "ungated",
+            backend: { type: "digigraph" },
+            models: { available: ["tenant-model"] },
+          },
+        }),
+      },
+    });
+    expect(cfg.hosts?.["tenant.example.com"]?.slug).toBe("tenant");
+    expect(cfg.schema_version).toBe(2);
+  });
+});
+
+describe("config/digithings.yaml: the shipped house document (one-config S1)", () => {
+  const configDir = new URL("../../../config/", import.meta.url);
+  const fixturesDir = new URL("./__fixtures__/", import.meta.url);
+
+  /** A shipped document through the real loader, exactly as the container would. */
+  function loadShipped(name: string, base: URL) {
+    return loadDigichatConfig({
+      fileContents: readFileSync(new URL(name, base), "utf8"),
+      env: {},
+    });
+  }
+
+  it("declares schema_version 2 and loads through the real loader", () => {
+    const cfg = loadShipped("digithings.yaml", configDir);
+    expect(cfg.schema_version).toBe(2);
+    expect(cfg.version).toBe(1);
+    expect(Object.keys(cfg.hosts ?? {})).toEqual(["digithings.ai"]);
+  });
+
+  it("resolves the same digithings.ai deployment as the live KV config-yaml document", () => {
+    const actual = matchHostDeployment("digithings.ai", loadShipped("digithings.yaml", configDir));
+    const expected = matchHostDeployment(
+      "digithings.ai",
+      loadShipped("live-kv-config-yaml.yaml", fixturesDir),
+    );
+    expect(actual).not.toBeNull();
+    expect(expected).not.toBeNull();
+
+    // DIG-5715: the shipped document pins the house tool-call cap at 20; the
+    // live KV snapshot still carries the operator's old 5. Everything else —
+    // guardrails included — must stay identical, so a drift in the shipped
+    // document reads as a failure here, not as a silent change.
+    const { guardrails: actualGuardrails, ...actualRest } = actual!;
+    const { guardrails: expectedGuardrails, ...expectedRest } = expected!;
+    expect(actualRest).toEqual(expectedRest);
+    const { maxToolCallsPerTurn: actualCap, ...actualGuardrailRest } = actualGuardrails ?? {};
+    const { maxToolCallsPerTurn: expectedCap, ...expectedGuardrailRest } = expectedGuardrails ?? {};
+    expect(actualGuardrailRest).toEqual(expectedGuardrailRest);
+    expect(actualCap).toBe(20);
+    expect(expectedCap).toBe(5);
+  });
+});

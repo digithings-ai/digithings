@@ -1,4 +1,9 @@
 version: 1
+# Document format version (one-config epic, studio leaf S1). `version` above
+# is the internal config shape version; `schema_version` names the document
+# format. 2 is current. A legacy document omits the marker and parses as
+# before; an unknown value fails closed at load (deploy-config/migrations.ts).
+schema_version: 2
 # The digithings.ai house deployment, as one complete document.
 #
 # This is the deployment that serves digithings.ai today, written out in full

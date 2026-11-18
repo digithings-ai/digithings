@@ -13,6 +13,13 @@
  * counts as absent, so the file is still read. `DIGICHAT_EMBED_TENANTS` is
  * merged over whichever document won, exactly as before.
  *
+ * A document may declare its format with a top-level `schema_version` marker
+ * (one-config epic, studio leaf S1): `2` is the current format, `1` is
+ * migrated forward (identity), and anything else is refused fail-closed with
+ * a clear message before the schema parse (`deploy-config/migrations.ts`). A
+ * document with no marker is a legacy v1 document and parses exactly as
+ * before.
+ *
  * Fail closed on invalid document / invalid tenants JSON.
  *
  * Server-only — never import from client components (use `@/lib/deploy-config`
@@ -366,6 +373,9 @@ function applyEnvOverlay(
 ): DigichatConfig {
   const next: DigichatConfig = {
     version: 1,
+    // The document's format marker survives the overlay: a v2 document stays
+    // recognisable as one after the env secrets are applied.
+    ...(config.schema_version ? { schema_version: config.schema_version } : {}),
     deployment: config.deployment ? structuredClone(config.deployment) : undefined,
     hosts: config.hosts ? structuredClone(config.hosts) : undefined,
   };
@@ -637,6 +647,9 @@ function mergeEmbedTenantsOverlay(
   return parseDigichatConfig(
     {
       version: 1,
+      // The winning document's format marker carries through the registry
+      // merge, same as through the env overlay.
+      ...(config?.schema_version ? { schema_version: config.schema_version } : {}),
       ...(config?.deployment ? { deployment: unresolveCatalog(config.deployment) } : {}),
       hosts,
     },
