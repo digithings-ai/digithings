@@ -1,0 +1,409 @@
+/**
+ * Studio config verbs (leaf S2): get, set, unset, validate, diff.
+ *
+ * No TTY and no stdin. Agents call this with a config path. JSON goes to
+ * stdout. Exit 0 is ok, 1 is invalid, 2 is an IO failure.
+ *
+ * get and diff read the raw overlay. validate, set and unset check the
+ * document after `extends` expansion. set and unset edit that raw file with
+ * the YAML document API so comments stay, and they rename a temp file in the
+ * same directory into place after copying the original file mode. A value that
+ * is already there, or a path that
+ * is already absent, does not rewrite the file. A write is refused when the
+ * expanded document would no longer parse.
+ */
+
+import { chmodSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
+import { isMap, isSeq, parseDocument, type Document, type Node } from "yaml";
+import { expandDigichatDocument } from "../lib/deploy-config/loader";
+import { parseDigichatConfig } from "../lib/deploy-config/schema";
+
+export type StudioExit = 0 | 1 | 2;
+
+export type StudioOutcome = {
+  exitCode: StudioExit;
+  body: Record<string, unknown>;
+};
+
+const VERBS = new Set(["get", "set", "unset", "validate", "diff"]);
+
+type Flags = {
+  configPath: string | null;
+  against: string | null;
+  json: boolean;
+  verb: string | null;
+  positionals: string[];
+  error: string | null;
+};
+
+function fail(exitCode: StudioExit, error: string, extra: Record<string, unknown> = {}): StudioOutcome {
+  return { exitCode, body: { ok: false, error, ...extra } };
+}
+
+function ok(body: Record<string, unknown>): StudioOutcome {
+  return { exitCode: 0, body: { ok: true, ...body } };
+}
+
+export function parseStudioArgs(argv: string[], env: NodeJS.ProcessEnv): Flags {
+  const flags: Flags = {
+    configPath: env.DIGICHAT_CONFIG_PATH?.trim() || null,
+    against: null,
+    json: false,
+    verb: null,
+    positionals: [],
+    error: null,
+  };
+  const args = argv[0] === "studio" ? argv.slice(1) : argv;
+  const rest = args[0] === "config" ? args.slice(1) : args;
+  for (let i = 0; i < rest.length; i += 1) {
+    const token = rest[i];
+    if (token === "--json") {
+      flags.json = true;
+      continue;
+    }
+    if (token === "--config" || token === "--against") {
+      const value = rest[i + 1];
+      if (!value || value.startsWith("--")) {
+        flags.error = `${token} needs a path`;
+        return flags;
+      }
+      if (token === "--config") flags.configPath = value;
+      else flags.against = value;
+      i += 1;
+      continue;
+    }
+    if (token.startsWith("--")) {
+      flags.error = `unknown flag ${token}`;
+      return flags;
+    }
+    if (!flags.verb) {
+      flags.verb = token;
+      continue;
+    }
+    flags.positionals.push(token);
+  }
+  return flags;
+}
+
+function partsOf(path: string): string[] | null {
+  if (!path || path.startsWith(".") || path.endsWith(".") || path.includes("..")) return null;
+  const parts = path.split(".");
+  if (parts.some((part) => part === "" || part === "__proto__" || part === "prototype" || part === "constructor")) {
+    return null;
+  }
+  return parts;
+}
+
+function jsonValue(node: unknown): unknown {
+  if (node !== null && typeof node === "object" && "toJSON" in node && typeof node.toJSON === "function") {
+    return node.toJSON();
+  }
+  return node;
+}
+
+function sameValue(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
+function readDocument(file: string): { doc: Document } | { error: StudioOutcome } {
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return { error: fail(2, code === "ENOENT" ? `config not found: ${file}` : `cannot read ${file}`, { path: file }) };
+  }
+  const doc = parseDocument(text);
+  if (doc.errors.length > 0) {
+    return { error: fail(1, `invalid YAML: ${doc.errors[0].message}`, { path: file }) };
+  }
+  if (doc.contents != null && !isMap(doc.contents)) {
+    return { error: fail(1, "config root must be a mapping", { path: file }) };
+  }
+  return { doc };
+}
+
+function plainRecord(doc: Document, file: string): { record: Record<string, unknown> } | { error: StudioOutcome } {
+  let plain: unknown;
+  try {
+    plain = doc.toJS();
+  } catch (err) {
+    return { error: fail(1, `invalid YAML: ${(err as Error).message}`, { path: file }) };
+  }
+  if (plain == null) return { record: {} };
+  if (typeof plain !== "object" || Array.isArray(plain)) {
+    return { error: fail(1, "config root must be a mapping", { path: file }) };
+  }
+  return { record: plain as Record<string, unknown> };
+}
+
+function checkedConfig(doc: Document, file: string): { schemaVersion: unknown } | { error: StudioOutcome } {
+  const plain = plainRecord(doc, file);
+  if ("error" in plain) return plain;
+  try {
+    const parsed = parseDigichatConfig(expandDigichatDocument(plain.record), file);
+    return { schemaVersion: parsed.schema_version ?? null };
+  } catch (err) {
+    return { error: fail(1, (err as Error).message, { path: file }) };
+  }
+}
+
+function rootCollection(doc: Document): Node | null {
+  if (doc.contents == null) {
+    const created = doc.createNode({});
+    doc.contents = created;
+  }
+  return isMap(doc.contents) || isSeq(doc.contents) ? doc.contents : null;
+}
+
+function lookup(root: Node, parts: string[]): { found: boolean; value?: unknown; error?: string } {
+  let cursor: unknown = root;
+  for (const part of parts) {
+    if (isSeq(cursor)) {
+      if (!/^\d+$/.test(part)) return { found: false, error: `${part} is not an index` };
+      const index = Number(part);
+      if (index >= cursor.items.length) return { found: false };
+      cursor = cursor.get(index, true);
+      continue;
+    }
+    if (!isMap(cursor)) return { found: false };
+    if (!cursor.has(part)) return { found: false };
+    cursor = cursor.get(part, true);
+  }
+  return { found: true, value: jsonValue(cursor) };
+}
+
+function setPath(doc: Document, parts: string[], value: unknown): { changed: boolean; error?: string } {
+  let cursor = rootCollection(doc);
+  if (!isMap(cursor)) return { changed: false, error: "config root must be a mapping" };
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const part = parts[i];
+    const nextIsIndex = /^\d+$/.test(parts[i + 1]);
+    if (isSeq(cursor)) {
+      if (!/^\d+$/.test(part)) return { changed: false, error: `${part} is not an index` };
+      const index = Number(part);
+      if (index >= cursor.items.length) return { changed: false, error: `missing ${parts.slice(0, i + 1).join(".")}` };
+      const child: unknown = cursor.get(index, true);
+      if (isMap(child) || isSeq(child)) {
+        cursor = child;
+        continue;
+      }
+      const created = doc.createNode(nextIsIndex ? [] : {});
+      cursor.set(index, created);
+      if (!isMap(created) && !isSeq(created)) return { changed: false, error: "cannot write there" };
+      cursor = created;
+      continue;
+    }
+    if (!isMap(cursor)) return { changed: false, error: `cannot write under ${parts.slice(0, i).join(".")}` };
+    const existing: unknown = cursor.has(part) ? cursor.get(part, true) : undefined;
+    if (isMap(existing) || isSeq(existing)) {
+      cursor = existing;
+      continue;
+    }
+    if (existing !== undefined && !nextIsIndex) {
+      return { changed: false, error: `cannot write under ${parts.slice(0, i + 1).join(".")}` };
+    }
+    const created = doc.createNode(nextIsIndex ? [] : {});
+    cursor.set(part, created);
+    if (!isMap(created) && !isSeq(created)) return { changed: false, error: "cannot write there" };
+    cursor = created;
+  }
+  const key = parts[parts.length - 1];
+  const node = doc.createNode(value);
+  if (isSeq(cursor)) {
+    if (!/^\d+$/.test(key)) return { changed: false, error: `${key} is not an index` };
+    const index = Number(key);
+    if (index > cursor.items.length) return { changed: false, error: `index ${key} is past the end` };
+    if (index < cursor.items.length && sameValue(jsonValue(cursor.get(index, true)), value)) {
+      return { changed: false };
+    }
+    cursor.set(index, node);
+    return { changed: true };
+  }
+  if (!isMap(cursor)) return { changed: false, error: "cannot write there" };
+  if (cursor.has(key) && sameValue(jsonValue(cursor.get(key, true)), value)) return { changed: false };
+  cursor.set(key, node);
+  return { changed: true };
+}
+
+function unsetPath(doc: Document, parts: string[]): { changed: boolean; error?: string } {
+  if (!isMap(doc.contents) && !isSeq(doc.contents)) return { changed: false };
+  let cursor: Node = doc.contents;
+  for (let i = 0; i < parts.length - 1; i += 1) {
+    const part = parts[i];
+    if (isSeq(cursor)) {
+      if (!/^\d+$/.test(part)) return { changed: false, error: `${part} is not an index` };
+      const index = Number(part);
+      if (index >= cursor.items.length) return { changed: false };
+      const child: unknown = cursor.get(index, true);
+      if (!isMap(child) && !isSeq(child)) return { changed: false };
+      cursor = child;
+      continue;
+    }
+    if (!isMap(cursor) || !cursor.has(part)) return { changed: false };
+    const child: unknown = cursor.get(part, true);
+    if (!isMap(child) && !isSeq(child)) return { changed: false };
+    cursor = child;
+  }
+  const key = parts[parts.length - 1];
+  if (isSeq(cursor)) {
+    if (!/^\d+$/.test(key)) return { changed: false, error: `${key} is not an index` };
+    const index = Number(key);
+    if (index >= cursor.items.length) return { changed: false };
+    cursor.delete(index);
+    return { changed: true };
+  }
+  if (!isMap(cursor) || !cursor.has(key)) return { changed: false };
+  cursor.delete(key);
+  return { changed: true };
+}
+
+function writeAtomic(file: string, text: string): StudioOutcome | null {
+  const body = text.endsWith("\n") ? text : `${text}\n`;
+  let mode: number;
+  try {
+    mode = statSync(file).mode & 0o777;
+  } catch {
+    return fail(2, `cannot write ${file}`, { path: file });
+  }
+  const tmp = join(dirname(file), `.${basename(file)}.${process.pid}.${Date.now()}.tmp`);
+  try {
+    writeFileSync(tmp, body, "utf8");
+    chmodSync(tmp, mode);
+    renameSync(tmp, file);
+    return null;
+  } catch {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // The temp file was never created, or it was already renamed.
+    }
+    return fail(2, `cannot write ${file}`, { path: file });
+  }
+}
+
+function persist(file: string, doc: Document): StudioOutcome | null {
+  const checked = checkedConfig(doc, file);
+  if ("error" in checked) return checked.error;
+  return writeAtomic(file, doc.toString());
+}
+
+function flatten(value: unknown, prefix: string, out: Map<string, unknown>): void {
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => flatten(item, prefix ? `${prefix}.${index}` : String(index), out));
+    if (value.length === 0) out.set(prefix, []);
+    return;
+  }
+  if (value !== null && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    if (entries.length === 0 && prefix) out.set(prefix, {});
+    for (const [key, child] of entries) flatten(child, prefix ? `${prefix}.${key}` : key, out);
+    return;
+  }
+  if (prefix) out.set(prefix, value);
+}
+
+function diffDocs(left: Record<string, unknown>, right: Record<string, unknown>): Array<Record<string, unknown>> {
+  const a = new Map<string, unknown>();
+  const b = new Map<string, unknown>();
+  flatten(left, "", a);
+  flatten(right, "", b);
+  const keys = [...new Set([...a.keys(), ...b.keys()])].sort();
+  const changes: Array<Record<string, unknown>> = [];
+  for (const key of keys) {
+    const before = a.has(key) ? a.get(key) : undefined;
+    const after = b.has(key) ? b.get(key) : undefined;
+    if (!a.has(key)) changes.push({ path: key, before: null, after });
+    else if (!b.has(key)) changes.push({ path: key, before, after: null });
+    else if (!sameValue(before, after)) changes.push({ path: key, before, after });
+  }
+  return changes;
+}
+
+export function runStudioConfig(argv: string[], env: NodeJS.ProcessEnv = process.env): StudioOutcome {
+  const flags = parseStudioArgs(argv, env);
+  if (flags.error) return fail(1, flags.error);
+  if (!flags.verb || !VERBS.has(flags.verb)) {
+    return fail(1, "usage: config <get|set|unset|validate|diff> [--config path] [--json]");
+  }
+  if (!flags.configPath) return fail(1, "missing config path: pass --config or set DIGICHAT_CONFIG_PATH");
+  const file = resolve(flags.configPath);
+  const loaded = readDocument(file);
+  if ("error" in loaded) return loaded.error;
+  const doc = loaded.doc;
+
+  if (flags.verb === "validate") {
+    if (flags.positionals.length !== 0) return fail(1, "validate takes no path");
+    const checked = checkedConfig(doc, file);
+    if ("error" in checked) return checked.error;
+    return ok({ verb: "validate", path: file, schema_version: checked.schemaVersion });
+  }
+
+  if (flags.verb === "diff") {
+    if (!flags.against) return fail(1, "diff needs --against <path>");
+    const against = resolve(flags.against);
+    const other = readDocument(against);
+    if ("error" in other) return other.error;
+    const left = plainRecord(doc, file);
+    if ("error" in left) return left.error;
+    const right = plainRecord(other.doc, against);
+    if ("error" in right) return right.error;
+    return ok({ verb: "diff", path: file, against, changes: diffDocs(left.record, right.record) });
+  }
+
+  const pathArg = flags.positionals[0];
+  const parts = pathArg ? partsOf(pathArg) : null;
+  if (!parts) return fail(1, "path must be dotted keys, such as deployment.chrome.title");
+  const root = rootCollection(doc);
+  if (!isMap(root)) return fail(1, "config root must be a mapping", { path: file });
+
+  if (flags.verb === "get") {
+    if (flags.positionals.length !== 1) return fail(1, "get takes one path");
+    const found = lookup(root, parts);
+    if (found.error) return fail(1, found.error, { path: pathArg });
+    if (!found.found) return fail(1, `missing ${pathArg}`, { path: pathArg });
+    return ok({ verb: "get", path: pathArg, value: found.value });
+  }
+
+  if (flags.verb === "set") {
+    if (flags.positionals.length !== 2) return fail(1, "set takes a path and one JSON value");
+    let value: unknown;
+    try {
+      value = JSON.parse(flags.positionals[1]);
+    } catch {
+      return fail(1, "set value must be JSON");
+    }
+    const written = setPath(doc, parts, value);
+    if (written.error) return fail(1, written.error);
+    if (!written.changed) return ok({ verb: "set", path: pathArg, changed: false });
+    const refused = persist(file, doc);
+    if (refused) return refused;
+    return ok({ verb: "set", path: pathArg, changed: true });
+  }
+
+  if (flags.positionals.length !== 1) return fail(1, "unset takes one path");
+  const removed = unsetPath(doc, parts);
+  if (removed.error) return fail(1, removed.error);
+  if (!removed.changed) return ok({ verb: "unset", path: pathArg, changed: false });
+  const refused = persist(file, doc);
+  if (refused) return refused;
+  return ok({ verb: "unset", path: pathArg, changed: true });
+}
+
+export function formatStudioOutcome(outcome: StudioOutcome, compact: boolean): string {
+  return `${JSON.stringify(outcome.body, null, compact ? undefined : 2)}\n`;
+}
+
+function isDirectRun(): boolean {
+  const entry = process.argv[1] ?? "";
+  return entry.endsWith("studio-config.ts") || entry.endsWith("studio-config.js");
+}
+
+if (isDirectRun()) {
+  const argv = process.argv.slice(2);
+  const compact = argv.includes("--json");
+  const outcome = runStudioConfig(argv);
+  process.stdout.write(formatStudioOutcome(outcome, compact));
+  process.exit(outcome.exitCode);
+}
