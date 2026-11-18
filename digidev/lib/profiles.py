@@ -9,6 +9,7 @@ from pathlib import Path
 
 CATALOGUE = Path(__file__).resolve().parents[1] / 'profiles' / 'catalogue.json'
 MODES = ('quick', 'guided', 'detailed', 'adjust')
+SETUP_CHOICES = ('a', 'b', 'both')
 
 
 def catalogue():
@@ -65,17 +66,33 @@ def validate(state):
     return state
 
 
-def start(mode=None, template='project_orchestrator'):
-    """Create proposed template values. Accepting them is a separate operation."""
+def start(mode=None, template='project_orchestrator', setup=None):
+    """Create proposed template values. Accepting them is a separate operation.
+
+    `setup` pins the setup choice explicitly (a, b or both): 'b' selects the
+    local_dashboard template, 'a' and 'both' keep the passed template, so at the
+    state level 'both' records the choice and keeps project_orchestrator. Without
+    it the default 'a' is recorded as an unconfirmed template answer only.
+    """
     cat = catalogue()
     entry_pending = mode is None
     mode = mode or 'guided'
+    if setup is not None:
+        if setup not in SETUP_CHOICES:
+            raise ValueError('setup choice must be a, b or both')
+        if setup == 'b':
+            template = 'local_dashboard'
     if mode not in MODES or template not in cat['templates']:
         raise ValueError('unknown profile mode or template')
-    return {'version': cat['version'], 'mode': mode, 'template': template,
-            'entry_pending': entry_pending,
-            'answers': {key: {'value': value, 'origin': 'template', 'confirmed': False}
-                        for key, value in cat['templates'][template]['values'].items()}}
+    state = {'version': cat['version'], 'mode': mode, 'template': template,
+             'entry_pending': entry_pending,
+             'answers': {key: {'value': value, 'origin': 'template', 'confirmed': False}
+                         for key, value in cat['templates'][template]['values'].items()}}
+    state['answers']['setup.profile'] = (
+        {'value': setup, 'origin': 'explicit', 'confirmed': True} if setup is not None
+        else {'value': 'a', 'origin': 'template', 'confirmed': False})
+    state['setup_choices'] = list(SETUP_CHOICES)
+    return state
 
 
 def _value(state, key):
