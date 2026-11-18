@@ -64,6 +64,8 @@ ABSENT_FROM_IMAGE: dict[str, str] = {
     "edgar-corpus": "datasets: an offline corpus bake-off, not a runtime dependency.",
     "dev": "folds in [server] + [ingestion] for a checkout's own test run. The image "
     "installs the two extras it needs directly.",
+    "test": "rank-bm25 backs only the keyword-search suite; the product code degrades "
+    "gracefully without it (lazy import guard), so the image does not install it.",
     "otel": "digibase[otel]: tracing is configured per deployment, not baked into the image.",
     "all": "the umbrella extra. Installing it into the image would pull every absent extra "
     "above, which is the opposite of each reason here.",

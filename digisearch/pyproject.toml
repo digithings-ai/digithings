@@ -122,6 +122,12 @@ web-extract = [
 # base. Keep this in sync when adding runtime/parser deps.
 dev = ["digisearch[server]", "digisearch[ingestion]", "langgraph>=0.2"]
 otel = ["digibase[otel]"]
+# Test-only: rank-bm25 backs the keyword-search suite (tests/ds/test_keyword_search.py
+# importorskip). Product code degrades gracefully without it (search/keyword.py lazy
+# import guard), so this stays OUT of [all] and out of the shipped image surface —
+# the documented root test command (`uv run --all-packages --all-extras --frozen
+# pytest`) installs it via --all-extras.
+test = ["rank-bm25>=0.2"]
 all = [
     "digisearch[server]",
     "digisearch[chroma]",
