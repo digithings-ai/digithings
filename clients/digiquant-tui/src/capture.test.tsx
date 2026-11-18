@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { App } from "./app";
 import { captureDeskPane } from "./capture";
 
 /**
@@ -14,6 +15,13 @@ import { captureDeskPane } from "./capture";
  */
 
 describe("the recorded frame export", () => {
+  test("the desk module is already loaded when a capture starts", () => {
+    // app-key.test.tsx imports the desk at load, before any capture sets
+    // DQ_API_URL. This file does the same, so a base URL snapshotted at import
+    // fails the captures below.
+    expect(typeof App).toBe("function");
+  });
+
   test("it records the main desk pane, not the rail beside it", async () => {
     const record = await captureDeskPane({ capturedAt: "2026-10-22T09:00:00.000Z" });
     expect(record.source).toBe("digiquant-tui");

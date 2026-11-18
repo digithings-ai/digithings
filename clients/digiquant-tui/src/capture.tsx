@@ -15,10 +15,10 @@
  * the blocks are still loading records placeholders, not the desk — and the
  * artifact it writes would be a terminal full of error lines.
  *
- * One fixture server per process. The desk reads its API base when `src/api.ts`
- * is evaluated, so the fixture URL has to be in the environment before the app
- * module loads; the exporter keeps the server it started, so every capture in
- * one process reads the same URL and the CLI exits after its single capture.
+ * One fixture server per process. The desk reads `DQ_API_URL` when it fetches,
+ * so the exporter sets that to this server before it renders. It keeps the
+ * server it started: every capture in one process reads the same URL, and the
+ * CLI exits after its single capture.
  */
 
 import { act } from 'react';
@@ -65,10 +65,10 @@ let fixtureServer: Promise<FixtureApi> | null = null;
 /**
  * The process-wide fixture server.
  *
- * The desk reads its API base once, when `src/api.ts` is evaluated, so the
- * exporter keeps the server it started: every capture in one process reads the
- * same URL, and the server does not hold that process open. The CLI is
- * one-shot and exits after its capture.
+ * The exporter points `DQ_API_URL` at this server before the desk fetches, and
+ * keeps the server it started: every capture in one process reads the same
+ * URL, and the server does not hold that process open. The CLI is one-shot
+ * and exits after its capture.
  */
 function sharedFixture(): Promise<FixtureApi> {
   fixtureServer ??= startFixtureApi({ unref: true });
@@ -89,8 +89,7 @@ export async function captureDeskPane(options: CaptureOptions = {}): Promise<Rec
   const argv = process.argv;
   const previousApiUrl = process.env.DQ_API_URL;
   const fixture = await sharedFixture();
-  // The desk reads its API base when `src/api.ts` is evaluated, so the fixture
-  // URL is in the environment before the app module is imported below.
+  // The desk reads DQ_API_URL when it fetches, so this is set before render.
   process.env.DQ_API_URL = fixture.url;
   try {
     // The desk takes its start page from the command line (`app.tsx`), so the

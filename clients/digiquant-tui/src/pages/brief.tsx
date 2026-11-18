@@ -1,4 +1,4 @@
-import { API_BASE as API } from "../api";
+import { apiBase } from "../api";
 import { useEffect, useState } from "react";
 import { BLOCKS, layoutFor, type BlockKind } from "../catalog";
 import { EMPTY_READ, STUB_READ, presentResponse, type ReadResult } from "../read";
@@ -65,7 +65,7 @@ export function BriefPage() {
     for (const placement of placements) {
       const def = BLOCKS[placement.id];
       if (!def) continue;
-      void loadBrief(API, def.route, def.kind, ac.signal).then((result) => {
+      void loadBrief(apiBase(), def.route, def.kind, ac.signal).then((result) => {
         if (cancel) return;
         setReads((prev) => ({ ...prev, [placement.id]: result }));
       });

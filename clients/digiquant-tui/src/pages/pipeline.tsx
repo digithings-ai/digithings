@@ -1,4 +1,4 @@
-import { API_BASE as DEFAULT_API } from "../api";
+import { apiBase } from "../api";
 import { useEffect, useState } from "react";
 import { BLOCKS, layoutFor, type BlockKind } from "../catalog";
 import { EMPTY_READ, STUB_READ, presentResponse, type ReadResult } from "../read";
@@ -53,7 +53,7 @@ function paint(id: string, read: Loaded | undefined): { status: ReadResult["stat
 }
 
 /** Terminal pipeline. Run health, narrative, artifacts, nodes, the node document, and the call trace. */
-export function PipelinePage({ api = DEFAULT_API }: { api?: string }) {
+export function PipelinePage({ api = apiBase() }: { api?: string }) {
   const [reads, setReads] = useState<Record<string, Loaded>>({});
   const layout = layoutFor(PATH);
   const [focus, setFocus, open] = useFocusedPane(layout.length);
