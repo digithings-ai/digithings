@@ -201,10 +201,57 @@ jobs:
         run: |
           uv run --frozen --no-sync pytest tests/ds -m unit --tb=short -o addopts="" -q
 
+  # #167. Report-only until this job is green on a pull request: it is not in
+  # gate.needs. Both suites run in full. No skip, exclude, or quarantine.
+  tui:
+    needs: scope
+    if: needs.scope.outputs.public == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # Pinned Bun release. Checksums cover linux x64 and aarch64 so the same
+      # job works on GitHub and local forge runners. Bump version and both
+      # digests together.
+      BUN_VERSION: "1.4.2"
+      BUN_SHA256_X64: "36368faef7527875d5ffa52e53cd48021741f2a83eb6208a8dd64068d422a913"
+      BUN_SHA256_ARM64: "54328bbc2d9c8e0c9f892c544d66c57a83b84139e34909e5ee81758f1ac8fda7"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Bun
+        run: |
+          set -euo pipefail
+          case "$(uname -m)" in
+            x86_64|amd64) arch=x64; expect="${BUN_SHA256_X64}" ;;
+            aarch64|arm64) arch=aarch64; expect="${BUN_SHA256_ARM64}" ;;
+            *) echo "unsupported arch: $(uname -m)" >&2; exit 1 ;;
+          esac
+          url="https://github.com/oven-sh/bun/releases/download/bun-v${BUN_VERSION}/bun-linux-${arch}.zip"
+          curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors \
+            --connect-timeout 15 --max-time 120 -o /tmp/bun.zip "$url"
+          actual="$(sha256sum /tmp/bun.zip | awk '{print $1}')"
+          if [ "$actual" != "$expect" ]; then
+            echo "checksum mismatch: expected $expect got $actual" >&2
+            exit 1
+          fi
+          unzip -q /tmp/bun.zip -d /tmp/bun-dist
+          mkdir -p "$HOME/.local/bin"
+          install -m 755 "/tmp/bun-dist/bun-linux-${arch}/bun" "$HOME/.local/bin/bun"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install digiquant-tui from the lockfile
+        working-directory: clients/digiquant-tui
+        run: bun install --frozen-lockfile
+      - name: digiquant-tui tests
+        working-directory: clients/digiquant-tui
+        run: bun test
+      - name: tui-frame tests
+        working-directory: packages/tui-frame
+        run: bun test
+
   # Single required context for forge branch protection (and a stable name if
-  # GitHub ever re-enables Actions). Aggregates the public jobs; monorepo
-  # checkouts skip those jobs via `scope`, so gate succeeds when they are
-  # skipped as well as when they succeed.
+  # GitHub ever re-enables Actions). Aggregates the public jobs except `tui`
+  # (#167), which stays out of this list until that job is green on a pull
+  # request. Monorepo checkouts skip the jobs via `scope`, so gate succeeds
+  # when they are skipped as well as when they succeed.
   gate:
     needs: [scope, lint, secrets, unit, no-chroma]
     if: always()
