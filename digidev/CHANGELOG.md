@@ -10,7 +10,7 @@
   writes nothing.
 - An explicit setup choice (flag, `DIGIDEV_SETUP`, or the prompt) prints the dry-run diffstat on
   stderr, then records `profile_setup`. The non-interactive default does not record.
-- Product defaults: plan mode lists blockers, credentials and decisions, then runs to the stated stop point after one approval. A leaf does its own work and does not delegate further. A scout is read-only. See `templates/AGENTS.md`, `docs/agents/WORKFLOW.md` and `AGENT_GUIDE.md`.
+- Product defaults: plan mode lists blockers, credentials and decisions, then runs to the stated stop point after one approval, and always stops before credentials, deploys or destructive actions. Blocking owner decisions go on a question card. Non-blocking questions go on the open items list. A lane splits work into leaves of one or two files; a leaf does not delegate further. A scout is read-only. The lane definition is in `AGENT_GUIDE.md`.
 - Make review independence a preference scaled to risk: prefer a different model, harness and
   fresh context, and fall back to the best available reviewer rather than block.
 - Add adaptive entry mode, sourced proposals, section acceptance and mode switching.
