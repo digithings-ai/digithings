@@ -2,6 +2,11 @@
 
 ## Unreleased — profile setup
 
+- Record the chosen profile setup (`--setup=a|b|both`, else `DIGIDEV_SETUP`, else a prompt on a
+  terminal, else the non-interactive default "a") as the profile's recorded setup answer.
+- Rerunning the setup keeps prior explicit answers and the recorded choice; `--force` applies a
+  new choice while keeping those answers, and an unchanged rerun writes nothing.
+
 - Make review independence a preference scaled to risk: prefer a different model, harness and
   fresh context, and fall back to the best available reviewer rather than block.
 - Add adaptive entry mode, sourced proposals, section acceptance and mode switching.

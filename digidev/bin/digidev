@@ -10,6 +10,7 @@ came back. The judgement lives in the agent; this file is the surface it types a
 """
 
 import argparse
+import copy
 import json
 import os
 import sys
@@ -410,6 +411,20 @@ def _record_profile_setup(state):
         os.unlink(path)
 
 
+def _prior_profile_setup():
+    """The recorded profile_setup state, or None when the store holds none."""
+    raw = store.answer(None, "profile_setup")
+    if not raw:
+        return None
+    try:
+        prior = json.loads(raw)
+    except ValueError:
+        return None
+    if isinstance(prior, dict) and isinstance(prior.get("answers"), dict) and "template" in prior:
+        return prior
+    return None
+
+
 def cmd_profile(args):
     import profiles
 
@@ -439,11 +454,30 @@ def cmd_profile(args):
         choice = args.setup or os.environ.get("DIGIDEV_SETUP") or None
         if choice is not None and choice not in ("a", "b", "both"):
             raise UsageError(f"invalid setup choice {choice!r}; use a, b or both")
-        if choice is None and sys.stdin.isatty():
-            choice = _prompt_setup_choice()
-        result = profiles.start(mode=args.mode, template=args.template, setup=choice)
-        if args.setup or os.environ.get("DIGIDEV_SETUP"):
-            _record_profile_setup(result)
+        prior = _prior_profile_setup()
+        if prior is not None and not args.force:
+            # A rerun resumes from the recorded setup: prior explicit answers and
+            # the recorded choice stand, the choices stay offered, nothing is written.
+            result = copy.deepcopy(prior)
+            result.setdefault("setup_choices", list(profiles.SETUP_CHOICES))
+        else:
+            if choice is None and sys.stdin.isatty():
+                choice = _prompt_setup_choice()
+            if prior is None:
+                result = profiles.start(mode=args.mode, template=args.template, setup=choice)
+                if args.setup or os.environ.get("DIGIDEV_SETUP"):
+                    _record_profile_setup(result)
+            else:
+                # --force applies the new choice onto the recorded state, keeping
+                # every prior explicit answer; an unchanged rerun writes nothing.
+                result = copy.deepcopy(prior)
+                if choice is not None:
+                    result["template"] = "local_dashboard" if choice == "b" else args.template
+                    result["answers"]["setup.profile"] = {
+                        "value": choice, "origin": "explicit", "confirmed": True}
+                    result.setdefault("setup_choices", list(profiles.SETUP_CHOICES))
+                if result != prior:
+                    _record_profile_setup(result)
     else:
         state = json.loads(Path(args.state).read_text(encoding="utf-8"))
         if not isinstance(state, dict):
@@ -535,6 +569,8 @@ def build_parser():
             command.add_argument("--template", default="project_orchestrator")
             command.add_argument("--setup", choices=("a", "b", "both"), default=None,
                                  help="setup choice: a = project orchestrator, b = local dashboard, both")
+            command.add_argument("--force", action="store_true",
+                                 help="on a rerun, apply a new setup choice while keeping prior explicit answers")
         elif operation == 'check-plans':
             command.add_argument('plans', nargs='+', metavar='PLAN')
         elif operation == 'run-start':
