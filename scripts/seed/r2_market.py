@@ -68,7 +68,6 @@ def build_market_slice(
         latest_pointer_key,
         normalize_ticker,
     )
-
     from scripts.backfill_market_data_r2 import to_parquet_bytes
 
     objects: list[R2Object] = []

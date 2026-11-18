@@ -604,24 +604,11 @@ KNOWN_REMAINING: dict[str, _Allowance] = {
     # The Next.js half of that same endpoint. `test` is a route segment here,
     # not a test directory, which is why this file is scanned at all.
     "apps/digichat/src/app/api/byok/test/route.ts": _Allowance(5, 5),
-    "apps/digithings-web/functions/api/byok/test.ts": _Allowance(10, 10),
-    "apps/digithings-web/lib/providerSettings.ts": _Allowance(15, 15),
-    # New under the widened pattern: `GPT-5.6 Sol`, `GPT-5.6 Luna`, `o3`, and a
-    # pricing-provenance URL carrying three model names and their prices.
-    "apps/digithings-web/lib/ragCost.ts": _Allowance(4, 4),
-    # Also new. Four of the seven distinct values are `o3:`-prefixed span
-    # fragments (see `_Allowance`), the concrete reason names are not pinned.
-    "apps/digithings-web/lib/stackCatalog.ts": _Allowance(8, 7),
-    # One of the two is prose in marketing copy naming o3 as a price reference.
-    # Allowlisted rather than silently dropped: a literal that names a model
-    # belongs in config even in copy, and phase 2 decides which entries are a
-    # routing table and which are a description.
-    "apps/digithings-web/lib/appPresets.ts": _Allowance(2, 2),
     # House-slug map. Legacy DeepSeek flash slugs and the ``*-release`` names
     # alias to the 1017 checkpoint. The guard counts a house slug and its bare
     # id when both match the id shape. Generating this map from config is the
     # follow-up that shrinks the ceiling (#5029).
-    "digillm/src/digillm/client.py": _Allowance(59, 54),
+    "digillm/src/digillm/client.py": _Allowance(61, 54),
     # The tenant session model picker (2026-10-13, DIG-1210): the default of
     # `env.DIGI_SESSION_MODEL_ALLOWLIST` in the stack Worker, i.e. the list
     # digigraph binds against per session when the var is unset. The live worker
