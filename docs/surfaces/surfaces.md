@@ -7,7 +7,7 @@
 | **digiquant app (Brief desk)** | `apps/digiquant-web/app/app` | digiquant.io/app | http://localhost:4020/app |
 | digichat | `apps/digichat` | digithings.ai/chat | http://localhost:3000/ |
 | design kit | `packages/ui/design` | — | http://localhost:4030/ |
-| digiquant TUI | `clients/digiquant-tui` | — | `bun run` in that folder |
+| digiquant TUI | `clients/digiquant-tui` | — | `bun run start` in that folder |
 | digichat TUI / devkit | `clients/digichat-tui`, `clients/digichat-devkit` | — | `bun run` in those folders |
 
 The Brief desk is the one digiquant app (ADR D2). It is served at `/app`;
