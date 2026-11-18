@@ -1,9 +1,12 @@
 #!/usr/bin/env python3
 """digidev — an agent sets up and maintains a developer's workspace.
 
-Eight commands. Profiles report interview state without writes. Four report facts and change nothing: survey, audit, facts,
-verify. Two change files, and only through a plan the developer saw: apply,
-undo. One reads the record: log. Every command takes --json except apply.
+Eight commands. Profile interview commands print JSON and do not write, except
+an explicit `profile start` setup choice: that shows the dry-run diffstat on
+stderr, then records `profile_setup`. Four report facts and change nothing:
+survey, audit, facts, verify. Two change files, and only through a plan the
+developer saw: apply, undo. One reads the record: log. Every command takes
+--json except apply.
 
 Each command parses arguments, calls one function in `lib/`, and formats what
 came back. The judgement lives in the agent; this file is the surface it types at.
@@ -398,14 +401,19 @@ def _prompt_setup_choice():
 
 
 def _record_profile_setup(state):
-    """Record an explicit setup choice as the machine profile_setup answer."""
+    """Show the dry-run diffstat, then record profile_setup.
+
+    stdout stays the profile JSON. The diffstat goes to stderr, same lines as
+    `digidev apply PLAN --dry-run`.
+    """
     plan = [{"type": "answer", "name": "profile_setup", "value": json.dumps(state),
              "why": "profile start setup choice"}]
     handle, path = tempfile.mkstemp(suffix=".json")
     try:
         with os.fdopen(handle, "w", encoding="utf-8") as file:
             json.dump(plan, file)
-        actions_mod.dry_run(path)
+        for line in actions_mod.dry_run(path):
+            print(line, file=sys.stderr)
         actions_mod.apply(path)
     finally:
         os.unlink(path)
@@ -455,27 +463,43 @@ def cmd_profile(args):
         if choice is not None and choice not in ("a", "b", "both"):
             raise UsageError(f"invalid setup choice {choice!r}; use a, b or both")
         prior = _prior_profile_setup()
+        if prior is not None:
+            profiles.validate(prior)
+        prompted = False
         if prior is not None and not args.force:
-            # A rerun resumes from the recorded setup: prior explicit answers and
-            # the recorded choice stand, the choices stay offered, nothing is written.
+            # A rerun resumes from the recorded setup. A different --setup needs
+            # --force. An explicit --mode is applied and recorded.
             result = copy.deepcopy(prior)
             result.setdefault("setup_choices", list(profiles.SETUP_CHOICES))
+            stored_choice = result.get("answers", {}).get("setup.profile", {}).get("value")
+            if choice is not None and choice != stored_choice:
+                print("setup choice is already recorded; pass --force to change it", file=sys.stderr)
+            if args.mode is not None:
+                mode_answer = result.get("answers", {}).get("setup.mode", {})
+                already = (
+                    result.get("mode") == args.mode
+                    and result.get("entry_pending") is False
+                    and mode_answer.get("value") == args.mode
+                    and mode_answer.get("origin") == "explicit"
+                    and mode_answer.get("confirmed") is True
+                )
+                if not already:
+                    result = profiles.honor_mode(result, args.mode)
+                    _record_profile_setup(result)
         else:
             if choice is None and sys.stdin.isatty():
                 choice = _prompt_setup_choice()
+                prompted = True
             if prior is None:
                 result = profiles.start(mode=args.mode, template=args.template, setup=choice)
-                if args.setup or os.environ.get("DIGIDEV_SETUP"):
+                if args.setup or os.environ.get("DIGIDEV_SETUP") or prompted:
                     _record_profile_setup(result)
             else:
-                # --force applies the new choice onto the recorded state, keeping
-                # every prior explicit answer; an unchanged rerun writes nothing.
-                result = copy.deepcopy(prior)
-                if choice is not None:
-                    result["template"] = "local_dashboard" if choice == "b" else args.template
-                    result["answers"]["setup.profile"] = {
-                        "value": choice, "origin": "explicit", "confirmed": True}
-                    result.setdefault("setup_choices", list(profiles.SETUP_CHOICES))
+                # --force rebuilds template-origin answers from the new template
+                # and keeps other explicit confirmed answers. An unchanged rerun
+                # writes nothing.
+                result = profiles.switch_template(
+                    prior, mode=args.mode, template=args.template, setup=choice)
                 if result != prior:
                     _record_profile_setup(result)
     else:
@@ -558,7 +582,10 @@ def build_parser():
     parser.add_argument("--version", action="version", version=f"digidev {version()}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    profile = sub.add_parser("profile", help="profile interview catalogue, state and preview; changes nothing")
+    profile = sub.add_parser(
+        "profile",
+        help="profile interview; an explicit start setup choice records profile_setup after a shown dry run",
+    )
     operations = profile.add_subparsers(dest="operation", required=True)
     for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations", "set-mode", "propose", "accept-section", "run-start", "run-update", "run-revise", "run-render", "run-gate", "check-plans"):
         command = operations.add_parser(operation)

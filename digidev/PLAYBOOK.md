@@ -131,10 +131,13 @@ Found and Fix are per repo. Tidy blocks install only when unresolved paths affec
 
 ## The tools
 
-Eight commands. Profile operations are read-only; apply/undo remain the only writers.
+Eight commands. Profile interview commands print JSON and do not write, except an explicit
+`profile start` setup choice, which shows the dry-run diffstat and records `profile_setup`.
+apply/undo remain the writers for everything else.
 `--json` on every command except `apply`.
 
-- `digidev profile catalogue` — interview tree; start/next/answer/render print JSON, never write.
+- `digidev profile catalogue` — interview tree. next/answer/render print JSON and do not write.
+  An explicit `profile start` setup choice shows the dry-run diffstat, then records `profile_setup`.
 - `digidev survey ROOT` — workspace facts.
 - `digidev audit --repo REPO` — instruction files and owners.
 - `digidev facts --repo REPO [--only forge,identity,connectors,secrets]`

@@ -95,6 +95,50 @@ def start(mode=None, template='project_orchestrator', setup=None):
     return state
 
 
+def honor_mode(state, mode):
+    """Apply an explicit mode on a recorded profile. Entry is no longer pending."""
+    if mode not in MODES:
+        raise ValueError('unknown profile mode or template')
+    updated = copy.deepcopy(state)
+    updated['mode'] = mode
+    updated['entry_pending'] = False
+    updated['answers']['setup.mode'] = {'value': mode, 'origin': 'explicit', 'confirmed': True}
+    return validate(updated)
+
+
+def switch_template(prior, mode=None, template='project_orchestrator', setup=None):
+    """Rebuild template-origin answers. Explicit confirmed answers stay.
+
+    'b' selects local_dashboard. 'a' and 'both' keep `template`. With no new
+    setup choice, the recorded template and choice stay. An omitted mode keeps
+    the recorded mode and whether entry is still pending.
+    """
+    validate(prior)
+    choice = setup
+    if choice is None:
+        current = prior.get('answers', {}).get('setup.profile', {}).get('value')
+        choice = current if current in SETUP_CHOICES else None
+    if choice == 'b':
+        template = 'local_dashboard'
+    elif choice is None:
+        template = prior.get('template') or template
+    fresh = start(mode=mode, template=template, setup=choice)
+    if mode is None:
+        fresh['mode'] = prior.get('mode', fresh['mode'])
+        if 'entry_pending' in prior:
+            fresh['entry_pending'] = prior['entry_pending']
+    for key, record in prior['answers'].items():
+        if key == 'setup.profile' or (key == 'setup.mode' and mode is not None):
+            continue
+        if isinstance(record, dict) and record.get('origin') == 'explicit' and record.get('confirmed') is True:
+            fresh['answers'][key] = copy.deepcopy(record)
+    if mode is not None:
+        fresh['mode'] = mode
+        fresh['entry_pending'] = False
+        fresh['answers']['setup.mode'] = {'value': mode, 'origin': 'explicit', 'confirmed': True}
+    return validate(fresh)
+
+
 def _value(state, key):
     record = state['answers'].get(key)
     return record['value'] if record else None
@@ -127,6 +171,11 @@ def answer(state, question_id, value):
         updated['entry_pending'] = False
         updated['answers'][question_id] = {'value': value, 'origin': 'explicit', 'confirmed': True}
         return updated
+    if question_id == 'setup.profile':
+        # Same mapping as start: b selects local_dashboard; a and both keep the
+        # primary project_orchestrator template. local_dashboard still shares that
+        # template's values until they diverge.
+        return switch_template(updated, template='project_orchestrator', setup=value)
     if question_id != 'setup.confirm':
         updated['answers'].pop('setup.confirm', None)
     if question['section'] != 'setup' and not question_id.endswith('.confirm'):

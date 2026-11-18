@@ -15,11 +15,17 @@ Persistence contract (what the store sees):
 - the silent non-interactive default "a" records in the emitted state only and
   must not create the store;
 - a rerun over an existing `profile_setup` answer keeps prior explicit/confirmed
-  answers, reports the offered choices, and touches nothing unless `--force`;
-  `--force` applies the new choice and template but keeps other explicit
-  answers;
-- a second rerun is idempotent, strictly: byte-identical answers.json and no
-  new receipt commit (store HEAD unchanged).
+  answers, reports the offered choices, and touches nothing unless `--force`
+  or an explicit `--mode`;
+- an explicit `--mode` on that rerun is honored (mode set, entry pending
+  cleared) and recorded through the shown dry run;
+- a different `--setup` without `--force` keeps the recorded choice and says
+  that `--force` is required;
+- `--force` rebuilds template-origin answers from the new template and keeps
+  other explicit confirmed answers;
+- the dry-run diffstat is printed on stderr before that store write;
+- a second identical `--force` is idempotent, strictly: byte-identical
+  answers.json and no new receipt commit (store HEAD unchanged).
 """
 
 import json
@@ -201,6 +207,10 @@ def test_interactive_prompt_asks_and_empty_enter_picks_a(tmp_path):
     assert re.search(r"\ba\b", prompt), prompt
     assert re.search(r"\bb\b", prompt), prompt
     assert "both" in prompt, prompt
+    # A choice made at the prompt is the recorded setup answer, and the dry run is shown.
+    assert "answer profile_setup =" in err
+    stored = stored_setup(tmp_path)
+    assert stored["answers"]["setup.profile"]["value"] == "a"
 
 
 def test_invalid_setup_choice_is_refused(tmp_path):
@@ -298,3 +308,109 @@ def test_second_force_rerun_is_idempotent(tmp_path):
     assert result.returncode == 0, result.stderr
     # Strict idempotency: byte-identical answers.json AND no new receipt commit.
     assert snapshot(tmp_path) == before
+
+
+def test_explicit_setup_shows_the_dry_run(tmp_path):
+    result = run(tmp_path, "start", "--setup=a")
+    assert result.returncode == 0, result.stderr
+    assert "answer profile_setup =" in result.stderr
+    state = json.loads(result.stdout)
+    assert state["answers"]["setup.profile"]["value"] == "a"
+
+
+def test_existing_install_rerun_honors_adjust_and_switches_template(tmp_path):
+    """Rerun, then --mode adjust, then a --force template switch on one install."""
+    record_in_store(tmp_path, prior_state(tmp_path))
+    before = snapshot(tmp_path)
+
+    rerun = run(tmp_path, "start")
+    assert rerun.returncode == 0, rerun.stderr
+    resumed = json.loads(rerun.stdout)
+    assert resumed["mode"] == "quick"
+    assert resumed["entry_pending"] is False
+    assert resumed["template"] == "project_orchestrator"
+    assert resumed["answers"]["setup.mode"]["value"] == "quick"
+    assert resumed["answers"]["sessions.profile"]["value"] == "persistent_orchestrator"
+    assert snapshot(tmp_path) == before
+    assert "answer profile_setup =" not in rerun.stderr
+
+    adjusted = run(tmp_path, "start", "--mode", "adjust")
+    assert adjusted.returncode == 0, adjusted.stderr
+    state = json.loads(adjusted.stdout)
+    assert state["mode"] == "adjust"
+    assert state["entry_pending"] is False
+    assert state["template"] == "project_orchestrator"
+    assert state["answers"]["setup.mode"] == {
+        "value": "adjust",
+        "origin": "explicit",
+        "confirmed": True,
+    }
+    assert "answer profile_setup =" in adjusted.stderr
+    assert stored_setup(tmp_path)["mode"] == "adjust"
+
+    switched = run(
+        tmp_path, "start", "--setup=both", "--template", "parallel_tasks", "--force"
+    )
+    assert switched.returncode == 0, switched.stderr
+    assert "answer profile_setup =" in switched.stderr
+    stored = stored_setup(tmp_path)
+    assert stored["template"] == "parallel_tasks"
+    assert stored["mode"] == "adjust"
+    assert stored["entry_pending"] is False
+    assert stored["answers"]["setup.profile"]["value"] == "both"
+    assert stored["answers"]["sessions.profile"] == {
+        "value": "task_threads",
+        "origin": "template",
+        "confirmed": False,
+    }
+    assert stored["answers"]["planning.profile"]["value"] == "lightweight"
+    assert stored["answers"]["setup.mode"] == {
+        "value": "adjust",
+        "origin": "explicit",
+        "confirmed": True,
+    }
+
+
+def test_answering_setup_profile_b_selects_local_dashboard(tmp_path):
+    result = run(tmp_path, "start", "--setup=a")
+    assert result.returncode == 0, result.stderr
+    state_file = tmp_path / "state.json"
+    state_file.write_text(result.stdout)
+    result = run(
+        tmp_path, "answer", str(state_file), "--question", "setup.profile", "--value", '"b"'
+    )
+    assert result.returncode == 0, result.stderr
+    state = json.loads(result.stdout)
+    assert state["template"] == "local_dashboard"
+    assert state["answers"]["setup.profile"] == {
+        "value": "b",
+        "origin": "explicit",
+        "confirmed": True,
+    }
+
+
+def test_rerun_different_setup_says_force_is_needed(tmp_path):
+    result = run(tmp_path, "start", "--setup=a")
+    assert result.returncode == 0, result.stderr
+    result = run(tmp_path, "start", "--setup=b")
+    assert result.returncode == 0, result.stderr
+    state = json.loads(result.stdout)
+    assert state["answers"]["setup.profile"]["value"] == "a"
+    assert state["template"] == "project_orchestrator"
+    assert "--force" in result.stderr
+
+
+def test_invalid_prior_profile_is_reported(tmp_path):
+    state = prior_state(tmp_path)
+    record_in_store(tmp_path, state)
+    # A catalogue bump can leave a stored state apply would now refuse. Plant that directly.
+    data = json.loads(answers_file(tmp_path).read_text())
+    bad = json.loads(data["machine"]["profile_setup"])
+    bad["version"] = 0
+    data["machine"]["profile_setup"] = json.dumps(bad)
+    answers_file(tmp_path).write_text(json.dumps(data, indent=2) + "\n")
+    result = run(tmp_path, "start", "--setup=a")
+    assert result.returncode == 2
+    assert "Traceback" not in result.stderr
+    assert "unsupported profile state version" in result.stderr
+    assert json.loads(json.loads(answers_file(tmp_path).read_text())["machine"]["profile_setup"])["version"] == 0

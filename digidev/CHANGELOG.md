@@ -4,8 +4,12 @@
 
 - Record the chosen profile setup (`--setup=a|b|both`, else `DIGIDEV_SETUP`, else a prompt on a
   terminal, else the non-interactive default "a") as the profile's recorded setup answer.
-- Rerunning the setup keeps prior explicit answers and the recorded choice; `--force` applies a
-  new choice while keeping those answers, and an unchanged rerun writes nothing.
+- Rerunning the setup keeps prior explicit answers and the recorded choice. An explicit
+  `--mode` is honored. A different `--setup` needs `--force`. `--force` rebuilds template-origin
+  answers from the new template and keeps other explicit confirmed answers. An unchanged rerun
+  writes nothing.
+- An explicit setup choice (flag, `DIGIDEV_SETUP`, or the prompt) prints the dry-run diffstat on
+  stderr, then records `profile_setup`. The non-interactive default does not record.
 
 - Make review independence a preference scaled to risk: prefer a different model, harness and
   fresh context, and fall back to the best available reviewer rather than block.
@@ -27,7 +31,9 @@ optional description cards and bulk recommendation provenance. Existing v1 profi
 - Add Quick/Guided/Detailed interview profiles, conditional customization, freeform interpretation,
   scenario validation, and resumable accepted profile answers.
 - Preserve private role/model/effort preferences while portable instructions use capability tiers.
-- Profile operations are read-only; installation still uses dry-run/apply consent and verification.
+- Profile interview commands print JSON and do not write. An explicit `profile start` setup choice
+  shows the dry-run diffstat, then records `profile_setup`. Installation still uses dry-run/apply
+  consent and verification.
 
 All notable changes to digidev. Versions are `MAJOR.MINOR.PATCH`. Until 1.0 this is a beta
 kit for dogfood and invited testers, not a finished product.
