@@ -1,4 +1,4 @@
-import { API_BASE as API } from "./api";
+import { apiBase } from "./api";
 import { writeFile } from "node:fs/promises";
 import { useKeyboard, useRenderer } from "@opentui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -172,9 +172,9 @@ function isCatalogPath(manifest: Manifest | null, path: string): boolean {
 
 function mountedView(path: string) {
   if (path === "/brief") return <BriefPage />;
-  if (isPortfolioPath(path)) return <PortfolioPages path={path} api={API} />;
-  if (path === "/pipeline") return <PipelinePage api={API} />;
-  if (STRATEGY_PATHS.has(path)) return <StrategiesPages path={path} api={API} />;
+  if (isPortfolioPath(path)) return <PortfolioPages path={path} api={apiBase()} />;
+  if (path === "/pipeline") return <PipelinePage api={apiBase()} />;
+  if (STRATEGY_PATHS.has(path)) return <StrategiesPages path={path} api={apiBase()} />;
   return null;
 }
 
@@ -242,7 +242,7 @@ export function App({ initialManifest }: AppProps = {}) {
       return;
     }
     let cancel = false;
-    void loadManifest({ apiBase: API }).then((result) => {
+    void loadManifest({ apiBase: apiBase() }).then((result) => {
       if (cancel) return;
       if (result.ok) {
         setManifest(result.manifest);
@@ -354,7 +354,7 @@ export function App({ initialManifest }: AppProps = {}) {
     let cancel = false;
     for (const placement of placements) {
       const def = BLOCKS[placement.id];
-      void readBlock(API, def.route, def.kind, ac.signal).then((result) => {
+      void readBlock(apiBase(), def.route, def.kind, ac.signal).then((result) => {
         if (cancel) return;
         setReads((prev) => ({ ...prev, [placement.id]: result }));
       });
@@ -522,7 +522,7 @@ export function App({ initialManifest }: AppProps = {}) {
   const undrawn = isWebSlot(manifest, path) && !chat;
   const view = chat ? (
     <ChatPage
-      api={API}
+      api={apiBase()}
       activeId={chatActive}
       typing={chatTyping}
       onThreads={setChatThreads}

@@ -13,9 +13,8 @@
  * "recorded-frame fixture", and the artifact's capture time says when it was
  * taken.
  *
- * The client reads its API base at import time (`src/api.ts`), so the fixture
- * has to be the base before the app module is evaluated — `capture.tsx` sets
- * `DQ_API_URL` from the URL this server reports, then imports the app. The
+ * The client reads `DQ_API_URL` when it fetches (`src/api.ts`). `capture.tsx`
+ * points that at the URL this server reports before it renders the desk. The
  * server binds an ephemeral port (`packages/tui-frame/src/fixture-server.ts`),
  * so two exporters can run at once.
  */

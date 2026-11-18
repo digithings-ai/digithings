@@ -1,4 +1,4 @@
-import { API_BASE as API } from "../api";
+import { apiBase } from "../api";
 import { useEffect, useState } from "react";
 import { BLOCKS, layoutFor, type BlockKind } from "../catalog";
 import { DASH, EMPTY_READ, presentResponse, type ReadResult } from "../read";
@@ -571,7 +571,7 @@ function FxBlock({ id, api, focused, open }: { id: string; api: string; focused:
 }
 
 /** FX hub, ideas, watch, rates, and settings. One block per catalog route. */
-export function FxDesk({ path, api = API }: { path: string; api?: string }) {
+export function FxDesk({ path, api = apiBase() }: { path: string; api?: string }) {
   if (!isFxPath(path)) return null;
   return <FxLayout path={path} api={api} />;
 }

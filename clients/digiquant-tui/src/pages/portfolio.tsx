@@ -1,5 +1,5 @@
 /** @jsxImportSource @opentui/react */
-import { API_BASE as API } from "../api";
+import { apiBase } from "../api";
 import { useEffect, useState } from "react";
 import { BLOCKS, layoutFor, type BlockKind } from "../catalog";
 import { EMPTY_READ, STUB_READ, isStubEnvelope, presentResponse, readBlock, type ReadResult } from "../read";
@@ -237,11 +237,11 @@ function PortfolioHome({ api }: { api: string }) {
 }
 
 function page(path: PortfolioPath, props: DeskProps) {
-  return <PortfolioDesk path={path} api={props.api ?? API} reads={props.reads} />;
+  return <PortfolioDesk path={path} api={props.api ?? apiBase()} reads={props.reads} />;
 }
 
 export function PortfolioPage(props: DeskProps) {
-  return <PortfolioHome api={props.api ?? API} />;
+  return <PortfolioHome api={props.api ?? apiBase()} />;
 }
 
 /** `/portfolio/holdings` only. Later portfolio pages stay on the line read. */
@@ -310,7 +310,7 @@ function paintHoldings(id: string, read: Loaded | undefined): { status: ReadResu
 }
 
 export function HoldingsPage(props: DeskProps) {
-  return <HoldingsHome api={props.api ?? API} />;
+  return <HoldingsHome api={props.api ?? apiBase()} />;
 }
 
 /** `/portfolio/attribution` only. Later portfolio pages stay on the line read. */
@@ -379,7 +379,7 @@ function paintAttribution(id: string, read: Loaded | undefined): { status: ReadR
 }
 
 export function AttributionPage(props: DeskProps) {
-  return <AttributionHome api={props.api ?? API} />;
+  return <AttributionHome api={props.api ?? apiBase()} />;
 }
 
 /** `/portfolio/ledger` only. Later portfolio pages stay on the line read. */
@@ -448,7 +448,7 @@ function paintLedger(id: string, read: Loaded | undefined): { status: ReadResult
 }
 
 export function LedgerPage(props: DeskProps) {
-  return <LedgerHome api={props.api ?? API} />;
+  return <LedgerHome api={props.api ?? apiBase()} />;
 }
 
 /** `/portfolio/tearsheet` only. `/performance` stays on the line read. */
@@ -582,11 +582,11 @@ function paintTheses(id: string, read: Loaded | undefined): { status: ReadResult
 }
 
 export function ThesesPage(props: DeskProps) {
-  return <ThesesHome api={props.api ?? API} />;
+  return <ThesesHome api={props.api ?? apiBase()} />;
 }
 
 export function TearsheetPage(props: DeskProps) {
-  return <TearsheetHome api={props.api ?? API} />;
+  return <TearsheetHome api={props.api ?? apiBase()} />;
 }
 
 export function PerformancePage(props: DeskProps) {
@@ -595,12 +595,12 @@ export function PerformancePage(props: DeskProps) {
 
 /** Renders a portfolio-family path. Any other path, including a dossier, is empty. */
 export function PortfolioPages({ path, ...props }: DeskProps & { path: string }) {
-  if (path === "/portfolio") return <PortfolioHome api={props.api ?? API} />;
-  if (path === "/portfolio/holdings") return <HoldingsHome api={props.api ?? API} />;
-  if (path === "/portfolio/attribution") return <AttributionHome api={props.api ?? API} />;
-  if (path === "/portfolio/ledger") return <LedgerHome api={props.api ?? API} />;
-  if (path === "/portfolio/theses") return <ThesesHome api={props.api ?? API} />;
-  if (path === "/portfolio/tearsheet") return <TearsheetHome api={props.api ?? API} />;
+  if (path === "/portfolio") return <PortfolioHome api={props.api ?? apiBase()} />;
+  if (path === "/portfolio/holdings") return <HoldingsHome api={props.api ?? apiBase()} />;
+  if (path === "/portfolio/attribution") return <AttributionHome api={props.api ?? apiBase()} />;
+  if (path === "/portfolio/ledger") return <LedgerHome api={props.api ?? apiBase()} />;
+  if (path === "/portfolio/theses") return <ThesesHome api={props.api ?? apiBase()} />;
+  if (path === "/portfolio/tearsheet") return <TearsheetHome api={props.api ?? apiBase()} />;
   if (!isPortfolioPath(path)) return null;
   return page(path, props);
 }

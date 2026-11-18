@@ -1,4 +1,4 @@
-import { API_BASE as api } from "./api";
+import { apiBase } from "./api";
 import { BLOCKS, PAGES, PAGE_LAYOUTS } from "./catalog";
 import { readBlock } from "./read";
 
@@ -16,7 +16,7 @@ for (const page of PAGES) {
 
 const rows = await Promise.all(
   [...seen.entries()].map(async ([route, meta]) => {
-    const result = await readBlock(api, route, meta.kind);
+    const result = await readBlock(apiBase(), route, meta.kind);
     return { route, status: result.status, line: result.lines[0] ?? "", blocks: meta.blocks };
   }),
 );

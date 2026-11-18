@@ -4,7 +4,7 @@
  * target store stays empty. Deploy renders the plan and the draft; it does
  * not send an order.
  */
-import { API_BASE as API } from "../api";
+import { apiBase } from "../api";
 import { useEffect, useState } from "react";
 import { BLOCKS, layoutFor, type BlockKind } from "../catalog";
 import { DASH, EMPTY_READ, STUB_READ, presentResponse, type ReadResult } from "../read";
@@ -355,7 +355,7 @@ async function loadStrategy(api: string, route: string, kind: BlockKind, signal?
   return { result, data };
 }
 
-export function StrategiesPages({ path, api = API }: { path: string; api?: string }) {
+export function StrategiesPages({ path, api = apiBase() }: { path: string; api?: string }) {
   const [state, setState] = useState<{ path: string; reads: Record<string, Loaded> }>({ path: "", reads: {} });
 
   useEffect(() => {
