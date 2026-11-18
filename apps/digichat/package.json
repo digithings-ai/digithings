@@ -17,6 +17,7 @@
     "lint": "eslint",
     "test": "vitest run",
     "config:check": "tsx scripts/check-config.ts",
+    "studio": "tsx src/cli/studio-config.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:seed": "tsx scripts/seed.ts",
