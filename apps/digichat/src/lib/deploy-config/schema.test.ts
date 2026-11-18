@@ -1049,3 +1049,47 @@ describe("GateSchema searchEngine (#4724)", () => {
     expect(() => GateSchema.parse({ searchEngine: "not-an-engine" })).toThrow();
   });
 });
+
+describe("schema_version: the document format marker (one-config S1)", () => {
+  const doc = () => ({
+    version: 1,
+    deployment: { slug: "acme", backend: { type: "digigraph" as const } },
+  });
+
+  it("keeps a document without the marker exactly as before", () => {
+    const cfg = parseDigichatConfig(doc());
+    expect(cfg.schema_version).toBeUndefined();
+    expect(cfg.version).toBe(1);
+  });
+
+  it("accepts schema_version: 2; the marker is additive", () => {
+    const cfg = parseDigichatConfig({ ...doc(), schema_version: 2 });
+    expect(cfg.schema_version).toBe(2);
+    expect(cfg.deployment).toEqual(parseDigichatConfig(doc()).deployment);
+  });
+
+  it("migrates an explicit v1 marker forward — identity, content unchanged", () => {
+    const cfg = parseDigichatConfig({ ...doc(), schema_version: 1 });
+    expect(cfg.schema_version).toBe(2);
+    expect(cfg.deployment).toEqual(parseDigichatConfig(doc()).deployment);
+  });
+
+  it("fails closed on an unknown marker, naming the source", () => {
+    for (const schema_version of [3, 0, 1.5, "2", null]) {
+      expect(() =>
+        parseDigichatConfig({ ...doc(), schema_version }, "house.yaml"),
+      ).toThrow(
+        /house\.yaml: unsupported schema_version .* — expected 1 or 2, or omit the field for a legacy v1 document/,
+      );
+    }
+  });
+
+  it("rejects the marker nested in a deployment row (the marker is top-level only)", () => {
+    expect(() =>
+      parseDigichatConfig({
+        version: 1,
+        deployment: { slug: "acme", backend: { type: "digigraph" }, schema_version: 2 },
+      }),
+    ).toThrow(/schema_version/);
+  });
+});

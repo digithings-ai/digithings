@@ -42,6 +42,7 @@ import {
   limitsDisagree,
   LimitsSchema,
 } from "@/lib/limits/schema";
+import { migrateDocumentSchemaVersion, schemaVersionSchema } from "./migrations";
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/;
 const LANGUAGE_CODES = new Set(LANGUAGES.map((l) => l.code));
@@ -1162,6 +1163,15 @@ export const DigichatConfigSchema = z
   .object({
     version: z.literal(1),
     /**
+     * Document format marker (one-config epic, studio leaf S1). Absent on a
+     * legacy document, which keeps today's parse unchanged; `1` and `2` are
+     * the known formats. `parseDigichatConfig` migrates an older marker
+     * forward before this schema runs (deploy-config/migrations.ts), so a
+     * config that went through it carries `2` or nothing. The internal
+     * `version` above stays the config shape version and is unchanged.
+     */
+    schema_version: schemaVersionSchema.optional(),
+    /**
      * Parents allowed to embed this install. Hostnames, not origins.
      * An overlay unions onto this list (`extends-merge`).
      */
@@ -1663,7 +1673,11 @@ export function parseDigichatConfig(
   ctx = "digichat config",
   opts?: { openRouterConfigured?: boolean },
 ): DigichatConfig {
-  const result = DigichatConfigSchema.safeParse(defaultTokenTenantAuth(input));
+  // The `schema_version` gate runs first, fail-closed on an unknown version,
+  // and brings an older known one forward before the schema sees the document.
+  const result = DigichatConfigSchema.safeParse(
+    defaultTokenTenantAuth(migrateDocumentSchemaVersion(input, ctx)),
+  );
   if (!result.success) {
     const detail = result.error.issues
       .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)
