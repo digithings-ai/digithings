@@ -40,6 +40,21 @@ describe("ModuleGrid", () => {
     expect(html).toContain("dg-mosaic-enter");
     expect(html.match(/dg-mosaic-detail/g)?.length).toBeGreaterThan(1);
   });
+
+  it("honours an editorial order when one is given, without changing sizes", () => {
+    const withOrder = renderToStaticMarkup(
+      <ModuleGrid
+        items={ITEMS}
+        order={["digitrace", "digillm", "digigraph"]}
+        label="modules by editorial order"
+      />,
+    );
+    const order = [...withOrder.matchAll(/data-mod="([^"]+)"/g)].map((m) => m[1]);
+    // digillm has no item here; it is skipped. Unlisted items keep the size
+    // order: digiquant (178,900) then digistore (roadmap).
+    expect(order).toEqual(["digitrace", "digigraph", "digiquant", "digistore"]);
+    expect(withOrder).toContain("178,900 lines · 41 endpoints");
+  });
 });
 
 describe("moduleFocusIndex", () => {

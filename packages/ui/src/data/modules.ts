@@ -82,7 +82,7 @@ export const modules: ModuleNode[] = [
       { label: "Run a workflow", code: "POST /workflow" },
       { label: "Chat completions", code: "POST /v1/chat/completions" },
     ],
-    links: [{ label: "Source", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digiquant", "digisearch", "digichat"],
   },
   {
@@ -116,7 +116,6 @@ export const modules: ModuleNode[] = [
     ],
     links: [
       { label: "digiquant.io", href: "https://digiquant.io" },
-      { label: "Source", href: "https://github.com/digithings-ai" },
     ],
     related: ["digigraph", "digistore", "digilink"],
   },
@@ -149,7 +148,7 @@ export const modules: ModuleNode[] = [
       code: "from digisearch.server import app\nDigiSearch().query(text, index)",
     },
     api: [{ label: "Query an index", code: "DigiSearch().query(text, index)" }],
-    links: [{ label: "Source", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digigraph", "digistore", "digibase"],
   },
   {
@@ -181,7 +180,6 @@ export const modules: ModuleNode[] = [
     api: [{ label: "Stream a turn", code: "streamText({ model, messages })" }],
     links: [
       { label: "Open digichat", href: "/chat" },
-      { label: "Source", href: "https://github.com/digithings-ai" },
     ],
     related: ["digigraph", "digikey", "digisearch"],
   },
@@ -212,7 +210,7 @@ export const modules: ModuleNode[] = [
       code: "from digikey.server import app\n# DIGIKEY_ISSUER=https://auth.example.com",
     },
     api: [{ label: "Issuer config", code: "DIGIKEY_ISSUER=https://…" }],
-    links: [{ label: "Source", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digichat", "digigraph", "digitrace"],
   },
   {
@@ -240,7 +238,7 @@ export const modules: ModuleNode[] = [
       code: "from digibase.http import install_request_id_middleware\ninstall_request_id_middleware(app)",
     },
     api: [{ label: "Middleware", code: "install_request_id_middleware(app)" }],
-    links: [{ label: "Source", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digigraph", "digibot", "digibase"],
   },
   {
@@ -263,7 +261,7 @@ export const modules: ModuleNode[] = [
     dockerCmd: "docker compose --profile heartbeat up -d heartbeat",
     initSnippet: { lang: "bash", code: "python -m digibot   # runs on an interval" },
     api: [{ label: "Run the daemon", code: "python -m digibot" }],
-    links: [{ label: "Source", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digiquant", "digitrace"],
   },
   {
@@ -291,7 +289,7 @@ export const modules: ModuleNode[] = [
       code: "from digibase.audit import redact_mapping\nfrom digibase.http import install_request_id_middleware",
     },
     api: [{ label: "Import", code: "from digibase.audit import redact_mapping" }],
-    links: [{ label: "Source", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digitrace", "digisearch"],
   },
   {
@@ -322,7 +320,7 @@ export const modules: ModuleNode[] = [
       { label: "Backlinks", code: "GET /v1/notes/{name}/backlinks" },
       { label: "Lint the vault", code: "GET /v1/lint" },
     ],
-    links: [{ label: "Source", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digigraph", "digisearch", "digibase"],
   },
   {
@@ -347,7 +345,7 @@ export const modules: ModuleNode[] = [
     dockerCmd: null,
     initSnippet: { lang: "python", code: 'digistore.configure(backend="s3")  # planned' },
     api: [{ label: "Configure backend", code: 'digistore.configure(backend="s3")' }],
-    links: [{ label: "Roadmap", href: "https://github.com/digithings-ai" }],
+    links: [],
     related: ["digiquant", "digisearch"],
   },
   {
@@ -370,7 +368,7 @@ export const modules: ModuleNode[] = [
     dockerCmd: null,
     initSnippet: { lang: "python", code: 'digilink.register_adapter("rest", …)  # planned' },
     api: [{ label: "Register an adapter", code: 'digilink.register_adapter("rest", …)' }],
-    links: [{ label: "Roadmap", href: "https://github.com/digithings-ai" }],
+links: [],
     related: ["digigraph", "digiquant"],
   },
 ];
