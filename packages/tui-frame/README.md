@@ -47,6 +47,7 @@ fixture with a fresh capture at the same pinned time.
 
 ```sh
 bun test
+npm run typecheck --workspace @digithings-ai/tui-frame
 ```
 
 The package has no dependencies; it uses `node:http` only, so both Bun and Node
