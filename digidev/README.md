@@ -88,7 +88,10 @@ for every applicable subquestion. Each section supports recommendations, customi
 voice/text descriptions, keeping existing values, and leaving choices unspecified. The agent
 validates your intent with concrete workflow scenarios before proposing instruction changes.
 
-Profile commands print JSON; they do not save files or edit settings:
+Profile commands print JSON and do not edit settings. `next`, `answer` and `render` do not write.
+`profile start` with an explicit setup choice (`--setup`, `DIGIDEV_SETUP`, or the prompt) prints
+the dry-run diffstat on stderr, then records `profile_setup`. A silent non-interactive default
+does not record:
 
 ```bash
 digidev profile catalogue

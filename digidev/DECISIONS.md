@@ -192,6 +192,7 @@ Portable instructions still use role tiers. Explicit preferred model/provider/ef
 be retained privately in profile state and routing output, validated live, without editing harness
 settings. This supersedes earlier statements banning model ids or effort settings in every file.
 The setup catalogue is extensive; installed instructions remain selected, compact, and within budgets.
-Profile operations are read-only. Persist accepted JSON state via the existing `profile_setup`
+Profile interview commands print JSON and do not write. An explicit `profile start` setup choice
+shows the dry-run diffstat on stderr, then persists that state via the existing `profile_setup`
 answer action, preserving dry-run/apply/undo. Detailed interview time is chosen by the user and
 is additional to the normal half-hour setup-work target.

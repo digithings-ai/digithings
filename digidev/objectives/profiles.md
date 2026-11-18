@@ -42,13 +42,14 @@ activation; an inference never creates authorization to spend, publish, merge, o
 
 ## May write
 
-CLI profile operations print JSON and do not write state. Use `digidev profile start` to propose a
-state, `digidev profile next STATE` to find pending questions, and
-`digidev profile answer STATE --question ID --value JSON` to produce an updated state.
-Persist accepted state as a JSON string in an existing `answer` action named `profile_setup`;
-include a repo scope where appropriate. Keep secret values and sensitive transcripts out of state.
-Resume accepted answers rather than repeating the interview. Parent changes deactivate incompatible
-children while preserving history; explicit compatible overrides survive template changes.
+CLI profile commands print JSON. `next`, `answer` and `render` do not write. An explicit `profile start`
+shows the dry-run diffstat on stderr, then stores `profile_setup`. A rerun honors `--mode`; a new choice
+needs `--force`, which rebuilds template-origin answers and keeps explicit ones. `local_dashboard` shares
+`project_orchestrator` values; its id records choice b. Use `profile start`, `next STATE` and
+`answer STATE --question ID --value JSON` to propose, continue and update a state.
+Persist that state as a JSON string in an `answer` named `profile_setup`, with a repo scope where needed.
+Keep secrets and sensitive transcripts out of state. Resume accepted answers rather than repeating the interview.
+Parent changes deactivate incompatible children; explicit compatible overrides survive template changes.
 
 `digidev profile render STATE` proposes active instructions and a private routing record. Integrate
 selected fragments into the correct owned files through Found/Fix, preserving limits and pointers.

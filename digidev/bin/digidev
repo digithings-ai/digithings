@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
 """digidev — an agent sets up and maintains a developer's workspace.
 
-Eight commands. Profiles report interview state without writes. Four report facts and change nothing: survey, audit, facts,
-verify. Two change files, and only through a plan the developer saw: apply,
-undo. One reads the record: log. Every command takes --json except apply.
+Eight commands. Profile interview commands print JSON and do not write, except
+an explicit `profile start` setup choice: that shows the dry-run diffstat on
+stderr, then records `profile_setup`. Four report facts and change nothing:
+survey, audit, facts, verify. Two change files, and only through a plan the
+developer saw: apply, undo. One reads the record: log. Every command takes
+--json except apply.
 
 Each command parses arguments, calls one function in `lib/`, and formats what
 came back. The judgement lives in the agent; this file is the surface it types at.
 """
 
 import argparse
+import copy
 import json
+import os
 import sys
+import tempfile
 from pathlib import Path
 
 if sys.version_info < (3, 11):
@@ -381,6 +387,52 @@ def cmd_log(args):
 # --- profile interview (pure JSON; persistence uses apply) ----------------------
 
 
+def _prompt_setup_choice():
+    """Ask for the setup choice on a tty; stdout must stay one JSON object."""
+    print("Setup choice? (a) project orchestrator, (b) local dashboard, (both) [a]: ",
+          file=sys.stderr, end="", flush=True)
+    value = sys.stdin.readline().strip().lower()
+    if not value:
+        return "a"
+    if value in ("a", "b", "both"):
+        return value
+    print("error: setup choice must be a, b or both", file=sys.stderr)
+    raise SystemExit(2)
+
+
+def _record_profile_setup(state):
+    """Show the dry-run diffstat, then record profile_setup.
+
+    stdout stays the profile JSON. The diffstat goes to stderr, same lines as
+    `digidev apply PLAN --dry-run`.
+    """
+    plan = [{"type": "answer", "name": "profile_setup", "value": json.dumps(state),
+             "why": "profile start setup choice"}]
+    handle, path = tempfile.mkstemp(suffix=".json")
+    try:
+        with os.fdopen(handle, "w", encoding="utf-8") as file:
+            json.dump(plan, file)
+        for line in actions_mod.dry_run(path):
+            print(line, file=sys.stderr)
+        actions_mod.apply(path)
+    finally:
+        os.unlink(path)
+
+
+def _prior_profile_setup():
+    """The recorded profile_setup state, or None when the store holds none."""
+    raw = store.answer(None, "profile_setup")
+    if not raw:
+        return None
+    try:
+        prior = json.loads(raw)
+    except ValueError:
+        return None
+    if isinstance(prior, dict) and isinstance(prior.get("answers"), dict) and "template" in prior:
+        return prior
+    return None
+
+
 def cmd_profile(args):
     import profiles
 
@@ -407,7 +459,49 @@ def cmd_profile(args):
     elif args.operation == "catalogue":
         result = profiles.catalogue()
     elif args.operation == "start":
-        result = profiles.start(mode=args.mode, template=args.template)
+        choice = args.setup or os.environ.get("DIGIDEV_SETUP") or None
+        if choice is not None and choice not in ("a", "b", "both"):
+            raise UsageError(f"invalid setup choice {choice!r}; use a, b or both")
+        prior = _prior_profile_setup()
+        if prior is not None:
+            profiles.validate(prior)
+        prompted = False
+        if prior is not None and not args.force:
+            # A rerun resumes from the recorded setup. A different --setup needs
+            # --force. An explicit --mode is applied and recorded.
+            result = copy.deepcopy(prior)
+            result.setdefault("setup_choices", list(profiles.SETUP_CHOICES))
+            stored_choice = result.get("answers", {}).get("setup.profile", {}).get("value")
+            if choice is not None and choice != stored_choice:
+                print("setup choice is already recorded; pass --force to change it", file=sys.stderr)
+            if args.mode is not None:
+                mode_answer = result.get("answers", {}).get("setup.mode", {})
+                already = (
+                    result.get("mode") == args.mode
+                    and result.get("entry_pending") is False
+                    and mode_answer.get("value") == args.mode
+                    and mode_answer.get("origin") == "explicit"
+                    and mode_answer.get("confirmed") is True
+                )
+                if not already:
+                    result = profiles.honor_mode(result, args.mode)
+                    _record_profile_setup(result)
+        else:
+            if choice is None and sys.stdin.isatty():
+                choice = _prompt_setup_choice()
+                prompted = True
+            if prior is None:
+                result = profiles.start(mode=args.mode, template=args.template, setup=choice)
+                if args.setup or os.environ.get("DIGIDEV_SETUP") or prompted:
+                    _record_profile_setup(result)
+            else:
+                # --force rebuilds template-origin answers from the new template
+                # and keeps other explicit confirmed answers. An unchanged rerun
+                # writes nothing.
+                result = profiles.switch_template(
+                    prior, mode=args.mode, template=args.template, setup=choice)
+                if result != prior:
+                    _record_profile_setup(result)
     else:
         state = json.loads(Path(args.state).read_text(encoding="utf-8"))
         if not isinstance(state, dict):
@@ -488,7 +582,10 @@ def build_parser():
     parser.add_argument("--version", action="version", version=f"digidev {version()}")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    profile = sub.add_parser("profile", help="profile interview catalogue, state and preview; changes nothing")
+    profile = sub.add_parser(
+        "profile",
+        help="profile interview; an explicit start setup choice records profile_setup after a shown dry run",
+    )
     operations = profile.add_subparsers(dest="operation", required=True)
     for operation in ("catalogue", "start", "next", "answer", "render", "accept-recommendations", "set-mode", "propose", "accept-section", "run-start", "run-update", "run-revise", "run-render", "run-gate", "check-plans"):
         command = operations.add_parser(operation)
@@ -497,6 +594,10 @@ def build_parser():
         if operation == "start":
             command.add_argument("--mode", choices=("quick", "guided", "detailed", "adjust"), default=None)
             command.add_argument("--template", default="project_orchestrator")
+            command.add_argument("--setup", choices=("a", "b", "both"), default=None,
+                                 help="setup choice: a = project orchestrator, b = local dashboard, both")
+            command.add_argument("--force", action="store_true",
+                                 help="on a rerun, apply a new setup choice while keeping prior explicit answers")
         elif operation == 'check-plans':
             command.add_argument('plans', nargs='+', metavar='PLAN')
         elif operation == 'run-start':

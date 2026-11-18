@@ -14,7 +14,9 @@ Offer an optional invitation to describe a normal task end to end. Accept dictat
 harness-supported input channel. Selecting “I'll describe it” navigates to that input; it is not an
 answer. Keep raw transcripts/excerpts private. Record proposed instruction summaries instead.
 
-`profile start` starts with an entry choice; explicit `--mode` honors the user's prior choice.
+`profile start` starts with an entry choice; explicit `--mode` honors the user's prior choice,
+including on a rerun. A different `--setup` on a recorded profile needs `--force`. `--force`
+rebuilds template-origin answers from the new template and keeps explicit confirmed answers.
 Propose a complete setup with named exceptions, then offer:
 
 - Use recommended setup: accept the versioned proposal together; ask only unresolved material gaps.

@@ -106,6 +106,28 @@
       ]
     },
     {
+      "id": "setup.profile",
+      "section": "setup",
+      "prompt": "Which setups should this be?",
+      "type": "enum",
+      "depth": "setup",
+      "default": "a",
+      "options": [
+        {
+          "id": "a",
+          "label": "Project orchestrator"
+        },
+        {
+          "id": "b",
+          "label": "Local dashboard"
+        },
+        {
+          "id": "both",
+          "label": "Both"
+        }
+      ]
+    },
+    {
       "id": "setup.accept_defaults",
       "section": "setup",
       "prompt": "Accept the recommended section defaults?",
@@ -4908,6 +4930,61 @@
   ],
   "templates": {
     "project_orchestrator": {
+      "version": 1,
+      "values": {
+        "goals.profile": "product",
+        "sessions.profile": "persistent_orchestrator",
+        "delegation.profile": "broad",
+        "routing.profile": "premium_coordinator_economical_workers",
+        "autonomy.profile": "execute_within_scope",
+        "planning.profile": "milestones",
+        "communication.profile": "action_cards",
+        "decisions.profile": "recommend",
+        "implementation.profile": "follow_conventions",
+        "structure.profile": "keep_current",
+        "git.profile": "propose_pr_workflow",
+        "verification.profile": "proportionate",
+        "review.profile": "substantive_changes",
+        "delivery.profile": "propose_ready_pr",
+        "secrets.profile": "retain_existing_or_unresolved",
+        "tools.profile": "existing_only",
+        "continuity.profile": "project_notes",
+        "recovery.profile": "adaptive",
+        "personal.profile": "unspecified",
+        "routing.orchestrator.tier": "strongest_practical",
+        "routing.orchestrator.model_mode": "runtime_selection",
+        "routing.orchestrator.effort": "adaptive",
+        "routing.orchestrator.escalation": "evidence_driven",
+        "routing.orchestrator.fallback": "ask",
+        "routing.scout.tier": "economical_capable",
+        "routing.scout.model_mode": "runtime_selection",
+        "routing.scout.effort": "adaptive",
+        "routing.scout.escalation": "evidence_driven",
+        "routing.scout.fallback": "ask",
+        "routing.worker.tier": "economical_capable",
+        "routing.worker.model_mode": "runtime_selection",
+        "routing.worker.effort": "adaptive",
+        "routing.worker.escalation": "evidence_driven",
+        "routing.worker.fallback": "ask",
+        "routing.advisor.tier": "strongest_practical",
+        "routing.advisor.model_mode": "runtime_selection",
+        "routing.advisor.effort": "adaptive",
+        "routing.advisor.escalation": "evidence_driven",
+        "routing.advisor.fallback": "ask",
+        "routing.reviewer.tier": "strongest_practical",
+        "routing.reviewer.model_mode": "runtime_selection",
+        "routing.reviewer.effort": "adaptive",
+        "routing.reviewer.escalation": "evidence_driven",
+        "routing.reviewer.fallback": "ask",
+        "routing.mechanical.tier": "economical_capable",
+        "routing.mechanical.model_mode": "runtime_selection",
+        "routing.mechanical.effort": "adaptive",
+        "routing.mechanical.escalation": "evidence_driven",
+        "routing.mechanical.fallback": "ask",
+        "delegation.handback": "evidence"
+      }
+    },
+    "local_dashboard": {
       "version": 1,
       "values": {
         "goals.profile": "product",
