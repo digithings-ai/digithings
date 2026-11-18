@@ -201,8 +201,8 @@ jobs:
         run: |
           uv run --frozen --no-sync pytest tests/ds -m unit --tb=short -o addopts="" -q
 
-  # #167. Report-only until this job is green on a pull request: it is not in
-  # gate.needs. Both suites run in full. No skip, exclude, or quarantine.
+  # #167. Both suites run in full. No skip, exclude, or quarantine.
+  # The job is in gate.needs.
   tui:
     needs: scope
     if: needs.scope.outputs.public == 'true'
@@ -248,12 +248,11 @@ jobs:
         run: bun test
 
   # Single required context for forge branch protection (and a stable name if
-  # GitHub ever re-enables Actions). Aggregates the public jobs except `tui`
-  # (#167), which stays out of this list until that job is green on a pull
-  # request. Monorepo checkouts skip the jobs via `scope`, so gate succeeds
-  # when they are skipped as well as when they succeed.
+  # GitHub ever re-enables Actions). Aggregates the public jobs, including
+  # `tui` (#167). Monorepo checkouts skip the jobs via `scope`, so gate
+  # succeeds when they are skipped as well as when they succeed.
   gate:
-    needs: [scope, lint, secrets, unit, no-chroma]
+    needs: [scope, lint, secrets, unit, no-chroma, tui]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -266,7 +265,8 @@ jobs:
             "lint:${{ needs.lint.result }}" \
             "secrets:${{ needs.secrets.result }}" \
             "unit:${{ needs.unit.result }}" \
-            "no-chroma:${{ needs.no-chroma.result }}"
+            "no-chroma:${{ needs.no-chroma.result }}" \
+            "tui:${{ needs.tui.result }}"
           do
             name="${pair%%:*}"
             result="${pair##*:}"
