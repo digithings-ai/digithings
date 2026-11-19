@@ -33,10 +33,17 @@
  *   replaced with an explicit --force.
  *
  * Leak-refusal limits (accepted, fail-closed everywhere else): the scan covers
- * raw, percent-encoded and base64 copies of every registered secret, including
- * block-scalar lines and short values on exact token boundaries. Case-changed
- * copies and other encodings (hex, base64url, …) are not re-encoded for
- * comparison.
+ * raw, percent-encoded, base64 (standard and URL-safe) and hex (upper- and
+ * lower-case) copies of every registered secret, including block-scalar lines,
+ * spaced copies that straddle a YAML fold, and short values on exact token
+ * boundaries. These evasions ship: case-changed copies, reversed copies, a
+ * zero-width character inserted in the value, HTML-entity copies, form
+ * `+`-encoded spaces, a separator inserted mid-value, a secret split across two
+ * keys (undetectable by any substring scan), and any transformation not listed
+ * here. A 1-3 char registered value is not a real secret: it refuses only on an
+ * exact standalone token match elsewhere (so `token: '1'` refuses any bundle,
+ * because `version: 1` is always present) — an accepted false positive under the
+ * refuse decision, with the colliding line named in the error.
  */
 
 import { createHash } from "node:crypto";

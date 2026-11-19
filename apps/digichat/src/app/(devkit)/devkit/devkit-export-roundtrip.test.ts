@@ -619,6 +619,80 @@ describe("Studio bundle leak refusal is fail-closed (review round 3)", () => {
   });
 });
 
+describe("Studio bundle leak refusal follow-up (fold straddle, hex, base64url, copy line)", () => {
+  const base = ["version: 1", "schema_version: 2", "deployment:", "  slug: leakprobe", "  backend:", "    type: digigraph"];
+
+  it("N1: refuses a spaced secret straddling a YAML fold (the 18-21-filler case that slipped)", () => {
+    // js-yaml folds the long `chrome.title` across lines (`title: >-`), so the
+    // phrase sits on two lines and a per-line scan never saw it. 22+ filler
+    // words happened to land the phrase on one line and were already refused;
+    // 18-21 straddled the fold and shipped. All must now refuse.
+    const secret = "correct horse battery staple";
+    for (const n of [18, 19, 20, 21, 22]) {
+      const filler = "word ".repeat(n);
+      const text = [...base, `  token: ${secret}`, "  chrome:", `    title: ${filler}${secret} tail`].join("\n");
+      const res = buildStudioBundle({ text, source: "foldstraddle.yaml" });
+      expect(res.ok, `filler=${n} must refuse`).toBe(false);
+      if (res.ok) continue;
+      expect(res.error).toContain("outside a secret key");
+      expect(res.error).toContain("also appears on line 9 ");
+    }
+  });
+
+  it("N1 control: the same long folded title without the secret phrase still ships", () => {
+    const secret = "correct horse battery staple";
+    const filler = "word ".repeat(19);
+    const text = [...base, `  token: ${secret}`, "  chrome:", `    title: ${filler}a harmless tail`].join("\n");
+    const res = buildStudioBundle({ text, source: "foldclean.yaml" });
+    expect(res.ok, res.ok ? "" : res.error).toBe(true);
+  });
+
+  it("refuses a lower-case hex copy of a secret", () => {
+    const value = "hex-copy-leak-secret";
+    const text = [...base, `  token: ${value}`, "  chrome:", `    title: ${Buffer.from(value).toString("hex")}`].join("\n");
+    const res = buildStudioBundle({ text, source: "hexlower.yaml" });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toContain("outside a secret key");
+  });
+
+  it("refuses an upper-case hex copy of a secret", () => {
+    const value = "hex-copy-leak-secret";
+    const text = [...base, `  token: ${value}`, "  chrome:", `    title: ${Buffer.from(value).toString("hex").toUpperCase()}`].join("\n");
+    const res = buildStudioBundle({ text, source: "hexupper.yaml" });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toContain("outside a secret key");
+  });
+
+  it("refuses a URL-safe base64 copy (secret whose standard base64 contains +)", () => {
+    const value = "urlsafe-leak-O1rn~2";
+    const b64 = Buffer.from(value).toString("base64");
+    const b64url = b64.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    expect(b64).toContain("+"); // so the URL-safe form genuinely differs
+    expect(b64url).not.toBe(b64);
+    const text = [...base, `  token: ${value}`, "  chrome:", `    title: ${b64url}`].join("\n");
+    const res = buildStudioBundle({ text, source: "b64url.yaml" });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toContain("outside a secret key");
+  });
+
+  it("N4: an encoded copy's refusal names the copy's line, not the secret's own line", () => {
+    // The base64 copy is on line 9; the secret key is on line 7. Before the fix
+    // the location lookup only matched raw text, so it fell back to the secret's
+    // own line and said "also appears on line 7".
+    const value = "base64-leak-secret-value";
+    const text = [...base, `  token: ${value}`, "  chrome:", `    title: ${Buffer.from(value).toString("base64")}`].join("\n");
+    const res = buildStudioBundle({ text, source: "p3.yaml" });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toContain("p3.yaml:7:");
+    expect(res.error).toContain("also appears on line 9 ");
+    expect(res.error).not.toContain("also appears on line 7 ");
+  });
+});
+
 describe("Studio bundle slug cap (review round 3)", () => {
   it("a 120-character deployment slug is {ok:false}, never a throw", () => {
     const text = [

@@ -10,8 +10,21 @@
  * The Studio bundle adds a fail-closed refusal path: a secret value that also
  * appears outside a secret key cannot be replaced, so the export is refused
  * instead of shipped. The scan covers block-scalar values line by line, short
- * registered values on exact token boundaries, and percent-encoded / base64
- * copies; case-changed copies and other encodings are an accepted limit.
+ * registered values on exact token boundaries, spaced copies that straddle a
+ * YAML fold, and percent-encoded, base64 (standard and URL-safe) and hex
+ * (upper- and lower-case) copies.
+ *
+ * Accepted limits — these evasions ship; everything else is fail-closed:
+ * case-changed copies, reversed copies, a zero-width character inserted in the
+ * value, HTML-entity copies, form `+`-encoded spaces, a separator inserted
+ * mid-value, a secret split across two keys (undetectable by any substring
+ * scan), and any transformation not listed here.
+ *
+ * Short registered values (1-3 chars) are not real secrets and are kept under
+ * the same refuse decision: one refuses only on an exact standalone token match
+ * elsewhere, so e.g. `token: '1'` refuses any bundle because `version: 1` is
+ * always present. That false positive is accepted, and the error names the
+ * colliding line so the operator can see why.
  */
 
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
@@ -577,6 +590,87 @@ function isCleanPlaceholder(value: string): boolean {
   return PLACEHOLDER_VALUE_RE.test(value) || value === CONSUME_URL_PLACEHOLDER;
 }
 
+/** A fold-collapsed text plus, per character, the 0-based line it came from. */
+interface FoldedView {
+  text: string;
+  lineOf: number[];
+}
+
+/**
+ * Collapse YAML fold newlines to single spaces — exactly
+ * `text.replace(/\n\s+/g, " ")` — while recording the source line each
+ * resulting character came from. js-yaml folds a long plain scalar across
+ * lines (`title: >-`), so a spaced secret straddling the fold is invisible to
+ * a per-line scan but reappears here (N1). A synthetic fold space is attributed
+ * to the continuation line it leads into.
+ */
+function foldCollapsedView(text: string): FoldedView {
+  const chars: string[] = [];
+  const lineOf: number[] = [];
+  let line = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i];
+    if (ch === "\n") {
+      let j = i + 1;
+      while (j < text.length && /\s/.test(text[j])) j += 1;
+      if (j > i + 1) {
+        // A fold: newline + following whitespace becomes one space.
+        for (let k = i; k < j; k += 1) if (text[k] === "\n") line += 1;
+        chars.push(" ");
+        lineOf.push(line);
+        i = j - 1;
+        continue;
+      }
+      line += 1;
+    }
+    chars.push(ch);
+    lineOf.push(line);
+  }
+  return { text: chars.join(""), lineOf };
+}
+
+/** True when a collapsed-text match touches the secret's own placeholder line. */
+function spansOwnLine(
+  folded: FoldedView,
+  idx: number,
+  length: number,
+  out: string[],
+  isOwn: (line: string) => boolean,
+): boolean {
+  const start = folded.lineOf[idx];
+  const end = folded.lineOf[idx + length - 1];
+  for (let l = start; l <= end; l += 1) if (isOwn(out[l] ?? "")) return true;
+  return false;
+}
+
+/**
+ * First needle that matches outside the secret's own placeholder line: per
+ * line first, then across the fold-collapsed text (N1). Returns the matching
+ * needle (so the copy can be located by its actual form, N4) and a 0-based line
+ * in `out` for the message fallback.
+ */
+function matchOutsideOwn(
+  out: string[],
+  folded: FoldedView,
+  needles: string[],
+  secret: ExportSecret,
+): { needle: string; at: number } | null {
+  const isOwn = (line: string) => isOwnPlaceholderLine(line, secret);
+  for (let i = 0; i < out.length; i += 1) {
+    if (isOwn(out[i])) continue;
+    const needle = needles.find((n) => matchesNeedle(out[i], n));
+    if (needle !== undefined) return { needle, at: i };
+  }
+  for (const needle of needles) {
+    let idx = needleIndexIn(folded.text, needle);
+    while (idx >= 0 && spansOwnLine(folded, idx, needle.length, out, isOwn)) {
+      idx = needleIndexIn(folded.text, needle, idx + 1);
+    }
+    if (idx >= 0) return { needle, at: folded.lineOf[idx] };
+  }
+  return null;
+}
+
 /**
  * A secret value that survives substitution outside its own line is a leak the
  * export cannot fix: it is the same string the operator typed, and it is
@@ -588,10 +682,13 @@ function isCleanPlaceholder(value: string): boolean {
  *   whole-value forms, so a copy of any continuation line refuses the export;
  * - values under MIN_LEAK_VALUE are scanned with exact token-boundary matching
  *   (never skipped);
- * - percent-encoded (encodeURIComponent and full byte-encoding) and base64
- *   (padded and unpadded) copies of every form are scanned too.
- * Accepted limits, documented in the CLI header: case-changed copies and other
- * encodings (hex, base64url, …) are not re-encoded for comparison.
+ * - spaced copies that straddle a YAML fold are caught by the collapsed scan;
+ * - percent-encoded (encodeURIComponent and full byte-encoding), base64
+ *   (standard and URL-safe, padded and unpadded) and hex (upper- and lower-case)
+ *   copies of every form are scanned too.
+ * Accepted limits are documented in the CLI header (case-changed, reversed,
+ * zero-width, HTML-entity, form `+`-encoded, mid-value separator, split-key and
+ * any unlisted transformation).
  */
 function findSecretLeak(
   substituted: string,
@@ -600,6 +697,7 @@ function findSecretLeak(
   sourceLines: string[],
 ): { line: number; other: number; context: string } | null {
   const out = substituted.split("\n");
+  const folded = foldCollapsedView(substituted);
   for (const secret of secrets) {
     const value = secretValueAt(serialisedLines, secret.line);
     if (!value) continue;
@@ -612,14 +710,11 @@ function findSecretLeak(
     const needles = leakNeedles(value);
     // Scan EVERY substituted line except this secret's OWN placeholder line,
     // identified by content (its variable / .invalid placeholder), not by line
-    // index. The old `removed` filter held serialised line numbers but `out` is
-    // shorter — each folded block scalar drops continuation lines — so indices
-    // desynced after every fold and a copied value was skipped. All other lines
-    // stay scanned, so a value copied elsewhere still refuses the export.
-    const at = out.findIndex(
-      (line) => !isOwnPlaceholderLine(line, secret) && needles.some((needle) => matchesNeedle(line, needle)),
-    );
-    if (at < 0) continue;
+    // index — indices desync after block-scalar folds drop continuation lines.
+    // A spaced copy straddling a fold is caught by the collapsed view (N1).
+    const found = matchOutsideOwn(out, folded, needles, secret);
+    if (!found) continue;
+    const { needle, at } = found;
     // Name the operator's own lines, not the re-serialised document's: locate
     // the value in the source text. The secret's own line is the source line
     // that parses as this secret key (else the first hit); the copy is another
@@ -655,7 +750,23 @@ function findSecretLeak(
         break;
       }
     }
-    const candidates = hits.filter(
+    // Locate the copy by the needle that actually matched — raw OR encoded —
+    // so an encoded copy names its own line instead of falling back to the
+    // secret's line (N4). A copy that itself straddles a fold in the source is
+    // found through the collapsed view too (N1).
+    const copyHits: number[] = [];
+    sourceLines.forEach((line, index) => {
+      if (matchesNeedle(line, needle)) copyHits.push(index);
+    });
+    if (copyHits.length === 0) {
+      const sourceFolded = foldCollapsedView(sourceLines.join("\n"));
+      let idx = needleIndexIn(sourceFolded.text, needle);
+      while (idx >= 0) {
+        copyHits.push(sourceFolded.lineOf[idx]);
+        idx = needleIndexIn(sourceFolded.text, needle, idx + 1);
+      }
+    }
+    const candidates = copyHits.filter(
       (index) => index !== own && (blockEnd < 0 || own === undefined || index < own || index >= blockEnd),
     );
     const other =
@@ -693,11 +804,22 @@ function percentEncodeBytes(text: string): string {
     .join("");
 }
 
+/** Every byte as two hex digits, in the requested case (no node imports). */
+function hexFromBytes(bytes: Uint8Array, upper: boolean): string {
+  let out = "";
+  for (const byte of bytes) {
+    const hex = byte.toString(16).padStart(2, "0");
+    out += upper ? hex.toUpperCase() : hex;
+  }
+  return out;
+}
+
 /**
  * Every form of a secret value the leak scan compares against a line: the raw
  * value, each block-scalar line, the folded (space-joined) form, and the
- * percent-encoded and base64 copies of each. Encoded copies are how a value
- * smuggled past a raw substring scan would ship.
+ * percent-encoded, base64 (standard and URL-safe) and hex (upper- and
+ * lower-case) copies of each. Encoded copies are how a value smuggled past a
+ * raw substring scan would ship.
  */
 function leakNeedles(value: string): string[] {
   const parts = value.split("\n").map((part) => part.trim()).filter((part) => part !== "");
@@ -711,9 +833,16 @@ function leakNeedles(value: string): string[] {
     const bytes = percentEncodeBytes(form);
     needles.add(bytes);
     needles.add(bytes.toLowerCase());
-    const b64 = base64FromBytes(new TextEncoder().encode(form));
+    const raw = new TextEncoder().encode(form);
+    const b64 = base64FromBytes(raw);
     needles.add(b64);
     needles.add(b64.replace(/=+$/, ""));
+    // URL-safe base64 (RFC 4648 §5): `-`/`_` for `+`/`/`, padded and unpadded.
+    const b64url = b64.replace(/\+/g, "-").replace(/\//g, "_");
+    needles.add(b64url);
+    needles.add(b64url.replace(/=+$/, ""));
+    needles.add(hexFromBytes(raw, false));
+    needles.add(hexFromBytes(raw, true));
   }
   return [...needles];
 }
@@ -721,21 +850,27 @@ function leakNeedles(value: string): string[] {
 const NEEDLE_WORD_CHAR = /[A-Za-z0-9_-]/;
 
 /**
+ * Index of the first boundary-respecting match of `needle` in `text`, or -1.
  * Raw substring match for long needles; exact token-boundary match for short
  * ones, so a registered 4-char secret refuses `title: ab12` but not
- * `title: xab12y`.
+ * `title: xab12y`. Shared by the per-line scan and the fold-collapsed scan so
+ * both apply the same short-value rule.
  */
-function matchesNeedle(line: string, needle: string): boolean {
-  if (needle === "") return false;
-  if (needle.length >= MIN_LEAK_VALUE) return line.includes(needle);
-  let at = line.indexOf(needle);
+function needleIndexIn(text: string, needle: string, from = 0): number {
+  if (needle === "") return -1;
+  if (needle.length >= MIN_LEAK_VALUE) return text.indexOf(needle, from);
+  let at = text.indexOf(needle, from);
   while (at >= 0) {
-    const before = at === 0 ? "" : line[at - 1];
-    const after = line[at + needle.length] ?? "";
-    if (!NEEDLE_WORD_CHAR.test(before) && !NEEDLE_WORD_CHAR.test(after)) return true;
-    at = line.indexOf(needle, at + 1);
+    const before = at === 0 ? "" : text[at - 1];
+    const after = text[at + needle.length] ?? "";
+    if (!NEEDLE_WORD_CHAR.test(before) && !NEEDLE_WORD_CHAR.test(after)) return at;
+    at = text.indexOf(needle, at + 1);
   }
-  return false;
+  return -1;
+}
+
+function matchesNeedle(line: string, needle: string): boolean {
+  return needleIndexIn(line, needle) >= 0;
 }
 
 /** True when a bundle asset carries any form of a registered secret value. */
