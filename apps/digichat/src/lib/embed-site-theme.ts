@@ -4,6 +4,10 @@
  * Every string here is a constant built from the palette registry and the
  * light/dark literal. Nothing from the request is concatenated in. The
  * scripts read `location` and `window.top` themselves.
+ *
+ * They run as classic global scripts, where `top` is the browser's read-only
+ * `window.top`: a `var top` there neither shadows nor assigns, so every
+ * iframe would read as top-level. Never name a script variable `top`.
  */
 import { PALETTE_IDS } from "@digithings-ai/ui/theme";
 
@@ -28,9 +32,9 @@ export function themePinScript(theme: "dark" | "light"): string {
   const other = theme === "light" ? "dark" : "light";
   const color = CANVAS[theme];
   return (
-    "try{var top=false;try{top=window.top===window}catch(e){}" +
+    "try{var tl=false;try{tl=window.top===window}catch(e){}" +
     `var locked=${THEME_LOCK}.test(location.search);var e=document.documentElement;` +
-    "if(top&&!locked){e.setAttribute('data-site-theme','1');e.removeAttribute('data-theme-pin')}" +
+    "if(tl&&!locked){e.setAttribute('data-site-theme','1');e.removeAttribute('data-theme-pin')}" +
     `else{e.setAttribute('data-theme','${theme}');e.setAttribute('data-theme-pin','1');` +
     "e.removeAttribute('data-palette');e.removeAttribute('data-site-theme');" +
     `e.classList.add('${theme}');e.classList.remove('${other}');` +
@@ -62,7 +66,7 @@ export function embedPalettePinScript(tenantPalette: string | null = null): stri
 
 /** Rails on a top-level chat document. An iframe keeps the parent's rails. */
 export const SITE_RAILS_SCRIPT =
-  "try{var top=false;try{top=window.top===window}catch(e){}document.documentElement.setAttribute('data-site-rails',top?'1':'0')}catch(e){}";
+  "try{var tl=false;try{tl=window.top===window}catch(e){}document.documentElement.setAttribute('data-site-rails',tl?'1':'0')}catch(e){}";
 
 /** Beats the embed's per-mode canvas hex when the document follows the site. */
 export const SITE_EMBED_CANVAS_CSS =
