@@ -40,6 +40,11 @@ export interface ComposeBundle {
 
 const SENTINEL = "__DEVKIT_PRESERVED__";
 
+/** Deliberately unresolvable https placeholder for consumeUrl (RFC 2606 .invalid). */
+const CONSUME_URL_PLACEHOLDER = "https://replace-me.invalid/consume";
+/** A whole secret value that is just a `${VAR}` placeholder — it holds no real secret. */
+const PLACEHOLDER_VALUE_RE = /^\$\{[A-Za-z_][A-Za-z0-9_]*\}$/;
+
 // Group 2 is the optional list-item dash: js-yaml re-dumps a server whose first
 // key is `token` as `- token: …`, and that line is just as secret-bearing as a
 // plain `token:` line. Groups: 1 indent, 2 dash (optional), 3 quote, 4 key,
@@ -208,7 +213,7 @@ function substituteSecrets(text: string, secrets: ExportSecret[]): string {
     const dash = m[2] ?? "";
     const value =
       hit.key === "consumeUrl"
-        ? `${m[1]}${dash}${m[3]}consumeUrl${m[3]}${m[5]} https://replace-me.invalid/consume`
+        ? `${m[1]}${dash}${m[3]}consumeUrl${m[3]}${m[5]} ${CONSUME_URL_PLACEHOLDER}`
         : `${m[1]}${dash}${m[3]}${hit.key}${m[3]}${m[5]} \${${hit.variable}}`;
     out.push(value);
     // Block continuations are deeper than the KEY, not the line: on a dash line
@@ -526,6 +531,31 @@ function secretValueAt(lines: string[], line: number): string | null {
   return value === "" ? null : value;
 }
 
+/** The placeholder substituteSecrets emits for this secret's own line. */
+function secretPlaceholder(secret: ExportSecret): string {
+  return secret.key === "consumeUrl" ? CONSUME_URL_PLACEHOLDER : `\${${secret.variable}}`;
+}
+
+/**
+ * True when a substituted line is this secret's OWN placeholder line, matched
+ * by content (same secret key, value exactly the placeholder) — never by line
+ * index, which desyncs after block-scalar folds drop continuation lines.
+ */
+function isOwnPlaceholderLine(line: string, secret: ExportSecret): boolean {
+  const m = SECRET_LINE_RE.exec(line);
+  if (!m || m[4] !== secret.key) return false;
+  return m[6].trim().replace(/^["']|["']$/g, "") === secretPlaceholder(secret);
+}
+
+/**
+ * A value that is itself a clean placeholder — an operator-written `${VAR}` or
+ * the re-imported consumeUrl placeholder — carries no real secret, so it can
+ * never leak and is not leak-checked at all.
+ */
+function isCleanPlaceholder(value: string): boolean {
+  return PLACEHOLDER_VALUE_RE.test(value) || value === CONSUME_URL_PLACEHOLDER;
+}
+
 /**
  * A secret value that survives substitution outside its own line is a leak the
  * export cannot fix: it is the same string the operator typed, and it is
@@ -542,12 +572,19 @@ function findSecretLeak(
   for (const secret of secrets) {
     const value = secretValueAt(serialisedLines, secret.line);
     if (!value || value.length < MIN_LEAK_VALUE) continue;
-    // Scan EVERY substituted line. A substituted secret line holds only a
-    // `${VAR}` (or .invalid URL) placeholder, never the value, so it cannot
-    // match. The old `removed` filter held serialised line numbers but `out`
-    // is shorter — each folded block scalar drops continuation lines — so the
-    // indices desynced after every fold and a copied value was skipped.
-    const at = out.findIndex((line) => line.includes(value));
+    // A value that is itself a clean placeholder (the operator already wrote
+    // `token: ${VAR}`, or a re-imported bundle's consumeUrl placeholder) holds
+    // no real secret, so it cannot leak. Skip it entirely: otherwise it matches
+    // its own substituted line and a clean re-export is refused with a
+    // self-referential "also appears on line N" message pointing at itself.
+    if (isCleanPlaceholder(value)) continue;
+    // Scan EVERY substituted line except this secret's OWN placeholder line,
+    // identified by content (its variable / .invalid placeholder), not by line
+    // index. The old `removed` filter held serialised line numbers but `out` is
+    // shorter — each folded block scalar drops continuation lines — so indices
+    // desynced after every fold and a copied value was skipped. All other lines
+    // stay scanned, so a value copied elsewhere still refuses the export.
+    const at = out.findIndex((line) => !isOwnPlaceholderLine(line, secret) && line.includes(value));
     if (at < 0) continue;
     // Name the operator's own lines, not the re-serialised document's: locate
     // the value in the source text. The secret's own line is the source line
@@ -715,7 +752,7 @@ export function buildStudioTar(files: StudioBundleFile[]): Uint8Array {
   return out;
 }
 
-/** Read a ustar archive back. Checksums and paths are checked, not assumed. */
+/** Read a ustar archive back. Checksums, paths and the two-block end marker are checked, not assumed. */
 export function readStudioTar(
   bytes: Uint8Array,
   source: string,
@@ -723,6 +760,7 @@ export function readStudioTar(
   const files: StudioBundleFile[] = [];
   const decoder = new TextDecoder();
   let offset = 0;
+  let sawEndMarker = false;
   while (offset < bytes.length) {
     // A header cut short is a refusal, never a silent end of the loop.
     if (bytes.length - offset < TAR_BLOCK) {
@@ -731,7 +769,20 @@ export function readStudioTar(
       };
     }
     const header = bytes.subarray(offset, offset + TAR_BLOCK);
-    if (header.every((byte) => byte === 0)) break;
+    if (header.every((byte) => byte === 0)) {
+      // The end-of-archive marker is TWO consecutive zero blocks; the writer
+      // always emits both. A lone zero block — or an archive that simply runs
+      // out of entries with no marker — is truncated or hostile: refuse it.
+      const second = offset + TAR_BLOCK;
+      if (
+        bytes.length - second < TAR_BLOCK ||
+        !bytes.subarray(second, second + TAR_BLOCK).every((byte) => byte === 0)
+      ) {
+        return { error: `${source}: end-of-archive marker at offset ${offset} needs two zero blocks` };
+      }
+      sawEndMarker = true;
+      break;
+    }
     const name = cString(header, 0, 100);
     const label = name || `offset ${offset}`;
     const stored = readOctal(header, 148, 8);
@@ -767,6 +818,9 @@ export function readStudioTar(
     if (start + size > bytes.length) return { error: `${source}: truncated entry ${name}` };
     files.push({ path: name, content: decoder.decode(bytes.subarray(start, start + size)) });
     offset = start + Math.ceil(size / TAR_BLOCK) * TAR_BLOCK;
+  }
+  if (!sawEndMarker) {
+    return { error: `${source}: missing end-of-archive marker (two zero blocks)` };
   }
   if (files.length === 0) return { error: `${source}: bundle holds no files` };
   return { files };

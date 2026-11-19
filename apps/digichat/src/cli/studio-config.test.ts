@@ -402,4 +402,22 @@ describe("studio bundle tar reader hardening (review LOW4)", () => {
     expect(result.exitCode).toBe(1);
     expect(String(result.body.error)).toContain("truncated tar header");
   });
+
+  it("refuses an archive with no end-of-archive zero blocks with exit 1", () => {
+    // a.yaml = header(512) + padded body(512) = 1024 bytes; the writer appends
+    // two zero blocks (1024). Strip both: the archive just runs out of entries.
+    // Before the fix the read loop ended silently and the bundle was accepted.
+    const bundle = writeBundle((tar) => tar.subarray(0, tar.length - 1024));
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("end-of-archive");
+  });
+
+  it("refuses an archive with only one end-of-archive zero block with exit 1", () => {
+    // Keep a single zero block: the marker requires two consecutive blocks.
+    const bundle = writeBundle((tar) => tar.subarray(0, tar.length - 512));
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("end-of-archive");
+  });
 });

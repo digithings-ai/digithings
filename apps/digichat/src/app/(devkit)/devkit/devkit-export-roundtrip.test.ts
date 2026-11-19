@@ -389,3 +389,75 @@ describe("Studio bundle secret detection (review fixes)", () => {
     expect(res.error).toContain("also appears on line 9 ");
   });
 });
+
+describe("Studio bundle placeholder re-export (round-2 regression)", () => {
+  // Re-exporting an imported bundle must not refuse. Import writes each secret
+  // back as a placeholder, so on re-export that placeholder IS the secret value
+  // (>= 8 chars). Before the fix it matched its own substituted line and the
+  // export refused with a self-referential "also appears on line N" pointing at
+  // itself. The own-line skip + clean-placeholder skip must let these through
+  // while the HIGH2 true-leak fixture above still refuses.
+  it("a real token exports, imports, then re-exports without a self-match refusal", () => {
+    const text = [
+      "version: 1",
+      "schema_version: 2",
+      "deployment:",
+      "  slug: reexport-token",
+      "  backend:",
+      "    type: digigraph",
+      "  token: real-deployment-token-value-123",
+    ].join("\n");
+    const first = buildStudioBundle({ text, source: "reexport-token.yaml" });
+    expect(first.ok, first.ok ? "" : first.error).toBe(true);
+    if (!first.ok) return;
+    expect(first.bundle.configYaml).toContain("token: ${DIGICHAT_EMBED_TOKEN}");
+    expect(first.bundle.configYaml).not.toContain("real-deployment-token-value-123");
+
+    const imported = importStudioBundle(first.bundle.tar, "reexport-token.tar");
+    expect(imported.ok, imported.ok ? "" : imported.error).toBe(true);
+    if (!imported.ok) return;
+    expect(imported.configYaml).toContain("token: ${DIGICHAT_EMBED_TOKEN}");
+
+    const second = buildStudioBundle({
+      text: imported.configYaml,
+      source: "reimport",
+      assets: imported.assets,
+    });
+    expect(second.ok, second.ok ? "" : second.error).toBe(true);
+    if (!second.ok) return;
+    expect(second.bundle.configYaml).toContain("token: ${DIGICHAT_EMBED_TOKEN}");
+    expect(second.bundle.configYaml).not.toContain("real-deployment-token-value-123");
+  });
+
+  it("a consumeUrl secret exports, imports, then re-exports without a self-match refusal", () => {
+    const text = [
+      "version: 1",
+      "schema_version: 2",
+      "deployment:",
+      "  slug: reexport-consume",
+      "  backend:",
+      "    type: digigraph",
+      "  gate:",
+      "    consumeUrl: https://example.invalid/consume?k=fixture-value",
+    ].join("\n");
+    const first = buildStudioBundle({ text, source: "reexport-consume.yaml" });
+    expect(first.ok, first.ok ? "" : first.error).toBe(true);
+    if (!first.ok) return;
+    expect(first.bundle.configYaml).toContain("consumeUrl: https://replace-me.invalid/consume");
+    expect(first.bundle.configYaml).not.toContain("example.invalid/consume");
+
+    const imported = importStudioBundle(first.bundle.tar, "reexport-consume.tar");
+    expect(imported.ok, imported.ok ? "" : imported.error).toBe(true);
+    if (!imported.ok) return;
+    expect(imported.configYaml).toContain("consumeUrl: https://replace-me.invalid/consume");
+
+    const second = buildStudioBundle({
+      text: imported.configYaml,
+      source: "reimport",
+      assets: imported.assets,
+    });
+    expect(second.ok, second.ok ? "" : second.error).toBe(true);
+    if (!second.ok) return;
+    expect(second.bundle.configYaml).toContain("consumeUrl: https://replace-me.invalid/consume");
+  });
+});
