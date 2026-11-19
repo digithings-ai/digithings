@@ -44,6 +44,7 @@ the standard library. The npm package is the installer: it puts that script on y
 | Path | What it is |
 |---|---|
 | `PLAYBOOK.md` | The conversation the agent follows |
+| `CONVENTION.md` | Where agents write files, and what the weekly sweeper keeps |
 | `objectives/` | One file per objective: survey, tidy, found, fix, maintain, secrets, source-control, connectors, models, identity |
 | `lib/` | The tools: survey, audit, facts, actions, store, probes, gate, verify |
 | `reference/` | Example files, so you approve concrete text instead of an abstraction |
