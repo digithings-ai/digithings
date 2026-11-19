@@ -566,3 +566,131 @@ def test_every_upsert_helper_requests_no_representation_body() -> None:
         offenders += [f"{name}: {c['returning']!r}" for c in client.calls if not _is_minimal(c["returning"])]
 
     assert not offenders, "helpers still requesting a representation body: " + "; ".join(offenders)
+
+
+# ─── D1 sibling writer (#176) ────────────────────────────────────────────
+
+
+@dataclass
+class _RecordingExecutor:
+    """Minimal ``SQLExecutor`` recorder: keeps the statements, touches no database."""
+
+    statements: list[tuple[str, tuple[Any, ...]]] = field(default_factory=list)
+    batches: int = 0
+
+    def execute(self, sql: str, params: tuple[Any, ...]) -> list[dict[str, Any]]:
+        self.statements.append((sql, tuple(params)))
+        return []
+
+    def batch(self, statements: Any) -> list[list[dict[str, Any]]]:
+        self.batches += 1
+        self.statements.extend((statement.sql, tuple(statement.params)) for statement in statements)
+        return [[] for _ in statements]
+
+
+def _d1_instrument(ticker: str) -> InstrumentMetadata:
+    return InstrumentMetadata(
+        ticker=ticker,
+        official_name=f"{ticker} Fund",
+        instrument_type="ETF",
+        asset_class="EQUITY",
+        category="sector-energy",
+        provider="yahoo",
+        provider_metadata={"exchange": "ARCX", "resolution": "resolved"},
+        source_updated_at=datetime(2026, 7, 20, tzinfo=timezone.utc),
+    )
+
+
+@pytest.mark.unit
+def test_upsert_instruments_d1_writes_one_ticker_upsert_per_row() -> None:
+    from digiquant.data.prices.supabase_writer import upsert_instruments_d1
+
+    executor = _RecordingExecutor()
+    instruments = [_d1_instrument("XLE"), _d1_instrument("SPY")]
+    columns = list(_d1_instrument("XLE").to_row())
+
+    result = upsert_instruments_d1(executor, instruments)
+
+    assert result.table == "instruments"
+    assert result.rows == len(instruments) == 2
+    assert len(executor.statements) == 2, "one statement per row"
+    assert len(columns) == 13, "InstrumentMetadata.to_row() is the 13-column contract"
+
+    for (sql, params), instrument in zip(executor.statements, instruments, strict=True):
+        row = instrument.to_row()
+        assert "INSERT INTO instruments (" + ", ".join(columns) + ")" in sql
+        assert "ON CONFLICT(ticker) DO UPDATE SET" in sql
+        assert "ticker = excluded.ticker" not in sql, "the conflict key is not rewritten"
+        assert sql.count(" = excluded.") == 12, "every non-key column is refreshed"
+        for column in columns:
+            assert column in sql, f"{column} missing from the statement"
+        assert len(params) == 13
+        for index, column in enumerate(columns):
+            if column == "provider_metadata":
+                # Stored as TEXT with canonical key order, not a Python dict.
+                assert params[index] == '{"exchange":"ARCX","resolution":"resolved"}'
+            elif column == "sector":
+                assert params[index] is None, "absent metadata stays SQL NULL"
+            elif column == "source_updated_at":
+                assert params[index] == "2026-07-20T00:00:00Z"
+            else:
+                assert params[index] == row[column], column
+
+
+@pytest.mark.unit
+def test_upsert_instruments_d1_empty_input_is_a_noop() -> None:
+    from digiquant.data.prices.supabase_writer import upsert_instruments_d1
+
+    executor = _RecordingExecutor()
+
+    result = upsert_instruments_d1(executor, [])
+
+    assert (result.table, result.rows) == ("instruments", 0)
+    assert executor.statements == [], "no SQL on an empty batch"
+    assert executor.batches == 0
+
+
+@pytest.mark.unit
+def test_upsert_instruments_d1_stays_inside_the_executor_statement_cap() -> None:
+    """A >100-row run must split: SQLExecutor.batch preflights at 100 statements."""
+    from digiquant.data.prices.supabase_writer import upsert_instruments_d1
+
+    executor = _RecordingExecutor()
+    instruments = [_d1_instrument(f"T{index:03d}") for index in range(101)]
+
+    result = upsert_instruments_d1(executor, instruments)
+
+    assert result.rows == 101
+    assert executor.batches == 2, "100 + 1: never one 101-statement call"
+    assert len(executor.statements) == 101
+
+
+@pytest.mark.unit
+def test_upsert_instruments_d1_sql_executes_and_is_idempotent() -> None:
+    """The emitted SQL must actually run: same ticker twice leaves one refreshed row.
+
+    The DDL here is a local fixture shaped from ``to_row()``; it is not the
+    production D1 schema, only a check that the statement binds and conflicts.
+    """
+    import sqlite3
+
+    from digiquant.data.prices.supabase_writer import upsert_instruments_d1
+    from digiquant.data.store.d1_executor import SQLiteExecutor
+
+    columns = list(_d1_instrument("XLE").to_row())
+    connection = sqlite3.connect(":memory:", autocommit=True)
+    connection.execute(
+        "CREATE TABLE instruments ("
+        + ", ".join(f"{column} TEXT" for column in columns if column != "ticker")
+        + ", ticker TEXT PRIMARY KEY)"
+    )
+    executor = SQLiteExecutor(connection)
+
+    upsert_instruments_d1(executor, [_d1_instrument("XLE")])
+    renamed = _d1_instrument("XLE").model_copy(update={"official_name": "renamed"})
+    upsert_instruments_d1(executor, [renamed])
+
+    rows = connection.execute("SELECT ticker, official_name, sector FROM instruments").fetchall()
+    connection.close()
+
+    assert rows == [("XLE", "renamed", None)]

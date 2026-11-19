@@ -1,6 +1,11 @@
 """Supabase upsert helpers for price_history / price_technicals / macro_series_observations
 / fx_intraday_observations.
 
+``upsert_instruments_d1`` is the D1 sibling of ``upsert_instruments`` (#176).
+Instrument identity leaves Supabase with the market-data cutover, so the same
+``InstrumentMetadata.to_row()`` contract lands as one SQLite upsert per row
+through an injected executor rather than through PostgREST.
+
 Migration 127 drops ``price_history`` / ``price_technicals`` (#4053): the two
 price helpers below are retained only as the flag-off body and cannot succeed
 against the post-drop schema. ``macro_series_observations`` stays, and
@@ -25,8 +30,9 @@ response bytes (DIG-1835). Do not drop the keyword.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 import polars as pl
 from digibase.audit import redact_mapping
@@ -36,6 +42,9 @@ from digiquant.data.prices import TECHNICAL_COLUMNS
 from digiquant.data.prices._utils import call_with_retry as _call_with_retry
 from digiquant.data.prices._utils import safe_float as _safe_float
 from digiquant.data.prices._utils import safe_int as _safe_int
+
+if TYPE_CHECKING:
+    from digiquant.data.store.d1_executor import BoundStatement, SQLExecutor
 
 DEFAULT_CHUNK = 500
 
@@ -167,6 +176,72 @@ def upsert_instruments(
     return UpsertResult(table="instruments", rows=total)
 
 
+# ``InstrumentMetadata.to_row()`` is the column contract for both instrument
+# writers. ``model_fields`` is that same ordered key set: it is read here rather
+# than re-typed so a new field cannot drift out of the SQL silently.
+_INSTRUMENT_COLUMNS: tuple[str, ...] = tuple(InstrumentMetadata.model_fields)
+
+# ``SQLExecutor.batch`` preflights at 100 statements (d1_executor._BATCH_CAP),
+# and one instrument row binds 13 parameters against its 100-parameter cap. A
+# chunk above the statement cap is clamped, not rejected, so a >100-row run
+# splits into atomic groups instead of failing preflight in the port.
+_D1_STATEMENT_CAP = 100
+
+
+def _instrument_upsert_statement(row: dict[str, Any]) -> "BoundStatement":
+    """One ``ON CONFLICT(ticker)`` upsert for a single ``to_row()`` payload."""
+    from digiquant.data.store.d1_executor import BoundStatement
+
+    columns = tuple(row)
+    if columns != _INSTRUMENT_COLUMNS:
+        raise ValueError("instrument row does not match the to_row() contract")
+    values: list[Any] = []
+    for column in columns:
+        value = row[column]
+        if column == "provider_metadata":
+            # D1 holds the provider payload as TEXT. Canonical key order keeps
+            # the statement bytes identical across runs.
+            value = json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        values.append(value)
+    assignments = ", ".join(
+        column + " = excluded." + column for column in columns if column != "ticker"
+    )
+    sql = (
+        "INSERT INTO instruments ("
+        + ", ".join(columns)
+        + ") VALUES ("
+        + ", ".join("?" for _ in columns)
+        + ") ON CONFLICT(ticker) DO UPDATE SET "
+        + assignments
+    )
+    return BoundStatement(sql, tuple(values))
+
+
+def upsert_instruments_d1(
+    executor: "SQLExecutor",
+    instruments: list[InstrumentMetadata],
+    *,
+    chunk: int = DEFAULT_CHUNK,
+) -> UpsertResult:
+    """Upsert resolved canonical instrument rows into D1 by ticker (#176).
+
+    The D1 sibling of :func:`upsert_instruments`: same column contract, same
+    result shape, one ``INSERT … ON CONFLICT(ticker) DO UPDATE`` per row instead
+    of a PostgREST bulk POST. The executor is injected, so this helper owns no
+    connection, credentials or retry policy — an upsert is idempotent, but a
+    replay after ``CommitOutcomeUnknown`` stays the caller's decision.
+    """
+    if not instruments:
+        return UpsertResult(table="instruments", rows=0)
+    rows = [instrument.to_row() for instrument in instruments]
+    total = 0
+    for batch in _chunks(rows, min(chunk, _D1_STATEMENT_CAP)):
+        executor.batch([_instrument_upsert_statement(row) for row in batch])
+        total += len(batch)
+    _emit_audit("instruments", total)
+    return UpsertResult(table="instruments", rows=total)
+
+
 def upsert_price_technicals(
     client: SupabaseLike,
     rows: list[dict[str, Any]],
@@ -275,6 +350,7 @@ __all__ = [
     "technicals_to_rows",
     "upsert_fx_intraday_observations",
     "upsert_instruments",
+    "upsert_instruments_d1",
     "upsert_macro_observations",
     "upsert_price_history",
     "upsert_price_technicals",
