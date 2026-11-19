@@ -350,7 +350,8 @@ never a silent edit. On the ratified digisearch closure the gate exits 0:
 1,687 inventory rows (1,682 allowed by expression or a bound tier record, 5
 `not-shipped`, 0 notice-blocking, 0 findings), the digisearch notice gate is
 `evidenced`, the release acceptance is `pass`, and `pending_replacements` lists
-pypdfium2 until its replacement lands.
+pypdfium2 until its replacement lands. Of the 1,682 allowed rows, 1,677 are allowed by
+expression, 4 by bound Tier B records and 1 by the pypdfium2 interim record.
 
 - **Tier A** is a closed allowlist — exactly the ids in `approved` (18 ids,
   including MIT-CMU and HPND) — plus the two whole-string Apache aliases and
@@ -407,9 +408,12 @@ for B/C.
 | H6: npm closure scan for digichat (standalone node_modules + client bundle licence scan) | **PM/release** | deferred — RC1 blocker before digichat ships |
 | §1a pins: base-image digest pin, pip pin/drop, curl version record; pip/uv + vendored-bundle inventory rows | **release lane** (Dockerfile) / encoding child (inventory) | required, not yet applied |
 | H1, B2, H4 counsel questions (LGPL binary source route; container aggregation + pointer-vs-mirror; CC-BY/OFL shipped-data terms; NVIDIA optional-extra declaration) | **Chris** (engages counsel himself — ratification A; brief: `private/lanes/counsel-brief-licences-20261119.md`) | answers gate RC1 (2026-12-18), not #149's gate code |
-| H2: notice gate extended to every reproduction-required id, scoped to the shipped closure | tier-encoding child | **DONE** — enforced on the shipped closure (§6); the four shipped rows whose wheels carry no licence file are evidenced by verbatim NOTICE text |
+| H2: notice gate extended to every reproduction-required id, scoped to the shipped closure | tier-encoding child | gate evidence check only — the gate checks NOTICE evidence on the shipped closure (§6); the four shipped rows whose wheels carry no licence file are evidenced by verbatim NOTICE text in `notices.json`. The gate does not generate or ship the NOTICE file (next row) |
+| NOTICE file generation and shipping: generate the release NOTICE file from `notices.json` and copy it into the published digisearch image, so the notice text ships with the artifact | **release lane** | deferred — **RC1 blocker**; not implemented. The gate verifies evidence, not the shipped file |
 | M7: 15 missing GPU-chain inventory rows; install-docs NVIDIA note; no-NVIDIA-vendoring check on any future published wheel/sdist | release lane (inventory is lock-bound) / release docs (note) | pending — not in this change; `inventory.json` and `uv.lock` are untouched |
 | M6: publish the evidence — move scrubbed leaf summaries into tracked `ci/licence-gate/evidence/<pkg>.md` and commit POLICY.md | this change | **DONE** — evidence is committed and referenced by every disposition; a missing path is exit 2 |
+
+Forgejo issue numbers: none is verified for any row above. Each row needs its issue before RC1; until one is recorded the issue is unknown, not assumed.
 
 ## 7. Embargo (scoped to our prose — L4)
 
