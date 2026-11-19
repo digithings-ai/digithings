@@ -73,10 +73,17 @@ NPM_PACKAGES = (
     # sanitizer from here (2026-10-20): without it in the image the digichat
     # build failed with "Module not found: @digithings-ai/catalog/...".
     "@digithings-ai/catalog",
+    # packages/ui re-exports the live-performance-kpis from here
+    # (components/finance-tearsheet/index.ts) so framework-free consumers get
+    # the same math (2026-11-19, A6 run): without it in the image the digichat
+    # build failed with
+    # "Module not found: Can't resolve '@digithings-ai/perf-math/live-performance-kpis'".
+    "@digithings-ai/perf-math",
 )
 NPM_MANIFESTS = {
     "ui": REPO / "packages" / "ui" / "package.json",
     "catalog": REPO / "packages" / "catalog" / "package.json",
+    "perf-math": REPO / "packages" / "perf-math" / "package.json",
     "dashboard": REPO / "apps" / "dashboard" / "package.json",
 }
 #: The scope name recorded on a provenance that covers only the npm inputs.
