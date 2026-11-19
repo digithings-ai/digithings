@@ -1,3 +1,16 @@
+## [2.7.1](https://github.com/digithings-ai/digithings/compare/digichat-v2.7.0...digichat-v2.7.1) (2026-11-19)
+
+One shared trial container can now serve many trials: the URL names the trial,
+the config names the agent pattern, and a trial nobody provisioned is a plain
+404 instead of a fallback chat.
+
+### Features
+
+* **digichat:** per-trial Foundry agent routing — a Foundry backend may set `agentNameTemplate` (`trial-{trialId}`) instead of a fixed `agentName`; exactly one of the two is required, the template must contain `{trialId}`, and a `REPLACE-` placeholder is refused at load. The same fields and rules apply to `DIGICHAT_EMBED_TENANTS`
+* **digichat:** the `/t/[trialId]` page serves a trial chat from the primary deployment. A trial id is 32 lowercase hex characters; anything else is a 404, and the page chrome (including the accent) comes from the deployment config, never a hard-coded theme
+* **digichat:** the chat POST carries the trial id and re-validates its format server-side. An unknown trial — no `agentNameTemplate`, a non-Foundry backend, an agent the project does not have, or a failed agent preflight — answers 404 with the plain text `trial not found`; there is no fallback agent, backend or deployment. Requests without a trial id behave exactly as before
+* **digichat:** `config/datatap-trial-shared.yaml` describes the shared trial container: a single anonymous deployment on Foundry with `agentNameTemplate: trial-{trialId}` and the DataTap accent. Hosts stay unpinned in the document; DataTap adds them later through the environment overlay
+
 ## [2.7.0](https://github.com/digithings-ai/digithings/compare/digichat-v2.6.9...digichat-v2.7.0) (2026-10-24)
 
 The de-slop release: one canonical token set across the chat, the desk and the
