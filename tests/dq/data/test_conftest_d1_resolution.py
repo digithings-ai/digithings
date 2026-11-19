@@ -1,10 +1,10 @@
 """Resolution tests for the Wrangler runtime path in conftest_d1.
 
-The fixture used to hard-code a personal absolute path
-(`/Users/chrisstefan/Code/digithings/node_modules/.bin/wrangler`), which broke on
-any other machine and leaked a personal username into the tree of a repo going
-public (digithings#216). These tests pin the replacement resolution order:
-repo-relative first, then PATH, then None (the fixture fails bounded).
+The fixture used to hard-code a personal absolute path under the developer's
+home directory (…/node_modules/.bin/wrangler), which broke on any other machine
+and leaked a username into the tree of a repo going public (digithings#216).
+These tests pin the replacement resolution order: repo-relative first, then
+PATH, then None (the fixture skips bounded).
 """
 
 from __future__ import annotations

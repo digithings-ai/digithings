@@ -34,13 +34,17 @@ def _runtime_assignment():
 
 
 def test_no_personal_absolute_path_in_source():
-    offending = [
-        f"line {number}: {line.strip()}"
-        for number, line in enumerate(_conftest_source().splitlines(), start=1)
-        if PERSONAL_HOME in line
-    ]
-    assert offending == []
-    assert PERSONAL_HOME_WINDOWS not in _conftest_source()
+    """Every Python file in tests/dq/data must be free of personal home paths.
+
+    This guard file is included in the scan by design: PERSONAL_HOME is
+    assembled from parts above, so a clean scan proves the technique works.
+    """
+    offending = []
+    for path in sorted(CONFTEST.parent.rglob("*.py")):
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+            if PERSONAL_HOME in line or PERSONAL_HOME_WINDOWS in line:
+                offending.append(f"{path.relative_to(CONFTEST.parent)} line {number}: {line.strip()}")
+    assert offending == [], "personal absolute paths in tests/dq/data:\n" + "\n".join(offending)
 
 
 def _resolver_function():
@@ -51,7 +55,7 @@ def _resolver_function():
     raise AssertionError("missing resolve_wrangler_runtime helper")
 
 
-def testresolve_wrangler_runtime_is_repo_relative_or_which_based():
+def test_resolve_wrangler_runtime_is_repo_relative_or_which_based():
     assignment = _runtime_assignment()
     names = {n.id for n in ast.walk(assignment) if isinstance(n, ast.Name)}
     calls = {
