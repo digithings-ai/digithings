@@ -264,6 +264,12 @@ export const ChromeSchema = z
     skin: ThreadSkinInputSchema.default(DEFAULT_THREAD_SKIN),
     launcher: LauncherSchema.optional(),
     title: z.string().optional(),
+    /**
+     * Name shown in the composer toolbar for the running backend. Omitted
+     * keeps the house label; an empty string hides the badge (white-label
+     * deployments, e.g. the DataTap trial container).
+     */
+    providerLabel: z.string().optional(),
     welcome: z.preprocess(coerceWelcomeCopy, WelcomeCopySchema.optional()),
     /** Suggestion pool for the empty thread. Omitted: the house pool. */
     suggestions: z.array(z.string()).optional(),

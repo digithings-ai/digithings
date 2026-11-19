@@ -62,7 +62,7 @@ def test_init_script_parses_and_quotes_hyphenated_keys() -> None:
 
 def test_derived_tokens_clear_contrast_floors() -> None:
     derived = gen.derive_all()
-    assert len(derived) == 32
+    assert len(derived) == 33
     floors = {
         "ink": gen.INK_MIN,
         "soft": gen.SOFT_MIN,
@@ -88,7 +88,7 @@ def test_derived_tokens_clear_contrast_floors() -> None:
 def test_every_palette_block_retargets_each_token_surface(surface: str) -> None:
     css, _, _ = gen.render()
     palettes = len(json.loads(gen.REGISTRY.read_text(encoding="utf-8"))["palettes"])
-    assert palettes == 32
+    assert palettes == 33
     for theme in ("dark", "light"):
         # Exactly one block per palette in this mode lists the surface.
         assert css.count(f'"][data-theme="{theme}"] {surface}') == palettes, (surface, theme)

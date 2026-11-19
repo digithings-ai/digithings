@@ -84,14 +84,18 @@ const staticSurfaces = [
 ];
 
 /**
- * The two places in the app that may name a provider label: the embed
- * surface, which names the backend that serves its own chat, and the shared
- * helper, which names the house backend for the surfaces that have no
- * session of their own.
+ * The places in the app that may name a provider label. The label VALUE has
+ * one home (provider-label.ts); these are the sites that carry or wire the
+ * label: the config surface (schema + projection, which let a white-label
+ * deployment set or hide it), the shared helper (house default for the
+ * surfaces that have no session of their own), and the embed surface, which
+ * names the backend that serves its own chat.
  */
 const labelHomes = [
   "app/(digichat)/embed/embed-client.tsx",
   "lib/route-client-config.ts",
+  "lib/deploy-config/schema.ts",
+  "lib/deploy-config/client-projection.ts",
 ];
 
 /** Every app source file, test files excluded. */
@@ -110,10 +114,14 @@ describe("the static composer provider chip", () => {
     const code = codeOnly(
       readFileSync(join(here, "route-client-config.ts"), "utf8"),
     );
-    // One wiring for the static surfaces, and it names the constant.
+    // One wiring for the static surfaces: the deployment may name the label
+    // (empty hides the chip); the house constant is the default, never a
+    // literal copy of today's value.
     const sites = [...code.matchAll(/providerLabel\s*[:=]/g)];
     expect(sites).toHaveLength(1);
-    expect(code).toMatch(/providerLabel\s*:\s*HOUSE_BACKEND_ID\b/);
+    expect(code).toMatch(
+      /providerLabel\s*:\s*clientConfig\.chrome\.providerLabel\s*\?\?\s*HOUSE_BACKEND_ID\b/,
+    );
     // The constant is named twice: in the import and in the wiring. A copy
     // of it - declared, destructured or shadowed - would name it a third
     // time, and a second write of the label would name it a fourth.
@@ -132,12 +140,12 @@ describe("the static composer provider chip", () => {
     }
   });
 
-  it("keeps the provider label in its two homes", () => {
-    // The label is named in exactly two places in the app: the embed
-    // surface, which names the backend that serves its own chat, and the
-    // shared helper, which names the house backend for the surfaces that
-    // have no session of their own. A third place is a copy of the naming,
-    // wherever it is written - a property, an assignment, a computed key.
+  it("keeps the provider label in its homes", () => {
+    // The label is named only where the architecture puts it: the config
+    // surface that lets a deployment set or hide it, the shared helper that
+    // names the house default, and the embed surface that names its own
+    // backend. Anywhere else is a copy of the naming, wherever it is
+    // written - a property, an assignment, a computed key.
     const naming = sourceFiles(appSrc)
       .filter((file) => codeOnly(readFileSync(file, "utf8")).includes("providerLabel"))
       .map((file) => relative(appSrc, file))

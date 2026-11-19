@@ -30,6 +30,10 @@
       "light": {"neutral": "#fcfcfc", "ink": "#141414", "primary": "#6f9ba6", "accent": "#6f9ba6"},
       "dark": {"neutral": "#181818", "ink": "#e4e4e4", "primary": "#88c0d0", "accent": "#88c0d0"}
     },
+    "datatap": {
+      "light": {"neutral": "#FBFBF9", "ink": "#14181B", "primary": "#b5562b", "accent": "#8a3f1d"},
+      "dark": {"neutral": "#0A0E0C", "ink": "#ECEEF0", "primary": "#b5562b", "accent": "#d1876a"}
+    },
     "dracula": {
       "light": {"neutral": "#f8f8f2", "ink": "#1f1f2f", "primary": "#7c6bf5", "accent": "#d16090"},
       "dark": {"neutral": "#1d1e28", "ink": "#f8f8f2", "primary": "#bd93f9", "accent": "#ff79c6"}

@@ -235,7 +235,7 @@ export function ThemeProvider({
  * Theme control for the nav tail.
  *
  * One glyph, not two: the control moves through *theme* (default dark, default
- * light, then 32 palettes), so a sun/moon pair only ever described two stops of
+ * light, then 33 palettes), so a sun/moon pair only ever described two stops of
  * a longer cycle and read as a mode switch that it is not. The contrast mark —
  * a ring with half of it filled — is the general "appearance" signifier, and it
  * stays put as the cycle advances. `aria-label` is the stable action name the

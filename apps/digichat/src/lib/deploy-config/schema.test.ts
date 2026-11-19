@@ -1103,7 +1103,7 @@ describe("schema_version: the document format marker (one-config S1)", () => {
  */
 describe("Foundry per-trial agent routing (DigiChat 2.7.1)", () => {
   const PROJECT_ENDPOINT =
-    "https://dg-agentic-trials-shared.services.ai.azure.com/projects/datatap-trial-chat";
+    "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/datatap-trial-chat";
   const sharedConfig = resolve(__dirname, "../../../config/datatap-trial-shared.yaml");
 
   function doc(agent: Record<string, unknown>) {

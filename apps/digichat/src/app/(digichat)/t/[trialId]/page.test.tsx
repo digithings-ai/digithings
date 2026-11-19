@@ -22,7 +22,7 @@ vi.mock("../../home-stock-client", () => ({
   },
 }));
 
-const { default: TrialPage } = await import("./page");
+const { default: TrialPage, generateMetadata } = await import("./page");
 
 import {
   resetDigichatConfigForTests,
@@ -97,5 +97,31 @@ describe("/t/[trialId]", () => {
     setDigichatConfigForTests(cfg);
     const element = await renderPage(TRIAL_ID);
     expect(element.props.trialId).toBe(TRIAL_ID);
+  });
+
+  it("titles the tab from the deployment's chrome.title", async () => {
+    setDigichatConfigForTests(
+      parseDigichatConfig({
+        version: 1,
+        deployment: {
+          slug: "trial",
+          chrome: { mode: "app", title: "DataTap trial" },
+          backend: {
+            type: "foundry",
+            projectEndpoint:
+              "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/datatap-trial-chat",
+            agentNameTemplate: "trial-{trialId}",
+          },
+        },
+      }),
+    );
+    const metadata = await generateMetadata();
+    expect(metadata.title).toBe("DataTap trial");
+  });
+
+  it("falls back to the neutral 'digichat trial' title when chrome.title is unset", async () => {
+    setDigichatConfigForTests(trialConfig());
+    const metadata = await generateMetadata();
+    expect(metadata.title).toBe("digichat trial");
   });
 });

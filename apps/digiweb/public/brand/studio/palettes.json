@@ -83,6 +83,18 @@
    "accent": "color-mix(in srgb, #6f9ba6 99%, #000000)"
   }
  },
+ "datatap": {
+  "dark": {
+   "bg": "#0A0E0C",
+   "ink": "#ECEEF0",
+   "accent": "#b5562b"
+  },
+  "light": {
+   "bg": "#FBFBF9",
+   "ink": "#14181B",
+   "accent": "#b5562b"
+  }
+ },
  "dracula": {
   "dark": {
    "bg": "#1d1e28",

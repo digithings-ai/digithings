@@ -20,6 +20,12 @@ const SHIPPED = [
   "examples/digithings-ai-embed.yaml",
 ];
 
+// The DataTap trial shell is the one shipped deployment that names a palette on
+// purpose (the white-label look). Every other shipped config must stay unnamed.
+const NAMED_PALETTE: Record<string, string> = {
+  "datatap-trial-shared.yaml": "datatap",
+};
+
 function deployments(doc: unknown, name: string): DigichatDeployment[] {
   const cfg = materializeDigichatConfig(doc, name);
   return [cfg.deployment, ...Object.values(cfg.hosts ?? {})].filter(
@@ -41,7 +47,7 @@ describe("shipped digichat deployments keep today's palette defaults", () => {
       expect(dep.features.effort).toBe("medium");
       expect(dep.chrome.toolbar).toBe(true);
       expect(dep.chrome.scrollbars).toBe("always");
-      expect(dep.chrome.palette).toBeUndefined();
+      expect(dep.chrome.palette).toBe(NAMED_PALETTE[name]);
     }
   });
 });
