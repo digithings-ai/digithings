@@ -6113,7 +6113,7 @@
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "Apache-2.0",
-      "notice_status": "unknown"
+      "notice_status": "notice-file-present"
     },
     {
       "name": "electron-to-chromium",

@@ -72,10 +72,25 @@ EXACT_ALIASES = {
     "Apache License 2.0": "Apache-2.0",
 }
 NOTICE_REQUIRED = frozenset({"Apache-2.0"})
+# Notice evidence kinds (Chris 2026-11-18 ruling): the image notices file
+# carries, per package, either the shipped NOTICE text ("notice-file"), the
+# package's real copyright-holder attribution pulled from its shipped licence
+# file ("attribution-license"), or a verified absence recorded against the
+# exact lock-bound artifact with the complete member listing
+# ("verified-absence"). Every entry is sha-bound; a verified digest is
+# mandatory for all three.
+NOTICE_EVIDENCE_KINDS = frozenset(
+    {"notice-file", "attribution-license", "verified-absence"}
+)
 FORBIDDEN_PUBLISHED_EXTRAS = frozenset({"rerank", "all"})
 # H4: reasons an image is deliberately not accepted without being a
 # published-image failure. They stay unaccepted and never add findings.
 NON_FAILURE_IMAGE_REASONS = frozenset({"excluded", "runner-download-not-release"})
+
+
+def norm(name: str) -> str:
+    """Package-name normalization shared with the runner (lower, _ -> -)."""
+    return name.lower().replace("_", "-")
 REVIEW_KINDS = frozenset(
     {
         "classifier",
@@ -391,29 +406,83 @@ def evaluate_metadata(record: dict) -> Decision:
     return Decision(False, "invalid")
 
 
-def notice_gate(decision: Decision, notice_status: str | None) -> Notice:
-    """L2: the ids that need notice evidence are explicit data."""
+def notice_gate(decision: Decision, notice_status: str | None, notice_entry=None) -> Notice:
+    """L2: the ids that need notice evidence are explicit data.
+
+    A row is evidenced when the inventory records a NOTICE file present in
+    the artifact, or when the image notices file carries a valid sha-bound
+    entry for this exact package (Chris 2026-11-18 ruling). An invalid or
+    absent entry never satisfies; "unknown" stays unknown.
+    """
     if not (set(decision.ids) & NOTICE_REQUIRED):
         return Notice("not-applicable", False)
-    if notice_status == "notice-file-present":
+    if notice_status == "notice-file-present" or valid_notice_entry(notice_entry):
         return Notice("evidenced", False)
     if notice_status == "unknown":
         return Notice("unknown", True)
     return Notice("gap", True)
 
 
-def aggregate_image_notice(rows: list[tuple[Decision, str | None]]) -> Notice | None:
+def _is_sha256(value) -> bool:
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def valid_notice_entry(entry) -> bool:
+    """A notices-file entry counts only when it is complete and sha-bound."""
+    if not isinstance(entry, dict) or entry.get("kind") not in NOTICE_EVIDENCE_KINDS:
+        return False
+    if entry.get("digest_verified") is not True:
+        return False
+    if not _is_sha256(entry.get("artifact_sha256")):
+        return False
+    count = entry.get("member_count")
+    if not isinstance(count, int) or isinstance(count, bool) or count <= 0:
+        return False
+    if not _is_sha256(entry.get("names_digest")):
+        return False
+    kind = entry["kind"]
+    if kind in ("notice-file", "attribution-license"):
+        if not isinstance(entry.get("source_file"), str) or not entry.get("source_file"):
+            return False
+        if not _is_sha256(entry.get("source_file_sha256")):
+            return False
+        return _is_sha256(entry.get("text_sha256"))
+    return True
+
+
+def index_notices(doc) -> dict:
+    """Index the gate document's notices evidence by (normalized name, version)."""
+    if doc is None:
+        return {}
+    if not isinstance(doc, dict):
+        raise GateInputError("notices-invalid", "notices is not an object")
+    entries = doc.get("entries")
+    if not isinstance(entries, list):
+        raise GateInputError("notices-invalid", "notices.entries is not a list")
+    index: dict = {}
+    for entry in entries:
+        if not isinstance(entry, dict):
+            raise GateInputError("notices-invalid", f"notices entry {entry!r} is not a mapping")
+        key = (norm(str(entry.get("name"))), str(entry.get("version")))
+        index[key] = entry
+    return index
+
+
+def aggregate_image_notice(rows) -> Notice | None:
     """H2: the image's own notice evidence, aggregated over its closure.
 
-    Returns None when no closure row was evaluated (no evidence at all).
+    Rows are (decision, notice_status) or (decision, notice_status,
+    notice_entry) tuples; the entry, when present, is the image notices-file
+    evidence for that row. Returns None when no closure row was evaluated.
     """
     if not rows:
         return None
-    required = [
-        notice_gate(decision, status)
-        for decision, status in rows
-        if set(decision.ids) & NOTICE_REQUIRED
-    ]
+    required = []
+    for item in rows:
+        decision, status = item[0], item[1]
+        entry = item[2] if len(item) > 2 else None
+        if set(decision.ids) & NOTICE_REQUIRED:
+            required.append(notice_gate(decision, status, entry))
     if not required:
         return Notice("not-applicable", False)
     if all(item.status == "evidenced" for item in required):
@@ -515,7 +584,7 @@ def image_gate(contract: dict) -> ImageResult:
             findings.append({"reason": "inventory-invalid", "detail": f"closure row {package!r} is not a mapping"})
             continue
         decision = _decision_for_row(package)
-        rows.append((decision, package.get("notice_status")))
+        rows.append((decision, package.get("notice_status"), package.get("notice_entry")))
         if not decision.accepted:
             findings.append(
                 {
@@ -641,7 +710,7 @@ def parse_uv_export(text: str) -> list[tuple[str, str | None]]:
     return rows
 
 
-def evaluate_inventory_packages(inventory: dict) -> list[tuple[dict, Decision, Notice]]:
+def evaluate_inventory_packages(inventory: dict, notices=None) -> list[tuple[dict, Decision, Notice]]:
     """Evaluate every inventory row. Structured error, never KeyError (M3)."""
     packages = inventory.get("packages")
     if not isinstance(packages, list):
@@ -651,7 +720,10 @@ def evaluate_inventory_packages(inventory: dict) -> list[tuple[dict, Decision, N
         if not isinstance(row, dict):
             raise GateInputError("inventory-invalid", f"inventory row {row!r} is not a mapping")
         decision = evaluate_metadata(row)
-        notice = notice_gate(decision, row.get("notice_status"))
+        entry = None
+        if notices is not None:
+            entry = notices.get((norm(str(row.get("name"))), str(row.get("version"))))
+        notice = notice_gate(decision, row.get("notice_status"), entry)
         evaluated.append((row, decision, notice))
     return evaluated
 
@@ -676,7 +748,8 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
     inventory = doc.get("inventory") or {}
     errors.extend(validate_inventory_binding(inventory, expected_candidate, expected_lock))
 
-    packages = evaluate_inventory_packages(inventory) if isinstance(inventory, dict) else []
+    notices = index_notices(doc.get("notices")) if doc.get("notices") is not None else {}
+    packages = evaluate_inventory_packages(inventory, notices) if isinstance(inventory, dict) else []
     for row, decision, notice in packages:
         if not decision.accepted:
             findings.append({"reason": "package-not-accepted", "name": row.get("name"), "detail": decision.reason})

@@ -219,6 +219,7 @@ def main() -> int:
         assert_policy(policy, data)
         inventory = load_json(HERE / "inventory.json")
         images = load_json(HERE / "images.json")
+        notices = load_json(HERE / "notices.json")
         contracts = images.get("contracts")
         if not isinstance(contracts, dict):
             raise lg.GateInputError("invalid-input", "images.contracts is not an object")
@@ -227,14 +228,25 @@ def main() -> int:
         if not isinstance(packages, list):
             raise lg.GateInputError("inventory-invalid", "inventory.packages is not a list")
         index = index_inventory(packages)
+        # Attach the image notices-file evidence per closure row (Chris
+        # 2026-11-18 ruling). The lookup is by normalized name + version; a
+        # row with no entry carries None and keeps its inventory notice
+        # status as the only evidence path.
+        notices_index = lg.index_notices(notices)
         for contract in contracts.values():
             if contract.get("role") == "published-image":
                 fill_published(root, contract, index)
+                for closure_row in contract.get("closure") or []:
+                    if isinstance(closure_row, dict):
+                        closure_row["notice_entry"] = notices_index.get(
+                            (lg.norm(str(closure_row.get("name"))), str(closure_row.get("version")))
+                        )
         candidate_sha, lock_sha256 = lock_ids(root)
         document = {
             "candidate_sha": candidate_sha,
             "lock_sha256": lock_sha256,
             "inventory": inventory,
+            "notices": notices,
             "images": {"discovered": discover(root), "contracts": contracts},
         }
     except lg.GateInputError as error:

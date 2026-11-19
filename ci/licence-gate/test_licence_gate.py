@@ -183,6 +183,59 @@ class NoticeDataTests(unittest.TestCase):
         notice = lg.notice_gate(lg.evaluate_expression("Apache-2.0"), "unknown")
         self.assertTrue(notice.blocks)
 
+    def _valid_entry(self, kind: str = "verified-absence") -> dict:
+        return {
+            "name": "pkg",
+            "version": "1.0.0",
+            "ecosystem": "pypi",
+            "kind": kind,
+            "artifact_sha256": "a" * 64,
+            "digest_verified": True,
+            "member_count": 5,
+            "names_digest": "b" * 64,
+            "source_file": "pkg/dist-info/LICENSE" if kind != "verified-absence" else None,
+            "source_file_sha256": "c" * 64 if kind != "verified-absence" else None,
+            "text_sha256": "d" * 64 if kind != "verified-absence" else None,
+        }
+
+    def test_valid_entry_evidences_an_unknown_row(self) -> None:
+        decision = lg.evaluate_expression("Apache-2.0")
+        notice = lg.notice_gate(decision, "unknown", self._valid_entry("attribution-license"))
+        self.assertEqual(notice.status, "evidenced")
+        self.assertFalse(notice.blocks)
+
+    def test_verified_absence_entry_evidences_a_gap_row(self) -> None:
+        decision = lg.evaluate_expression("Apache-2.0")
+        notice = lg.notice_gate(decision, "licence-file-present-no-notice", self._valid_entry())
+        self.assertEqual(notice.status, "evidenced")
+        self.assertFalse(notice.blocks)
+
+    def test_invalid_entries_never_evidence(self) -> None:
+        decision = lg.evaluate_expression("Apache-2.0")
+        for broken in (
+            None,
+            {},
+            self._valid_entry() | {"kind": "attribution-license"},
+            self._valid_entry() | {"digest_verified": False},
+            self._valid_entry() | {"artifact_sha256": "abc"},
+            self._valid_entry() | {"member_count": 0},
+            self._valid_entry() | {"names_digest": None},
+            self._valid_entry("notice-file") | {"source_file_sha256": None},
+            self._valid_entry("attribution-license") | {"text_sha256": "z" * 64},
+        ):
+            notice = lg.notice_gate(decision, "unknown", broken)
+            self.assertTrue(notice.blocks, f"entry {broken!r} must not evidence")
+            if broken is not None:
+                self.assertNotEqual(notice.status, "evidenced")
+
+    def test_index_notices_shapes(self) -> None:
+        with self.assertRaises(lg.GateInputError):
+            lg.index_notices([])
+        with self.assertRaises(lg.GateInputError):
+            lg.index_notices({"entries": [42]})
+        index = lg.index_notices({"entries": [self._valid_entry() | {"name": "Pkg", "version": "1.0.0"}]})
+        self.assertIn(("pkg", "1.0.0"), index)
+
 
 class ImageCoverageTests(unittest.TestCase):
     """H1 / E7 / E8: coverage must be proven, not assumed."""

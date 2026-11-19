@@ -87,6 +87,64 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(tld[0]["text"], TLD)
         self.assertNotEqual(tld[0]["notice_status"], "notice-file-present")
 
+    def test_notices_file_entries_are_sha_bound_and_cover_the_apache_rows(self) -> None:
+        data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
+        lg.set_policy_data(data)
+        notices = json.loads((HERE / "notices.json").read_text())
+        self.assertEqual(notices["format"], "notice-evidence-1")
+        entries = notices["entries"]
+        self.assertEqual(len(entries), notices["entry_count"])
+        kinds = {}
+        for entry in entries:
+            self.assertEqual(
+                set(entry),
+                {
+                    "name", "version", "ecosystem", "kind", "artifact_sha256",
+                    "digest_verified", "member_count", "names_digest",
+                    "source_file", "source_file_sha256", "text_sha256", "excerpt",
+                },
+            )
+            self.assertIn(entry["kind"], lg.NOTICE_EVIDENCE_KINDS)
+            self.assertIs(entry["digest_verified"], True)
+            self.assertTrue(lg.valid_notice_entry(entry), f"invalid entry {entry['name']}@{entry['version']}")
+            kinds[entry["kind"]] = kinds.get(entry["kind"], 0) + 1
+        self.assertEqual(kinds, notices["kinds"])
+        # every inventory row that needs a notice has a sha-bound entry or an
+        # explicit notice-file-present status: no unexplained Apache row.
+        indexed = {(e["name"].lower().replace("_", "-"), e["version"]) for e in entries}
+        for row in self.inventory["packages"]:
+            decision = lg.evaluate_metadata(row)
+            if not (set(decision.ids) & lg.NOTICE_REQUIRED):
+                continue
+            key = (row["name"].lower().replace("_", "-"), row["version"])
+            self.assertTrue(
+                row["notice_status"] == "notice-file-present" or key in indexed,
+                f"Apache row without notice evidence: {row['name']}@{row['version']}",
+            )
+
+    def test_run_gate_accepts_rows_through_notices_entries(self) -> None:
+        data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
+        lg.set_policy_data(data)
+        entry = {
+            "name": "pkg", "version": "1.0.0", "ecosystem": "pypi",
+            "kind": "attribution-license", "artifact_sha256": "a" * 64,
+            "digest_verified": True, "member_count": 5, "names_digest": "b" * 64,
+            "source_file": "pkg/dist-info/LICENSE", "source_file_sha256": "c" * 64,
+            "text_sha256": "d" * 64, "excerpt": "Copyright 2020 Someone",
+        }
+        inventory = {
+            "candidate_sha": "e" * 40, "lock_sha256": "f" * 64,
+            "packages": [{"name": "pkg", "version": "1.0.0", "ecosystem": "pypi",
+                          "metadata_kind": "expression", "text": "Apache-2.0",
+                          "notice_status": "unknown"}],
+        }
+        doc = {"candidate_sha": "e" * 40, "lock_sha256": "f" * 64,
+               "inventory": inventory, "notices": {"entries": [entry]}, "images": {"discovered": [], "contracts": {}}}
+        code, report = lg.run_gate(doc)
+        self.assertEqual(report["counts"]["notice_blocking"], 0)
+        self.assertEqual(report["counts"]["expression_allowed"], 1)
+        self.assertNotIn("notice-evidence", {f.get("reason") for f in report["findings"]})
+
 
 if __name__ == "__main__":
     unittest.main()
