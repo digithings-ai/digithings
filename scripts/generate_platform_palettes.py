@@ -43,6 +43,20 @@ CANON_DANGER = {
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
 
+# Optional per-mode ``tokens`` in the registry pin resolved CSS hexes instead of
+# derived color-mix percentages. Other palettes omit the block and stay byte-identical.
+TOKEN_OVERRIDE_KEYS: dict[str, str] = {
+    "ink": "ink",
+    "ink_soft": "soft",
+    "ink_mute": "mute",
+    "hair": "hair",
+    "hair_2": "hair2",
+    "surface": "surface",
+    "surface_2": "surface2",
+    "accent": "accent",
+    "on_accent": "on_accent",
+}
+
 # theme-color for the default palette. Matches tokens.css --bg.
 DEFAULT_BG = {"light": "#FBFBF9", "dark": "#0A0E0C"}
 
@@ -164,7 +178,7 @@ def derive_mode(colors: dict[str, str], mode: str) -> dict:
     if on_ratio + 1e-9 < ON_ACCENT_MIN:
         adjusted.append("on-accent")
 
-    return {
+    mode_out = {
         "bg": bg,
         "bg_hex": colors["neutral"],
         "ink_src": colors["ink"],
@@ -196,17 +210,38 @@ def derive_mode(colors: dict[str, str], mode: str) -> dict:
         "danger_pole": danger_pole,
         "registry_accent": colors["accent"],
         "adjusted": adjusted,
-        "ratios": {
-            "ink": contrast(ink, bg),
-            "soft": contrast(soft, bg),
-            "mute": contrast(mute, bg),
-            "hair": contrast(hair, bg),
-            "surface": contrast(surface, bg),
-            "accent": contrast(accent, bg),
-            "on_accent": on_ratio,
-            "danger": contrast(danger, bg),
-        },
+        "literal": set(),
+        "ratios": {},
     }
+    _apply_token_overrides(mode_out, colors.get("tokens") or {})
+    mode_out["ratios"] = {
+        "ink": contrast(mode_out["ink"], bg),
+        "soft": contrast(mode_out["soft"], bg),
+        "mute": contrast(mode_out["mute"], bg),
+        "hair": contrast(mode_out["hair"], bg),
+        "surface": contrast(mode_out["surface"], bg),
+        "accent": contrast(mode_out["accent"], bg),
+        "on_accent": contrast(mode_out["on_accent"], mode_out["accent"]),
+        "danger": contrast(mode_out["danger"], bg),
+    }
+    return mode_out
+
+
+def _apply_token_overrides(mode: dict, tokens: dict[str, str]) -> None:
+    if not tokens:
+        return
+    for json_key, field in TOKEN_OVERRIDE_KEYS.items():
+        if json_key not in tokens:
+            continue
+        rgb = parse_hex(tokens[json_key])
+        mode[field] = rgb
+        mode["literal"].add(field)
+        if field == "ink":
+            mode["ink_pct"] = 100
+        elif field == "accent":
+            mode["accent_pct"] = 100
+        elif field == "on_accent":
+            mode["on_accent_ratio"] = contrast(rgb, mode["accent"])
 
 
 def _mix_css(src: str, dest_hex: str, pct: int) -> str:
@@ -231,21 +266,33 @@ def _accent_css(mode: dict) -> str:
     return _mix_css(mode["primary"], pole, mode["accent_pct"])
 
 
+def _resolved_expr(mode: dict, field: str, derived: str) -> str:
+    if field in mode.get("literal", ()):
+        return hex_of(mode[field])
+    return derived
+
+
 def css_block(name: str, theme: str, mode: dict) -> str:
-    ink_expr = _ink_css(mode)
-    accent_expr = _accent_css(mode)
+    ink_expr = _resolved_expr(mode, "ink", _ink_css(mode))
+    accent_expr = _resolved_expr(mode, "accent", _accent_css(mode))
     if mode["danger_pct"] >= 100:
         danger_expr = hex_of(CANON_DANGER[theme])
     else:
         danger_expr = _mix_css(
             hex_of(CANON_DANGER[theme]), hex_of(mode["danger_pole"]), mode["danger_pct"]
         )
-    hair_expr = f"color-mix(in srgb, {ink_expr} {mode['hair_pct']}%, transparent)"
-    hair2_expr = f"color-mix(in srgb, {ink_expr} {mode['hair2_pct']}%, transparent)"
-    soft_expr = _mix_css(ink_expr, mode["bg_hex"], mode["soft_pct"])
-    mute_expr = _mix_css(ink_expr, mode["bg_hex"], mode["mute_pct"])
-    surf_expr = _mix_css(ink_expr, mode["bg_hex"], mode["surf_pct"])
-    surf2_expr = _mix_css(ink_expr, mode["bg_hex"], mode["surf2_pct"])
+    hair_expr = _resolved_expr(
+        mode, "hair", f"color-mix(in srgb, {ink_expr} {mode['hair_pct']}%, transparent)"
+    )
+    hair2_expr = _resolved_expr(
+        mode, "hair2", f"color-mix(in srgb, {ink_expr} {mode['hair2_pct']}%, transparent)"
+    )
+    soft_expr = _resolved_expr(mode, "soft", _mix_css(ink_expr, mode["bg_hex"], mode["soft_pct"]))
+    mute_expr = _resolved_expr(mode, "mute", _mix_css(ink_expr, mode["bg_hex"], mode["mute_pct"]))
+    surf_expr = _resolved_expr(mode, "surface", _mix_css(ink_expr, mode["bg_hex"], mode["surf_pct"]))
+    surf2_expr = _resolved_expr(
+        mode, "surface2", _mix_css(ink_expr, mode["bg_hex"], mode["surf2_pct"])
+    )
     weak = f"color-mix(in srgb, {accent_expr} 16%, transparent)"
     on = hex_of(mode["on_accent"])
     # Nested color-mix (ink itself is a color-mix) is valid CSS. When ink is a

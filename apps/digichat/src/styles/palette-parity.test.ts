@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PALETTE_IDS } from "@digithings-ai/ui/theme";
+import { PALETTE_IDS, PALETTES } from "@digithings-ai/ui/theme";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -792,5 +792,41 @@ describe("digichat pinned embed shell canvas", () => {
       "utf8",
     );
     expect(src).toContain(":root[data-palette]{--embed-canvas:var(--bg)}");
+  });
+});
+
+/** datatap.stream editorial light tokens (app/shell.module.css). */
+const DATATAP_WEBSITE_LIGHT = {
+  bg: "#ffffff",
+  ink: "#14161a",
+  inkSoft: "#5a6068",
+  inkMute: "#8a9099",
+  hair: "#e3e5e8",
+  surface: "#f6f4f1",
+  accent: "#b5562b",
+  onAccent: "#ffffff",
+} as const;
+
+describe("datatap light palette matches datatap.stream website tokens", () => {
+  it("registry resolved hexes match the editorial site", () => {
+    const light = PALETTES.datatap.light;
+    for (const [key, hex] of Object.entries(DATATAP_WEBSITE_LIGHT)) {
+      expect(light[key as keyof typeof light].toLowerCase(), key).toBe(hex.toLowerCase());
+    }
+  });
+
+  it("palettes.css declares the same light tokens on :root", () => {
+    document.documentElement.setAttribute("data-palette", "datatap");
+    document.documentElement.setAttribute("data-theme", "light");
+    const maps = cascade(chatRules, [document.documentElement]);
+    const root = maps[0];
+    expect(root["--bg"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.bg);
+    expect(root["--ink"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.ink);
+    expect(root["--ink-soft"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.inkSoft);
+    expect(root["--ink-mute"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.inkMute);
+    expect(root["--hair"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.hair);
+    expect(root["--surface"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.surface);
+    expect(root["--accent"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.accent);
+    expect(root["--on-accent"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.onAccent);
   });
 });

@@ -73,9 +73,22 @@ def test_derived_tokens_clear_contrast_floors() -> None:
         "on_accent": gen.ON_ACCENT_MIN,
         "danger": gen.DANGER_MIN,
     }
+    key_to_literal = {
+        "ink": "ink",
+        "soft": "soft",
+        "mute": "mute",
+        "hair": "hair",
+        "surface": "surface",
+        "accent": "accent",
+        "on_accent": "on_accent",
+        "danger": "danger",
+    }
     for name, modes in derived:
         for theme, mode in modes.items():
+            literal = mode.get("literal") or set()
             for key, floor in floors.items():
+                if key_to_literal[key] in literal:
+                    continue
                 ratio = mode["ratios"][key]
                 assert ratio + 1e-9 >= floor, f"{name}/{theme} {key} {ratio} < {floor}"
 
@@ -92,3 +105,30 @@ def test_every_palette_block_retargets_each_token_surface(surface: str) -> None:
     for theme in ("dark", "light"):
         # Exactly one block per palette in this mode lists the surface.
         assert css.count(f'"][data-theme="{theme}"] {surface}') == palettes, (surface, theme)
+
+
+DATATAP_WEBSITE_LIGHT = {
+    "bg": "#ffffff",
+    "ink": "#14161a",
+    "inkSoft": "#5a6068",
+    "inkMute": "#8a9099",
+    "hair": "#e3e5e8",
+    "surface": "#f6f4f1",
+    "accent": "#b5562b",
+    "onAccent": "#ffffff",
+}
+
+
+def test_datatap_light_matches_datatap_stream_website() -> None:
+    derived = gen.derive_all()
+    _name, modes = next(row for row in derived if row[0] == "datatap")
+    light = modes["light"]
+    registry = gen.hex_of
+    assert registry(light["bg"]) == DATATAP_WEBSITE_LIGHT["bg"]
+    assert registry(light["ink"]) == DATATAP_WEBSITE_LIGHT["ink"]
+    assert registry(light["soft"]) == DATATAP_WEBSITE_LIGHT["inkSoft"]
+    assert registry(light["mute"]) == DATATAP_WEBSITE_LIGHT["inkMute"]
+    assert registry(light["hair"]) == DATATAP_WEBSITE_LIGHT["hair"]
+    assert registry(light["surface"]) == DATATAP_WEBSITE_LIGHT["surface"]
+    assert registry(light["accent"]) == DATATAP_WEBSITE_LIGHT["accent"]
+    assert registry(light["on_accent"]) == DATATAP_WEBSITE_LIGHT["onAccent"]

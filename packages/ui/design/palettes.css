@@ -445,60 +445,60 @@
 :root[data-palette="datatap"][data-theme="dark"] .digichat-thread,
 :root[data-palette="datatap"][data-theme="dark"] .dc-embed-shell,
 :root[data-palette="datatap"][data-theme="dark"] [data-stock-product][data-thread-skin="digichat"] {
-  --bg: #0A0E0C;
-  --surface: color-mix(in srgb, #ECEEF0 5%, #0A0E0C);
-  --surface-2: color-mix(in srgb, #ECEEF0 9%, #0A0E0C);
-  --hair: color-mix(in srgb, #ECEEF0 17%, transparent);
-  --hair-2: color-mix(in srgb, #ECEEF0 25%, transparent);
-  --ink: #ECEEF0;
-  --ink-soft: color-mix(in srgb, #ECEEF0 78%, #0A0E0C);
-  --ink-mute: color-mix(in srgb, #ECEEF0 58%, #0A0E0C);
+  --bg: #14161a;
+  --surface: color-mix(in srgb, #f6f4f1 5%, #14161a);
+  --surface-2: color-mix(in srgb, #f6f4f1 9%, #14161a);
+  --hair: color-mix(in srgb, #f6f4f1 16%, transparent);
+  --hair-2: color-mix(in srgb, #f6f4f1 24%, transparent);
+  --ink: #f6f4f1;
+  --ink-soft: color-mix(in srgb, #f6f4f1 78%, #14161a);
+  --ink-mute: color-mix(in srgb, #f6f4f1 58%, #14161a);
   --accent: #b5562b;
   --accent-weak: color-mix(in srgb, #b5562b 16%, transparent);
   --on-accent: #ffffff;
   --danger: #e94959;
-  --term-bg: #0A0E0C;
-  --term-ink: #ECEEF0;
-  --term-mute: color-mix(in srgb, #ECEEF0 58%, #0A0E0C);
-  --term-hair: #303433;
-  --term-fill: color-mix(in srgb, #ECEEF0 5%, #0A0E0C);
-  --embed-canvas: #0A0E0C;
-  --background: #0A0E0C;
-  --foreground: #ECEEF0;
+  --term-bg: #14161a;
+  --term-ink: #f6f4f1;
+  --term-mute: color-mix(in srgb, #f6f4f1 58%, #14161a);
+  --term-hair: #383a3c;
+  --term-fill: color-mix(in srgb, #f6f4f1 5%, #14161a);
+  --embed-canvas: #14161a;
+  --background: #14161a;
+  --foreground: #f6f4f1;
   --destructive: #e94959;
 }
 :root[data-palette="datatap"][data-theme="dark"] body:has([data-stock-product][data-thread-skin="digichat"][data-chrome-mode="app"]) {
-  background: #0A0E0C;
+  background: #14161a;
 }
 
 :root[data-palette="datatap"][data-theme="light"],
 :root[data-palette="datatap"][data-theme="light"] .digichat-thread,
 :root[data-palette="datatap"][data-theme="light"] .dc-embed-shell,
 :root[data-palette="datatap"][data-theme="light"] [data-stock-product][data-thread-skin="digichat"] {
-  --bg: #FBFBF9;
-  --surface: color-mix(in srgb, #14181B 5%, #FBFBF9);
-  --surface-2: color-mix(in srgb, #14181B 9%, #FBFBF9);
-  --hair: color-mix(in srgb, #14181B 20%, transparent);
-  --hair-2: color-mix(in srgb, #14181B 28%, transparent);
-  --ink: #14181B;
-  --ink-soft: color-mix(in srgb, #14181B 78%, #FBFBF9);
-  --ink-mute: color-mix(in srgb, #14181B 58%, #FBFBF9);
+  --bg: #ffffff;
+  --surface: #f6f4f1;
+  --surface-2: color-mix(in srgb, #14161a 9%, #ffffff);
+  --hair: #e3e5e8;
+  --hair-2: color-mix(in srgb, #14161a 27%, transparent);
+  --ink: #14161a;
+  --ink-soft: #5a6068;
+  --ink-mute: #8a9099;
   --accent: #b5562b;
   --accent-weak: color-mix(in srgb, #b5562b 16%, transparent);
   --on-accent: #ffffff;
   --danger: #c32232;
-  --term-bg: #FBFBF9;
-  --term-ink: #14181B;
-  --term-mute: color-mix(in srgb, #14181B 58%, #FBFBF9);
-  --term-hair: #cdcecd;
-  --term-fill: color-mix(in srgb, #14181B 5%, #FBFBF9);
-  --embed-canvas: #FBFBF9;
-  --background: #FBFBF9;
-  --foreground: #14181B;
+  --term-bg: #ffffff;
+  --term-ink: #14161a;
+  --term-mute: #8a9099;
+  --term-hair: #e3e5e8;
+  --term-fill: #f6f4f1;
+  --embed-canvas: #ffffff;
+  --background: #ffffff;
+  --foreground: #14161a;
   --destructive: #c32232;
 }
 :root[data-palette="datatap"][data-theme="light"] body:has([data-stock-product][data-thread-skin="digichat"][data-chrome-mode="app"]) {
-  background: #FBFBF9;
+  background: #ffffff;
 }
 
 :root[data-palette="dracula"][data-theme="dark"],
