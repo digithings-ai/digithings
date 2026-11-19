@@ -208,6 +208,27 @@
   --caret-pad-top: 0.2rem;
 }
 
+/* Product-surface parity with the embed caret: the stock product shell
+   (`/t/…`, the house app) paints the block caret in the deployment accent
+   too. The base skin rule (chat-digichat.css) paints it in --ink; the
+   palettes give every deployment a readable accent, so the caret follows
+   the same token chain the embed shell uses. Sits after the native-caret
+   rules above; the higher specificity wins over the base --ink. */
+[data-stock-product][data-thread-skin="digichat"] .aui-block-caret {
+  background: var(--tenant-accent, var(--accent, var(--primary)));
+}
+
+[data-stock-product][data-thread-skin="digichat"] .aui-composer-input {
+  caret-color: var(--tenant-accent, var(--accent, var(--primary)));
+  caret-shape: block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-stock-product][data-thread-skin="digichat"] .aui-block-caret {
+    animation: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dc-embed-shell [data-thread-skin] .aui-block-caret {
     animation: none;

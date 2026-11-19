@@ -293,8 +293,8 @@ def css_block(name: str, theme: str, mode: dict) -> str:
 def load_registry() -> dict:
     data = json.loads(REGISTRY.read_text(encoding="utf-8"))
     palettes = data["palettes"]
-    if len(palettes) != 32:
-        raise SystemExit(f"expected 32 palettes, found {len(palettes)}")
+    if len(palettes) != 33:
+        raise SystemExit(f"expected 33 palettes, found {len(palettes)}")
     return palettes
 
 

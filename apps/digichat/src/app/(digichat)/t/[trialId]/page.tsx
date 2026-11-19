@@ -15,8 +15,19 @@ import { isTrialId } from "@/lib/trial-agent";
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
+  // The deployment's chrome.title names the trial. "digichat trial" is the
+  // neutral fallback when it is unset. A config error keeps the page
+  // renderable rather than 500ing metadata.
+  let title = "digichat trial";
+  try {
+    const deployment = getPrimaryDeployment(getDigichatConfig());
+    const configured = deployment?.chrome?.title?.trim();
+    if (configured) title = configured;
+  } catch {
+    // keep fallback
+  }
   return {
-    title: "digichat trial",
+    title,
     description: "Trial chat.",
     robots: { index: false, follow: false },
   };

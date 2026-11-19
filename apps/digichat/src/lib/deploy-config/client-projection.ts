@@ -87,6 +87,8 @@ export type DigichatClientChrome = {
   scroll: { mode: "follow" | "free" };
   skin: ThreadSkin;
   title?: string;
+  /** Omitted keeps the house backend label; empty string hides the badge. */
+  providerLabel?: string;
   /** Headline. Legacy YAML `welcome: "…"` still lands here. */
   welcome?: string;
   /** Subparagraphs under the headline. Empty when YAML only set a string. */
@@ -295,6 +297,7 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
       scroll: { mode: dep.chrome.scroll?.mode ?? "follow" },
       skin: dep.chrome.skin ?? DEFAULT_THREAD_SKIN,
       title: dep.chrome.title,
+      providerLabel: dep.chrome.providerLabel,
       welcome: welcomeTitle(dep.chrome.welcome),
       welcomeBody: welcomeBodyLines(dep.chrome.welcome),
       suggestions: dep.chrome.suggestions,

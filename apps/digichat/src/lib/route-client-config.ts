@@ -142,7 +142,8 @@ export function toStockChatPrefsConfig(
     // These surfaces have no BYOK state of their own — the provider menu
     // they render cannot activate an own key — so the chat always runs on
     // the house backend. The embed surface names its own backend instead.
-    providerLabel: HOUSE_BACKEND_ID,
+    // A white-label deployment hides the badge with `providerLabel: ""`.
+    providerLabel: clientConfig.chrome.providerLabel ?? HOUSE_BACKEND_ID,
     allowUserServers: clientConfig.mcp.allowUserServers,
     allowAddForm: clientConfig.mcp.allowAddForm,
     toolControl: toolControlFor({

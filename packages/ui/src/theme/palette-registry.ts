@@ -2,7 +2,7 @@
    Hexes are the resolved terminal colours (color-mix already applied).
    CSS percentages live in packages/ui/design/palettes.css. */
 
-export const PALETTE_IDS = ["aura", "ayu", "catppuccin", "catppuccin-frappe", "catppuccin-macchiato", "cobalt2", "cursor", "dracula", "everforest", "flexoki", "github", "gruvbox", "kanagawa", "material", "matrix", "mercury", "monokai", "nightowl", "nord", "one-dark", "osaka-jade", "orng", "lucent-orng", "palenight", "rosepine", "solarized", "synthwave84", "tokyonight", "vesper", "vercel", "zenburn", "carbonfox"] as const;
+export const PALETTE_IDS = ["aura", "ayu", "catppuccin", "catppuccin-frappe", "catppuccin-macchiato", "cobalt2", "cursor", "datatap", "dracula", "everforest", "flexoki", "github", "gruvbox", "kanagawa", "material", "matrix", "mercury", "monokai", "nightowl", "nord", "one-dark", "osaka-jade", "orng", "lucent-orng", "palenight", "rosepine", "solarized", "synthwave84", "tokyonight", "vesper", "vercel", "zenburn", "carbonfox"] as const;
 
 export type PaletteId = (typeof PALETTE_IDS)[number];
 
@@ -199,6 +199,32 @@ export const PALETTES: Record<PaletteId, { dark: PaletteTokens; light: PaletteTo
       inkMute: "#757575",
       accent: "#6e99a4",
       onAccent: "#000000",
+      danger: "#c32232",
+    },
+  },
+  "datatap": {
+    dark: {
+      bg: "#0A0E0C",
+      surface: "#151917",
+      surface2: "#1e2221",
+      hair: "#303433",
+      ink: "#eceef0",
+      inkSoft: "#babdbe",
+      inkMute: "#8d9090",
+      accent: "#b5562b",
+      onAccent: "#ffffff",
+      danger: "#e94959",
+    },
+    light: {
+      bg: "#FBFBF9",
+      surface: "#eff0ee",
+      surface2: "#e6e7e5",
+      hair: "#cdcecd",
+      ink: "#14181b",
+      inkSoft: "#474a4c",
+      inkMute: "#757778",
+      accent: "#b5562b",
+      onAccent: "#ffffff",
       danger: "#c32232",
     },
   },
