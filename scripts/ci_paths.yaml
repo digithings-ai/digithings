@@ -126,7 +126,9 @@ digillm:
 
 digifetch:
   - digifetch/**
-  - .github/workflows/test-digifetch.yml
+  # No workflow entry: test-digifetch.yml does not exist in this repository
+  # (public-ci.yml is the only lane), so listing it pointed the filter at a
+  # dead file (#212).
 
 digichat:
   - apps/digichat/**
