@@ -81,3 +81,22 @@ def test_a_missing_runner_is_an_error_not_a_zero() -> None:
     """The engine path cannot honour the split, so it refuses rather than pretend."""
     with pytest.raises(EngineUnavailable):
         evaluate(_candidate(), bars=list(range(10)), runner=None)
+
+
+def test_bars_are_sorted_before_the_split() -> None:
+    """Positional slicing on unsorted bars leaks the future into the in-sample half."""
+    halves: list[list[str]] = []
+
+    def capture(bars, params, direction):
+        halves.append([bar["date"] for bar in bars])
+        return _result(40)
+
+    unsorted_bars = [
+        {"date": "2026-11-21", "close": 100.0},
+        {"date": "2026-11-19", "close": 100.0},
+        {"date": "2026-11-20", "close": 100.0},
+        {"date": "2026-11-22", "close": 100.0},
+    ]
+    evaluate(_candidate(), bars=unsorted_bars, runner=capture, split=0.5)
+    assert halves[0] == ["2026-11-19", "2026-11-20"]
+    assert halves[1] == ["2026-11-21", "2026-11-22"]

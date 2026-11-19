@@ -104,3 +104,48 @@ def test_a_missing_close_on_the_fill_bar_stays_pending() -> None:
     out = resolve(_suggestion(), bars, run_date="2026-11-19")
     assert out.status == "pending"
     assert out.as_of == "2026-11-20"
+
+
+def test_a_datetime_bar_on_the_run_day_never_fills() -> None:
+    """`datetime(2026,11,19)` stringifies after `"2026-11-19"`, which was look-ahead."""
+    from datetime import UTC, datetime
+
+    bars = [
+        {"date": datetime(2026, 11, 19, tzinfo=UTC), "close": 100.0},
+        {"date": datetime(2026, 11, 20, tzinfo=UTC), "close": 101.0},
+        {"date": datetime(2026, 11, 21, tzinfo=UTC), "close": 120.0},
+    ]
+    out = resolve(_suggestion(), bars, run_date="2026-11-19")
+    assert out.entry_fix == 101.0  # the run-day bar is excluded, not the fill
+    assert out.hit is True
+
+
+def test_pandas_timestamps_are_normalised_the_same_way() -> None:
+    pytest.importorskip("pandas")
+    import pandas as pd
+
+    bars = [
+        {"date": pd.Timestamp("2026-11-19"), "close": 100.0},
+        {"date": pd.Timestamp("2026-11-20"), "close": 101.0},
+        {"date": pd.Timestamp("2026-11-21"), "close": 120.0},
+    ]
+    out = resolve(_suggestion(), bars, run_date="2026-11-19")
+    assert out.entry_fix == 101.0
+    assert out.hit is True
+
+
+def test_a_target_on_the_wrong_side_is_refused_not_counted_as_a_win() -> None:
+    bad = _suggestion(target=95.0)  # long, target below the fill
+    with pytest.raises(ValueError):
+        resolve(bad, [_bar("2026-11-19", 100.0), _bar("2026-11-20", 100.0)], run_date="2026-11-19")
+
+
+def test_an_unparseable_date_is_an_error_not_a_pending() -> None:
+    with pytest.raises(ValueError):
+        resolve(_suggestion(), [{"date": "11/20/2026", "close": 100.0}], run_date="2026-11-19")
+
+
+def test_a_non_finite_close_is_an_error_not_a_stored_nan() -> None:
+    bars = [_bar("2026-11-19", 100.0), {"date": "2026-11-20", "close": float("nan")}]
+    with pytest.raises(ValueError):
+        resolve(_suggestion(), bars, run_date="2026-11-19")

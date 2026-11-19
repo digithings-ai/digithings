@@ -81,3 +81,22 @@ def test_scoring_is_bounded_and_zero_for_an_empty_sample() -> None:
         refused_reason="0 trades",
     )
     assert score_candidate(empty) == 0.0
+
+
+def test_scoring_uses_the_in_sample_half_not_the_holdout() -> None:
+    """Selecting on the holdout turns it into the selection set and biases it."""
+    weak_in = _eval("weak")
+    strong_out = Evaluation(
+        candidate_id="strong",
+        in_sample=SideSummary(
+            num_trades=40, total_return_pct=2.0, sharpe_ratio=0.1, max_drawdown_pct=-9.0
+        ),
+        held_out=SideSummary(
+            num_trades=40, total_return_pct=9.0, sharpe_ratio=2.0, max_drawdown_pct=-0.5
+        ),
+    )
+    a = _candidate("weak")
+    b = _candidate("strong")
+    picked = select([a, b], {"weak": weak_in, "strong": strong_out}, run_date="2026-11-19")[0]
+    assert picked.suggestion is not None
+    assert picked.suggestion.candidate_id == "weak"

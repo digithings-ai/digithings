@@ -5,7 +5,7 @@ the same id with the same payload is a no-op and the same id with a different
 payload is a conflict (see ``trading.ledger``).
 
 Nothing in this package can place, stage, size or route an order. There is no
-quantity, order-type or venue field on any model, by design (plan §9.8).
+quantity, order-type or venue field on any model, by design.
 """
 
 from __future__ import annotations

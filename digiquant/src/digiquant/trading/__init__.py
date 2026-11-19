@@ -1,7 +1,8 @@
 """The offline trading core.
 
 Candidates in, one honest suggestion out, every candidate tracked. No order can
-be placed, staged or proposed from this package (plan §9.8).
+be placed, staged or proposed from this package: no model carries a quantity,
+an order type or a venue.
 """
 
 from .contracts import (

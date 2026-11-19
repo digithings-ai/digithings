@@ -32,7 +32,10 @@ def load_grids(path: str | Path | None = None) -> dict[str, list[dict[str, float
     """
     source = Path(path) if path is not None else DEFAULT_CALIBRATIONS
     if not source.exists():
-        return {}
+        raise FileNotFoundError(
+            f"no calibration file at {source}; pass grids= explicitly rather than "
+            "generating zero candidates"
+        )
     raw = json.loads(source.read_text(encoding="utf-8"))
     grids: dict[str, list[dict[str, float]]] = {}
     for family, params in raw.items():
@@ -63,6 +66,8 @@ def generate_candidates(
     cap_per_instrument: int = 8,
 ) -> GenerationReport:
     grid_map = dict(grids) if grids is not None else load_grids()
+    if not grid_map:
+        raise ValueError("no strategies to generate from: the grid map is empty")
     report = GenerationReport()
 
     for instrument in instruments:

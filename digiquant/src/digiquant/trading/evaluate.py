@@ -1,7 +1,7 @@
 """Evaluate a candidate: split, run the engine, apply the honesty floors.
 
 Every reported figure is copied from a ``BacktestResult`` — nothing is derived,
-estimated or filled in. The floors are the plan's: refuse below ten closed
+estimated or filled in. The floors are fixed: refuse below ten closed
 round trips, warn below thirty, and never present an empty sample as a zero.
 """
 
@@ -40,6 +40,21 @@ class Evaluation(BaseModel):
     missing: list[str] = Field(default_factory=list)
 
 
+def _chronological(bars: Sequence[Any]) -> list[Any]:
+    """Order bars by their date when they carry one.
+
+    Splitting by position is only an in-sample/held-out split if the input is in
+    time order. Bars with a date are sorted; bars without one (opaque test
+    fixtures) keep their order, and the caller owns that.
+    """
+    keys = [
+        getattr(bar, "date", None) if not isinstance(bar, dict) else bar.get("date") for bar in bars
+    ]
+    if not bars or any(key is None for key in keys):
+        return list(bars)
+    return sorted(bars, key=lambda bar: str(bar.get("date") if isinstance(bar, dict) else bar.date))
+
+
 def _summary(result: Any) -> SideSummary:
     """Copy the figures. A result missing one is an error, never a zero."""
     return SideSummary(
@@ -74,6 +89,7 @@ def evaluate(
             "slice, so the split and the direction cannot be honoured here yet"
         )
 
+    bars = _chronological(bars)
     cut = max(1, int(len(bars) * split))
     in_sample_bars = bars[:cut]
     held_out_bars = bars[cut:]

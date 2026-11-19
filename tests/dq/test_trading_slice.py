@@ -1,6 +1,6 @@
 """The slice end to end, offline: generate -> evaluate -> select -> ledger -> resolve.
 
-This is the acceptance run from plan §15.3: three instruments x every registered
+The acceptance run for the slice: three instruments x every registered
 family gives N candidates and exactly one suggestion or 'no setup' per
 instrument; a rerun writes nothing; a changed payload under the same id is
 refused; every candidate resolves on later bars.

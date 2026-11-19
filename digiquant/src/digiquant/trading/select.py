@@ -21,8 +21,14 @@ def _clamp01(value: float) -> float:
 
 
 def terms_for(evaluation: Evaluation) -> ScoreTerms:
-    """Terms read off the held-out side: trend, drawdown as volatility, sample size."""
-    side = evaluation.held_out
+    """Terms read off the IN-SAMPLE side: trend, drawdown as volatility, sample size.
+
+    Deliberately not the held-out side. Selecting the best of N candidates on the
+    holdout turns that holdout into the selection set and makes the "held-out"
+    figure optimistically biased. The in-sample half chooses; the held-out half
+    is reported untouched in the Evaluation.
+    """
+    side = evaluation.in_sample
     if evaluation.refused or side.num_trades == 0:
         return ScoreTerms.of(0.0, 0.0, 0.0)
     trend = _clamp01((side.sharpe_ratio or 0.0) / 2.0)
