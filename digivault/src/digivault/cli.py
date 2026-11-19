@@ -11,9 +11,34 @@ from pathlib import Path
 
 import typer
 
+from digivault import __version__
 from digivault.vault import MANIFEST_NAME, Vault, VaultError
 
 app = typer.Typer(help="digivault – Obsidian-style markdown vault management")
+
+
+def _version_callback(value: bool) -> None:
+    """Eager ``--version`` handler: print ``digivault <version>`` and exit 0."""
+    if value:
+        typer.echo(f"digivault {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(
+    version: bool = typer.Option(
+        False,
+        "--version",
+        help="Show the digivault version and exit.",
+        callback=_version_callback,
+        is_eager=True,
+    ),
+) -> None:
+    """digivault – Obsidian-style markdown vault management.
+
+    The app-level callback exists only for the eager ``--version`` flag; it
+    exits 0 before any subcommand is resolved and does no other work.
+    """
 
 
 def _resolve_root(root: str | None) -> Path:
