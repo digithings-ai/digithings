@@ -431,4 +431,43 @@ describe('Playwright — six states, shapes under desaturation, keyboard, height
     expect(layout.summaryRight - layout.chipRight).toBeLessThanOrEqual(16);
     await page.context().close();
   }, 30000);
+
+  it('at 390px the awaiting card keeps the full title and age, word and chip', async () => {
+    const page = await newPage({ viewport: { width: 390, height: 900 } });
+    await page.goto(URL);
+    const m = await page.evaluate(() => {
+      const card = document.querySelector('[data-chrome="awaiting"]') as HTMLElement;
+      const t = card.querySelector('.t') as HTMLElement;
+      const sub = card.querySelector('.sub') as HTMLElement;
+      const chip = card.querySelector('.chip.aw') as HTMLElement;
+      // textContent survives clipping, so also require the box to fit its text.
+      const fits = (el: HTMLElement) => el.scrollWidth <= el.clientWidth;
+      const painted = (el: HTMLElement) => {
+        const box = el.getBoundingClientRect();
+        return box.width > 1 && box.height > 1 && getComputedStyle(el).clip === 'auto';
+      };
+      const words = [...document.querySelectorAll('.card .st-word')].map((el) =>
+        painted(el as HTMLElement),
+      );
+      return {
+        title: (t.textContent ?? '').trim(),
+        titleFits: fits(t),
+        subText: (sub.textContent ?? '').trim(),
+        subFits: fits(sub),
+        chipPainted: painted(chip),
+        wordsPainted: words,
+      };
+    });
+    // Full title, not "Approve studio and voice p…" (review delta-9d50163 #1).
+    expect(m.title).toBe('Approve studio and voice plans');
+    expect(m.titleFits, 'awaiting title is ellipsized at 390px').toBe(true);
+    // Full age "1d 12h", not "1c"; the sub must not overflow or ellipsize it.
+    expect(m.subText).toContain('1d 12h');
+    expect(m.subFits, 'awaiting sub overflows at 390px').toBe(true);
+    expect(m.chipPainted, 'warn chip must stay painted at 390px').toBe(true);
+    expect(m.wordsPainted).toHaveLength(11);
+    expect(m.wordsPainted.every(Boolean), 'every status word stays painted at 390px').toBe(true);
+    expect(page.net).toEqual([]);
+    await page.context().close();
+  }, 30000);
 });
