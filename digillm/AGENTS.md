@@ -155,8 +155,9 @@ uv pip install --dry-run -e digillm/
 > The suite below is green locally; it is not executed by any workflow in this repo.
 >
 > The suite is mostly `unit`-marked (`pytestmark = pytest.mark.unit` in
-> `test_byok_isolation.py`, `test_digillm.py`, `test_fail_fast.py`, and
-> `test_provider_telemetry.py`, plus `@pytest.mark.unit` on three tests in
+> `test_byok_isolation.py`, `test_digillm.py`, `test_fail_fast.py`,
+> `test_provider_telemetry.py`, `test_egress_record.py`, `test_art9_egress.py` and
+> `test_art9_mcp.py`, plus `@pytest.mark.unit` on three tests in
 > `test_mcp_server.py`), so `-m unit` selects most of it. Forty-one tests are unmarked
 > and therefore deselected: the wholly unmarked `test_cheaperinference_routing.py`
 > (26), `test_web_search_usage_kind.py` (5) and `test_dsml_tool_calls.py` (5) modules,

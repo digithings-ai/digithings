@@ -197,7 +197,10 @@ completion(
 - Always returns the OpenAI `ChatCompletion` object — read
   `resp.choices[0].message.content` and `.tool_calls`. A cache hit rehydrates the
   serialized response, so the return type does not vary with caching.
-- `tools=None` → the response is cached unless BYOK is active.
+- `tools=None` → the response is cached unless BYOK is active or `model` is an
+  OpenRouter auto-router id (`_openrouter_auto_routed`; `client.py:2156-2168` —
+  routing picks the real model per call, so caching the answer would key it to
+  the alias rather than the model that answered).
 - `tools` set → the object carries `choices[0].message.tool_calls` for a tool loop
   (never cached).
 - `usage_kind` labels the call for provider telemetry (`"chat"` by default).
