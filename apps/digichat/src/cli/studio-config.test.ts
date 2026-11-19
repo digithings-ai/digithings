@@ -6,6 +6,7 @@ import { join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 import { formatStudioOutcome, parseStudioArgs, runStudioConfig } from "./studio-config";
+import { buildStudioTar } from "../app/(devkit)/devkit/devkit-export";
 
 const dirs: string[] = [];
 
@@ -337,5 +338,68 @@ describe("studio bundle verbs", () => {
       join(tmpdir(), "studio-import-does-not-exist.tar.gz"),
     ]);
     expect(missingBundle.exitCode).toBe(2);
+  });
+});
+
+describe("studio bundle tar reader hardening (review LOW4)", () => {
+  /** Recompute the ustar header checksum after mutating header bytes. */
+  function fixChecksum(header: Uint8Array): void {
+    for (let i = 148; i < 156; i += 1) header[i] = 0x20;
+    let sum = 0;
+    for (let i = 0; i < 512; i += 1) sum += header[i];
+    const checksum = sum.toString(8).padStart(6, "0").slice(-6);
+    for (let i = 0; i < 6; i += 1) header[148 + i] = checksum.charCodeAt(i);
+    header[154] = 0;
+    header[155] = 0x20;
+  }
+
+  function writeBundle(mutate: (tar: Buffer) => Buffer): string {
+    const dir = mkdtempSync(join(tmpdir(), "studio-tar-"));
+    dirs.push(dir);
+    const base = Buffer.from(buildStudioTar([{ path: "a.yaml", content: "x: 1\n" }]));
+    const bundle = join(dir, "hostile.tar.gz");
+    writeFileSync(bundle, gzipSync(mutate(base)));
+    return bundle;
+  }
+
+  it("refuses a base-256 size field with exit 1, naming the entry", () => {
+    const bundle = writeBundle((tar) => {
+      tar[124] = 0x80; // high bit on the first size byte = base-256 encoding
+      fixChecksum(tar.subarray(0, 512));
+      return tar;
+    });
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("non-octal size");
+    expect(String(result.body.error)).toContain("a.yaml");
+  });
+
+  it("refuses a populated ustar prefix field with exit 1", () => {
+    const bundle = writeBundle((tar) => {
+      tar[345] = 0x78; // 'x' in the prefix field (bytes 345–500)
+      fixChecksum(tar.subarray(0, 512));
+      return tar;
+    });
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("prefix field");
+  });
+
+  it("refuses a header cut short with exit 1 instead of ending silently", () => {
+    const dir = mkdtempSync(join(tmpdir(), "studio-tar-"));
+    dirs.push(dir);
+    // a.yaml occupies header(512) + padded body(512) = 1024 bytes; b.yaml's
+    // header starts at 1024. Keep only 100 bytes of it: a cut-short header.
+    const tar = Buffer.from(
+      buildStudioTar([
+        { path: "a.yaml", content: "x: 1\n" },
+        { path: "b.yaml", content: "y: 2\n" },
+      ]),
+    );
+    const bundle = join(dir, "truncated.tar.gz");
+    writeFileSync(bundle, gzipSync(tar.subarray(0, 1024 + 100)));
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("truncated tar header");
   });
 });

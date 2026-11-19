@@ -27,6 +27,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { gzipSync } from "node:zlib";
+import { dump as dumpYaml } from "js-yaml";
 import { describe, expect, it } from "vitest";
 import {
   buildComposeBundle,
@@ -248,5 +249,143 @@ describe("Studio bundle byte equality", () => {
     expect(gzipSync(Buffer.from(second.bundle.tar), { level: 9 })).toEqual(
       gzipSync(Buffer.from(first.bundle.tar), { level: 9 }),
     );
+  });
+});
+
+describe("Studio bundle secret detection (review fixes)", () => {
+  // A server written with `token` as its FIRST key re-dumps as `- token: …`
+  // then `id:` / `tokenEnv:`. Before the fix the leading dash hid the line from
+  // SECRET_LINE_RE, so the token shipped in clear in config AND the mcp snippet.
+  const TOKEN_FIRST = [
+    "version: 1",
+    "schema_version: 2",
+    "deployment:",
+    "  slug: token-first",
+    "  backend:",
+    "    type: digigraph",
+    "  mcp:",
+    "    servers:",
+    "      - token: mcp-token-first-secret-value",
+    "        id: zammad",
+    "        url: https://zammad.invalid/mcp",
+    "      - token: second-secret-value-xyz",
+    "        id: vault",
+    "        tokenEnv: MCP_VAULT_TOKEN",
+    "        url: https://vault.invalid/mcp",
+  ].join("\n");
+
+  it("HIGH1: detectExportSecrets resolves a token-first server (shared S2 path)", () => {
+    expect(detectExportSecrets(TOKEN_FIRST).map((s) => [s.variable, s.context])).toEqual([
+      ["ZAMMAD_TOKEN", "mcp server 'zammad'"],
+      ["MCP_VAULT_TOKEN", "mcp server 'vault'"],
+    ]);
+    const compose = buildComposeBundle("token-first", TOKEN_FIRST);
+    expect(compose.configYaml).toContain("- token: ${ZAMMAD_TOKEN}");
+    expect(compose.configYaml).toContain("- token: ${MCP_VAULT_TOKEN}");
+    expect(compose.configYaml).not.toContain("mcp-token-first-secret-value");
+    expect(compose.configYaml).not.toContain("second-secret-value-xyz");
+  });
+
+  it("HIGH1: a token-first server exports with the clear value absent from every payload", () => {
+    const res = buildStudioBundle({ text: TOKEN_FIRST, source: "token-first.yaml" });
+    expect(res.ok, res.ok ? "" : res.error).toBe(true);
+    if (!res.ok) return;
+    expect(res.bundle.configYaml).toContain("- token: ${ZAMMAD_TOKEN}");
+    expect(res.bundle.configYaml).toContain("- token: ${MCP_VAULT_TOKEN}");
+    const mcp = res.bundle.files.find((f) => f.path === "mcp/token-first.mcp.yaml");
+    expect(mcp?.content).toContain("${ZAMMAD_TOKEN}");
+    expect(mcp?.content).toContain("${MCP_VAULT_TOKEN}");
+    for (const value of ["mcp-token-first-secret-value", "second-secret-value-xyz"]) {
+      // Every bundle payload: config, embed env/html, mcp snippet, manifest.
+      for (const file of res.bundle.files) expect(file.content).not.toContain(value);
+      expect(res.bundle.manifestJson).not.toContain(value);
+      // And the raw tar bytes themselves, headers included.
+      expect(Buffer.from(res.bundle.tar).toString("binary")).not.toContain(value);
+    }
+  });
+
+  it("HIGH1: a token-first block-scalar server keeps its sibling id/url rows", () => {
+    const text = dumpYaml(
+      {
+        version: 1,
+        schema_version: 2,
+        deployment: {
+          slug: "tf-block",
+          backend: { type: "digigraph" },
+          mcp: {
+            servers: [
+              {
+                token: "block-secret-line-one\nblock-secret-line-two",
+                id: "zammad",
+                url: "https://zammad.invalid/mcp",
+              },
+            ],
+          },
+        },
+      },
+      { lineWidth: 120, noRefs: true },
+    );
+    const res = buildStudioBundle({ text, source: "tf-block.yaml" });
+    expect(res.ok, res.ok ? "" : res.error).toBe(true);
+    if (!res.ok) return;
+    expect(res.bundle.configYaml).toContain("- token: ${ZAMMAD_TOKEN}");
+    expect(res.bundle.configYaml).toContain("id: zammad");
+    expect(res.bundle.configYaml).toContain("url: https://zammad.invalid/mcp");
+    expect(res.bundle.configYaml).not.toContain("block-secret-line-one");
+    expect(Buffer.from(res.bundle.tar).toString("binary")).not.toContain("block-secret-line-one");
+  });
+
+  it("HIGH2: folded tokens plus a copied value refuse the export (removed-filter desync)", () => {
+    // This exact shape exported OK with the token in the bundle before the fix:
+    // a 130-char deployment token (folded `>-`), two folded server tokens, and
+    // the deployment token copied into a non-secret field. The multi-line folds
+    // dropped continuation lines, so the serialised-index `removed` set skipped
+    // the copy in the shorter substituted text.
+    const dep = "D".repeat(130);
+    const srv = ("zzzz yyyy xxxx wwww vvvv uu").repeat(5).slice(0, 130);
+    const text = dumpYaml(
+      {
+        version: 1,
+        schema_version: 2,
+        deployment: {
+          slug: "probe",
+          backend: { type: "digigraph" },
+          token: dep,
+          mcp: {
+            servers: [
+              { id: "zammad", url: "https://zammad.invalid/mcp", token: srv },
+              { id: "vault", url: "https://vault.invalid/mcp", token: srv },
+            ],
+          },
+          chrome: { title: dep },
+        },
+      },
+      { lineWidth: 120, noRefs: true },
+    );
+    const res = buildStudioBundle({ text, source: "folded.yaml" });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toContain("deployment token");
+    expect(res.error).toContain("outside a secret key");
+  });
+
+  it("LOW3: the leak refusal names honest operator-file lines, incremented once", () => {
+    const dep = "D".repeat(130);
+    const text = [
+      "version: 1", // line 1
+      "schema_version: 2", // line 2
+      "deployment:", // line 3
+      "  slug: probe", // line 4
+      "  backend:", // line 5
+      "    type: digigraph", // line 6
+      `  token: ${dep}`, // line 7 — the secret's own line
+      "  chrome:", // line 8
+      `    title: ${dep}`, // line 9 — the copy
+    ].join("\n");
+    const res = buildStudioBundle({ text, source: "op.yaml" });
+    expect(res.ok).toBe(false);
+    if (res.ok) return;
+    expect(res.error).toContain("op.yaml:7:");
+    expect(res.error).toContain("also appears on line 9 ");
   });
 });

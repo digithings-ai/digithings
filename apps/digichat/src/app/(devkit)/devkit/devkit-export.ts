@@ -40,8 +40,15 @@ export interface ComposeBundle {
 
 const SENTINEL = "__DEVKIT_PRESERVED__";
 
-const SECRET_LINE_RE = /^(\s*)(["']?)(token|consumeUrl)\2(\s*:)(.*)$/;
+// Group 2 is the optional list-item dash: js-yaml re-dumps a server whose first
+// key is `token` as `- token: …`, and that line is just as secret-bearing as a
+// plain `token:` line. Groups: 1 indent, 2 dash (optional), 3 quote, 4 key,
+// 5 colon, 6 value.
+const SECRET_LINE_RE = /^(\s*)(-\s+)?(["']?)(token|consumeUrl)\3(\s*:)(.*)$/;
 const SERVER_ID_RE = /^(\s*)-\s*id:\s*(\S+)\s*$/;
+// A token-first server lists `id:` as a continuation line (no dash) after the
+// dash-prefixed secret line; this fills the entry the dash opened.
+const SERVER_ID_CONT_RE = /^(\s*)id:\s*(\S+)\s*$/;
 const TOKEN_ENV_RE = /^(\s*)tokenEnv:\s*(\S+)\s*$/;
 function isYamlSpace(ch: string | undefined): boolean {
   return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f" || ch === "\v";
@@ -82,11 +89,20 @@ function derivedServerVar(id: string): string {
  * `consumeUrl:` → DIGICHAT_CONSUME_URL, mcp server `token:` → the server's
  * `tokenEnv` when present, else a derived `<ID>_TOKEN`.
  */
+interface ServerEntry {
+  id: string | null;
+  tokenEnv: string | null;
+  dashIndent: number;
+}
+
 export function detectExportSecrets(text: string): ExportSecret[] {
   const lines = text.split("\n");
-  const found: ExportSecret[] = [];
+  // Variables are resolved after the scan: a token-first server (`- token: …`
+  // then `id:` / `tokenEnv:`) names its id and tokenEnv only AFTER the secret
+  // line, so the entry is collected by reference and resolved once complete.
+  const found: Array<{ line: number; key: "token" | "consumeUrl"; server: ServerEntry | null }> = [];
   let serversIndent: number | null = null;
-  let server: { id: string; tokenEnv: string | null; dashIndent: number } | null = null;
+  let server: ServerEntry | null = null;
 
   const endServerIfDedented = (indent: number) => {
     if (server && indent <= server.dashIndent) server = null;
@@ -114,6 +130,11 @@ export function detectExportSecrets(text: string): ExportSecret[] {
         return;
       }
       endServerIfDedented(indent);
+      const idCont = SERVER_ID_CONT_RE.exec(line);
+      if (idCont && server && server.id === null && indent > server.dashIndent) {
+        server.id = idCont[2];
+        return;
+      }
       const envMatch = TOKEN_ENV_RE.exec(line);
       if (envMatch && server && indent > server.dashIndent) {
         server.tokenEnv = envMatch[2].replace(/^["']|["']$/g, "");
@@ -125,21 +146,36 @@ export function detectExportSecrets(text: string): ExportSecret[] {
 
     const secret = SECRET_LINE_RE.exec(line);
     if (!secret) return;
-    const key = secret[3] as "token" | "consumeUrl";
-    if (server && indent > server.dashIndent) {
-      found.push({
-        line: i,
-        key,
-        variable: server.tokenEnv ?? derivedServerVar(server.id),
-        context: `mcp server '${server.id}'`,
-      });
-    } else if (key === "token") {
-      found.push({ line: i, key, variable: "DIGICHAT_EMBED_TOKEN", context: "deployment token" });
+    const key = secret[4] as "token" | "consumeUrl";
+    // A dash-prefixed secret line opens a new server entry (token-first key
+    // order). The dash sits at the entry's own indent, so this line belongs to
+    // the entry it just opened even though it is not deeper than the dash.
+    let openedHere = false;
+    if (serversIndent !== null && secret[2] && indent > serversIndent) {
+      server = { id: null, tokenEnv: null, dashIndent: indent };
+      openedHere = true;
+    }
+    if (server && (openedHere || indent > server.dashIndent)) {
+      found.push({ line: i, key, server });
     } else {
-      found.push({ line: i, key, variable: "DIGICHAT_CONSUME_URL", context: "quota consume URL" });
+      found.push({ line: i, key, server: null });
     }
   });
-  return found;
+
+  return found.map(({ line, key, server }) => ({
+    line,
+    key,
+    variable: server
+      ? (server.tokenEnv ?? derivedServerVar(server.id ?? ""))
+      : key === "token"
+        ? "DIGICHAT_EMBED_TOKEN"
+        : "DIGICHAT_CONSUME_URL",
+    context: server
+      ? `mcp server '${server.id ?? "?"}'`
+      : key === "token"
+        ? "deployment token"
+        : "quota consume URL",
+  }));
 }
 
 /** Replace secret lines with `${VAR}` placeholders; drop block continuations. */
@@ -169,12 +205,16 @@ function substituteSecrets(text: string, secrets: ExportSecret[]): string {
     // placeholder instead (.invalid is reserved by RFC 2606, so it can never
     // point at a live quota endpoint). Tokens carry no URL constraint and keep
     // the `${VAR}` convention.
+    const dash = m[2] ?? "";
     const value =
       hit.key === "consumeUrl"
-        ? `${m[1]}${m[2]}consumeUrl${m[2]}${m[4]} https://replace-me.invalid/consume`
-        : `${m[1]}${m[2]}${hit.key}${m[2]}${m[4]} \${${hit.variable}}`;
+        ? `${m[1]}${dash}${m[3]}consumeUrl${m[3]}${m[5]} https://replace-me.invalid/consume`
+        : `${m[1]}${dash}${m[3]}${hit.key}${m[3]}${m[5]} \${${hit.variable}}`;
     out.push(value);
-    if (isBlockScalar(m[5])) skipIndent = indentOf(line);
+    // Block continuations are deeper than the KEY, not the line: on a dash line
+    // (`- token: >-`) the sibling keys sit at dash-indent + dash-width, so the
+    // skip threshold is the key indent or the id/url rows would be dropped too.
+    if (isBlockScalar(m[6])) skipIndent = m[1].length + dash.length;
   });
   return out.join("\n");
 }
@@ -357,7 +397,13 @@ export interface StudioBundleInput {
 
 const TAR_BLOCK = 512;
 const TAR_MODE = 0o644;
-/** Secret values shorter than this are not leak-checked: they match words. */
+/**
+ * Secret values shorter than this are not leak-checked: they match ordinary
+ * words and would refuse clean configs (false positives). Multi-line block
+ * scalar values are likewise never compared in their folded form — the leak
+ * scan matches whole lines, so a value split across continuation lines is not
+ * reassembled for comparison. Both limits are accepted by design.
+ */
 const MIN_LEAK_VALUE = 8;
 
 function refuse(error: string): { ok: false; error: string } {
@@ -467,8 +513,8 @@ function embedHost(doc: Record<string, unknown>): string | null {
 function secretValueAt(lines: string[], line: number): string | null {
   const match = SECRET_LINE_RE.exec(lines[line] ?? "");
   if (!match) return null;
-  if (isBlockScalar(match[5])) {
-    const indent = indentOf(lines[line]);
+  if (isBlockScalar(match[6])) {
+    const indent = indentOf(lines[line]) + (match[2]?.length ?? 0);
     const body: string[] = [];
     for (let i = line + 1; i < lines.length; i += 1) {
       if (isBlank(lines[i]) || indentOf(lines[i]) <= indent) break;
@@ -476,7 +522,7 @@ function secretValueAt(lines: string[], line: number): string | null {
     }
     return body.join("\n") || null;
   }
-  const value = match[5].trim().replace(/^["']|["']$/g, "");
+  const value = match[6].trim().replace(/^["']|["']$/g, "");
   return value === "" ? null : value;
 }
 
@@ -493,20 +539,35 @@ function findSecretLeak(
   sourceLines: string[],
 ): { line: number; other: number; context: string } | null {
   const out = substituted.split("\n");
-  const removed = new Set(secrets.map((secret) => secret.line));
   for (const secret of secrets) {
     const value = secretValueAt(serialisedLines, secret.line);
     if (!value || value.length < MIN_LEAK_VALUE) continue;
-    const at = out.findIndex((line, index) => !removed.has(index) && line.includes(value));
+    // Scan EVERY substituted line. A substituted secret line holds only a
+    // `${VAR}` (or .invalid URL) placeholder, never the value, so it cannot
+    // match. The old `removed` filter held serialised line numbers but `out`
+    // is shorter — each folded block scalar drops continuation lines — so the
+    // indices desynced after every fold and a copied value was skipped.
+    const at = out.findIndex((line) => line.includes(value));
     if (at < 0) continue;
-    // Report the operator's own lines: the canonical document is re-serialised,
-    // so its line numbers would not point at the file they have to edit.
-    const inSource = sourceLines.findIndex(
-      (line, index) => !removed.has(index) && line.includes(value),
-    );
+    // Name the operator's own lines, not the re-serialised document's: locate
+    // the value in the source text. The secret's own line is the source line
+    // that parses as this secret key (else the first hit); the copy is another
+    // hit, preferring one outside a secret key. Both are returned 1-based.
+    const hits: number[] = [];
+    sourceLines.forEach((line, index) => {
+      if (line.includes(value)) hits.push(index);
+    });
+    const isOwnKeyLine = (index: number) => {
+      const m = SECRET_LINE_RE.exec(sourceLines[index] ?? "");
+      return !!m && m[4] === secret.key;
+    };
+    const own = hits.find(isOwnKeyLine) ?? hits[0];
+    const other =
+      hits.find((index) => index !== own && !isOwnKeyLine(index)) ??
+      hits.find((index) => index !== own);
     return {
-      line: secret.line + 1,
-      other: (inSource >= 0 ? inSource : at) + 1,
+      line: (own ?? secret.line) + 1,
+      other: (other ?? own ?? at) + 1,
       context: secret.context,
     };
   }
@@ -570,17 +631,37 @@ function writeOctal(out: Uint8Array, offset: number, length: number, value: numb
   out[offset + length - 1] = 0;
 }
 
-function readOctal(block: Uint8Array, offset: number, length: number): number {
+/**
+ * A clean octal field, or null. Only `0`–`7` digits are accepted, optionally
+ * led by spaces and terminated by NUL/space (nothing but padding after). A
+ * base-256 size (high bit set on the first byte), a negative sign, or any
+ * other garbage returns null so the caller can refuse the entry by name —
+ * never a NaN that quietly ends the read loop.
+ */
+function readOctal(block: Uint8Array, offset: number, length: number): number | null {
+  if ((block[offset] & 0x80) !== 0) return null; // base-256 encoding
   let text = "";
+  let ended = false;
   for (let i = 0; i < length; i += 1) {
     const byte = block[offset + i];
-    if (byte === 0 || byte === 0x20) {
-      if (text !== "") break;
+    if (ended) {
+      if (byte !== 0 && byte !== 0x20) return null;
       continue;
     }
+    if (byte === 0 || byte === 0x20) {
+      if (text !== "") {
+        ended = true;
+        continue;
+      }
+      if (byte === 0) return null; // NUL before any digit is not a clean field
+      continue; // leading space
+    }
+    if (byte < 0x30 || byte > 0x37) return null; // not '0'–'7'
     text += String.fromCharCode(byte);
   }
-  return text === "" ? 0 : parseInt(text, 8);
+  if (text === "") return 0;
+  const value = parseInt(text, 8);
+  return Number.isSafeInteger(value) ? value : null;
 }
 
 function cString(block: Uint8Array, offset: number, length: number): string {
@@ -642,18 +723,38 @@ export function readStudioTar(
   const files: StudioBundleFile[] = [];
   const decoder = new TextDecoder();
   let offset = 0;
-  while (offset + TAR_BLOCK <= bytes.length) {
+  while (offset < bytes.length) {
+    // A header cut short is a refusal, never a silent end of the loop.
+    if (bytes.length - offset < TAR_BLOCK) {
+      return {
+        error: `${source}: truncated tar header at offset ${offset} (${bytes.length - offset} bytes remaining, need ${TAR_BLOCK})`,
+      };
+    }
     const header = bytes.subarray(offset, offset + TAR_BLOCK);
     if (header.every((byte) => byte === 0)) break;
     const name = cString(header, 0, 100);
-    const size = readOctal(header, 124, 12);
-    const type = header[156];
+    const label = name || `offset ${offset}`;
     const stored = readOctal(header, 148, 8);
     let sum = 0;
     for (let i = 0; i < TAR_BLOCK; i += 1) sum += i >= 148 && i < 156 ? 0x20 : header[i];
-    if (sum !== stored) {
-      return { error: `${source}: tar header checksum mismatch at ${name || `offset ${offset}`}` };
+    if (stored === null || sum !== stored) {
+      return { error: `${source}: tar header checksum mismatch at ${label}` };
     }
+    // The ustar prefix field (bytes 345–500) must be empty: a populated prefix
+    // builds a longer path than `name` alone, so import and `tar -xzf` would
+    // disagree about where the file lands. Refuse it instead of guessing.
+    if (header.subarray(345, 500).some((byte) => byte !== 0)) {
+      return {
+        error: `${source}: tar entry ${label} has a non-empty ustar prefix field — only short paths are accepted`,
+      };
+    }
+    const size = readOctal(header, 124, 12);
+    if (size === null) {
+      return {
+        error: `${source}: tar entry ${label} has a non-octal size field (base-256, negative or garbage sizes are refused)`,
+      };
+    }
+    const type = header[156];
     if (type !== 0x30 && type !== 0x00) {
       return {
         error: `${source}: unsupported tar entry type '${String.fromCharCode(type)}' at ${name} — only regular files are accepted`,
@@ -719,7 +820,7 @@ export function buildStudioBundle(input: StudioBundleInput): StudioExportResult 
   const leak = findSecretLeak(substituted, secrets, serialised.split("\n"), lines);
   if (leak) {
     return refuse(
-      `${source}:${leak.line + 1}: the value of the ${leak.context} also appears on line ${leak.other + 1} outside a secret key, so the export cannot remove it — move that copy out of the config and export again`,
+      `${source}:${leak.line}: the value of the ${leak.context} also appears on line ${leak.other} outside a secret key, so the export cannot remove it — move that copy out of the config and export again`,
     );
   }
   const configYaml = ensureNewline(substituted);
