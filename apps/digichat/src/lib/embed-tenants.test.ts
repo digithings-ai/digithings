@@ -1457,3 +1457,52 @@ describe("tools.exclusive", () => {
     expect(dep.mcp?.allowUserServers).toBe(false);
   });
 });
+
+/**
+ * Per-trial Foundry agent routing in the env registry (DigiChat 2.7.1). The
+ * registry arm mirrors the deployment schema: exactly one of `agentName` and
+ * `agentNameTemplate`, and a template must carry the `{trialId}` placeholder.
+ */
+describe("DIGICHAT_EMBED_TENANTS foundry agentNameTemplate", () => {
+  function registry(backend: Record<string, unknown>): string {
+    return JSON.stringify({
+      "trial.example.com": {
+        slug: "trial",
+        backend: {
+          type: "foundry",
+          projectEndpoint: "https://dg-agentic-trials-shared.services.ai.azure.com/projects/datatap-trial-chat",
+          ...backend,
+        },
+        gateMode: "ungated",
+        token: "tok",
+      },
+    });
+  }
+
+  it("parses a template-only foundry backend", () => {
+    const reg = parseEmbedTenants(registry({ agentNameTemplate: "trial-{trialId}" }));
+    expect(reg.get("trial.example.com")?.backend).toEqual({
+      type: "foundry",
+      projectEndpoint: "https://dg-agentic-trials-shared.services.ai.azure.com/projects/datatap-trial-chat",
+      agentNameTemplate: "trial-{trialId}",
+    });
+  });
+
+  it("refuses both agentName and agentNameTemplate on one row", () => {
+    expect(() =>
+      parseEmbedTenants(registry({ agentName: "a", agentNameTemplate: "trial-{trialId}" })),
+    ).toThrow(/exactly one/);
+  });
+
+  it("requires the literal {trialId} placeholder", () => {
+    expect(() => parseEmbedTenants(registry({ agentNameTemplate: "trial-agent" }))).toThrow(
+      /\{trialId\}/,
+    );
+  });
+
+  it("refuses a REPLACE- placeholder in the template", () => {
+    expect(() =>
+      parseEmbedTenants(registry({ agentNameTemplate: "trial-REPLACE-AGENT-{trialId}" })),
+    ).toThrow(/REPLACE-/);
+  });
+});

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
 import { resolve } from "node:path";
 import { load as loadYaml } from "js-yaml";
-import { materializeDigichatConfig } from "./loader";
+import { loadDigichatConfig, materializeDigichatConfig } from "./loader";
 import {
   allowlistModelId,
   BootLoadingSchema,
@@ -1091,5 +1091,85 @@ describe("schema_version: the document format marker (one-config S1)", () => {
         deployment: { slug: "acme", backend: { type: "digigraph" }, schema_version: 2 },
       }),
     ).toThrow(/schema_version/);
+  });
+});
+
+/**
+ * Per-trial Foundry agent routing (DigiChat 2.7.1).
+ *
+ * One shared container serves many trials: the URL carries a 32-hex trial id
+ * and the Foundry agent name is rendered from `agentNameTemplate`. The config
+ * shape is additive — an `agentName`-only document parses exactly as before.
+ */
+describe("Foundry per-trial agent routing (DigiChat 2.7.1)", () => {
+  const PROJECT_ENDPOINT =
+    "https://dg-agentic-trials-shared.services.ai.azure.com/projects/datatap-trial-chat";
+  const sharedConfig = resolve(__dirname, "../../../config/datatap-trial-shared.yaml");
+
+  function doc(agent: Record<string, unknown>) {
+    return {
+      version: 1,
+      deployment: {
+        slug: "trial",
+        backend: {
+          type: "foundry",
+          projectEndpoint: PROJECT_ENDPOINT,
+          ...agent,
+        },
+      },
+    };
+  }
+
+  it("parses a template-only backend and leaves agentName-only configs unchanged", () => {
+    const templated = parseDigichatConfig(doc({ agentNameTemplate: "trial-{trialId}" }));
+    expect(templated.deployment?.backend).toEqual({
+      type: "foundry",
+      projectEndpoint: PROJECT_ENDPOINT,
+      agentNameTemplate: "trial-{trialId}",
+    });
+    expect(templated.deployment?.backend).not.toHaveProperty("agentName");
+
+    const named = parseDigichatConfig(doc({ agentName: "digichat" }));
+    expect(named.deployment?.backend).toMatchObject({
+      type: "foundry",
+      agentName: "digichat",
+    });
+    expect(named.deployment?.backend).not.toHaveProperty("agentNameTemplate");
+  });
+
+  it("requires exactly one of agentName and agentNameTemplate", () => {
+    expect(() => parseDigichatConfig(doc({}))).toThrow(/agentName/);
+    expect(() =>
+      parseDigichatConfig(doc({ agentName: "a", agentNameTemplate: "trial-{trialId}" })),
+    ).toThrow(/exactly one/);
+  });
+
+  it("requires the literal {trialId} placeholder in the template", () => {
+    expect(() => parseDigichatConfig(doc({ agentNameTemplate: "trial-agent" }))).toThrow(
+      /\{trialId\}/,
+    );
+  });
+
+  it("refuses a REPLACE- placeholder in the template", () => {
+    expect(() =>
+      parseDigichatConfig(doc({ agentNameTemplate: "trial-REPLACE-AGENT-{trialId}" })),
+    ).toThrow(/REPLACE-/);
+  });
+
+  it("loads and validates config/datatap-trial-shared.yaml", () => {
+    const cfg = loadDigichatConfig({ fileContents: readFileSync(sharedConfig, "utf8"), env: {} });
+    expect(cfg.deployment?.backend).toEqual({
+      type: "foundry",
+      projectEndpoint: PROJECT_ENDPOINT,
+      agentNameTemplate: "trial-{trialId}",
+    });
+    expect(cfg.deployment?.chrome.accent).toEqual({
+      color: "#b5562b",
+      foreground: "#fff7f2",
+    });
+    expect(cfg.deployment?.chrome.mode).toBe("app");
+    // A single-purpose trial container: no host registry, so host resolution
+    // is never part of the trial path.
+    expect(cfg.hosts).toBeUndefined();
   });
 });

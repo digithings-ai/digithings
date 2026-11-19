@@ -44,6 +44,10 @@ vi.mock("@/lib/adapters/foundry/stream", () => ({
   createFoundryStreamResponse: vi.fn(async () => new Response("foundry", { status: 200 })),
 }));
 
+vi.mock("@/lib/adapters/foundry/agent-lookup", () => ({
+  hasFoundryAgent: vi.fn(async () => true),
+}));
+
 vi.mock("@/lib/adapters/ai-sdk/stream", () => ({
   createAiSdkStreamResponse: vi.fn(async () => new Response("ai-sdk", { status: 200 })),
 }));
@@ -122,6 +126,7 @@ import {
   resolveDigigraphUpstreamAuth,
 } from "@/lib/digigraph-upstream";
 import { createFoundryStreamResponse } from "@/lib/adapters/foundry/stream";
+import { hasFoundryAgent } from "@/lib/adapters/foundry/agent-lookup";
 import { createAiSdkStreamResponse } from "@/lib/adapters/ai-sdk/stream";
 import { createDigigraphTraceStreamResponse } from "@/lib/adapters/digithings/stream";
 import { resetEmbedTrialQuotaForTests } from "@/lib/embed-turn-quota";
@@ -191,6 +196,8 @@ describe("POST /api/chat", () => {
     resetChatRunLocksForTests();
     resetPremiumSpendForTests();
     vi.mocked(createFoundryStreamResponse).mockClear();
+    vi.mocked(hasFoundryAgent).mockReset();
+    vi.mocked(hasFoundryAgent).mockResolvedValue(true);
     vi.mocked(createAiSdkStreamResponse).mockClear();
     vi.mocked(createDigigraphTraceStreamResponse).mockClear();
     vi.mocked(createUIMessageStreamResponse).mockImplementation(
@@ -4423,6 +4430,216 @@ describe("POST /api/chat limits", () => {
       expect(call.messages.find((message) => message.role === "assistant")?.parts).toContainEqual(
         toolPart,
       );
+    });
+  });
+
+  describe("per-trial Foundry routing (/t/[trialId], DigiChat 2.7.1)", () => {
+    const TRIAL_ID = "0123456789abcdef0123456789abcdef";
+
+    beforeEach(() => {
+      vi.mocked(createFoundryStreamResponse).mockClear();
+      vi.mocked(hasFoundryAgent).mockReset();
+      vi.mocked(hasFoundryAgent).mockResolvedValue(true);
+      vi.mocked(resolveChatTenantContext).mockResolvedValue(mockAuthCtx);
+    });
+
+    function messages() {
+      return [{ id: "1", role: "user", parts: [{ type: "text", text: "hi" }] }];
+    }
+
+    function chatRequest(body: Record<string, unknown>) {
+      return new Request("http://localhost/api/chat", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+
+    function useTenant(backend: Record<string, unknown>) {
+      vi.mocked(resolveChatTenantContext).mockResolvedValue({
+        tenantSlug: "trial",
+        ownerUserSub: "embed:anonymous",
+        embedConfig: {
+          slug: "trial",
+          gateMode: "ungated",
+          theme: "light",
+          attribution: false,
+          token: "tok",
+          backend: { type: "foundry", projectEndpoint: "https://x/", ...backend },
+          activityDetail: "full",
+        },
+      } as EmbedChatTenantContext);
+    }
+
+    it("a. 404s with plain text when the resolved backend has no agentNameTemplate", async () => {
+      useTenant({ agentName: "fixed-agent" });
+      const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe("trial not found");
+      expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+      // Not even a lookup: there is no template to render, so there is nothing
+      // an unknown trial could be allowed to fall back to.
+      expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
+    });
+
+    it("a. 404s for a non-foundry backend carrying a trial id", async () => {
+      vi.mocked(resolveChatTenantContext).mockResolvedValue({
+        tenantSlug: "trial",
+        ownerUserSub: "embed:anonymous",
+        embedConfig: {
+          slug: "trial",
+          gateMode: "ungated",
+          theme: "light",
+          attribution: false,
+          token: "tok",
+          backend: { type: "digigraph" },
+          activityDetail: "full",
+        },
+      } as EmbedChatTenantContext);
+      const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe("trial not found");
+    });
+
+    it("b. renders the template into the agent name the Foundry adapter sends", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+      expect(res.status).toBe(200);
+      await res.text();
+
+      const expected = `trial-${TRIAL_ID}`;
+      expect(vi.mocked(hasFoundryAgent)).toHaveBeenCalledWith("https://x/", expected);
+      const call = vi.mocked(createFoundryStreamResponse).mock.calls.at(-1)?.[0] as {
+        agentName?: string;
+      };
+      expect(call?.agentName).toBe(expected);
+    });
+
+    it("c. 404s when Foundry does not know the rendered agent", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      vi.mocked(hasFoundryAgent).mockResolvedValue(false);
+      const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe("trial not found");
+      expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+    });
+
+    it("c. fails closed when the agent lookup itself errors", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      vi.mocked(hasFoundryAgent).mockRejectedValue(new Error("upstream 503"));
+      const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+
+      expect(res.status).toBe(404);
+      expect(await res.text()).toBe("trial not found");
+      expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+    });
+
+    it("rejects a malformed trial id server-side and never trusts the client", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      for (const trialId of ["abc", "0123456789ABCDEF0123456789ABCDEF", "x".repeat(32)]) {
+        const res = await POST(chatRequest({ messages: messages(), trialId }));
+        expect(res.status).toBe(400);
+        const body = (await res.json()) as { error: string };
+        expect(body.error).toBe("invalid_trial_id");
+      }
+      expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
+      expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+    });
+
+    it("d. keeps the no-trial path unchanged: the configured agentName is used, no lookup runs", async () => {
+      useTenant({ agentName: "fixed-agent" });
+      const res = await POST(chatRequest({ messages: messages() }));
+      expect(res.status).toBe(200);
+      await res.text();
+
+      const call = vi.mocked(createFoundryStreamResponse).mock.calls.at(-1)?.[0] as {
+        agentName?: string;
+      };
+      expect(call?.agentName).toBe("fixed-agent");
+      expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
+    });
+
+    it("refuses a no-trial chat on a template-only backend before taking the run lock", async () => {
+      // The shared container's backend has a template and no agentName, so a
+      // chat without a trial id can never name an agent. It must 404 in the
+      // early trial block — before the run lock and the admission step. The
+      // late `!agentName` backstop answers the same 404 but only after the
+      // lock is taken, pinning the visitor's session key at 409
+      // run_in_progress for the lock TTL (review finding #1).
+      setDigichatConfigForTests(
+        parseDigichatConfig({
+          version: 1,
+          deployment: {
+            slug: "trial",
+            chrome: { mode: "app" },
+            auth: "anonymous",
+            backend: {
+              type: "foundry",
+              projectEndpoint: "https://x/",
+              agentNameTemplate: "trial-{trialId}",
+            },
+          },
+        }),
+      );
+      process.env.DIGICHAT_CHROME_SKIN = "digichat";
+      vi.mocked(requireDigiChatAuth).mockResolvedValue(unauthorizedResponse);
+      vi.mocked(resolveChatTenantContext).mockClear();
+
+      const sessionReq = () =>
+        new Request("http://localhost/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-digichat-session": "trial-leak-probe" },
+          body: JSON.stringify({ messages: messages() }),
+        });
+
+      const first = await POST(sessionReq());
+      expect(first.status).toBe(404);
+      expect(await first.text()).toBe("trial not found");
+
+      // The refusal must not leak the run lock: the same visitor (same
+      // session header) gets the same 404, never 409 run_in_progress.
+      const second = await POST(sessionReq());
+      expect(second.status).toBe(404);
+      expect(await second.text()).toBe("trial not found");
+      expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
+      expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+    });
+
+    it("5. serves an anonymous trial visitor through the single-install path", async () => {
+      // One shared container: a single deployment, anonymous, no embed tenants.
+      setDigichatConfigForTests(
+        parseDigichatConfig({
+          version: 1,
+          deployment: {
+            slug: "trial",
+            chrome: { mode: "app" },
+            auth: "anonymous",
+            backend: {
+              type: "foundry",
+              projectEndpoint: "https://x/",
+              agentNameTemplate: "trial-{trialId}",
+            },
+          },
+        }),
+      );
+      // isExplicitClientInstall() reads this to recognise the single-install
+      // container without a config file on disk.
+      process.env.DIGICHAT_CHROME_SKIN = "digichat";
+      vi.mocked(requireDigiChatAuth).mockResolvedValue(unauthorizedResponse);
+      vi.mocked(resolveChatTenantContext).mockClear();
+
+      const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+      expect(res.status).toBe(200);
+      await res.text();
+
+      expect(vi.mocked(resolveChatTenantContext)).not.toHaveBeenCalled();
+      const call = vi.mocked(createFoundryStreamResponse).mock.calls.at(-1)?.[0] as {
+        agentName?: string;
+      };
+      expect(call?.agentName).toBe(`trial-${TRIAL_ID}`);
     });
   });
 });

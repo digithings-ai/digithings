@@ -38,6 +38,8 @@ export const HOUSE_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "devkit",
   "embed",
   "healthz",
+  // per-trial entry point (/t/<trialId>, DigiChat 2.7.1)
+  "t",
   // edge-owned prefixes (cannot match the slug rule, listed for the writer)
   "_dtchat",
   "_digichat",

@@ -10,6 +10,7 @@ import { TenantFontsSchema } from "@/lib/tenant-fonts";
 import { TenantColorsSchema } from "@/lib/tenant-colors";
 import { z } from "zod";
 import { MAX_MCP_TOOL_ENTRIES, MAX_MCP_TOOL_NAME_LENGTH } from "./mcp-servers";
+import { foundryAgentSelectionIssue } from "@/lib/trial-agent";
 import { DEFAULT_LANGUAGE_CODE, LANGUAGES } from "@/lib/languages";
 import { THREAD_SKINS, DEFAULT_THREAD_SKIN } from "@digithings-ai/ui/chat/skins";
 import { DEFAULT_TRACE_DENSITY } from "@digithings-ai/ui/chat/trace-spacing";
@@ -542,7 +543,18 @@ export const FoundryBackendSchema = z
       .string()
       .url()
       .refine((u) => u.startsWith("https:"), "projectEndpoint must be https"),
-    agentName: z.string().min(1),
+    /**
+     * Exact agent name for a single-agent install. Set exactly one of this and
+     * `agentNameTemplate`.
+     */
+    agentName: z.string().min(1).optional(),
+    /**
+     * Per-trial agent name (DigiChat 2.7.1). One shared container serves many
+     * trials keyed by the 32-hex id in `/t/<trialId>`; the template must
+     * contain the literal `{trialId}`, which is substituted per request.
+     * Set exactly one of this and `agentName`.
+     */
+    agentNameTemplate: z.string().min(1).optional(),
     /**
      * Back-compat alias of `guardrails.maxToolCallsPerTurn` for Foundry
      * deployments that already set it. The shared key wins when both are set.
@@ -1082,6 +1094,15 @@ export const DeploymentSchema = z
   .strict()
   .superRefine((dep, ctx) => {
     const alias = dep.backend.type === "foundry" ? dep.backend.maxToolCalls : undefined;
+    if (dep.backend.type === "foundry") {
+      // Per-trial routing (2.7.1): exactly one agent selector, and a template
+      // must be renderable. The check lives here because a `.refine()` on the
+      // backend object would break `z.discriminatedUnion`.
+      const agentIssue = foundryAgentSelectionIssue(dep.backend);
+      if (agentIssue) {
+        ctx.addIssue({ code: "custom", message: agentIssue, path: ["backend"] });
+      }
+    }
     const issue = toolCallCapIssue(
       dep.backend.type,
       dep.guardrails?.maxToolCallsPerTurn ?? alias,
