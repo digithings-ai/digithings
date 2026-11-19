@@ -10,6 +10,7 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from digibot import __version__
 from digibot.schedule_schema import AgentDefinition
 from digibot.scheduler import (
     Scheduler,
@@ -23,6 +24,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="digibot",
         description="digibot — heartbeat, audit, and agent scheduling.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"digibot {__version__}",
+        help="Show the digibot version and exit.",
     )
     sub = parser.add_subparsers(dest="group", required=True)
 
