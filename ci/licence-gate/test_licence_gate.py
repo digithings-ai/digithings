@@ -553,6 +553,16 @@ class UvExportParserTests(unittest.TestCase):
         self.assertTrue(lg.marker_holds_on_release_target("opaque_var == 'x'"))
         self.assertTrue(lg.marker_holds_on_release_target("total nonsense"))
 
+    def test_marker_membership_is_list_not_substring(self) -> None:
+        # PEP 508 membership: comma-separated alternatives, not substring
+        self.assertTrue(lg.marker_holds_on_release_target("os_name in 'posix, nt'"))
+        self.assertFalse(lg.marker_holds_on_release_target("sys_platform in 'win32, darwin'"))
+        self.assertTrue(lg.marker_holds_on_release_target("sys_platform not in 'win32, darwin'"))
+        self.assertFalse(lg.marker_holds_on_release_target("os_name not in 'posix, nt'"))
+        # negated spelling "not X in Y" keeps the same semantics
+        self.assertTrue(lg.marker_holds_on_release_target("not sys_platform in 'win32, darwin'"))
+        self.assertFalse(lg.marker_holds_on_release_target("not os_name in 'posix, nt'"))
+
     def test_empty_export_yields_no_rows(self) -> None:
         self.assertEqual(lg.parse_uv_export("# nothing\n"), [])
 

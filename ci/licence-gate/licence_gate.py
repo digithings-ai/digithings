@@ -756,10 +756,12 @@ def marker_holds_on_release_target(marker: str | None) -> bool:
             result = actual == value
         elif operator == "!=":
             result = actual != value
-        elif operator == "in":
-            result = value in actual
-        else:  # not in
-            result = value not in actual
+        elif operator in ("in", "not in"):
+            # PEP 508-style membership: the right side is a comma-separated
+            # list of alternatives ("posix, nt"), not a substring haystack.
+            members = [item.strip().strip("'\"") for item in value.split(",") if item.strip()]
+            held = actual in members
+            result = held if operator == "in" else not held
         if negated:
             result = not result
         if result is False:
