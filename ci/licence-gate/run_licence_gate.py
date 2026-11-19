@@ -212,6 +212,8 @@ def main() -> int:
     try:
         root = repo_root()
         policy = load_json(HERE / "licence-policy.json")
+        # The committed lists keep licenseListVersion and the ids. The
+        # personal-data scan treats every tracked JSON file as a seed payload.
         data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
         lg.set_policy_data(data)
         assert_policy(policy, data)
