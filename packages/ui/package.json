@@ -107,7 +107,11 @@
     "!src/**/*.test.tsx",
     "!src/hero-banner/test/**",
     "design",
-    "README.md"
+    "README.md",
+    "DESIGN.md",
+    "CHAT_THEME.md",
+    "CHARTS.md",
+    "PUBLISH.md"
   ],
   "publishConfig": {
     "access": "public"
