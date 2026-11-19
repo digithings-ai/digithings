@@ -88,14 +88,20 @@ const staticSurfaces = [
  * one home (provider-label.ts); these are the sites that carry or wire the
  * label: the config surface (schema + projection, which let a white-label
  * deployment set or hide it), the shared helper (house default for the
- * surfaces that have no session of their own), and the embed surface, which
- * names the backend that serves its own chat.
+ * surfaces that have no session of their own), the embed surface, which
+ * names the backend that serves its own chat, and the embed tenant config
+ * (registry entry, its client projection and the two deployment bridges),
+ * which lets a tenant such as DataTap set the label without a release.
  */
 const labelHomes = [
   "app/(digichat)/embed/embed-client.tsx",
   "lib/route-client-config.ts",
   "lib/deploy-config/schema.ts",
   "lib/deploy-config/client-projection.ts",
+  "lib/deploy-config/embed-bridge.ts",
+  "lib/deploy-config/loader.ts",
+  "lib/embed-client-config.ts",
+  "lib/embed-tenants.ts",
 ];
 
 /** Every app source file, test files excluded. */
