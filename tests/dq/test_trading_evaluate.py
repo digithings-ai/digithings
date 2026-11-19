@@ -100,3 +100,9 @@ def test_bars_are_sorted_before_the_split() -> None:
     evaluate(_candidate(), bars=unsorted_bars, runner=capture, split=0.5)
     assert halves[0] == ["2026-11-19", "2026-11-20"]
     assert halves[1] == ["2026-11-21", "2026-11-22"]
+
+
+def test_a_partly_dated_series_warns_instead_of_guessing() -> None:
+    bars = [{"date": "2026-11-19", "close": 100.0}, {"close": 100.0}]
+    with pytest.warns(UserWarning, match="partly dated"):
+        evaluate(_candidate(), bars=bars, runner=_runner(40, []), split=0.5)

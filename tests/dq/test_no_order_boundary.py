@@ -15,10 +15,17 @@ reports it, so a green run cannot be a matcher that never matches.
   `__import__`, a string-built module name, or a local helper named
   `strategy_runner` that itself imports nothing are not caught; a file that fails
   to parse is skipped.
+- The banned network names are the ones listed below: `requests`, `httpx`,
+  `aiohttp`, `socket`, `ssl`, `smtplib`, `urllib.request` and `http.client`.
+  Some other route to a socket, or a network call made by an allowed module,
+  would not be caught: this is a wall, not an OS sandbox.
 - It is a direct-import check. A module it allows (say `digiquant.portfolio`)
   could import a broker transitively; that is not followed here.
 - Attribute use is out of scope: `os.environ`, a credential read through an
   allowed module, and a raw socket built from `__import__` are not scanned.
+- A banned module reached through its bare parent is not caught either: the ban
+  is on `urllib.request`, so `import urllib` followed by
+  `urllib.request.urlopen(...)` reads as `urllib` and passes.
 
 The broker and execution trees, their authorisation and their review remain the
 real boundary; this test exists so a direct import cannot land unnoticed.
@@ -55,7 +62,13 @@ FORBIDDEN_PREFIXES = (
     "httpx",
     "aiohttp",
     "socket",
+    "ssl",
+    "smtplib",
+    "urllib.request",
+    "http.client",
     "subprocess",
+    "digikey",
+    "digivault",
     "alpaca",
     "ib_insync",
     "ccxt",
@@ -193,3 +206,19 @@ def test_an_allowed_import_is_not_flagged(tmp_path) -> None:
         """,
     )
     assert scan_forbidden_imports(root) == []
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "import urllib.request\n",
+        "from http.client import HTTPSConnection\n",
+        "import ssl\n",
+        "import smtplib\n",
+        "from digikey import get_key\n",
+        "import digivault\n",
+    ],
+)
+def test_stdlib_network_and_credential_modules_are_caught(tmp_path, body: str) -> None:
+    root = _plant(tmp_path, body)
+    assert len(scan_forbidden_imports(root)) == 1, body

@@ -7,6 +7,7 @@ round trips, warn below thirty, and never present an empty sample as a zero.
 
 from __future__ import annotations
 
+import warnings
 from typing import Any, Callable, Sequence
 
 from pydantic import BaseModel, Field
@@ -44,13 +45,25 @@ def _chronological(bars: Sequence[Any]) -> list[Any]:
     """Order bars by their date when they carry one.
 
     Splitting by position is only an in-sample/held-out split if the input is in
-    time order. Bars with a date are sorted; bars without one (opaque test
-    fixtures) keep their order, and the caller owns that.
+    time order. Fully dated bars are sorted. A series with no dates at all keeps
+    its order (opaque fixtures), and a partly dated one keeps its order with a
+    warning: guessing an order there would invent the split it claims to prove.
     """
     keys = [
         getattr(bar, "date", None) if not isinstance(bar, dict) else bar.get("date") for bar in bars
     ]
-    if not bars or any(key is None for key in keys):
+    if not bars:
+        return list(bars)
+    dated = [key for key in keys if key is not None]
+    if not dated:
+        return list(bars)
+    if len(dated) != len(keys):
+        warnings.warn(
+            "bars are only partly dated, so they keep the caller's order; the split "
+            "assumes that order is chronological",
+            UserWarning,
+            stacklevel=3,
+        )
         return list(bars)
     return sorted(bars, key=lambda bar: str(bar.get("date") if isinstance(bar, dict) else bar.date))
 
