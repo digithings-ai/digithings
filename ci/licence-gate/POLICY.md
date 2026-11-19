@@ -136,8 +136,10 @@ psycopg-binary and pypdfium2 (§5) are Tier A-attribution, not "unknown ⇒ Tier
     a byte modification, but it changes the bound artifact and invalidates the
     disposition (§3 re-trigger).
   - Configuration and normal API use are not modification.
-  Hash-binding each acceptance to the exact upstream artifact sha256 makes
-  "unmodified" testable rather than a leaf assertion (encoding pending — B1/H5).
+  Each acceptance is bound to the exact upstream artifact sha256 and to the lock
+  (M5): the gate fails `tier-binding-stale` on a mismatch. The `unmodified`
+  condition is an attested record field, not a byte comparison against upstream;
+  the gate checks the attestation, not the bytes.
 
 ### Tier C — Restricted (GPL, AGPL, proprietary, unknown, field-of-use/NC, or any modified B)
 - **Never LINKED INTO OR COMBINED WITH our code in the shipped closure** (B2
@@ -321,7 +323,7 @@ shipped set is stated in §0.
 
 | Package | Final disposition | Evidence / obligations |
 |---|---|---|
-| psycopg, psycopg-binary (LGPL-3.0-only) | ACCEPT Tier B unmodified + NOTICE | Shipped server→digikey→psycopg[binary]; verbatim PyPI wheels, dynamic import (LGPL met); no permissive drop-in (asyncpg asyncio-only, pg8000 needs dialect change). NOTICE: version+URL plus bundled libpq (PostgreSQL), OpenSSL 3.5.4 (Apache-2.0), OpenLDAP, Cyrus SASL, krb5 (MIT) and the two LGPL-2+ libs (keyutils-libs, glibc libcrypt); no GPL code ships. Post-review: durable corresponding-source route for the bundled LGPL binaries pending counsel (H1); record static linkage into `_psycopg*.so` (M4). |
+| psycopg, psycopg-binary (LGPL-3.0-only) | ACCEPT Tier B unmodified + NOTICE | Shipped server→digikey→psycopg[binary]; verbatim PyPI wheels, dynamic import (LGPL met); no permissive drop-in (asyncpg asyncio-only, pg8000 needs dialect change). NOTICE: version+URL plus bundled libpq (PostgreSQL), OpenSSL 3.5.4 (Apache-2.0), OpenLDAP, Cyrus SASL, krb5 (MIT) and the two LGPL-2+ libs (keyutils-libs, glibc libcrypt); no GPL code ships. Post-review: durable corresponding-source route for the bundled LGPL binaries pending counsel (H1); the M4 static-linkage check for `_psycopg*.so` is PENDING attestation: the gate does not check it, and the acceptance rests on the `unmodified` and `dynamic_link` attestations until the leaf records it. |
 | certifi (MPL-2.0) | ACCEPT Tier B + NOTICE | Shipped transitive httpx→certifi (marker-free); wheel byte-identical to PyPI (unmodified); no drop-in (httpx/httpcore/requests hard-require it). NOTICE: 2026.10.23 + github.com/certifi/python-certifi. |
 | tqdm (MIT AND MPL-2.0) | ACCEPT Tier B + NOTICE | Shipped transitive chonkie/model2vec/huggingface-hub; conjunctive licence (conservative Tier B); unmodified; huggingface-hub subclasses tqdm (no drop-in). NOTICE: 4.70.0 + URL + MPL (Casper da Costa-Luis) and MIT (Google Inc., Noam Yorav-Raphael) attributions. |
 | tld (MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later) | NOT SHIPPED — no #149 action; election conditional/dormant (§2, M2) | Rides web-extract (NOT selected; #134 quarantine in pyproject + Dockerfile); the selected web-search extra carries no tld. tldextract is NOT a clean drop-in (courlan API differs); courlan 1.5.0 dropped tld (future lock bump). MPL-1.1 election + NOTICE apply only if web-extract is ever promoted to a published image; re-check per version. |
@@ -392,6 +394,10 @@ for B/C.
 - The tier encoding, `notices.json` corrections and the gate tests are in this
   change; `inventory.json` and `uv.lock` are untouched (the inventory is bound
   to the lock blob).
+- Provenance: commits for this change are authored with the machine's configured
+  git identity (Chris) and carry a `Co-Authored-By` trailer naming the implementing
+  model. The machine identity is a local convenience, not an approval: no commit
+  here is a PR, push or merge.
 - A replacement (tld→tldextract, pdfplumber→pypdf, etc.) is its **own small PR**
   with tests, CI and a different-family review. While an interim acceptance
   still ships, the gate report lists it under `pending_replacements`.
