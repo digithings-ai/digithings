@@ -45,7 +45,13 @@ import {
 } from "@/lib/limits/schema";
 import { migrateDocumentSchemaVersion, schemaVersionSchema } from "./migrations";
 
-const SLUG = /^[a-z0-9][a-z0-9-]*$/;
+/**
+ * Lowercase alphanumeric/hyphens, at most 64 characters. The cap keeps every
+ * Studio bundle path generated from the slug (longest: `mcp/<slug>.mcp.yaml`,
+ * 13 bytes + slug) inside the 100-byte ustar name field — see STUDIO_MAX_SLUG
+ * in app/(devkit)/devkit/devkit-export.ts.
+ */
+const SLUG = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const LANGUAGE_CODES = new Set(LANGUAGES.map((l) => l.code));
 
 /** Validated by the same parser the embed registry uses. */
@@ -1024,7 +1030,7 @@ export function deploymentRateLimitEnabled(
 
 export const DeploymentSchema = z
   .object({
-    slug: z.string().regex(SLUG, "slug must be lowercase alphanumeric/hyphens"),
+    slug: z.string().regex(SLUG, "slug must be lowercase alphanumeric/hyphens, at most 64 characters"),
     aliases: z.array(z.string()).optional(),
     chrome: ChromeSchema.default({
       mode: "embed",

@@ -1,8 +1,17 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { chmodSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
 import { formatStudioOutcome, parseStudioArgs, runStudioConfig } from "./studio-config";
@@ -419,5 +428,207 @@ describe("studio bundle tar reader hardening (review LOW4)", () => {
     const result = runStudioConfig(["import", "--bundle", bundle]);
     expect(result.exitCode).toBe(1);
     expect(String(result.body.error)).toContain("end-of-archive");
+  });
+});
+
+describe("studio bundle IO hardening (review round 3)", () => {
+  function tempDir(prefix: string): string {
+    const dir = mkdtempSync(join(tmpdir(), prefix));
+    dirs.push(dir);
+    return dir;
+  }
+
+  /** A freshly exported, valid bundle plus its config and directory. */
+  function bundleFixture(): { dir: string; config: string; bundle: string } {
+    const config = fixture();
+    const dir = dirname(config);
+    const bundle = join(dir, "acme.tar.gz");
+    const res = runStudioConfig(["export", "--config", config, "--out", bundle]);
+    if (res.exitCode !== 0) throw new Error(String(res.body.error));
+    return { dir, config, bundle };
+  }
+
+  it("parses --force / --overwrite and --help", () => {
+    expect(parseStudioArgs(["export", "--force"], {}).force).toBe(true);
+    expect(parseStudioArgs(["import", "--overwrite"], {}).force).toBe(true);
+    expect(parseStudioArgs(["export"], {}).force).toBe(false);
+    expect(parseStudioArgs(["--help"], {}).verb).toBe("help");
+  });
+
+  it("refuses a gzip bomb before the decompressed buffer can exhaust memory", () => {
+    const dir = tempDir("studio-bomb-");
+    const bomb = join(dir, "bomb.tar.gz");
+    // 40 MiB of zeros gzips to a few tens of KiB — well past the 32 MiB cap.
+    writeFileSync(bomb, gzipSync(Buffer.alloc(40 * 1024 * 1024)));
+    const result = runStudioConfig(["import", "--bundle", bomb]);
+    expect(result.exitCode).toBe(1);
+    expect(result.body.ok).toBe(false);
+    expect(String(result.body.error)).toContain("decompressed tar exceeds");
+  });
+
+  it("refuses an oversized compressed input from its stat alone", () => {
+    const dir = tempDir("studio-biginput-");
+    const big = join(dir, "big.tar.gz");
+    writeFileSync(big, Buffer.alloc(9 * 1024 * 1024));
+    const result = runStudioConfig(["import", "--bundle", big]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("compressed size limit");
+  });
+
+  it("refuses an entry flood past the tar entry-count cap", () => {
+    const dir = tempDir("studio-flood-");
+    const entries = Array.from({ length: 257 }, (_, i) => ({ path: `f${i}.yaml`, content: "x: 1\n" }));
+    const bundle = join(dir, "flood.tar.gz");
+    writeFileSync(bundle, gzipSync(Buffer.from(buildStudioTar(entries))));
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("too many tar entries");
+  });
+
+  it("refuses a symlink at the import --out destination and leaves the target alone", () => {
+    const { dir, bundle } = bundleFixture();
+    const target = join(dir, "target.yaml");
+    writeFileSync(target, "keep me\n");
+    const link = join(dir, "link.yaml");
+    symlinkSync(target, link);
+    const result = runStudioConfig(["import", "--bundle", bundle, "--out", link]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("symlink");
+    expect(readFileSync(target, "utf8")).toBe("keep me\n");
+  });
+
+  it("refuses a symlink at the export --out destination and leaves the target alone", () => {
+    const { dir, config } = bundleFixture();
+    const target = join(dir, "target.tar.gz");
+    writeFileSync(target, "keep me\n");
+    const link = join(dir, "link.tar.gz");
+    symlinkSync(target, link);
+    const result = runStudioConfig(["export", "--config", config, "--out", link]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("symlink");
+    expect(readFileSync(target, "utf8")).toBe("keep me\n");
+  });
+
+  it("refuses import --out equal to the bundle input path", () => {
+    const { bundle } = bundleFixture();
+    const before = readFileSync(bundle);
+    const result = runStudioConfig(["import", "--bundle", bundle, "--out", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("input path");
+    expect(readFileSync(bundle)).toEqual(before);
+  });
+
+  it("refuses export --out equal to the config input path", () => {
+    const { config } = bundleFixture();
+    const before = readFileSync(config, "utf8");
+    const result = runStudioConfig(["export", "--config", config, "--out", config]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("input path");
+    expect(readFileSync(config, "utf8")).toBe(before);
+  });
+
+  it("refuses overwriting an existing export without --force and allows it with --force", () => {
+    const { dir, config } = bundleFixture();
+    const out = join(dir, "acme.tar.gz");
+    const again = runStudioConfig(["export", "--config", config, "--out", out]);
+    expect(again.exitCode).toBe(1);
+    expect(String(again.body.error)).toContain("--force");
+    const forced = runStudioConfig(["export", "--config", config, "--out", out, "--force"]);
+    expect(forced.exitCode).toBe(0);
+    expect(forced.body.sha256).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it("refuses overwriting an existing import --out without --force and allows it with --force", () => {
+    const { dir, bundle } = bundleFixture();
+    const out = join(dir, "existing.yaml");
+    writeFileSync(out, "old\n");
+    const refused = runStudioConfig(["import", "--bundle", bundle, "--out", out]);
+    expect(refused.exitCode).toBe(1);
+    expect(String(refused.body.error)).toContain("--force");
+    expect(readFileSync(out, "utf8")).toBe("old\n");
+    const forced = runStudioConfig(["import", "--bundle", bundle, "--out", out, "--force"]);
+    expect(forced.exitCode).toBe(0);
+    expect(readFileSync(out, "utf8")).toContain("slug: acme");
+  });
+
+  it("writes atomically: no tmp debris, and a failed write keeps the original intact", () => {
+    const { dir, bundle } = bundleFixture();
+    expect(readdirSync(dir).filter((name) => name.endsWith(".tmp"))).toEqual([]);
+    // A read-only directory makes the tmp write fail: exit 2, the existing
+    // target untouched, and no half-written temp file left behind.
+    const ro = join(dir, "ro");
+    mkdirSync(ro);
+    const out = join(ro, "kept.yaml");
+    writeFileSync(out, "old\n");
+    chmodSync(ro, 0o555);
+    const result = runStudioConfig(["import", "--bundle", bundle, "--out", out, "--force"]);
+    chmodSync(ro, 0o755);
+    expect(result.exitCode).toBe(2);
+    expect(readFileSync(out, "utf8")).toBe("old\n");
+    expect(readdirSync(ro).filter((name) => name.endsWith(".tmp"))).toEqual([]);
+  });
+
+  it("a 120-char slug yields {ok:false} + exit 1 from the real CLI, no stack trace", () => {
+    const dir = tempDir("studio-longslug-");
+    const file = join(dir, "long.yaml");
+    writeFileSync(
+      file,
+      `version: 1\nschema_version: 2\ndeployment:\n  slug: ${"s".repeat(120)}\n  backend:\n    type: digigraph\n`,
+    );
+    const result = runStudioConfig(["export", "--config", file, "--out", join(dir, "long.tar.gz")]);
+    expect(result.exitCode).toBe(1);
+    expect(result.body.ok).toBe(false);
+    const ran = spawnSync(
+      "npx",
+      ["tsx", "src/cli/studio-config.ts", "export", "--config", file, "--out", join(dir, "long2.tar.gz"), "--json"],
+      { cwd: resolve(__dirname, "../.."), encoding: "utf8" },
+    );
+    expect(ran.status).toBe(1);
+    const body = JSON.parse(ran.stdout) as { ok: boolean };
+    expect(body.ok).toBe(false);
+    expect(ran.stderr).not.toMatch(/^\s+at /m);
+  });
+
+  it("usage/--help documents --out, --bundle, --force and the exit-code legend", () => {
+    const help = runStudioConfig(["--help"]);
+    expect(help.exitCode).toBe(0);
+    const usage = String(help.body.usage);
+    for (const token of ["--out", "--bundle", "--force", "0 ok", "1 invalid", "2 IO"]) {
+      expect(usage).toContain(token);
+    }
+    const bad = runStudioConfig(["nope"]);
+    expect(bad.exitCode).toBe(1);
+    expect(String(bad.body.error)).toContain("--bundle");
+    expect(String(bad.body.error)).toContain("exit codes");
+  });
+
+  it("refuses a Windows drive-letter path inside the tar", () => {
+    const dir = tempDir("studio-drive-");
+    const bundle = join(dir, "drive.tar.gz");
+    writeFileSync(bundle, gzipSync(Buffer.from(buildStudioTar([{ path: "C:evil.yaml", content: "x: 1\n" }]))));
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("unsafe path");
+  });
+
+  it("refuses an extends name that traverses out of the config directory", () => {
+    const dir = tempDir("studio-extends-");
+    const file = join(dir, "overlay.yaml");
+    writeFileSync(
+      file,
+      "version: 1\nschema_version: 2\nextends: ../outside.yaml\ndeployment:\n  slug: acme\n  backend:\n    type: digigraph\n",
+    );
+    const result = runStudioConfig(["export", "--config", file, "--out", join(dir, "out.tar.gz")]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("not a config name");
+    // A drive-letter name passes the extends-merge check and is refused by the
+    // base reader itself: it must stay inside the config directory.
+    writeFileSync(
+      file,
+      "version: 1\nschema_version: 2\nextends: C:outside.yaml\ndeployment:\n  slug: acme\n  backend:\n    type: digigraph\n",
+    );
+    const drive = runStudioConfig(["export", "--config", file, "--out", join(dir, "out2.tar.gz")]);
+    expect(drive.exitCode).toBe(1);
+    expect(String(drive.body.error)).toContain("config directory");
   });
 });

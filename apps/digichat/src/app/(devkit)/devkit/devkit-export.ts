@@ -7,9 +7,11 @@
  * values on `token:` / `consumeUrl:` lines (mirroring SECRET_LINE_KEYS in
  * lib/devkit-configs.ts). Export never emits those values: compose bundles
  * substitute `${VAR}` placeholders and list every var on a setup checklist.
- * The Studio bundle adds a refusal path: a secret value that also appears
- * outside a secret key cannot be replaced, so the export is refused instead
- * of shipped.
+ * The Studio bundle adds a fail-closed refusal path: a secret value that also
+ * appears outside a secret key cannot be replaced, so the export is refused
+ * instead of shipped. The scan covers block-scalar values line by line, short
+ * registered values on exact token boundaries, and percent-encoded / base64
+ * copies; case-changed copies and other encodings are an accepted limit.
  */
 
 import { dump as dumpYaml, load as loadYaml } from "js-yaml";
@@ -403,13 +405,32 @@ export interface StudioBundleInput {
 const TAR_BLOCK = 512;
 const TAR_MODE = 0o644;
 /**
- * Secret values shorter than this are not leak-checked: they match ordinary
- * words and would refuse clean configs (false positives). Multi-line block
- * scalar values are likewise never compared in their folded form — the leak
- * scan matches whole lines, so a value split across continuation lines is not
- * reassembled for comparison. Both limits are accepted by design.
+ * Leak-scan matching threshold, NOT an exemption: every registered secret is
+ * scanned. Values (and block-scalar lines) at least this long match as raw
+ * substrings; shorter ones match only on exact token boundaries (no letter,
+ * digit, hyphen or underscore on either side) so a short secret does not
+ * refuse clean configs that merely contain it inside a longer word.
  */
 const MIN_LEAK_VALUE = 8;
+/**
+ * Bundle size limits (import is fail-closed). A config + skins bundle is a
+ * handful of small YAML files; these caps are generous for that shape and
+ * refuse gzip bombs and entry floods before they can exhaust memory.
+ * - STUDIO_MAX_FILES: tar entries, manifest included.
+ * - STUDIO_MAX_CONTENT_BYTES: summed uncompressed entry content.
+ * The CLI additionally caps the compressed input file (8 MiB) and the gunzip
+ * output (32 MiB) — see cli/studio-config.ts.
+ */
+export const STUDIO_MAX_FILES = 256;
+export const STUDIO_MAX_CONTENT_BYTES = 16 * 1024 * 1024;
+/**
+ * Slug length cap. The longest generated bundle path is `mcp/<slug>.mcp.yaml`
+ * (13 bytes + slug); 64 keeps every path inside the 100-byte ustar name field
+ * with room to spare. The deploy-config schema enforces the same cap on
+ * `deployment.slug`; this constant also guards hosts-key-derived slugs, which
+ * the schema does not length-check.
+ */
+export const STUDIO_MAX_SLUG = 64;
 
 function refuse(error: string): { ok: false; error: string } {
   return { ok: false, error };
@@ -561,6 +582,16 @@ function isCleanPlaceholder(value: string): boolean {
  * export cannot fix: it is the same string the operator typed, and it is
  * legitimate config elsewhere. Refusing names both lines so the operator can
  * break the tie.
+ *
+ * Fail-closed coverage (every registered secret is scanned):
+ * - block-scalar values are scanned line by line, plus the literal and folded
+ *   whole-value forms, so a copy of any continuation line refuses the export;
+ * - values under MIN_LEAK_VALUE are scanned with exact token-boundary matching
+ *   (never skipped);
+ * - percent-encoded (encodeURIComponent and full byte-encoding) and base64
+ *   (padded and unpadded) copies of every form are scanned too.
+ * Accepted limits, documented in the CLI header: case-changed copies and other
+ * encodings (hex, base64url, …) are not re-encoded for comparison.
  */
 function findSecretLeak(
   substituted: string,
@@ -571,37 +602,64 @@ function findSecretLeak(
   const out = substituted.split("\n");
   for (const secret of secrets) {
     const value = secretValueAt(serialisedLines, secret.line);
-    if (!value || value.length < MIN_LEAK_VALUE) continue;
+    if (!value) continue;
     // A value that is itself a clean placeholder (the operator already wrote
     // `token: ${VAR}`, or a re-imported bundle's consumeUrl placeholder) holds
     // no real secret, so it cannot leak. Skip it entirely: otherwise it matches
     // its own substituted line and a clean re-export is refused with a
     // self-referential "also appears on line N" message pointing at itself.
     if (isCleanPlaceholder(value)) continue;
+    const needles = leakNeedles(value);
     // Scan EVERY substituted line except this secret's OWN placeholder line,
     // identified by content (its variable / .invalid placeholder), not by line
     // index. The old `removed` filter held serialised line numbers but `out` is
     // shorter — each folded block scalar drops continuation lines — so indices
     // desynced after every fold and a copied value was skipped. All other lines
     // stay scanned, so a value copied elsewhere still refuses the export.
-    const at = out.findIndex((line) => !isOwnPlaceholderLine(line, secret) && line.includes(value));
+    const at = out.findIndex(
+      (line) => !isOwnPlaceholderLine(line, secret) && needles.some((needle) => matchesNeedle(line, needle)),
+    );
     if (at < 0) continue;
     // Name the operator's own lines, not the re-serialised document's: locate
     // the value in the source text. The secret's own line is the source line
     // that parses as this secret key (else the first hit); the copy is another
     // hit, preferring one outside a secret key. Both are returned 1-based.
+    const rawParts = value.split("\n").map((part) => part.trim()).filter((part) => part !== "");
     const hits: number[] = [];
     sourceLines.forEach((line, index) => {
-      if (line.includes(value)) hits.push(index);
+      if (rawParts.some((part) => matchesNeedle(line, part))) hits.push(index);
     });
     const isOwnKeyLine = (index: number) => {
       const m = SECRET_LINE_RE.exec(sourceLines[index] ?? "");
       return !!m && m[4] === secret.key;
     };
-    const own = hits.find(isOwnKeyLine) ?? hits[0];
+    let own = hits.find(isOwnKeyLine) ?? hits[0];
+    // A block scalar's key line (`token: |`) carries no value text, so it never
+    // appears in `hits`. Find it by re-reading the source block, and exclude
+    // its continuation lines from the copy candidates — they are the secret
+    // itself, not a leak.
+    let blockEnd = -1;
+    if (value.includes("\n")) {
+      for (let i = 0; i < sourceLines.length; i += 1) {
+        const m = SECRET_LINE_RE.exec(sourceLines[i]);
+        if (!m || m[4] !== secret.key || secretValueAt(sourceLines, i) !== value) continue;
+        own = i;
+        blockEnd = i + 1;
+        const indent = indentOf(sourceLines[i]) + (m[2]?.length ?? 0);
+        while (
+          blockEnd < sourceLines.length &&
+          (isBlank(sourceLines[blockEnd]) || indentOf(sourceLines[blockEnd]) > indent)
+        ) {
+          blockEnd += 1;
+        }
+        break;
+      }
+    }
+    const candidates = hits.filter(
+      (index) => index !== own && (blockEnd < 0 || own === undefined || index < own || index >= blockEnd),
+    );
     const other =
-      hits.find((index) => index !== own && !isOwnKeyLine(index)) ??
-      hits.find((index) => index !== own);
+      candidates.find((index) => !isOwnKeyLine(index)) ?? candidates[0];
     return {
       line: (own ?? secret.line) + 1,
       other: (other ?? own ?? at) + 1,
@@ -609,6 +667,91 @@ function findSecretLeak(
     };
   }
   return null;
+}
+
+const B64_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+
+/** Standard base64 over UTF-8 bytes, without node imports (client-safe). */
+function base64FromBytes(bytes: Uint8Array): string {
+  let out = "";
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const b1 = bytes[i + 1];
+    const b2 = bytes[i + 2];
+    out += B64_ALPHABET[b0 >> 2];
+    out += B64_ALPHABET[((b0 & 3) << 4) | ((b1 ?? 0) >> 4)];
+    out += b1 === undefined ? "=" : B64_ALPHABET[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)];
+    out += b2 === undefined ? "=" : B64_ALPHABET[b2 & 63];
+  }
+  return out;
+}
+
+/** Every byte percent-encoded, uppercase hex (the encodeURIComponent shape). */
+function percentEncodeBytes(text: string): string {
+  return [...new TextEncoder().encode(text)]
+    .map((byte) => `%${byte.toString(16).padStart(2, "0").toUpperCase()}`)
+    .join("");
+}
+
+/**
+ * Every form of a secret value the leak scan compares against a line: the raw
+ * value, each block-scalar line, the folded (space-joined) form, and the
+ * percent-encoded and base64 copies of each. Encoded copies are how a value
+ * smuggled past a raw substring scan would ship.
+ */
+function leakNeedles(value: string): string[] {
+  const parts = value.split("\n").map((part) => part.trim()).filter((part) => part !== "");
+  const forms = new Set<string>([value, ...parts]);
+  if (parts.length > 1) forms.add(parts.join(" "));
+  const needles = new Set<string>();
+  for (const form of forms) {
+    if (form === "") continue;
+    needles.add(form);
+    needles.add(encodeURIComponent(form));
+    const bytes = percentEncodeBytes(form);
+    needles.add(bytes);
+    needles.add(bytes.toLowerCase());
+    const b64 = base64FromBytes(new TextEncoder().encode(form));
+    needles.add(b64);
+    needles.add(b64.replace(/=+$/, ""));
+  }
+  return [...needles];
+}
+
+const NEEDLE_WORD_CHAR = /[A-Za-z0-9_-]/;
+
+/**
+ * Raw substring match for long needles; exact token-boundary match for short
+ * ones, so a registered 4-char secret refuses `title: ab12` but not
+ * `title: xab12y`.
+ */
+function matchesNeedle(line: string, needle: string): boolean {
+  if (needle === "") return false;
+  if (needle.length >= MIN_LEAK_VALUE) return line.includes(needle);
+  let at = line.indexOf(needle);
+  while (at >= 0) {
+    const before = at === 0 ? "" : line[at - 1];
+    const after = line[at + needle.length] ?? "";
+    if (!NEEDLE_WORD_CHAR.test(before) && !NEEDLE_WORD_CHAR.test(after)) return true;
+    at = line.indexOf(needle, at + 1);
+  }
+  return false;
+}
+
+/** True when a bundle asset carries any form of a registered secret value. */
+function assetCarriesSecret(
+  content: string,
+  secrets: ExportSecret[],
+  serialisedLines: string[],
+): boolean {
+  const lines = content.split("\n");
+  for (const secret of secrets) {
+    const value = secretValueAt(serialisedLines, secret.line);
+    if (!value || isCleanPlaceholder(value)) continue;
+    const needles = leakNeedles(value);
+    if (lines.some((line) => needles.some((needle) => matchesNeedle(line, needle)))) return true;
+  }
+  return false;
 }
 
 /** Validate a config text at a labeled source; the message keeps the label. */
@@ -652,9 +795,10 @@ function mcpSnippet(
   );
 }
 
-/** Bundle-internal paths only: relative, no traversal, no absolute roots. */
+/** Bundle-internal paths only: relative, no traversal, no absolute roots, no Windows drive letters. */
 function safeBundlePath(path: string): boolean {
   if (path === "" || path.startsWith("/") || path.includes("\\")) return false;
+  if (/^[A-Za-z]:/.test(path)) return false;
   if (path.split("/").some((part) => part === "" || part === "." || part === "..")) return false;
   return !/[^\x20-\x7e]/.test(path);
 }
@@ -758,9 +902,11 @@ export function readStudioTar(
   source: string,
 ): { files: StudioBundleFile[] } | { error: string } {
   const files: StudioBundleFile[] = [];
+  const seen = new Set<string>();
   const decoder = new TextDecoder();
   let offset = 0;
   let sawEndMarker = false;
+  let contentBytes = 0;
   while (offset < bytes.length) {
     // A header cut short is a refusal, never a silent end of the loop.
     if (bytes.length - offset < TAR_BLOCK) {
@@ -814,8 +960,25 @@ export function readStudioTar(
     if (!safeBundlePath(name)) {
       return { error: `${source}: unsafe path ${JSON.stringify(name)} inside the bundle` };
     }
+    // Duplicate paths are refused, never last-wins: a second entry with the
+    // same name would silently shadow the first (and `tar -xzf` extracts it).
+    if (seen.has(name)) {
+      return { error: `${source}: duplicate tar entry ${name} — every path may appear only once` };
+    }
+    if (files.length >= STUDIO_MAX_FILES) {
+      return {
+        error: `${source}: too many tar entries (limit ${STUDIO_MAX_FILES}) — a config bundle carries a handful of files`,
+      };
+    }
+    if (contentBytes + size > STUDIO_MAX_CONTENT_BYTES) {
+      return {
+        error: `${source}: tar entry ${name} pushes the bundle past the ${STUDIO_MAX_CONTENT_BYTES}-byte total uncompressed size limit`,
+      };
+    }
     const start = offset + TAR_BLOCK;
     if (start + size > bytes.length) return { error: `${source}: truncated entry ${name}` };
+    seen.add(name);
+    contentBytes += size;
     files.push({ path: name, content: decoder.decode(bytes.subarray(start, start + size)) });
     offset = start + Math.ceil(size / TAR_BLOCK) * TAR_BLOCK;
   }
@@ -833,8 +996,20 @@ export function readStudioTar(
  * canonical `schema_version: 2` document, substitute every secret line, prove
  * no secret value survived (refuse otherwise), then validate the result
  * through the deploy-config schema before it becomes a bundle.
+ *
+ * The wrapper is the exit contract: EVERY failure — including a throw from
+ * the tar writer on an over-long path — comes back as `{ok:false}` JSON, so
+ * the CLI never leaks a stack trace.
  */
 export function buildStudioBundle(input: StudioBundleInput): StudioExportResult {
+  try {
+    return buildStudioBundleChecked(input);
+  } catch (err) {
+    return refuse(`${input.source}: ${(err as Error).message}`);
+  }
+}
+
+function buildStudioBundleChecked(input: StudioBundleInput): StudioExportResult {
   const { text, source, assets = [] } = input;
   const lines = text.split("\n");
   const sentinelAt = lines.findIndex((line) => line.includes(SENTINEL));
@@ -871,11 +1046,21 @@ export function buildStudioBundle(input: StudioBundleInput): StudioExportResult 
   }
   const secrets = detectExportSecrets(serialised);
   const substituted = substituteSecrets(serialised, secrets);
-  const leak = findSecretLeak(substituted, secrets, serialised.split("\n"), lines);
+  const serialisedLines = serialised.split("\n");
+  const leak = findSecretLeak(substituted, secrets, serialisedLines, lines);
   if (leak) {
     return refuse(
       `${source}:${leak.line}: the value of the ${leak.context} also appears on line ${leak.other} outside a secret key, so the export cannot remove it — move that copy out of the config and export again`,
     );
+  }
+  // Assets ship verbatim, so they get the same fail-closed scan: a secret
+  // copied into a skin file is just as much a leak as one copied in the config.
+  for (const asset of assets) {
+    if (assetCarriesSecret(asset.content, secrets, serialisedLines)) {
+      return refuse(
+        `${source}: asset ${asset.path} carries a secret value — remove it from the asset and export again`,
+      );
+    }
   }
   const configYaml = ensureNewline(substituted);
 
@@ -885,6 +1070,11 @@ export function buildStudioBundle(input: StudioBundleInput): StudioExportResult 
   const slug = studioSlug(validated.doc);
   if (!slug) {
     return refuse(`${source}: needs a deployment.slug or a single hosts key to name the bundle`);
+  }
+  if (slug.length > STUDIO_MAX_SLUG) {
+    return refuse(
+      `${source}: slug is ${slug.length} characters — the bundle allows at most ${STUDIO_MAX_SLUG} so every generated path fits the 100-byte tar name field`,
+    );
   }
   const configPath = `config/${slug}.yaml`;
   const generated = new Set([STUDIO_BUNDLE_MANIFEST, configPath]);
@@ -958,9 +1148,18 @@ export function buildStudioBundle(input: StudioBundleInput): StudioExportResult 
  * Read and validate a Studio bundle. The manifest is checked first, then the
  * bundled document goes through `parseDigichatConfig` — so the migration
  * ladder runs and an unknown `schema_version` is refused with a message that
- * names the file inside the bundle.
+ * names the file inside the bundle. Like the export, every failure comes back
+ * as `{ok:false}`, never a throw.
  */
 export function importStudioBundle(tar: Uint8Array, source: string): StudioImportResult {
+  try {
+    return importStudioBundleChecked(tar, source);
+  } catch (err) {
+    return { ok: false, error: `${source}: ${(err as Error).message}` };
+  }
+}
+
+function importStudioBundleChecked(tar: Uint8Array, source: string): StudioImportResult {
   const read = readStudioTar(tar, source);
   if ("error" in read) return { ok: false, error: read.error };
   const byPath = new Map(read.files.map((file) => [file.path, file]));
@@ -991,6 +1190,42 @@ export function importStudioBundle(tar: Uint8Array, source: string): StudioImpor
       ok: false,
       error: `${source}: unsupported bundle_version ${JSON.stringify(manifest.bundle_version)} — this digichat reads ${STUDIO_BUNDLE_VERSION}`,
     };
+  }
+  // Cross-check the manifest listing against the tar BOTH ways: every payload
+  // entry must be declared, and every declared entry must be present. An
+  // undeclared entry (a smuggled skin, say) is refused, never returned as an
+  // asset; a declared-but-absent entry means the manifest lies about the
+  // bundle's contents.
+  const declared = manifest.files;
+  if (!Array.isArray(declared) || declared.some((path) => typeof path !== "string" || !safeBundlePath(path))) {
+    return {
+      ok: false,
+      error: `${source}:${STUDIO_BUNDLE_MANIFEST}: files must be a list of bundle paths`,
+    };
+  }
+  const declaredSet = new Set(declared as string[]);
+  if (declaredSet.size !== declared.length) {
+    return {
+      ok: false,
+      error: `${source}:${STUDIO_BUNDLE_MANIFEST}: files lists the same path more than once`,
+    };
+  }
+  for (const file of read.files) {
+    if (file.path === STUDIO_BUNDLE_MANIFEST) continue;
+    if (!declaredSet.has(file.path)) {
+      return {
+        ok: false,
+        error: `${source}: undeclared tar entry ${file.path} — every entry must be listed in ${STUDIO_BUNDLE_MANIFEST} files`,
+      };
+    }
+  }
+  for (const path of declaredSet) {
+    if (!byPath.has(path)) {
+      return {
+        ok: false,
+        error: `${source}:${STUDIO_BUNDLE_MANIFEST} lists ${path} but the tar does not carry it`,
+      };
+    }
   }
   const configPath = typeof manifest.config === "string" ? manifest.config : "";
   if (!safeBundlePath(configPath)) {
