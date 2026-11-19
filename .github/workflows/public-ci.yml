@@ -142,7 +142,21 @@ jobs:
           version: "0.12.24"
           enable-cache: true
       - name: Install from lockfile
-        run: uv sync --frozen --all-packages --all-extras
+        env:
+          # Fail a stalled PyPI connection in ~1m instead of hanging the job.
+          # 60s is 2x uv's 30s default, so a slow but progressing download
+          # still completes; only a dead socket trips it.
+          UV_HTTP_TIMEOUT: "60"
+        run: |
+          for attempt in 1 2 3; do
+            if uv sync --frozen --all-packages --all-extras; then
+              exit 0
+            fi
+            echo "uv sync attempt ${attempt}/3 failed; retrying in 10s" >&2
+            sleep 10
+          done
+          echo "uv sync failed after 3 attempts" >&2
+          exit 1
       - name: Git identity for hook tests
         run: |
           git config --global user.name "digithings CI"
@@ -190,9 +204,21 @@ jobs:
       - name: Install the public runtime without Chroma
         # `all` re-adds Chroma through digisearch[chroma], so exclude both the
         # named extra and the meta-extra. This is the supported public install.
+        env:
+          # Same fail-fast budget as the unit job: a dead PyPI socket aborts in
+          # ~1m instead of burning the 90m step timeout.
+          UV_HTTP_TIMEOUT: "60"
         run: |
-          uv sync --frozen --all-packages --all-extras \
-            --no-extra chroma --no-extra all
+          for attempt in 1 2 3; do
+            if uv sync --frozen --all-packages --all-extras \
+              --no-extra chroma --no-extra all; then
+              exit 0
+            fi
+            echo "uv sync attempt ${attempt}/3 failed; retrying in 10s" >&2
+            sleep 10
+          done
+          echo "uv sync failed after 3 attempts" >&2
+          exit 1
       - name: Assert Chroma is not installed
         run: |
           uv run --frozen --no-sync python - <<'PY'
