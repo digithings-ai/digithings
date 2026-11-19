@@ -320,7 +320,18 @@ def run_mcp(
 
 def main(argv: list[str] | None = None) -> None:
     """CLI entry point: ``python -m digillm.mcp_server [--stdio]``."""
+    # Local, not module-level: this file deliberately keeps `import
+    # digillm.mcp_server` stdlib-only (see the FastMCP note above), and the
+    # version is only needed once the CLI actually runs.
+    from digillm import __version__
+
     parser = argparse.ArgumentParser(description="digillm MCP server (generic LLM completion)")
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=f"digillm {__version__}",
+        help="Show the digillm version and exit.",
+    )
     parser.add_argument("--stdio", action="store_true", help="Use stdio transport (Claude Desktop)")
     parser.add_argument("--host", default=None, help="Bind host (default 127.0.0.1)")
     parser.add_argument("--port", type=int, default=int(os.environ.get("DIGILLM_MCP_PORT", "8768")))
