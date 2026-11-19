@@ -169,6 +169,10 @@ jobs:
             tests/dq/data/test_levels_nautilus.py tests/dq/replay
       - name: digidev kit tests
         run: uv run --frozen --no-sync python -m pytest digidev/tests -q --tb=short
+      - name: digifetch tests
+        # digifetch keeps its tests inside the component, so the `pytest tests
+        # -m unit` step above never collected them (#212).
+        run: uv run --frozen --no-sync pytest digifetch/tests -q --tb=short
 
   no-chroma:
     needs: scope
@@ -246,6 +250,23 @@ jobs:
       - name: tui-frame tests
         working-directory: packages/tui-frame
         run: bun test
+      # #212: surface-config, ui and durable-object-reconnect shipped suites
+      # that no job ran. surface-config uses bun:test and its tests import
+      # nothing outside Bun (devDependency: typescript only), so it needs no
+      # install. The other two are npm workspaces whose tests import vitest and,
+      # for ui, React + testing-library — resolved from the root
+      # package-lock.json, since neither carries a bun lockfile.
+      - name: Install workspace packages from the lockfile
+        run: npm ci
+      - name: surface-config tests
+        working-directory: packages/surface-config
+        run: bun test
+      - name: ui tests
+        working-directory: packages/ui
+        run: npx vitest run
+      - name: durable-object-reconnect tests
+        working-directory: packages/durable-object-reconnect
+        run: npx vitest run
 
   # Single required context for forge branch protection (and a stable name if
   # GitHub ever re-enables Actions). Aggregates the public jobs, including
