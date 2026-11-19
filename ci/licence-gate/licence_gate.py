@@ -73,6 +73,9 @@ EXACT_ALIASES = {
 }
 NOTICE_REQUIRED = frozenset({"Apache-2.0"})
 FORBIDDEN_PUBLISHED_EXTRAS = frozenset({"rerank", "all"})
+# H4: reasons an image is deliberately not accepted without being a
+# published-image failure. They stay unaccepted and never add findings.
+NON_FAILURE_IMAGE_REASONS = frozenset({"excluded", "runner-download-not-release"})
 REVIEW_KINDS = frozenset(
     {
         "classifier",
@@ -610,7 +613,8 @@ def unmodelled_images(discovered: list[str], contracts: dict) -> list[str]:
     missing = []
     for path in discovered:
         covered = any(
-            path == contract.get("path") or path in (contract.get("covers") or [])
+            isinstance(contract, dict)
+            and (path == contract.get("path") or path in (contract.get("covers") or []))
             for contract in contracts.values()
         )
         if not covered:
@@ -704,6 +708,14 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
         findings.extend(
             {"image": name, **finding} for finding in result.findings if result.published_image_failed
         )
+        # H4: a published image that is not accepted must reach exit 1 even when
+        # its expression contract passed (e.g. only its NOTICE evidence failed).
+        # excluded/runner-download are deliberately unaccepted, never failures.
+        already_failed = result.published_image_failed and bool(result.findings)
+        if not acceptance.accepted and acceptance.reason not in NON_FAILURE_IMAGE_REASONS and not already_failed:
+            findings.append(
+                {"image": name, "reason": "release-not-accepted", "detail": acceptance.reason}
+            )
     allowed = sum(1 for _, decision, _ in packages if decision.accepted)
     blocking = sum(1 for _, _, notice in packages if notice.blocks)
     report = {

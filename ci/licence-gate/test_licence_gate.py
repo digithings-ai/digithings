@@ -569,6 +569,109 @@ class EndToEndGateTests(unittest.TestCase):
         code, report = lg.run_gate(doc)
         self.assertEqual(code, 2)
 
+    def test_published_image_notice_evidence_failure_exits_one(self) -> None:
+        # H4: a valid published-image contract (clean MIT inventory, valid
+        # closure and counts) whose closure carries an Apache/unverifiable
+        # NOTICE is not accepted; that must reach a real nonzero exit, not 0.
+        doc = self._doc()
+        doc["inventory"]["packages"] = [mit_row("inventory-only")]
+        contract = doc["images"]["contracts"]["digisearch_dockerfile"]
+        contract["closure"] = [apache_row("closure-only", "unknown")]
+        contract["expected_package_count"] = 1
+        contract["extra_package_counts"] = {"server": 1, "ingestion": 1}
+        code, report = lg.run_gate(doc)
+        acceptance = report["images"]["digisearch_dockerfile"]["release_acceptance"]
+        self.assertEqual(acceptance, {"accepted": False, "reason": "notice-evidence"})
+        self.assertEqual(code, 1)
+        self.assertTrue(
+            any(
+                finding.get("reason") == "release-not-accepted"
+                and finding.get("image") == "digisearch_dockerfile"
+                for finding in report["findings"]
+            )
+        )
+
+    def test_excluded_role_stays_unaccepted_without_a_failure(self) -> None:
+        # H4: excluded is explicitly unaccepted, not a published-image failure.
+        doc = {
+            "candidate_sha": "c" * 40,
+            "lock_sha256": "d" * 40,
+            "inventory": {
+                "candidate_sha": "c" * 40,
+                "lock_sha256": "d" * 40,
+                "packages": [mit_row("a")],
+            },
+            "images": {
+                "discovered": ["digikey/Dockerfile"],
+                "contracts": {
+                    "digikey_dockerfile": {
+                        "role": "excluded",
+                        "path": "digikey/Dockerfile",
+                        "exclusion": "scope, not a pass",
+                    }
+                },
+            },
+        }
+        code, report = lg.run_gate(doc)
+        acceptance = report["images"]["digikey_dockerfile"]["release_acceptance"]
+        self.assertEqual(acceptance, {"accepted": False, "reason": "excluded"})
+        self.assertEqual(code, 0)
+        self.assertFalse(any(f.get("reason") == "release-not-accepted" for f in report["findings"]))
+
+    def test_runner_download_role_stays_unaccepted_without_a_failure(self) -> None:
+        # H4: a runner download is not a release image and is not a failure.
+        doc = {
+            "candidate_sha": "c" * 40,
+            "lock_sha256": "d" * 40,
+            "inventory": {
+                "candidate_sha": "c" * 40,
+                "lock_sha256": "d" * 40,
+                "packages": [mit_row("a")],
+            },
+            "images": {
+                "discovered": ["runner/Dockerfile"],
+                "contracts": {
+                    "runner_dockerfile": {
+                        "role": "runner-download",
+                        "path": "runner/Dockerfile",
+                    }
+                },
+            },
+        }
+        code, report = lg.run_gate(doc)
+        acceptance = report["images"]["runner_dockerfile"]["release_acceptance"]
+        self.assertEqual(acceptance, {"accepted": False, "reason": "runner-download-not-release"})
+        self.assertEqual(code, 0)
+        self.assertFalse(any(f.get("reason") == "release-not-accepted" for f in report["findings"]))
+
+    def test_malformed_contract_exits_two(self) -> None:
+        doc = self._doc()
+        doc["images"]["contracts"]["digisearch_dockerfile"] = "not-a-mapping"
+        code, report = lg.run_gate(doc)
+        self.assertEqual(code, 2)
+        self.assertTrue(any(e["reason"] == "inventory-invalid" for e in report["errors"]))
+
+    def test_unknown_or_typo_role_exits_one(self) -> None:
+        # H4/N7a: an unknown or typo'd role is none of "published-image",
+        # "excluded" or "runner-download", so it must fail closed with a
+        # finding (exit 1) and report.exit must equal the returned code.
+        # This is the most dangerous baseline case (baseline exited 0).
+        for role in ("mystery", "published_image"):
+            with self.subTest(role=role):
+                doc = self._doc()
+                doc["images"]["contracts"]["digisearch_dockerfile"]["role"] = role
+                code, report = lg.run_gate(doc)
+                self.assertEqual(code, 1)
+                self.assertEqual(report["exit"], code)
+                self.assertTrue(
+                    any(
+                        finding.get("image") == "digisearch_dockerfile"
+                        and finding.get("reason") == "release-not-accepted"
+                        for finding in report["findings"]
+                    ),
+                    report["findings"],
+                )
+
 
 if __name__ == "__main__":
     unittest.main()
