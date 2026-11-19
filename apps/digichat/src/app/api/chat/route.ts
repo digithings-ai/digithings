@@ -38,6 +38,8 @@ import {
 } from "@/lib/digigraph-upstream";
 import { createDigigraphTraceStreamResponse } from "@/lib/adapters/digithings/stream";
 import { createFoundryStreamResponse } from "@/lib/adapters/foundry/stream";
+import { hasFoundryAgent } from "@/lib/adapters/foundry/agent-lookup";
+import { isTrialId, renderTrialAgentName, TRIAL_NOT_FOUND_TEXT } from "@/lib/trial-agent";
 import { createAiSdkStreamResponse } from "@/lib/adapters/ai-sdk/stream";
 import { createNonAiSdkStreamResponse } from "@/lib/adapters/non-ai-sdk";
 import { createTurnGuard, guardrailPrepareStep } from "@/lib/guardrails/turn";
@@ -117,6 +119,18 @@ function jsonError(
   return new Response(JSON.stringify({ error, message }), {
     status,
     headers: { "content-type": "application/json", ...headers },
+  });
+}
+
+/**
+ * Unknown trial (DigiChat 2.7.1). Plain text by contract, and the only
+ * response a trial ever gets when it cannot be resolved: no fallback agent,
+ * no other deployment's backend, no stream that fails a moment later.
+ */
+function trialNotFoundResponse(): Response {
+  return new Response(TRIAL_NOT_FOUND_TEXT, {
+    status: 404,
+    headers: { "content-type": "text/plain; charset=utf-8" },
   });
 }
 
@@ -213,9 +227,9 @@ export async function POST(req: Request) {
     }
   }
 
-  let body: { messages?: UIMessage[] };
+  let body: { messages?: UIMessage[]; trialId?: unknown };
   try {
-    body = (await req.json()) as { messages?: UIMessage[] };
+    body = (await req.json()) as { messages?: UIMessage[]; trialId?: unknown };
   } catch {
     return new Response(JSON.stringify({ error: "invalid_json" }), {
       status: 400,
@@ -229,6 +243,18 @@ export async function POST(req: Request) {
       status: 400,
       headers: { "content-type": "application/json" },
     });
+  }
+
+  // Per-trial routing (2.7.1): the client sends the URL's trial id, never an
+  // agent name. Only the format is taken from the client; whether that trial
+  // exists is decided below, server-side.
+  const trialId = isTrialId(body.trialId) ? body.trialId : null;
+  if (body.trialId != null && trialId === null) {
+    return jsonError(
+      400,
+      "invalid_trial_id",
+      "trialId must be 32 lowercase hexadecimal characters",
+    );
   }
 
   const byokProvider = (req.headers.get("x-byok-provider")?.trim() ?? "").toLowerCase();
@@ -284,6 +310,34 @@ export async function POST(req: Request) {
   const adapter = backendAdapterFor(backend?.type);
   const activityDetail = embedConfig?.activityDetail ?? dep?.gate.activityDetail ?? "labels";
   const requiredPlanTier = embedConfig?.requiredPlanTier ?? dep?.gate.requiredPlanTier;
+
+  // Per-trial routing (2.7.1). A trial request is served by exactly one
+  // backend: a Foundry backend whose `agentNameTemplate` renders the agent
+  // name. Anything else — no backend, another protocol, or an exact
+  // `agentName` — is a 404 before any gate or stream runs. No deployment,
+  // backend or agent is ever substituted. The template is config, not client
+  // input, so the agent name is chosen server-side; the client only supplies
+  // the 32-hex id.
+  let trialAgentName: string | undefined;
+  if (trialId) {
+    if (!backend || !isFoundryConfig(backend) || !backend.agentNameTemplate) {
+      return trialNotFoundResponse();
+    }
+    trialAgentName = renderTrialAgentName(backend.agentNameTemplate, trialId);
+    try {
+      const known = await hasFoundryAgent(backend.projectEndpoint, trialAgentName);
+      if (!known) return trialNotFoundResponse();
+    } catch (err) {
+      // Fail closed: an unverifiable trial is not a trial. The lookup already
+      // distinguishes "not found" from outages; an outage must not fall
+      // through to a stream that would name an agent nobody confirmed.
+      console.error(
+        "[trial] agent preflight failed, refusing the trial:",
+        err instanceof Error ? err.message : String(err),
+      );
+      return trialNotFoundResponse();
+    }
+  }
 
   // Desk+ tier gate (#3662, the maintainer lock): when the embed config declares a
   // requiredPlanTier, the caller must present a valid HMAC-signed plan proof
@@ -678,11 +732,15 @@ export async function POST(req: Request) {
 
   if (adapter.protocol === "foundry-responses" && isFoundryConfig(backend)) {
     const foundryBackend = backend;
+    // The trial name was rendered (and preflighted) above; without a trial the
+    // configured exact agent is used, exactly as before 2.7.1.
+    const agentName = trialAgentName ?? foundryBackend.agentName;
+    if (!agentName) return trialNotFoundResponse();
     let foundryRes: Response;
     try {
       foundryRes = await createFoundryStreamResponse({
         projectEndpoint: foundryBackend.projectEndpoint,
-        agentName: foundryBackend.agentName,
+        agentName,
         messages,
         conversationId: externalConversation,
         responseHeaders,

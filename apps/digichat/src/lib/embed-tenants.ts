@@ -25,6 +25,7 @@ import {
   type ModelOffer,
   type PageContextMode,
 } from "@/lib/deploy-config/schema";
+import { foundryAgentSelectionIssue } from "@/lib/trial-agent";
 import {
   applyUnsupportedPolicy,
   collectLimitIssues,
@@ -80,7 +81,16 @@ export type EmbedBackendConfig =
   | {
       type: "foundry";
       projectEndpoint: string;
-      agentName: string;
+      /**
+       * Exact agent name for a single-agent install. Set exactly one of this
+       * and `agentNameTemplate`.
+       */
+      agentName?: string;
+      /**
+       * Per-trial agent name (DigiChat 2.7.1): one shared container, many
+       * trials. Must contain the literal `{trialId}`.
+       */
+      agentNameTemplate?: string;
       /**
        * Per-turn tool-call cap. Same key as the deployment YAML
        * (`backend.maxToolCalls`). Omit for no cap.
@@ -491,9 +501,14 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     if (parsed.protocol !== "https:") {
       throw new Error(`${ctx}: backend.projectEndpoint must be https`);
     }
-    if (typeof backend.agentName !== "string" || !backend.agentName.trim()) {
-      throw new Error(`${ctx}: foundry backend requires an "agentName"`);
-    }
+    const agentIssue = foundryAgentSelectionIssue(backend);
+    if (agentIssue) throw new Error(`${ctx}: ${agentIssue}`);
+    const agentName =
+      typeof backend.agentName === "string" ? backend.agentName.trim() : undefined;
+    const agentNameTemplate =
+      typeof backend.agentNameTemplate === "string"
+        ? backend.agentNameTemplate.trim()
+        : undefined;
     let maxToolCalls: number | undefined;
     if (backend.maxToolCalls !== undefined) {
       if (
@@ -509,7 +524,8 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     backendCfg = {
       type: "foundry",
       projectEndpoint: backend.projectEndpoint,
-      agentName: backend.agentName,
+      ...(agentName ? { agentName } : {}),
+      ...(agentNameTemplate ? { agentNameTemplate } : {}),
       ...(maxToolCalls !== undefined ? { maxToolCalls } : {}),
     };
   } else if (backend?.type === "openai-completions" || backend?.type === "openai-responses") {

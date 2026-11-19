@@ -110,6 +110,7 @@ function useShellThreadRuntime(
   redoRef: { current: () => void } | null,
   redoByThread?: { current: Map<string, () => void> },
   threadId?: string,
+  trialId?: string,
 ) {
   const transport = useMemo(
     () =>
@@ -170,12 +171,15 @@ function useShellThreadRuntime(
               ...(typeof body === "object" && body !== null ? body : {}),
               id,
               messages,
+              // Per-trial routing (2.7.1): the server derives the agent name
+              // from this id; the client never names an agent.
+              ...(trialId ? { trialId } : {}),
             },
             headers: h,
           };
         },
       }),
-    [sessionKey, getLanguage, getModel, getDisabledTools, getEnableWebSearch, getMcpSession, getEffort, getSearchEngine],
+    [sessionKey, getLanguage, getModel, getDisabledTools, getEnableWebSearch, getMcpSession, getEffort, getSearchEngine, trialId],
   );
 
   const chat = useChat<UIMessage>({ transport });
@@ -213,9 +217,11 @@ function useShellThreadRuntime(
 function HomeStockClientSingle({
   clientConfig,
   userId,
+  trialId,
 }: {
   clientConfig: DigichatClientConfig;
   userId?: string;
+  trialId?: string;
 }) {
   const sessionKey = userId ? `app:${userId}` : "app:anon";
   const redoRef = useRef<() => void>(() => {});
@@ -245,6 +251,9 @@ function HomeStockClientSingle({
     prefs.getEffort,
     prefs.getSearchEngine,
     redoRef,
+    undefined,
+    undefined,
+    trialId,
   );
 
   const mode = clientConfig.chrome.mode;
@@ -283,9 +292,11 @@ function HomeStockClientSingle({
 function HomeStockClientMemory({
   clientConfig,
   userId,
+  trialId,
 }: {
   clientConfig: DigichatClientConfig;
   userId?: string;
+  trialId?: string;
 }) {
   const sessionKey = userId ? `app:${userId}` : "app:anon";
   const redoByThread = useRef(new Map<string, () => void>());
@@ -341,6 +352,9 @@ function HomeStockClientMemory({
   const getSearchEngineRef = useRef(prefs.getSearchEngine);
   // eslint-disable-next-line react-hooks/refs -- useLatest
   getSearchEngineRef.current = prefs.getSearchEngine;
+  const trialIdRef = useRef(trialId);
+  // eslint-disable-next-line react-hooks/refs -- useLatest
+  trialIdRef.current = trialId;
 
   const runtimeHook = useMemo(() => {
     return function useMemoryThreadRuntime() {
@@ -358,6 +372,7 @@ function HomeStockClientMemory({
         null,
         redoByThread,
         threadId,
+        trialIdRef.current,
       );
     };
   }, [redoByThread]);
@@ -403,9 +418,12 @@ function HomeStockClientMemory({
 export function HomeStockClient({
   clientConfig,
   userId,
+  trialId,
 }: {
   clientConfig: DigichatClientConfig;
   userId?: string;
+  /** `/t/[trialId]`: routes every turn to that trial's Foundry agent. */
+  trialId?: string;
 }) {
   // The embed seeds this from the tenant config. The stock shell has to as
   // well, or `/private` and `?private=1` never reach the chat header.
@@ -423,8 +441,8 @@ export function HomeStockClient({
     !skinOwnsPageChrome(clientConfig.chrome.skin)
   ) {
     return (
-      <HomeStockClientMemory clientConfig={clientConfig} userId={userId} />
+      <HomeStockClientMemory clientConfig={clientConfig} userId={userId} trialId={trialId} />
     );
   }
-  return <HomeStockClientSingle clientConfig={clientConfig} userId={userId} />;
+  return <HomeStockClientSingle clientConfig={clientConfig} userId={userId} trialId={trialId} />;
 }

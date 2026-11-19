@@ -684,6 +684,7 @@ function placeholderField(deployment: DigichatDeployment | undefined): string | 
   for (const [name, value] of [
     ["projectEndpoint", backend.projectEndpoint],
     ["agentName", backend.agentName],
+    ["agentNameTemplate", backend.agentNameTemplate],
   ] as const) {
     if (typeof value === "string" && TEMPLATE_PLACEHOLDER.test(value)) return name;
   }
