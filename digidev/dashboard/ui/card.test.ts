@@ -7,7 +7,8 @@
 //   - status dots: shape class + a visible word (never colour alone)
 //   - forced-desaturated render still distinguishes dots by shape
 //   - details toggles with Enter and Space; closed height ≥ 44px
-//   - text contrast ≥ 4.6:1 in all 64 modes from themes.generated.json
+//   - text contrast ≥ 4.6:1 in all 64 modes, including the pairs the card paints
+//     (info on the open-PR chip, accent-text on the kicker, ink and mute on hover)
 //   - no storage, no network on the page
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
@@ -187,38 +188,36 @@ describe('no storage, no network, sources present', () => {
 });
 
 describe('text contrast 4.6:1 across all 64 modes', () => {
-  it('ink and mute (card title / sub) meet 4.6:1 on bg and surface in every mode', () => {
+  it('card text meets 4.6:1 in every mode, including chip info, accent-text, and hover', () => {
     const gen = JSON.parse(read(THEMES_JSON) || '{}');
     expect(gen.themes, 'themes.generated.json missing').toBeTruthy();
     expect(gen.themes).toHaveLength(64);
     const fails: string[] = [];
     for (const th of gen.themes) {
-      for (const [fgName, fg] of [
-        ['ink', th.ink],
-        ['mute', th.mute],
-        ['soft', th.soft],
-        ['warn', th.warn],
-      ] as const) {
-        for (const [bgName, bg] of [
-          ['bg', th.bg],
-          ['surface', th.surface],
-        ] as const) {
-          // warn is used on awaiting tags; still a text colour on surface/bg.
-          if (fgName === 'warn' && contrast(fg, bg) < 4.6) {
-            // warn may only be required on surface-2 in L0; still record if under floor on card grounds.
-          }
-          if (fgName !== 'warn' && contrast(fg, bg) < 4.6) {
-            fails.push(`${th.id}: ${fgName} on ${bgName} = ${contrast(fg, bg).toFixed(2)}`);
-          }
-        }
-      }
-      // Awaiting warn tag: warn on bg and surface must clear 4.6 (design-spec floor).
-      for (const [bgName, bg] of [
-        ['bg', th.bg],
-        ['surface', th.surface],
-      ] as const) {
-        if (contrast(th.warn, bg) < 4.6) {
-          fails.push(`${th.id}: warn on ${bgName} = ${contrast(th.warn, bg).toFixed(2)}`);
+      // Grounds the card actually paints:
+      //   title ink and sub/status mute on bg, and on surface-2 while hovered
+      //   open-PR chip (--info) on bg, and on surface-2 while that summary is hovered
+      //   kicker (--accent-text) on bg; the focus ring is an outline, not text
+      //   awaiting chip (--warn) and soft notes on bg and surface
+      const pairs: ReadonlyArray<readonly [string, string, string, string]> = [
+        ['ink', th.ink, 'bg', th.bg],
+        ['mute', th.mute, 'bg', th.bg],
+        ['soft', th.soft, 'bg', th.bg],
+        ['warn', th.warn, 'bg', th.bg],
+        ['ink', th.ink, 'surface', th.surface],
+        ['mute', th.mute, 'surface', th.surface],
+        ['soft', th.soft, 'surface', th.surface],
+        ['warn', th.warn, 'surface', th.surface],
+        ['info', th.info, 'bg', th.bg],
+        ['info', th.info, 'surface-2', th.surface2],
+        ['accent-text', th.accentText, 'bg', th.bg],
+        ['ink', th.ink, 'surface-2', th.surface2],
+        ['mute', th.mute, 'surface-2', th.surface2],
+      ];
+      for (const [fgName, fg, bgName, bg] of pairs) {
+        const ratio = contrast(fg, bg);
+        if (ratio < 4.6) {
+          fails.push(`${th.id}: ${fgName} on ${bgName} = ${ratio.toFixed(2)}`);
         }
       }
     }
@@ -273,7 +272,7 @@ describe('Playwright — six states, shapes under desaturation, keyboard, height
     await browser?.close();
   });
 
-  it('the six chrome states render with shape class and the visible word', async () => {
+  it('the six chrome states render with shape class and a painted status word', async () => {
     const page = await newPage();
     await page.goto(URL);
     const states = await page.evaluate((chrome: CardChrome[]) => {
@@ -308,6 +307,28 @@ describe('Playwright — six states, shapes under desaturation, keyboard, height
     expect(by.awaiting.hasAwaitChip).toBe(true);
     expect(by.stored.stored).toBe(true);
     expect(by.stored.body).toContain('no live thread read');
+
+    // Every card, including the five dot samples (failed lives only there).
+    // A clipped .sr box is 1px and fails; textContent alone does not.
+    const words = page.locator('.card .st-word');
+    expect(await words.count()).toBe(11);
+    const painted: string[] = [];
+    for (let i = 0; i < 11; i++) {
+      const loc = words.nth(i);
+      const text = ((await loc.textContent()) ?? '').trim();
+      const box = await loc.boundingBox();
+      const clip = await loc.evaluate((el) => getComputedStyle(el).clip);
+      expect(text, 'status word').not.toBe('');
+      expect(box, `${text} has no rendered box`).not.toBeNull();
+      expect(box!.width, `${text} width`).toBeGreaterThan(1);
+      expect(box!.height, `${text} height`).toBeGreaterThan(1);
+      expect(clip, `${text} is clipped`).toBe('auto');
+      painted.push(text);
+    }
+    expect(painted).toEqual(
+      expect.arrayContaining(['running', 'idle', 'awaiting you', 'in review', 'failed']),
+    );
+
     expect(page.net).toEqual([]);
     await page.context().close();
   }, 30000);
