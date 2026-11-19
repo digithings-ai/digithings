@@ -4,7 +4,7 @@
    that sheet does not restyle them. */
 
 /* Undo tokens.css on a document that is not a site chat. */
-:root:not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])) {
+:root:not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])):not([data-palette]) {
   --bg: initial;
   --surface: initial;
   --surface-2: initial;
@@ -34,7 +34,7 @@
   --radius-lg: var(--radius);
 }
 
-:root.dark:not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])) {
+:root.dark:not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])):not([data-palette]) {
   --accent: oklch(0.274 0.006 286.033);
 }
 

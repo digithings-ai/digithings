@@ -684,6 +684,47 @@ describe("dark embed wrapper keeps the palette accent", () => {
   });
 });
 
+/** Pinned iframe embed: no data-site-theme, chrome-mode embed (not app). */
+function pinnedEmbedRootAccent(
+  id: string,
+  theme: "light" | "dark",
+  skin = "digichat",
+): string {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-theme-pin", "1");
+  document.documentElement.removeAttribute("data-site-theme");
+  document.documentElement.classList.remove("light", "dark");
+  document.documentElement.classList.add(theme);
+  document.documentElement.setAttribute("data-palette", id);
+  document.body.innerHTML = `<div class="dc-embed-shell bg-background" data-skin-canvas="1"><div class="${theme} bg-background"><div data-stock-product data-thread-skin="${skin}" data-chrome-mode="embed"></div></div></div>`;
+  const maps = cascade(chatRules, [document.documentElement]);
+  return (maps[0]["--accent"] ?? "").toLowerCase();
+}
+
+function declaredAccentForTheme(id: string, theme: "light" | "dark"): string | null {
+  const palettes = readFileSync(path.join(ROOT, "packages/ui/design/palettes.css"), "utf8");
+  const block = palettes.match(
+    new RegExp(`:root\\[data-palette="${id}"\\]\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`),
+  );
+  return (
+    block?.[1]
+      .match(/--accent:\s*([^;]+)/)?.[1]
+      .trim()
+      .toLowerCase() ?? null
+  );
+}
+
+describe("pinned embed document keeps palette --accent", () => {
+  it.each([
+    ["datatap", "light"] as const,
+    ["datatap", "dark"] as const,
+  ])("%s %s: :root --accent matches palettes.css", (id, theme) => {
+    const declared = declaredAccentForTheme(id, theme);
+    expect(declared, `${id} ${theme} has no --accent`).toBe("#b5562b");
+    expect(pinnedEmbedRootAccent(id, theme)).toBe(declared);
+  });
+});
+
 describe("digichat pinned embed shell canvas", () => {
   function embedShellCanvas(id: string | null, theme: "light" | "dark"): string {
     document.documentElement.setAttribute("data-theme", theme);
