@@ -469,8 +469,10 @@ describe('Playwright — layout, edges, screenshots', () => {
           numsInside: !!(nums && meter?.contains(nums)),
           hasTick: !!tick,
           hasFill: !!fill,
-          tickLeft: tick?.style.left ?? '',
-          fillWidth: fill?.style.width ?? '',
+          // CSSOM rounds inline percentages (39.047619% comes back as 39.0476%).
+          // The authored attribute is the contract.
+          tickLeft: tick?.getAttribute('style') ?? '',
+          fillWidth: fill?.getAttribute('style') ?? '',
           bgImage: cs?.backgroundImage ?? '',
           track: cs?.backgroundColor ?? '',
         };
@@ -513,24 +515,24 @@ describe('Playwright — layout, edges, screenshots', () => {
     expect(by.rc1.nums).toBe('41 / 105 closed (39%) · 64 open · 15% of time used');
     expect(by.rc1.now).toBe('41');
     expect(by.rc1.max).toBe('105');
-    expect(by.rc1.fillWidth).toBe('39.047619%');
-    expect(by.rc1.tickLeft).toBe('15%');
+    expect(by.rc1.fillWidth).toBe('width:39.047619%');
+    expect(by.rc1.tickLeft).toBe('left:15%');
     expect(by.rc1.empty).toBe(false);
     expect(by['zero-pct'].nums).toBe('0 / 4 closed (0%) · 4 open · 15% of time used');
     expect(by['zero-pct'].empty).toBe(false);
-    expect(by['zero-pct'].fillWidth).toBe('0%');
+    expect(by['zero-pct'].fillWidth).toBe('width:0%');
     expect(by.full.nums).toBe('4 / 4 closed (100%) · 0 open · 15% of time used');
-    expect(by.full.fillWidth).toBe('100%');
+    expect(by.full.fillWidth).toBe('width:100%');
     expect(by.full.empty).toBe(false);
     expect(by.zero.nums).toBe('No issues assigned yet');
     expect(by.zero.nums).not.toMatch(/%/);
     expect(by.zero.empty).toBe(true);
     expect(by.zero.hasFill).toBe(false);
     expect(by.zero.bgImage).toContain('repeating-linear-gradient');
-    expect(by.zero.tickLeft).toBe('10.9375%');
+    expect(by.zero.tickLeft).toBe('left:10.9375%');
     expect(by['due-today'].nums).toBe('1 / 4 closed (25%) · 3 open · 25% of time used');
-    expect(by['due-today'].tickLeft).toBe('25%');
-    expect(by['past-due'].tickLeft).toBe('100%');
+    expect(by['due-today'].tickLeft).toBe('left:25%');
+    expect(by['past-due'].tickLeft).toBe('left:100%');
     expect(report.textOnTrack, 'text painted on --surface-2').toEqual([]);
     expect(page.net).toEqual([]);
     await page.context().close();
