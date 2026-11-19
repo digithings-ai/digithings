@@ -47,18 +47,6 @@ paths = [
   # No production secrets live in test files (mirrors the ^tests/ Python policy).
   '''\.test\.(ts|tsx|js|jsx)$''',
 
-  # Licence-gate evidence data (notices.json, inventory.json, licence-policy.json
-  # and the evidence/*.md necessity records): these quote upstream licence text and
-  # bundled-component lists verbatim, so SPDX ids (e.g. "LGPL-2.0-or-later") sit next
-  # to package names that trip the generic-api-key keyword heuristic (e.g.
-  # "keyutils-libs 1.5.8, LGPL-2.0-or-later"). Every file is sha-bound, locally
-  # reproducible licence evidence — no credential can live here, and the PII scan
-  # (check_pii_seed_payloads.py) runs on the same payloads independently.
-  # Reviewed 2026-11-19 (push of f636ef15db, single false positive at
-  # notices.json:2208).
-  '''^ci/licence-gate/(notices|inventory|licence-policy)\.json$''',
-  '''^ci/licence-gate/evidence/.*\.md$''',
-
   # History-only path: the pre-migration research example template lived here
   # (file absent at HEAD, present in history). It carries the same three real
   # free-tier data-API keys (FRED / CoinGecko / Alpha Vantage) as the live path
