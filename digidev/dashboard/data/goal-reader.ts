@@ -50,11 +50,11 @@ function isHeading(line: string): boolean {
 }
 
 function isBullet(line: string): boolean {
-  return /^\s*[-*+]\s+/.test(line);
+  return /^\s*(?:[-*+]|\d+[.)])\s+/.test(line);
 }
 
 function firstBullet(lines: string[], start: number): string {
-  const parts = [lines[start].replace(/^\s*[-*+]\s+/, '')];
+  const parts = [lines[start].replace(/^\s*(?:[-*+]|\d+[.)])\s+/, '')];
   for (let index = start + 1; index < lines.length; index += 1) {
     const line = lines[index];
     if (line.trim() === '' || isBullet(line) || isHeading(line)) break;
@@ -84,9 +84,11 @@ function stripMarkdown(input: string): string {
   text = text.replace(/https?:\/\/\S+/g, '');
   text = text.replace(/`([^`]*)`/g, '$1');
   text = text.replace(/\*\*([^*]+)\*\*/g, '$1');
-  text = text.replace(/__([^_]+)__/g, '$1');
+  // Emphasis needs a non-word boundary on both sides so underscores inside
+  // identifiers (my_var_name, my__var__name) survive the display-only strip.
+  text = text.replace(/(^|[^\w])__([^_]+)__(?=[^\w]|$)/g, '$1$2');
   text = text.replace(/\*([^*]+)\*/g, '$1');
-  text = text.replace(/_([^_]+)_/g, '$1');
+  text = text.replace(/(^|[^\w])_([^_]+)_(?=[^\w]|$)/g, '$1$2');
   return text.replace(/\s+/g, ' ').trim();
 }
 
