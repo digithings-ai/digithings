@@ -11,7 +11,28 @@ network I/O.
 import { Terminal, ThemeProvider } from "@digithings-ai/ui";
 import "@digithings-ai/ui/styles/web-theme.css";
 import "@digithings-ai/ui/design/tokens.css";
+
+export function InstallHero() {
+  return (
+    <ThemeProvider>
+      <Terminal
+        title="digithings — setup"
+        lines={[
+          { kind: "cmd", text: "npm i @digithings-ai/ui" },
+          { kind: "ok", name: "installed", text: "1 package in 1.2s" },
+          { kind: "gap" },
+          { kind: "out", text: "Kit ready; subpaths unchanged." },
+        ]}
+      />
+    </ThemeProvider>
+  );
+}
 ```
+
+`ThemeProvider` takes `children` and an optional `dir` — the theme itself is
+resolved on the client and written to `<html data-theme>`; pass no theme prop.
+`Terminal` renders `lines` (typed `TermLine[]`), not children, and requires a
+`title` for the window bar.
 
 ## Subpath map
 
