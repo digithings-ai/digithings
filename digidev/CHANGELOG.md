@@ -12,6 +12,7 @@
   stderr, then records `profile_setup`. The non-interactive default does not record.
 - Product defaults: plan mode lists blockers, credentials and decisions, then runs to the stated stop point after one approval, and always stops before credentials, deploys or destructive actions. Blocking owner decisions go on a question card. Non-blocking questions go on the open items list. A lane splits work into leaves of one or two files; a leaf does not delegate further. A scout is read-only. The lane definition is in `AGENT_GUIDE.md`.
 - Ship `CONVENTION.md`: generic homes for worktrees, scratch, records, archive and quarantine. The weekly sweep proposes removal after 7 days (3 for tool-managed). Removal, merge or purge needs an explicit per-item OK from the project owner. No force-push.
+- Record the public verify split: the installed gate comes from `DIGIDEV_GATE`, and the library does not walk parent directories. See `docs/verify-public-split.md`.
 - Make review independence a preference scaled to risk: prefer a different model, harness and
   fresh context, and fall back to the best available reviewer rather than block.
 - Add adaptive entry mode, sourced proposals, section acceptance and mode switching.

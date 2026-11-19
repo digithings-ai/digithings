@@ -10,6 +10,8 @@ deletes one, moves one or takes the gate apart and asserts the exact state that
 comes back.
 """
 
+import ast
+import inspect
 import json
 import pathlib
 import subprocess
@@ -361,6 +363,21 @@ class TestVerifyGate:
         result = verify.gate_mutation(repo)
         assert result["state"] == "ok", result["detail"]
         assert "installed gate" not in result["detail"]
+
+    def test_installed_gate_does_not_walk_to_a_private_layout(self):
+        """Public verify names DIGIDEV_GATE and does not walk parent directories."""
+        source = inspect.getsource(verify.installed_gate)
+        tree = ast.parse(source)
+        names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+        attrs = {node.attr for node in ast.walk(tree) if isinstance(node, ast.Attribute)}
+        constants = [
+            node.value for node in ast.walk(tree)
+            if isinstance(node, ast.Constant) and isinstance(node.value, str)
+        ]
+        assert "DIGIDEV_GATE" in source
+        assert "parent" not in names
+        assert "parent" not in attrs
+        assert not any(value.startswith(".") and "workspace" in value for value in constants)
 
     def test_mutation_proves_the_gate_can_fail(self, home):
         result = verify.gate_mutation()
