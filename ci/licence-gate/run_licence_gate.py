@@ -1,11 +1,14 @@
 """Run the product licence gate from a checkout.
 
-The published closure is ``uv export --frozen`` for the extras declared on
-each published-image contract, with that contract's export args. Those args
-match digisearch/Dockerfile (``--no-hashes --no-emit-project``). Package
-counts come from that export. Notice status is copied from the committed
-inventory per name and version. A name the export contains and the inventory
-does not is a missing row, not a dropped row.
+The published closure is ``uv export --frozen`` for the extras the
+published Dockerfile installs. Install lines are read after ``\\``
+continuations are joined. Only allowlisted extras syntax is accepted, and
+the parsed set must equal the contract's extras list. The contract's export
+args still have to appear in that Dockerfile (``--no-hashes
+--no-emit-project``). Package counts come from that export. Notice status
+is copied from the committed inventory per name and version. A name the
+export contains and the inventory does not is a missing row, not a dropped
+row.
 
 ``inventory.candidate_sha`` is the git blob oid of uv.lock (``git hash-object``),
 not the commit SHA. ``inventory.lock_sha256`` is the sha256 of the uv.lock
@@ -175,49 +178,128 @@ def names_of(parsed: list[tuple[str, str | None, str | None]]) -> set[tuple[str,
     return {(name, version) for name, version, _ in parsed}
 
 
-_EXTRA_FLAG = re.compile(r"--extra\s+([A-Za-z0-9][A-Za-z0-9_-]*)")
-_BRACKET_EXTRAS = re.compile(r"\.\[([^\]]+)\]")
+_EXTRA_NAME = r"[A-Za-z0-9][A-Za-z0-9_-]*"
+# Allowlisted syntax, after continuations are joined:
+#   --extra NAME, --extra=NAME, and either form with single or double quotes
+#   .[a,b], pkg[a], ./pkg[a] (quotes around the token are fine)
+# Anything else that is extras syntax (--all-extras, --extras, a bare
+# --extra, a bracket list that is not names) is rejected.
+_EXTRA_OPTION = re.compile(
+    rf"(?<![A-Za-z0-9])--extra(?![A-Za-z0-9])"
+    rf"(?:[ \t]*=[ \t]*|[ \t]+)"
+    rf"(?:(?P<q>['\"])(?P<quoted>{_EXTRA_NAME})(?P=q)|(?P<bare>{_EXTRA_NAME})(?![A-Za-z0-9_-]))"
+)
+_BRACKET_EXTRAS = re.compile(
+    rf"(?<![A-Za-z0-9_./-])"
+    rf"(?:\.[A-Za-z0-9_./-]*|[A-Za-z0-9][A-Za-z0-9_./-]*)"
+    rf"\[(?P<body>[^\]]*)\]"
+)
+_EXTRAS_SYNTAX = re.compile(
+    r"(?<![A-Za-z0-9])--(?:all-extras|extras|extra)(?![A-Za-z0-9])"
+    r"|"
+    rf"(?<![A-Za-z0-9_./-])(?:\.[A-Za-z0-9_./-]*|[A-Za-z0-9][A-Za-z0-9_./-]*)\["
+)
+_NAME_EXACT = re.compile(rf"{_EXTRA_NAME}\Z")
+
+
+def _join_continuations(text: str) -> str:
+    """Join a trailing backslash with the next line, as Docker does.
+
+    A space replaces the backslash-newline so ``--extra\\`` and the name on
+    the next line stay separate words.
+    """
+    return re.sub(r"\\\r?\n", " ", text)
+
+
+def _blank(line: str, spans: list[tuple[int, int]]) -> str:
+    chars = list(line)
+    for start, end in spans:
+        for index in range(start, end):
+            chars[index] = " "
+    return "".join(chars)
+
+
+def _unparsed(token: str) -> lg.GateInputError:
+    return lg.GateInputError("unparsed-published-extra", f"unparsed extras syntax: {token}")
 
 
 def dockerfile_selected_extras(text: str) -> set[str]:
-    """Extras the image install lines actually select.
+    """Extras named by allowlisted syntax on install lines.
 
-    Covers ``uv export --extra <name>`` and a ``.[name,name]`` install list.
+    Comment lines are not install lines. A non-comment line that still
+    contains extras syntax after the allowlisted forms are removed is an
+    error: the gate does not treat an unparsed form as "no extras".
     """
-    selected = set(_EXTRA_FLAG.findall(text))
-    for group in _BRACKET_EXTRAS.findall(text):
-        for part in group.split(","):
-            name = part.strip()
-            if name:
-                selected.add(name)
+    selected: set[str] = set()
+    for raw in _join_continuations(text).splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        if _EXTRAS_SYNTAX.search(line) is None:
+            continue
+        spans: list[tuple[int, int]] = []
+        for match in _EXTRA_OPTION.finditer(line):
+            if match.end() < len(line) and line[match.end()] == ",":
+                raise _unparsed(match.group(0))
+            selected.add(match.group("quoted") or match.group("bare"))
+            spans.append(match.span())
+        for match in _BRACKET_EXTRAS.finditer(_blank(line, spans)):
+            parts = [part.strip() for part in match.group("body").split(",")]
+            if not parts or any(_NAME_EXACT.fullmatch(part) is None for part in parts):
+                raise _unparsed(match.group(0))
+            selected.update(parts)
+            spans.append(match.span())
+        leftover = _EXTRAS_SYNTAX.search(_blank(line, spans))
+        if leftover:
+            raise _unparsed(leftover.group(0))
     return selected
 
 
-def reject_forbidden_published_extras(text: str, path: str) -> None:
+def reject_forbidden_published_extras(
+    text: str, path: str, contract_extras: list[str] | None = None
+) -> set[str]:
     """Published images keep the rerank and all extras out.
 
-    cuda-bindings is accepted only while this holds. A Dockerfile that
-    selects either extra is not a release image, so the gate stops before
-    it resolves that closure.
+    cuda-bindings is accepted only while this holds. The set returned is
+    what the Dockerfile installs. When ``contract_extras`` is given, that
+    set must equal the images.json list: the closure is not resolved from
+    the contract alone.
     """
-    forbidden = sorted(dockerfile_selected_extras(text) & lg.FORBIDDEN_PUBLISHED_EXTRAS)
+    selected = dockerfile_selected_extras(text)
+    forbidden = sorted(selected & lg.FORBIDDEN_PUBLISHED_EXTRAS)
     if forbidden:
         raise lg.GateInputError(
             "forbidden-published-extra",
             f"{path} selects {', '.join(forbidden)}",
         )
+    if contract_extras is not None:
+        if not isinstance(contract_extras, list) or not all(
+            isinstance(item, str) for item in contract_extras
+        ):
+            raise lg.GateInputError("missing-extras", path)
+        expected = set(contract_extras)
+        if selected != expected:
+            got = ", ".join(sorted(selected)) or "(none)"
+            want = ", ".join(sorted(expected)) or "(none)"
+            raise lg.GateInputError(
+                "dockerfile-extras-differ",
+                f"{path} installs {got}; images.json lists {want}",
+            )
+    return selected
 
 
 def fill_published(root: Path, contract: dict, index: dict[tuple[str, str], dict]) -> None:
     path = root / str(contract.get("path"))
     text = path.read_text()
-    reject_forbidden_published_extras(text, str(contract.get("path") or path))
-    extras = contract.get("extras")
-    if not isinstance(extras, list) or not extras:
+    declared = contract.get("extras")
+    if not isinstance(declared, list) or not declared:
         raise lg.GateInputError("missing-extras", str(contract.get("path")))
-    for extra in extras:
-        if f"--extra {extra}" not in text:
-            raise lg.GateInputError("contract-inconsistent", f"{path.name} has no --extra {extra}")
+    # The export uses the Dockerfile's extras. Equality with images.json is
+    # required first, so a bypass that the contract does not list cannot
+    # resolve a clean closure.
+    extras = sorted(
+        reject_forbidden_published_extras(text, str(contract.get("path") or path), declared)
+    )
     args = contract.get("export_args")
     if not isinstance(args, list) or not all(isinstance(item, str) for item in args):
         raise lg.GateInputError("contract-inconsistent", "export_args missing")

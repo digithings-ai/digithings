@@ -12849,7 +12849,7 @@
       "ecosystem": "pypi",
       "metadata_kind": "non-expression",
       "text": "",
-      "notice_status": "artifact-opened-no-licence-file"
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "pypika",

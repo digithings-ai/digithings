@@ -159,10 +159,12 @@ class PublishedExtraTests(unittest.TestCase):
         self.assertIs(contract["selects_rerank"], False)
         self.assertIs(contract["selects_all"], False)
         dockerfile = (repo_root() / contract["path"]).read_text()
-        self.assertFalse(rlg.dockerfile_selected_extras(dockerfile) & lg.FORBIDDEN_PUBLISHED_EXTRAS)
-        rlg.reject_forbidden_published_extras(dockerfile, contract["path"])
+        selected = rlg.dockerfile_selected_extras(dockerfile)
+        self.assertEqual(selected, set(contract["extras"]))
+        self.assertFalse(selected & lg.FORBIDDEN_PUBLISHED_EXTRAS)
+        rlg.reject_forbidden_published_extras(dockerfile, contract["path"], contract["extras"])
         rows = rlg.export_rows(
-            repo_root(), contract["package"], contract["extras"], contract["export_args"]
+            repo_root(), contract["package"], sorted(selected), contract["export_args"]
         )
         names = {name for name, _version, _marker in rows}
         self.assertIn("pypdfium2", names)
@@ -180,6 +182,71 @@ class PublishedExtraTests(unittest.TestCase):
         self.assertEqual(raised.exception.reason, "forbidden-published-extra")
         self.assertIn("all", raised.exception.detail)
         self.assertIn("rerank", raised.exception.detail)
+
+    def test_equals_form_extra_is_rejected(self) -> None:
+        text = "uv export --frozen --extra=rerank\n"
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(text, "digisearch/Dockerfile")
+        self.assertEqual(raised.exception.reason, "forbidden-published-extra")
+        self.assertIn("rerank", raised.exception.detail)
+
+    def test_quoted_extra_is_rejected(self) -> None:
+        text = 'uv pip install --system --extra "all"\n'
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(text, "digisearch/Dockerfile")
+        self.assertEqual(raised.exception.reason, "forbidden-published-extra")
+        self.assertIn("all", raised.exception.detail)
+
+    def test_all_extras_flag_is_rejected(self) -> None:
+        text = "uv export --frozen --all-extras\n"
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(text, "digisearch/Dockerfile")
+        self.assertEqual(raised.exception.reason, "unparsed-published-extra")
+        self.assertIn("--all-extras", raised.exception.detail)
+
+    def test_package_bracket_all_is_rejected(self) -> None:
+        text = 'uv pip install --system "digisearch[all]"\n'
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(text, "digisearch/Dockerfile")
+        self.assertEqual(raised.exception.reason, "forbidden-published-extra")
+        self.assertIn("all", raised.exception.detail)
+
+    def test_relative_package_bracket_rerank_is_rejected(self) -> None:
+        text = "uv pip install --system -e ./digisearch[rerank]\n"
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(text, "digisearch/Dockerfile")
+        self.assertEqual(raised.exception.reason, "forbidden-published-extra")
+        self.assertIn("rerank", raised.exception.detail)
+
+    def test_line_continued_extra_is_rejected(self) -> None:
+        text = "uv export --frozen \\\n  --extra \\\n  rerank\n"
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(text, "digisearch/Dockerfile")
+        self.assertEqual(raised.exception.reason, "forbidden-published-extra")
+        self.assertIn("rerank", raised.exception.detail)
+
+    def test_dockerfile_extras_that_differ_from_the_contract_are_rejected(self) -> None:
+        text = (
+            "uv export --frozen --extra server --extra web-extract\n"
+            '-e ".[server,web-extract]"\n'
+        )
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(
+                text, "digisearch/Dockerfile", ["server", "ingestion"]
+            )
+        self.assertEqual(raised.exception.reason, "dockerfile-extras-differ")
+
+    def test_a_comment_does_not_select_an_extra(self) -> None:
+        text = "# --extra rerank\nuv export --frozen --extra server\n"
+        self.assertEqual(rlg.dockerfile_selected_extras(text), {"server"})
+
+    def test_pypdfium2_inventory_notice_status_records_the_licence_file(self) -> None:
+        inventory = json.loads((HERE / "inventory.json").read_text())
+        row = next(item for item in inventory["packages"] if item["name"] == "pypdfium2")
+        self.assertEqual(row["version"], "5.12.1")
+        self.assertEqual(row["metadata_kind"], "non-expression")
+        self.assertEqual(row["text"], "")
+        self.assertEqual(row["notice_status"], "licence-file-present-no-notice")
 
     def test_accepted_dispositions_have_notice_entries(self) -> None:
         notices = json.loads((HERE / "notices.json").read_text())
