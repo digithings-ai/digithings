@@ -10,11 +10,9 @@ import { notFound } from "next/navigation";
 import { HomeStockClient } from "../../home-stock-client";
 import { resolveRouteClientConfig } from "@/lib/route-client-config";
 import { getDigichatConfig, getPrimaryDeployment } from "@/lib/deploy-config/loader";
+import { isTrialId } from "@/lib/trial-agent";
 
 export const dynamic = "force-dynamic";
-
-/** A trial id is 32 lowercase hex characters and nothing else. */
-export const TRIAL_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 export async function generateMetadata(): Promise<Metadata> {
   return {
@@ -31,7 +29,7 @@ export default async function TrialPage({
 }) {
   const raw = (await params).trialId;
   const trialId = typeof raw === "string" ? raw : "";
-  if (!TRIAL_ID_PATTERN.test(trialId)) notFound();
+  if (!isTrialId(trialId)) notFound();
 
   // Host-independent by design: this is a single-purpose container, and the
   // primary deployment is the whole config. A config read error renders the
