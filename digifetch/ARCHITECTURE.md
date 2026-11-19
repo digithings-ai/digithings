@@ -314,7 +314,7 @@ These are intentionally **outside** this package:
    dev tools live in `[dependency-groups] dev` and `uv sync` installs them by
    default, so `--with-dev` correctly skips it.
 4. ~~**`CODEOWNERS`**~~ — **done.** `/digifetch/ @digithings-ai/maintainers`
-   (`CODEOWNERS:8`).
+   (`CODEOWNERS:9`).
 5. **PR-template / CI matrix** — add a `digifetch` component checkbox to
    `.github/PULL_REQUEST_TEMPLATE.md` and a digifetch entry to any per-component
    CI matrix. Left for a human (infra not verifiable from this worktree).
