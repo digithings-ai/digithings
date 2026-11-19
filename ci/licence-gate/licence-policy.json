@@ -9,9 +9,11 @@
     "BlueOak-1.0.0",
     "CC0-1.0",
     "CNRI-Python",
+    "HPND",
     "ISC",
     "MIT",
     "MIT-0",
+    "MIT-CMU",
     "PSF-2.0",
     "Python-2.0",
     "Unlicense",
@@ -33,5 +35,147 @@
     "all",
     "rerank"
   ],
+  "closure_notice_required": [
+    "AFL-2.1",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "BlueOak-1.0.0",
+    "CC-BY-4.0",
+    "CNRI-Python",
+    "HPND",
+    "ISC",
+    "LGPL-2.1-or-later",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "MIT",
+    "MIT-CMU",
+    "MPL-1.1",
+    "MPL-2.0",
+    "PSF-2.0",
+    "Python-2.0",
+    "Zlib"
+  ],
+  "tier_c_restricted": [
+    "AGPL-3.0-only",
+    "AGPL-3.0-or-later",
+    "GPL-2.0-only",
+    "GPL-2.0-or-later",
+    "GPL-3.0-only",
+    "GPL-3.0-or-later"
+  ],
+  "elections": {
+    "dompurify@3.4.17": "Apache-2.0",
+    "tld@0.13.2": "MPL-1.1"
+  },
+  "tier_b_acceptances": {
+    "certifi@2026.10.23": {
+      "ecosystem": "pypi",
+      "licence": "MPL-2.0",
+      "artifact_sha256": "e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1",
+      "necessity_record": "ci/licence-gate/evidence/certifi.md",
+      "conditions": {
+        "unmodified": true,
+        "dynamic_link": true,
+        "notice_id": "certifi@2026.10.23"
+      }
+    },
+    "psycopg@3.3.4": {
+      "ecosystem": "pypi",
+      "licence": "LGPL-3.0-only",
+      "artifact_sha256": "b6bbc25ccf05c8fad3b061d9db2ef0909a555171b84b07f29458a447253d679a",
+      "necessity_record": "ci/licence-gate/evidence/psycopg.md",
+      "conditions": {
+        "unmodified": true,
+        "dynamic_link": true,
+        "notice_id": "psycopg@3.3.4"
+      }
+    },
+    "psycopg-binary@3.3.4": {
+      "ecosystem": "pypi",
+      "licence": "LGPL-3.0-only",
+      "artifact_sha256": "e7510c37550f91a187e3660a8cc50d4b760f8c3b8b2f89ebc5698cd2c7f2c85d",
+      "necessity_record": "ci/licence-gate/evidence/psycopg.md",
+      "conditions": {
+        "unmodified": true,
+        "dynamic_link": true,
+        "notice_id": "psycopg-binary@3.3.4"
+      }
+    },
+    "tqdm@4.70.0": {
+      "ecosystem": "pypi",
+      "licence": "MIT AND MPL-2.0",
+      "artifact_sha256": "7f585706bfddbdebf89daac705b2dfcc16890130727d3197ca62c732b4310953",
+      "necessity_record": "ci/licence-gate/evidence/tqdm.md",
+      "conditions": {
+        "unmodified": true,
+        "dynamic_link": true,
+        "notice_id": "tqdm@4.70.0"
+      }
+    }
+  },
+  "interim_acceptances": {
+    "pypdfium2@5.12.1": {
+      "ecosystem": "pypi",
+      "tier": "A-interim",
+      "artifact_sha256": "e10cbf41b21233ec5e20adfc170cf60edd77abead86a97dc708fff55a8a886c7",
+      "necessity_record": "ci/licence-gate/evidence/pypdfium2.md",
+      "conditions": {
+        "unmodified": true,
+        "dynamic_link": true,
+        "notice_id": "pypdfium2@5.12.1"
+      },
+      "caveat": "Shipped BUILD_LICENSES/icu.txt (sha256 e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af) is headed UNICODE LICENSE V3 but also contains GPL-2.0-or-later / GPL-3.0-or-later grant boilerplate with the Autoconf special exception for the ICU build scripts aclocal.m4 (pkg.m4) and config.guess. Those build scripts are NOT shipped in the 69-member wheel; copyleft TEXT ships in the licence data, no GPL-covered CODE ships. Disclosed in the bound NOTICE entry (L2).",
+      "replacement": "pdfplumber -> pypdf (own small PR). Removes pypdfium2 + pdfminer-six + pillow from the shipped closure. REPLACE pending; this interim acceptance expires when the replacement lands."
+    }
+  },
+  "not_shipped": {
+    "tld@0.13.2": {
+      "ecosystem": "pypi",
+      "class": "not-shipped",
+      "tier_if_shipped": "B",
+      "election": "MPL-1.1",
+      "artifact_sha256": "9b8fdbdb880e7ba65b216a4937f2c94c49a7226723783d5838fc958ac76f4e0c",
+      "necessity_record": "ci/licence-gate/evidence/tld.md",
+      "notice_id": "tld@0.13.2",
+      "rationale": "Rides web-extract (NOT selected; #134 quarantine). The selected web-search extra carries no tld. Dormant MPL-1.1 election: applies only if web-extract is ever promoted to a published image, which requires a fresh disposition."
+    },
+    "pandas@3.0.5": {
+      "ecosystem": "pypi",
+      "class": "not-shipped",
+      "tier_if_shipped": "A",
+      "artifact_sha256": "d373ce03ffd84010ed9839fa73672a9c8256990532e158440c0085db7d914b34",
+      "necessity_record": "ci/licence-gate/evidence/pandas.md",
+      "notice_id": "pandas@3.0.5",
+      "rationale": "Only edgar-corpus/all/lightrag extras + excluded digiquant/runner. Measured: BSD-3 + 13 permissive bundled components; no GPL-covered files ship (the GPL strings are 9 PSF/CNRI historical prose lines). If ever shipped: Tier A + combined licence + NOTICE."
+    },
+    "caniuse-lite@1.0.30001826": {
+      "ecosystem": "npm",
+      "class": "build-only",
+      "artifact_sha256": "33e5942420b2d187ab1543bd251e12938b2e4087c724ae0ae08f002d244499d8",
+      "necessity_record": "ci/licence-gate/evidence/caniuse-lite.md",
+      "notice_id": "caniuse-lite@1.0.30001826",
+      "rationale": "Measured absent from the digichat standalone runner tree, the static export and the digisearch closure; build-time browserslist data (next/browserslist). If ever shipped: a CC-BY-4.0 attribution line (re-disposition required)."
+    },
+    "cuda-bindings@13.3.1": {
+      "ecosystem": "pypi",
+      "class": "not-shipped",
+      "tier_if_shipped": "C",
+      "artifact_sha256": "e32d08f71ebcdf00f0f41eab2eb37e8da94c8ed411cc9f7f7a019ce6b34abe3a",
+      "necessity_record": "ci/licence-gate/evidence/cuda-bindings.md",
+      "notice_id": null,
+      "rationale": "Only rerank/all (forbidden published extras) -> sentence-transformers -> torch(CUDA) -> cuda-bindings. Tier C (LicenseRef-NVIDIA): never redistribute; GPU is an optional user-installed extra. CPU default holds by construction."
+    },
+    "matplotlib@3.11.1": {
+      "ecosystem": "pypi",
+      "class": "not-shipped",
+      "tier_if_shipped": "A",
+      "artifact_sha256": "ba8f811b8ddfac493734d6af0b2dff96919d0c28ca0d641858dab4262777c6ea",
+      "necessity_record": "ci/licence-gate/evidence/matplotlib.md",
+      "notice_id": null,
+      "rationale": "H3: not in the digisearch closure. matplotlib is reached only by the digigraph/digiquant visualization extras and excluded images; its inventory row is prose (non-SPDX Matplotlib Development Team agreement, PSF-style) and the wheel bundles DejaVu (Bitstream Vera/Arev) and STIX (SIL OFL-1.1) fonts. Promotion to a published image needs a bundled-component leaf, an OFL tier and a NOTICE first."
+    }
+  },
   "spdx_license_list_version": "8791eda"
 }

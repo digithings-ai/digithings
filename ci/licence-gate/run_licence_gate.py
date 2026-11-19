@@ -26,6 +26,7 @@ import os
 import re
 import subprocess
 import sys
+import tomllib
 from collections import Counter
 from pathlib import Path
 
@@ -56,7 +57,7 @@ def load_json(path: Path) -> dict:
     return data
 
 
-def assert_policy(policy: dict, data: lg.PolicyData) -> None:
+def assert_policy(policy: dict, data: lg.PolicyData, root: Path) -> None:
     approved = policy.get("approved")
     aliases = policy.get("exact_aliases")
     notice = policy.get("notice_required")
@@ -69,6 +70,24 @@ def assert_policy(policy: dict, data: lg.PolicyData) -> None:
         raise lg.GateInputError("policy-drift", "notice_required differs from licence_gate.NOTICE_REQUIRED")
     if set(forbidden or []) != set(lg.FORBIDDEN_PUBLISHED_EXTRAS):
         raise lg.GateInputError("policy-drift", "forbidden extras differ from licence_gate.FORBIDDEN_PUBLISHED_EXTRAS")
+    # B1/H2/M5/L3: the tier encoding is DATA. The committed policy file is the
+    # runtime source of truth: it is structurally validated and injected into
+    # the gate here, so a malformed record is exit 2, never a silent edit.
+    tiers = lg.set_tier_policy(policy)
+    # M6: every disposition points at committed, reviewable evidence. A
+    # reference into scratch (.agent-tmp) or a deleted file fails the gate.
+    for table, kind in (
+        (tiers.tier_b, "tier_b_acceptances"),
+        (tiers.interim, "interim_acceptances"),
+        (tiers.not_shipped, "not_shipped"),
+    ):
+        for key, record in table.items():
+            record_path = root / str(record["necessity_record"])
+            if not record_path.is_file():
+                raise lg.GateInputError(
+                    "necessity-record-missing",
+                    f"{kind}[{key}] {record['necessity_record']}",
+                )
     pinned = policy.get("spdx_license_list_version")
     if data.licenses_version != pinned or data.exceptions_version != pinned:
         raise lg.GateInputError(
@@ -112,6 +131,31 @@ def norm(name: str) -> str:
     return name.lower().replace("_", "-")
 
 
+def lock_artifact_hashes(root: Path) -> dict[str, list[str]]:
+    """B1/M5/L3: every artifact sha256 the lock pins, keyed name@version.
+
+    The tier dispositions bind to one exact artifact; this map lets the gate
+    fail when the bound sha256 is no longer among the lock's artifacts for
+    that name@version (a re-lock, a platform drift or a substituted wheel).
+    Read-only: the lock is never rewritten.
+    """
+    lock = tomllib.loads((root / "uv.lock").read_text())
+    artifacts: dict[str, list[str]] = {}
+    for package in lock.get("package", []):
+        hashes = []
+        sdist = package.get("sdist") or {}
+        digest = sdist.get("hash", "")
+        if digest.startswith("sha256:"):
+            hashes.append(digest[len("sha256:"):])
+        for wheel in package.get("wheels", []):
+            digest = wheel.get("hash", "")
+            if digest.startswith("sha256:"):
+                hashes.append(digest[len("sha256:"):])
+        if hashes:
+            artifacts[f"{norm(str(package.get('name')))}@{package.get('version')}"] = hashes
+    return artifacts
+
+
 def export_rows(root: Path, package: str, extras: list[str], args: list[str]) -> list[tuple[str, str | None, str | None]]:
     uv = os.environ.get("LICENCE_GATE_UV") or "uv"
     command = [uv, "export", "--frozen", "--package", package, *args]
@@ -140,7 +184,7 @@ def index_inventory(packages: list[dict]) -> dict[tuple[str, str], dict]:
     return index
 
 
-def closure_for(parsed: list[tuple[str, str | None, str | None]], index: dict[tuple[str, str], dict]) -> list[dict]:
+def closure_for(parsed: list[tuple[str, str | None, str | None]], index: dict[tuple[str, str], dict], artifacts: dict[str, list[str]]) -> list[dict]:
     rows = []
     for name, version, marker in parsed:
         # Release-image marker rule: a row whose environment marker is
@@ -148,6 +192,9 @@ def closure_for(parsed: list[tuple[str, str | None, str | None]], index: dict[tu
         # ship in the image and is not evaluated (Chris/PM 2026-11-18).
         if not lg.marker_holds_on_release_target(marker):
             continue
+        # B1/M5: the lock's artifact hashes for this exact name@version bind
+        # any tier disposition on the row to the artifacts that actually ship.
+        sha256s = artifacts.get(f"{norm(name)}@{version}")
         found = index.get((norm(name), str(version)))
         if found is None:
             rows.append(
@@ -158,6 +205,7 @@ def closure_for(parsed: list[tuple[str, str | None, str | None]], index: dict[tu
                     "metadata_kind": "missing",
                     "text": "",
                     "notice_status": "unknown",
+                    "artifact_sha256s": sha256s,
                 }
             )
             continue
@@ -169,6 +217,7 @@ def closure_for(parsed: list[tuple[str, str | None, str | None]], index: dict[tu
                 "metadata_kind": found.get("metadata_kind"),
                 "text": found.get("text") or "",
                 "notice_status": found.get("notice_status"),
+                "artifact_sha256s": sha256s,
             }
         )
     return rows
@@ -288,7 +337,7 @@ def reject_forbidden_published_extras(
     return selected
 
 
-def fill_published(root: Path, contract: dict, index: dict[tuple[str, str], dict]) -> None:
+def fill_published(root: Path, contract: dict, index: dict[tuple[str, str], dict], artifacts: dict[str, list[str]]) -> None:
     path = root / str(contract.get("path"))
     text = path.read_text()
     declared = contract.get("extras")
@@ -316,7 +365,7 @@ def fill_published(root: Path, contract: dict, index: dict[tuple[str, str], dict
     for extra in extras:
         alone = export_rows(root, package, [extra], args)
         counts[extra] = len(names_of(alone) - base_names)
-    contract["closure"] = closure_for(full, index)
+    contract["closure"] = closure_for(full, index, artifacts)
     contract["expected_package_count"] = len(full)
     contract["extra_package_counts"] = counts
 
@@ -334,6 +383,28 @@ def assert_runner_commands(root: Path, contracts: dict) -> None:
                 raise lg.GateInputError("command-drift", f"{name} missing {fragment}")
 
 
+def pending_replacements(contracts: dict) -> list[dict]:
+    """L2: interim acceptances that still ship, with their replacement plan.
+
+    A published closure that carries an interim acceptance is green but not
+    settled; the report names it so the replacement PR is visible in CI.
+    """
+    pending = []
+    for name, contract in contracts.items():
+        if not isinstance(contract, dict) or contract.get("role") != "published-image":
+            continue
+        for row in contract.get("closure") or []:
+            if not isinstance(row, dict):
+                continue
+            key = f"{lg.norm(str(row.get('name')))}@{row.get('version')}"
+            record = lg.tier_policy().interim.get(key)
+            if record is not None:
+                pending.append(
+                    {"image": name, "package": key, "replacement": record["replacement"]}
+                )
+    return pending
+
+
 def main() -> int:
     try:
         root = repo_root()
@@ -342,7 +413,7 @@ def main() -> int:
         # personal-data scan treats every tracked JSON file as a seed payload.
         data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
         lg.set_policy_data(data)
-        assert_policy(policy, data)
+        assert_policy(policy, data, root)
         inventory = load_json(HERE / "inventory.json")
         images = load_json(HERE / "images.json")
         notices = load_json(HERE / "notices.json")
@@ -354,6 +425,8 @@ def main() -> int:
         if not isinstance(packages, list):
             raise lg.GateInputError("inventory-invalid", "inventory.packages is not a list")
         index = index_inventory(packages)
+        # B1/M5/L3: bind the tier dispositions to the lock's artifact hashes.
+        artifacts = lock_artifact_hashes(root)
         # Attach the image notices-file evidence per closure row (Chris
         # 2026-11-18 ruling). The lookup is by normalized name + version; a
         # row with no entry carries None and keeps its inventory notice
@@ -361,7 +434,7 @@ def main() -> int:
         notices_index = lg.index_notices(notices)
         for contract in contracts.values():
             if contract.get("role") == "published-image":
-                fill_published(root, contract, index)
+                fill_published(root, contract, index, artifacts)
                 for closure_row in contract.get("closure") or []:
                     if isinstance(closure_row, dict):
                         closure_row["notice_entry"] = notices_index.get(
@@ -373,6 +446,7 @@ def main() -> int:
             "lock_sha256": lock_sha256,
             "inventory": inventory,
             "notices": notices,
+            "lock_artifacts": artifacts,
             "images": {"discovered": discover(root), "contracts": contracts},
         }
     except lg.GateInputError as error:
@@ -389,7 +463,9 @@ def main() -> int:
         "counts": report["counts"],
         "errors": report["errors"],
         "finding_reasons": dict(reasons),
+        "findings": report["findings"],
         "tld_closure_not_allowed": tld,
+        "pending_replacements": pending_replacements(contracts),
         "images": report["images"],
     }
     print(json.dumps(summary, indent=2))

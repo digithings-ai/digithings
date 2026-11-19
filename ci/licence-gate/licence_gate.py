@@ -14,6 +14,40 @@ Recorded policy (Chris, approved cards A, 2026-11-15):
 - Notice evidence is a separate gate: an allowed expression with unknown or
   missing NOTICE evidence does not pass. NOTICE_REQUIRED names the ids.
 
+Tier encoding (digithings#149, critical review 2026-11-19, B1/H2/M5/L3/L2):
+
+- B1: the tiers are data-bound records, not licence-id loopholes. A Tier B
+  acceptance (TIER_B_ACCEPTANCES) binds package name@version + artifact
+  sha256 + necessity-record path + attested conditions (unmodified,
+  dynamic-link, NOTICE entry id). It is a per-row record by design; adding
+  MPL/LGPL to APPROVED would admit any future package and is forbidden.
+  OR-elections are data (ELECTIONS) applied by the parser; the default
+  stays "every side of an AND/OR must be allowed". The live gate READS these
+  tables from the committed ``licence-policy.json`` (``set_tier_policy``); the
+  module literals are the portable core's defaults, so a policy edit is applied
+  by the gate and a malformed record is exit 2, never a silent edit.
+  Tier A (APPROVED) is a CLOSED allowlist (L3): exactly the ids listed, now
+  including MIT-CMU and HPND for pillow. TIER_C_RESTRICTED names the
+  never-ship ids; NOT_SHIPPED records the measured-absent/build-only
+  dispositions (tld, pandas, caniuse-lite, cuda-bindings, matplotlib) and
+  fails closed if such a row ever appears in a published closure.
+  INTERIM_ACCEPTANCES holds the ratified pypdfium2 fallback (Tier A modulo
+  the disclosed icu.txt caveat; REPLACE pending).
+- M5/L3: every disposition is bound to name@version + sha256. A version
+  bump drops the record (the row reverts to its expression decision); a
+  sha256 that is not among the lock's artifact hashes for that name@version
+  is ``tier-binding-stale``. The runner injects ``lock_artifacts`` from
+  uv.lock and attaches ``artifact_sha256s`` to each published closure row.
+- H2: NOTICE enforcement extends beyond Apache-2.0 to every licence that
+  requires reproduction (CLOSURE_NOTICE_REQUIRED), scoped to the SHIPPED
+  CLOSURE only (image_gate), not the whole inventory. Evidence is a shipped
+  licence file OR a NOTICE entry carrying verbatim text;
+  ``artifact-opened-no-licence-file`` blocks unless NOTICE supplies the
+  text (a verified-absence entry proves absence, it does not supply text).
+  Apache-2.0 keeps the stricter 2026-11-18 evidence ruling.
+- L2: the pypdfium2 NOTICE entry's icu.txt characterization is corrected in
+  notices.json (GPL-2+/3+ Autoconf-exception build-script boilerplate).
+
 Findings fixed 2026-11-15 against the independent review
 (release-qa-policy-review-20261115.md): H1 coverage is proven not assumed,
 H2 image notices are evaluated on the image's own closure rows and the
@@ -65,6 +99,10 @@ APPROVED = frozenset(
         "BSL-1.0",
         "CNRI-Python",
         "Zlib",
+        # L3/B1: Tier A is a CLOSED allowlist. MIT-CMU + HPND-class added
+        # explicitly for pillow (ratified §5); no other id drifts in.
+        "MIT-CMU",
+        "HPND",
     }
 )
 EXACT_ALIASES = {
@@ -86,6 +124,310 @@ FORBIDDEN_PUBLISHED_EXTRAS = frozenset({"rerank", "all"})
 # H4: reasons an image is deliberately not accepted without being a
 # published-image failure. They stay unaccepted and never add findings.
 NON_FAILURE_IMAGE_REASONS = frozenset({"excluded", "runner-download-not-release"})
+
+# H2: every licence that requires reproduction of its text. Enforced on the
+# SHIPPED CLOSURE only (image_gate / aggregate_image_notice), never on the
+# whole inventory. Apache-2.0 keeps the stricter 2026-11-18 evidence ruling
+# (NOTICE_REQUIRED below); the other ids are evidenced by a shipped licence
+# file OR a NOTICE entry carrying verbatim text. 0BSD / CC0-1.0 / Unlicense /
+# MIT-0 impose no reproduction and are deliberately absent.
+CLOSURE_NOTICE_REQUIRED = frozenset(
+    {
+        "Apache-2.0",
+        "MIT",
+        "MIT-CMU",
+        "HPND",
+        "BSD-2-Clause",
+        "BSD-3-Clause",
+        "ISC",
+        "Zlib",
+        "BSL-1.0",
+        "PSF-2.0",
+        "Python-2.0",
+        "CNRI-Python",
+        "BlueOak-1.0.0",
+        "AFL-2.1",
+        "MPL-2.0",
+        "MPL-1.1",
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "CC-BY-4.0",
+    }
+)
+# §1 Tier C: never linked into or combined with our code in the shipped
+# closure. The gate already fails closed on every non-approved id; this list
+# names the restricted ids explicitly so the reason is sharp, not generic.
+TIER_C_RESTRICTED = frozenset(
+    {
+        "GPL-2.0-only",
+        "GPL-2.0-or-later",
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "AGPL-3.0-only",
+        "AGPL-3.0-or-later",
+    }
+)
+# B1: OR-elections as data, keyed name@version, applied by the parser. The
+# elected id must be a side of the OR and must itself be allowed. Without an
+# election every side of an AND/OR must be allowed (the default, unchanged).
+# tld's MPL-1.1 election is dormant: tld is NOT_SHIPPED and a promotion to a
+# published image requires a fresh disposition (§5, M2).
+ELECTIONS = {
+    "dompurify@3.4.17": "Apache-2.0",
+    "tld@0.13.2": "MPL-1.1",
+}
+# B1/M5/L3: Tier B acceptances. Each record binds name@version + artifact
+# sha256 + necessity-record path + attested conditions. This IS a per-row
+# record (§3 requires a per-package necessity answer); it is not a licence-id
+# allowance. A version bump drops the record; a sha256 outside the lock's
+# artifacts for that name@version is tier-binding-stale; the bound NOTICE
+# entry must exist, be valid and carry the same artifact sha256.
+TIER_B_ACCEPTANCES = {
+    "certifi@2026.10.23": {
+        "ecosystem": "pypi",
+        "licence": "MPL-2.0",
+        "artifact_sha256": "e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1",
+        "necessity_record": "ci/licence-gate/evidence/certifi.md",
+        "conditions": {
+            "unmodified": True,
+            "dynamic_link": True,
+            "notice_id": "certifi@2026.10.23",
+        },
+    },
+    "psycopg@3.3.4": {
+        "ecosystem": "pypi",
+        "licence": "LGPL-3.0-only",
+        "artifact_sha256": "b6bbc25ccf05c8fad3b061d9db2ef0909a555171b84b07f29458a447253d679a",
+        "necessity_record": "ci/licence-gate/evidence/psycopg.md",
+        "conditions": {
+            "unmodified": True,
+            "dynamic_link": True,
+            "notice_id": "psycopg@3.3.4",
+        },
+    },
+    "psycopg-binary@3.3.4": {
+        "ecosystem": "pypi",
+        "licence": "LGPL-3.0-only",
+        "artifact_sha256": "e7510c37550f91a187e3660a8cc50d4b760f8c3b8b2f89ebc5698cd2c7f2c85d",
+        "necessity_record": "ci/licence-gate/evidence/psycopg.md",
+        "conditions": {
+            "unmodified": True,
+            "dynamic_link": True,
+            "notice_id": "psycopg-binary@3.3.4",
+        },
+    },
+    "tqdm@4.70.0": {
+        "ecosystem": "pypi",
+        "licence": "MIT AND MPL-2.0",
+        "artifact_sha256": "7f585706bfddbdebf89daac705b2dfcc16890130727d3197ca62c732b4310953",
+        "necessity_record": "ci/licence-gate/evidence/tqdm.md",
+        "conditions": {
+            "unmodified": True,
+            "dynamic_link": True,
+            "notice_id": "tqdm@4.70.0",
+        },
+    },
+}
+# B1/L2: the ratified pypdfium2 fallback — interim Tier A, data-bound, with
+# the icu.txt caveat disclosed in the bound NOTICE entry. REPLACE pending
+# (pdfplumber -> pypdf, own small PR); the acceptance expires when it lands.
+INTERIM_ACCEPTANCES = {
+    "pypdfium2@5.12.1": {
+        "ecosystem": "pypi",
+        "tier": "A-interim",
+        "artifact_sha256": "e10cbf41b21233ec5e20adfc170cf60edd77abead86a97dc708fff55a8a886c7",
+        "necessity_record": "ci/licence-gate/evidence/pypdfium2.md",
+        "conditions": {
+            "unmodified": True,
+            "dynamic_link": True,
+            "notice_id": "pypdfium2@5.12.1",
+        },
+        "caveat": (
+            "Shipped BUILD_LICENSES/icu.txt (sha256 "
+            "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af) is headed "
+            "UNICODE LICENSE V3 but also contains GPL-2.0-or-later / GPL-3.0-or-later grant "
+            "boilerplate with the Autoconf special exception for the ICU build scripts "
+            "aclocal.m4 (pkg.m4) and config.guess. Those build scripts are NOT shipped in the "
+            "69-member wheel; copyleft TEXT ships in the licence data, no GPL-covered CODE "
+            "ships. Disclosed in the bound NOTICE entry (L2)."
+        ),
+        "replacement": (
+            "pdfplumber -> pypdf (own small PR). Removes pypdfium2 + pdfminer-six + pillow "
+            "from the shipped closure. REPLACE pending; this interim acceptance expires "
+            "when the replacement lands."
+        ),
+    },
+}
+# §4/§5: measured-absent / build-only dispositions. They suppress the
+# inventory-level finding for a row that is outside every published closure,
+# and FAIL CLOSED (not-shipped-in-closure) if the row ever appears in one.
+# Bound to name@version + sha256 like Tier B; a version bump drops the record.
+NOT_SHIPPED = {
+    "tld@0.13.2": {
+        "ecosystem": "pypi",
+        "class": "not-shipped",
+        "tier_if_shipped": "B",
+        "election": "MPL-1.1",
+        "artifact_sha256": "9b8fdbdb880e7ba65b216a4937f2c94c49a7226723783d5838fc958ac76f4e0c",
+        "necessity_record": "ci/licence-gate/evidence/tld.md",
+        "notice_id": "tld@0.13.2",
+        "rationale": (
+            "Rides web-extract (NOT selected; #134 quarantine). The selected web-search "
+            "extra carries no tld. Dormant MPL-1.1 election: applies only if web-extract is "
+            "ever promoted to a published image, which requires a fresh disposition."
+        ),
+    },
+    "pandas@3.0.5": {
+        "ecosystem": "pypi",
+        "class": "not-shipped",
+        "tier_if_shipped": "A",
+        "artifact_sha256": "d373ce03ffd84010ed9839fa73672a9c8256990532e158440c0085db7d914b34",
+        "necessity_record": "ci/licence-gate/evidence/pandas.md",
+        "notice_id": "pandas@3.0.5",
+        "rationale": (
+            "Only edgar-corpus/all/lightrag extras + excluded digiquant/runner. Measured: "
+            "BSD-3 + 13 permissive bundled components; no GPL-covered files ship (the GPL "
+            "strings are 9 PSF/CNRI historical prose lines). If ever shipped: Tier A + "
+            "combined licence + NOTICE."
+        ),
+    },
+    "caniuse-lite@1.0.30001826": {
+        "ecosystem": "npm",
+        "class": "build-only",
+        "artifact_sha256": "33e5942420b2d187ab1543bd251e12938b2e4087c724ae0ae08f002d244499d8",
+        "necessity_record": "ci/licence-gate/evidence/caniuse-lite.md",
+        "notice_id": "caniuse-lite@1.0.30001826",
+        "rationale": (
+            "Measured absent from the digichat standalone runner tree, the static export "
+            "and the digisearch closure; build-time browserslist data (next/browserslist). "
+            "If ever shipped: a CC-BY-4.0 attribution line (re-disposition required)."
+        ),
+    },
+    "cuda-bindings@13.3.1": {
+        "ecosystem": "pypi",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "e32d08f71ebcdf00f0f41eab2eb37e8da94c8ed411cc9f7f7a019ce6b34abe3a",
+        "necessity_record": "ci/licence-gate/evidence/cuda-bindings.md",
+        "notice_id": None,
+        "rationale": (
+            "Only rerank/all (forbidden published extras) -> sentence-transformers -> "
+            "torch(CUDA) -> cuda-bindings. Tier C (LicenseRef-NVIDIA): never redistribute; "
+            "GPU is an optional user-installed extra. CPU default holds by construction."
+        ),
+    },
+    "matplotlib@3.11.1": {
+        "ecosystem": "pypi",
+        "class": "not-shipped",
+        "tier_if_shipped": "A",
+        "artifact_sha256": "ba8f811b8ddfac493734d6af0b2dff96919d0c28ca0d641858dab4262777c6ea",
+        "necessity_record": "ci/licence-gate/evidence/matplotlib.md",
+        "notice_id": None,
+        "rationale": (
+            "H3: not in the digisearch closure. matplotlib is reached only by the "
+            "digigraph/digiquant visualization extras and excluded images; its inventory "
+            "row is prose (non-SPDX Matplotlib Development Team agreement, PSF-style) and "
+            "the wheel bundles DejaVu (Bitstream Vera/Arev) and STIX (SIL OFL-1.1) fonts. "
+            "Promotion to a published image needs a bundled-component leaf, an OFL tier "
+            "and a NOTICE first."
+        ),
+    },
+}
+
+
+# B1: the tables above are the portable core's DEFAULTS. The live gate reads
+# the committed ``licence-policy.json`` and injects the same tables through
+# ``set_tier_policy``, so the policy file — not a Python literal — is the
+# runtime source of truth for every tier decision. ``tier_policy()`` is what
+# each decision path consults; it falls back to the defaults when no policy
+# document has been injected, which keeps the module usable standalone and
+# keeps the synthetic tests independent of the committed policy file.
+@dataclass(frozen=True)
+class TierPolicy:
+    tier_b: dict
+    interim: dict
+    not_shipped: dict
+    elections: dict
+    tier_c: frozenset
+    closure_notice: frozenset
+
+
+_DEFAULT_TIER_POLICY = TierPolicy(
+    tier_b=TIER_B_ACCEPTANCES,
+    interim=INTERIM_ACCEPTANCES,
+    not_shipped=NOT_SHIPPED,
+    elections=ELECTIONS,
+    tier_c=TIER_C_RESTRICTED,
+    closure_notice=CLOSURE_NOTICE_REQUIRED,
+)
+_injected_tier_policy: TierPolicy | None = None
+
+
+def tier_policy() -> TierPolicy:
+    """The tier tables the gate decides with: injected policy, else defaults."""
+    return _injected_tier_policy or _DEFAULT_TIER_POLICY
+
+
+def _tier_ids(value, field: str) -> frozenset:
+    if not isinstance(value, (list, tuple, set, frozenset)):
+        raise GateInputError("tier-policy-invalid", f"{field} is not a list")
+    ids = set()
+    for item in value:
+        if not isinstance(item, str) or not item.strip():
+            raise GateInputError("tier-policy-invalid", f"{field} has a non-string id")
+        ids.add(item)
+    return frozenset(ids)
+
+
+def _tier_table(value, field: str, kind: str) -> dict:
+    if not isinstance(value, dict):
+        raise GateInputError("tier-policy-invalid", f"{field} is not an object")
+    table: dict = {}
+    for key, record in value.items():
+        if not isinstance(key, str) or key.count("@") != 1:
+            raise GateInputError("tier-policy-invalid", f"{field} key {key!r} is not name@version")
+        name, version = key.split("@")
+        if not name or not version:
+            raise GateInputError("tier-policy-invalid", f"{field} key {key!r} is not name@version")
+        reason = validate_tier_record(record, kind)
+        if reason is not None:
+            raise GateInputError("tier-policy-invalid", f"{field}[{key}] {reason}")
+        table[key] = record
+    return table
+
+
+def load_tier_policy(doc) -> TierPolicy:
+    """B1/M5: validate a policy document's tier encoding and return it.
+
+    Every record is structurally checked here, so a malformed row is a
+    structured input error (exit 2) instead of a silently ignored edit.
+    """
+    if not isinstance(doc, dict):
+        raise GateInputError("tier-policy-invalid", "policy is not an object")
+    elections = doc.get("elections")
+    if not isinstance(elections, dict):
+        raise GateInputError("tier-policy-invalid", "elections is not an object")
+    for key, elected in elections.items():
+        if not isinstance(key, str) or key.count("@") != 1:
+            raise GateInputError("tier-policy-invalid", f"elections key {key!r} is not name@version")
+        if not isinstance(elected, str) or not elected.strip():
+            raise GateInputError("tier-policy-invalid", f"elections[{key!r}] is not a licence id")
+    return TierPolicy(
+        tier_b=_tier_table(doc.get("tier_b_acceptances"), "tier_b_acceptances", "tier-b"),
+        interim=_tier_table(doc.get("interim_acceptances"), "interim_acceptances", "interim"),
+        not_shipped=_tier_table(doc.get("not_shipped"), "not_shipped", "not-shipped"),
+        elections=dict(elections),
+        tier_c=_tier_ids(doc.get("tier_c_restricted"), "tier_c_restricted"),
+        closure_notice=_tier_ids(doc.get("closure_notice_required"), "closure_notice_required"),
+    )
+
+
+def set_tier_policy(doc) -> TierPolicy:
+    """B1: make the committed policy file the runtime source of truth."""
+    global _injected_tier_policy
+    _injected_tier_policy = load_tier_policy(doc)
+    return _injected_tier_policy
 
 
 def norm(name: str) -> str:
@@ -163,6 +505,10 @@ class ImageResult:
     reason: str
     findings: list = field(default_factory=list)
     notice_gate: Notice | None = None
+    # H2: per-row shipped-closure notice gaps. Kept separate from the
+    # expression contract so a notice failure still surfaces as
+    # notice-evidence through release_gate (H4), with per-row detail.
+    notice_findings: list = field(default_factory=list)
 
 
 _DATA: PolicyData | None = None
@@ -346,6 +692,8 @@ def _decide_id(node: dict) -> Decision:
     if node["id"] is None:
         return Decision(False, "invalid")
     if node["id"] not in APPROVED:
+        if node["id"] in tier_policy().tier_c:
+            return Decision(False, "tier-c-restricted")
         if node["exception"] is not None:
             return Decision(False, "exception-on-non-permissive")
         return Decision(False, "not-approved")
@@ -377,21 +725,38 @@ def _decide(node: dict) -> Decision:
     return Decision(False, parts[0].reason if not parts[0].accepted else next(part.reason for part in parts if not part.accepted))
 
 
-def evaluate_expression(text: str) -> Decision:
+def evaluate_expression(text: str, election: str | None = None) -> Decision:
+    """B1: an optional recorded OR-election (ELECTIONS data) selects one side
+    of a top-level OR. The elected id must be a side of the expression and is
+    then decided on its own. Without an election the default is unchanged:
+    every side of an AND/OR must be allowed."""
     try:
         node = _parse(text)
     except ParseError:
         return Decision(False, "not-an-expression")
+    if election is not None:
+        if node["op"] != "or":
+            return Decision(False, "election-not-an-or")
+        chosen = next(
+            (term for term in node["terms"] if term["op"] == "id" and term["id"] == election),
+            None,
+        )
+        if chosen is None:
+            return Decision(False, "election-not-in-expression")
+        decision = _decide(chosen)
+        ids, exceptions = _walk(chosen)
+        reason = "or-elected" if decision.accepted else decision.reason
+        return Decision(decision.accepted, reason, decision.normalized, ids, exceptions)
     decision = _decide(node)
     ids, exceptions = _walk(node)
     return Decision(decision.accepted, decision.reason, decision.normalized, ids, exceptions)
 
 
-def evaluate_metadata(record: dict) -> Decision:
+def evaluate_metadata(record: dict, election: str | None = None) -> Decision:
     kind = record.get("metadata_kind")
     text = record.get("text") or ""
     if kind == "expression":
-        return evaluate_expression(text)
+        return evaluate_expression(text, election)
     if kind == "exact-alias":
         # L1: exact match after whitespace strip; case included.
         mapped = EXACT_ALIASES.get(text.strip())
@@ -406,21 +771,44 @@ def evaluate_metadata(record: dict) -> Decision:
     return Decision(False, "invalid")
 
 
-def notice_gate(decision: Decision, notice_status: str | None, notice_entry=None) -> Notice:
+def notice_gate(decision: Decision, notice_status: str | None, notice_entry=None, *, closure: bool = False) -> Notice:
     """L2: the ids that need notice evidence are explicit data.
 
     A row is evidenced when the inventory records a NOTICE file present in
     the artifact, or when the image notices file carries a valid sha-bound
     entry for this exact package (Chris 2026-11-18 ruling). An invalid or
     absent entry never satisfies; "unknown" stays unknown.
+
+    H2: ``closure=True`` (the shipped-closure path) extends enforcement to
+    every reproduction-required id (CLOSURE_NOTICE_REQUIRED). Evidence is a
+    shipped licence file OR a NOTICE entry carrying verbatim text;
+    ``artifact-opened-no-licence-file`` blocks unless NOTICE supplies the
+    text. A verified-absence entry proves absence but supplies no text, so
+    it cannot evidence a non-Apache reproduction id. Apache-2.0 keeps the
+    stricter ruling (any valid sha-bound entry, including verified-absence).
+    The inventory scope (``closure=False``) is unchanged: NOTICE_REQUIRED.
     """
-    if not (set(decision.ids) & NOTICE_REQUIRED):
+    required = tier_policy().closure_notice if closure else NOTICE_REQUIRED
+    ids = set(decision.ids) & required
+    if not ids:
         return Notice("not-applicable", False)
-    if notice_status == "notice-file-present" or valid_notice_entry(notice_entry):
-        return Notice("evidenced", False)
-    if notice_status == "unknown":
-        return Notice("unknown", True)
-    return Notice("gap", True)
+    if not closure:
+        if notice_status == "notice-file-present" or valid_notice_entry(notice_entry):
+            return Notice("evidenced", False)
+        if notice_status == "unknown":
+            return Notice("unknown", True)
+        return Notice("gap", True)
+    valid = valid_notice_entry(notice_entry)
+    text_entry = valid and notice_entry["kind"] in ("notice-file", "attribution-license")
+    shipped = notice_status in ("notice-file-present", "licence-file-present-no-notice")
+    for lid in sorted(ids):
+        if lid == "Apache-2.0":
+            ok = notice_status == "notice-file-present" or valid
+        else:
+            ok = shipped or text_entry
+        if not ok:
+            return Notice("unknown" if notice_status == "unknown" else "gap", True)
+    return Notice("evidenced", False)
 
 
 def _is_sha256(value) -> bool:
@@ -468,21 +856,113 @@ def index_notices(doc) -> dict:
     return index
 
 
+def validate_tier_record(record, kind: str) -> str | None:
+    """B1: structural validation of a data-bound disposition record. Returns
+    the first failure reason, or None when the record is well-formed."""
+    if not isinstance(record, dict):
+        return "tier-record-invalid"
+    if not _is_sha256(record.get("artifact_sha256")):
+        return "tier-record-invalid"
+    necessity = record.get("necessity_record")
+    if not isinstance(necessity, str) or not necessity.strip():
+        return "tier-record-invalid"
+    if kind in ("tier-b", "interim"):
+        conditions = record.get("conditions")
+        if (
+            not isinstance(conditions, dict)
+            or conditions.get("unmodified") is not True
+            or conditions.get("dynamic_link") is not True
+        ):
+            return "tier-conditions-unmet"
+        notice_id = conditions.get("notice_id")
+        if not isinstance(notice_id, str) or not notice_id:
+            return "tier-record-invalid"
+    if kind == "tier-b":
+        licence = record.get("licence")
+        if not isinstance(licence, str) or not licence:
+            return "tier-record-invalid"
+    if kind == "interim":
+        for field in ("caveat", "replacement"):
+            value = record.get(field)
+            if not isinstance(value, str) or not value.strip():
+                return "tier-record-invalid"
+    if kind == "not-shipped":
+        if record.get("class") not in ("not-shipped", "build-only"):
+            return "tier-record-invalid"
+        rationale = record.get("rationale")
+        if not isinstance(rationale, str) or not rationale.strip():
+            return "tier-record-invalid"
+        notice_id = record.get("notice_id")
+        if notice_id is not None and (not isinstance(notice_id, str) or not notice_id):
+            return "tier-record-invalid"
+    return None
+
+
+def resolve_tier(row: dict, notice_entry, lock_sha256s) -> Decision | None:
+    """B1/M5/L3: resolve a data-bound tier disposition for a row.
+
+    Returns None when no record binds this name@version (the caller keeps
+    the expression decision). A bound record must be structurally valid, its
+    NOTICE entry (when required) must exist, be valid and carry the same
+    artifact sha256, and its sha256 must be among the lock's artifact hashes
+    for that name@version when those are supplied. ``lock_sha256s=None``
+    means no lock data exists for the row (e.g. npm); the notice-entry sha
+    binding still applies. A valid NOT_SHIPPED record returns a non-accepted
+    ``not-shipped`` decision: suppressed at inventory scope, fail-closed in a
+    published closure.
+    """
+    key = f"{norm(str(row.get('name')))}@{row.get('version')}"
+    policy = tier_policy()
+    for table, kind in (
+        (policy.tier_b, "tier-b"),
+        (policy.interim, "interim"),
+        (policy.not_shipped, "not-shipped"),
+    ):
+        record = table.get(key)
+        if record is None:
+            continue
+        invalid = validate_tier_record(record, kind)
+        if invalid:
+            return Decision(False, invalid)
+        if kind == "not-shipped":
+            notice_id = record.get("notice_id")
+        else:
+            notice_id = record["conditions"]["notice_id"]
+        if notice_id:
+            if (
+                not valid_notice_entry(notice_entry)
+                or notice_entry.get("artifact_sha256") != record["artifact_sha256"]
+            ):
+                return Decision(False, "tier-notice-missing")
+        if lock_sha256s is not None and record["artifact_sha256"] not in lock_sha256s:
+            return Decision(False, "tier-binding-stale")
+        if kind == "not-shipped":
+            return Decision(False, "not-shipped")
+        ids: tuple[str, ...] = ()
+        if row.get("metadata_kind") == "expression":
+            ids = evaluate_expression(row.get("text") or "").ids
+        reason = "tier-b-accepted" if kind == "tier-b" else "interim-accepted"
+        return Decision(True, reason, None, ids, ())
+    return None
+
+
 def aggregate_image_notice(rows) -> Notice | None:
     """H2: the image's own notice evidence, aggregated over its closure.
 
     Rows are (decision, notice_status) or (decision, notice_status,
     notice_entry) tuples; the entry, when present, is the image notices-file
     evidence for that row. Returns None when no closure row was evaluated.
+    The closure scope enforces every reproduction-required id (H2).
     """
     if not rows:
         return None
     required = []
+    closure_notice = tier_policy().closure_notice
     for item in rows:
         decision, status = item[0], item[1]
         entry = item[2] if len(item) > 2 else None
-        if set(decision.ids) & NOTICE_REQUIRED:
-            required.append(notice_gate(decision, status, entry))
+        if set(decision.ids) & closure_notice:
+            required.append(notice_gate(decision, status, entry, closure=True))
     if not required:
         return Notice("not-applicable", False)
     if all(item.status == "evidenced" for item in required):
@@ -527,9 +1007,10 @@ def validate_contract_selection(contract: dict) -> list[dict]:
 
 
 def _decision_for_row(package: dict) -> Decision:
+    election = tier_policy().elections.get(f"{norm(str(package.get('name')))}@{package.get('version')}")
     if package.get("metadata_kind"):
-        return evaluate_metadata(package)
-    return evaluate_expression(package.get("text") or "")
+        return evaluate_metadata(package, election)
+    return evaluate_expression(package.get("text") or "", election)
 
 
 def image_gate(contract: dict) -> ImageResult:
@@ -579,19 +1060,42 @@ def image_gate(contract: dict) -> ImageResult:
     if raw_closure is None or raw_closure == []:
         findings.append({"reason": "missing-closure"})
     rows: list[tuple[Decision, str | None]] = []
+    notice_findings: list[dict] = []
     for package in raw_closure or []:
         if not isinstance(package, dict):
             findings.append({"reason": "inventory-invalid", "detail": f"closure row {package!r} is not a mapping"})
             continue
         decision = _decision_for_row(package)
-        rows.append((decision, package.get("notice_status"), package.get("notice_entry")))
         if not decision.accepted:
+            tier = resolve_tier(package, package.get("notice_entry"), package.get("artifact_sha256s"))
+            if tier is not None:
+                decision = tier
+        rows.append((decision, package.get("notice_status"), package.get("notice_entry")))
+        if decision.reason == "not-shipped":
+            # §4/§5 fail-closed: a measured-absent/build-only disposition
+            # appeared in a published closure. Promotion needs a fresh
+            # disposition, never a silent pass.
+            findings.append(
+                {
+                    "reason": "not-shipped-in-closure",
+                    "name": package.get("name"),
+                    "detail": "not-shipped/build-only record bound to a row that ships; re-disposition required",
+                }
+            )
+        elif not decision.accepted:
             findings.append(
                 {
                     "reason": "closure-not-allowed",
                     "name": package.get("name"),
                     "detail": decision.reason,
                 }
+            )
+        row_notice = notice_gate(
+            decision, package.get("notice_status"), package.get("notice_entry"), closure=True
+        )
+        if row_notice.blocks:
+            notice_findings.append(
+                {"reason": "closure-notice-evidence", "name": package.get("name"), "detail": row_notice.status}
             )
     expected = contract.get("expected_package_count")
     counts = contract.get("extra_package_counts")
@@ -617,6 +1121,7 @@ def image_gate(contract: dict) -> ImageResult:
         reason="published-image-allowed" if accepted else "published-image-rejected",
         findings=findings,
         notice_gate=aggregate_image_notice(rows),
+        notice_findings=notice_findings,
     )
 
 
@@ -769,8 +1274,14 @@ def marker_holds_on_release_target(marker: str | None) -> bool:
     return True
 
 
-def evaluate_inventory_packages(inventory: dict, notices=None) -> list[tuple[dict, Decision, Notice]]:
-    """Evaluate every inventory row. Structured error, never KeyError (M3)."""
+def evaluate_inventory_packages(inventory: dict, notices=None, lock_artifacts=None) -> list[tuple[dict, Decision, Notice]]:
+    """Evaluate every inventory row. Structured error, never KeyError (M3).
+
+    B1/M5: ``lock_artifacts`` maps name@version to the lock's artifact
+    sha256 list; it binds the tier dispositions to the shipped artifacts.
+    NOTICE enforcement here stays at inventory scope (NOTICE_REQUIRED); the
+    shipped-closure extension (H2) lives in image_gate.
+    """
     packages = inventory.get("packages")
     if not isinstance(packages, list):
         raise GateInputError("inventory-invalid", "inventory.packages is not a list")
@@ -778,10 +1289,15 @@ def evaluate_inventory_packages(inventory: dict, notices=None) -> list[tuple[dic
     for row in packages:
         if not isinstance(row, dict):
             raise GateInputError("inventory-invalid", f"inventory row {row!r} is not a mapping")
-        decision = evaluate_metadata(row)
+        decision = _decision_for_row(row)
         entry = None
         if notices is not None:
             entry = notices.get((norm(str(row.get("name"))), str(row.get("version"))))
+        if not decision.accepted:
+            key = f"{norm(str(row.get('name')))}@{row.get('version')}"
+            tier = resolve_tier(row, entry, (lock_artifacts or {}).get(key))
+            if tier is not None:
+                decision = tier
         notice = notice_gate(decision, row.get("notice_status"), entry)
         evaluated.append((row, decision, notice))
     return evaluated
@@ -808,9 +1324,20 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
     errors.extend(validate_inventory_binding(inventory, expected_candidate, expected_lock))
 
     notices = index_notices(doc.get("notices")) if doc.get("notices") is not None else {}
-    packages = evaluate_inventory_packages(inventory, notices) if isinstance(inventory, dict) else []
+    lock_artifacts = doc.get("lock_artifacts") or {}
+    if not isinstance(lock_artifacts, dict):
+        raise GateInputError("invalid-input", "lock_artifacts is not a mapping")
+    packages = (
+        evaluate_inventory_packages(inventory, notices, lock_artifacts) if isinstance(inventory, dict) else []
+    )
+    not_shipped = 0
     for row, decision, notice in packages:
-        if not decision.accepted:
+        if decision.reason == "not-shipped":
+            # §4/§5: a valid measured-absent/build-only disposition is outside
+            # the shipped closure; it is not an expression allowance and never
+            # passes a published closure (image_gate fails it closed there).
+            not_shipped += 1
+        elif not decision.accepted:
             findings.append({"reason": "package-not-accepted", "name": row.get("name"), "detail": decision.reason})
         if notice.blocks:
             findings.append({"reason": "notice-evidence", "name": row.get("name"), "detail": notice.status})
@@ -840,6 +1367,9 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
         findings.extend(
             {"image": name, **finding} for finding in result.findings if result.published_image_failed
         )
+        # H2: per-row shipped-closure notice gaps are real findings even when
+        # the expression contract passed (they also block release acceptance).
+        findings.extend({"image": name, **finding} for finding in result.notice_findings)
         # H4: a published image that is not accepted must reach exit 1 even when
         # its expression contract passed (e.g. only its NOTICE evidence failed).
         # excluded/runner-download are deliberately unaccepted, never failures.
@@ -856,6 +1386,7 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
             "packages": len(packages),
             "expression_allowed": allowed,
             "notice_blocking": blocking,
+            "not_shipped": not_shipped,
         },
         "errors": errors,
         "findings": findings,
