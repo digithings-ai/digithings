@@ -104,3 +104,41 @@ describe('goal reader', () => {
     expect(readGoal(markdown, 'admin', 'admin.md')).toEqual({ lane: 'admin', text: null });
   });
 });
+
+// L2 review probes (dashboard-l2-review-f726ce20.md). F1: the italic strip
+// must not eat underscores inside identifiers, while real emphasis still
+// strips. F2: a leading numbered list marker is not a sentence end.
+describe('goal reader L2 review probes', () => {
+  const probe = (body: string) => readGoal(`## Goal / current epic\n\n${body}\n`, 'dev', 'probe.md');
+  const expected = (text: string) => ({ lane: 'dev', text, src: 'probe.md:3', note: null });
+
+  it('F1: keeps underscores inside identifiers', () => {
+    expect(probe('Fix my_var_name and other_thing now.')).toEqual(
+      expected('Fix my_var_name and other_thing now.'),
+    );
+  });
+
+  it('F1: keeps double underscores inside identifiers', () => {
+    expect(probe('Fix my__var__name today.')).toEqual(expected('Fix my__var__name today.'));
+  });
+
+  it('F1: still strips single-underscore emphasis', () => {
+    expect(probe('_keep_ the rest.')).toEqual(expected('keep the rest.'));
+  });
+
+  it('F1: still strips double-underscore emphasis', () => {
+    expect(probe('__keep__ the rest.')).toEqual(expected('keep the rest.'));
+  });
+
+  it('F2: a numbered list marker with a period is not a sentence end', () => {
+    expect(probe('1. Ship the notes once the checklist is signed.')).toEqual(
+      expected('Ship the notes once the checklist is signed.'),
+    );
+  });
+
+  it('F2: a numbered list marker with a parenthesis is not a sentence end', () => {
+    expect(probe('2) Ship the notes once the checklist is signed.')).toEqual(
+      expected('Ship the notes once the checklist is signed.'),
+    );
+  });
+});
