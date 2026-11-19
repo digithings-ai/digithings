@@ -27,12 +27,14 @@ In this order, before writing any code:
 Before making any change to `digibot/`:
 
 - [ ] Read `ARCHITECTURE.md` Section 2 (Implementation State) and Section 3 (API Surface)
-- [ ] Run `pytest tests/ -m unit -k "digibot" -v` — passes before and after
+- [ ] Run `pytest ../tests/dc -m unit -v` from `digibot/` (or `pytest tests/dc -m unit -v` from the repo root) — 36 tests, passes before and after
 - [ ] Run `ruff check digibot/ && ruff format --check digibot/` — zero errors
 - [ ] Confirm `audit_log()` redaction is not weakened — keys containing `password`, `api_key`, `token`, `secret` must be `[REDACTED]`
 - [ ] Confirm `AUDIT_SINK_URL` POST failure is silently swallowed (fire-and-forget) — do not let it crash the heartbeat
 - [ ] Confirm no new HTTP server is added to digibot without explicit Phase 2 scope
-- [ ] Confirm drift check logs `drift_check_skipped` when digikey bearer is absent (expected in dev without `DIGIKEY_URL`)
+- [ ] Confirm the drift check logs `drift_check_skipped` when no digikey API key is set
+      (`DIGIBOT_DIGIKEY_API_KEY` / `DIGIKEY_API_KEY`) — the API key is the gate, not
+      `DIGIKEY_URL`, which defaults to `http://127.0.0.1:8005`
 
 ---
 
@@ -50,10 +52,12 @@ Beyond root `AGENTS.md`:
 - **Scheduler is separate from heartbeat**: `digibot schedule …` owns agent lifecycle
   (start/stop/pause/resume) and next-run persistence. Continuous mode is expressed as
   `interval_seconds` between isolated ticks — supervisors invoke `Scheduler.tick()` with an
-  explicit `runner=`, or call `digibot schedule tick` once a real runner is wired. The bare
-  CLI `schedule tick` builds its `Scheduler` with no runner (`_scheduler_from_args`), so it
-  falls back to `default_agent_runner`, which raises `AgentRunnerNotConfiguredError`: due
-  agents are recorded `error` and the command exits non-zero rather than reporting `ok`.
+  explicit `runner=`, or call `digibot schedule tick`. The bare CLI `schedule tick` builds
+  its `Scheduler` with `runner=_dispatch_agent` (`cli.py:105`), which routes
+  `web-watch-tick` to `monitors_tick.run_due_monitors()` — it fails on a missing
+  `DIGIBOT_DIGIKEY_API_KEY`, not on a missing runner — and sends every other agent name to
+  `default_agent_runner`, which raises `AgentRunnerNotConfiguredError`: due agents are
+  recorded `error` and the command exits non-zero rather than reporting `ok`.
   Do not merge the scheduler daemon into `heartbeat_runner`.
 - **AUDIT_SINK_URL is best-effort**: Any exception from the remote POST must be caught and swallowed. Never let audit sink failures propagate to the caller.
 - **No channel adapters**: Do not add Slack, Discord, Telegram, or WhatsApp integration. That is OpenClaw scope, Phase 2+.
@@ -63,14 +67,15 @@ Beyond root `AGENTS.md`:
 ## Test Commands
 
 ```bash
-# Unit tests (no stack required)
-pytest tests/ -m unit -k "digibot" -v
+# Unit tests (no stack required). Run from digibot/ — ../tests/dc is this
+# pyproject's testpaths; from the repo root the same suite is tests/dc.
+pytest ../tests/dc -m unit -v
 
 # Scheduler / cron tests
-pytest tests/dc/test_scheduler.py -v
+pytest ../tests/dc/test_scheduler.py -v
 
 # Single test file
-pytest tests/dc/test_audit.py -v
+pytest ../tests/dc/test_audit.py -v
 
 # Full unit suite
 make test-unit

@@ -1,6 +1,6 @@
 # Digi Heartbeat Checklist (Phase 3)
 
-**Purpose:** Read by the heartbeat agent every 30–60 minutes. Enables the agent to run checklist-driven tasks without human intervention (see root [SECURITY.md](../../SECURITY.md)).
+**Purpose:** The heartbeat agent only checks that this file exists — it never parses it. A found file produces one `heartbeat_checklist_seen` audit event with its path; the checklist below is for humans and for the future agent runtime. It enables checklist-driven tasks without human intervention (see root [SECURITY.md](../../SECURITY.md)).
 
 ## 1. Service health
 
@@ -10,9 +10,9 @@
 
 ## 2. Portfolio / strategy (when live)
 
-- [ ] Check ADDM drift (digiquant.addm.check_drift) for active strategies
-- [ ] If drift detected: trigger re-optimization workflow (Phase 3: stub)
-- **v0.1:** ADDM is a stub; drift is never reported. Re-optimization is not triggered.
+- [ ] Check ADDM drift (`GET {DIGIQUANT_URL}/check_drift?strategy_id=…`, needs a digikey bearer)
+- [ ] If drift detected: trigger re-optimization (`POST {DIGIQUANT_URL}/run_optimize`; needs `DIGIQUANT_DATA_DIR`, else `reoptimize_skipped`)
+- **v0.1:** drift is real, not a stub — the runner GETs `/check_drift` and POSTs `/run_optimize`. Without a digikey bearer it logs `drift_check_skipped`; drift only fires once the strategy has Sharpe history (≥3 observations).
 
 ## 3. Security checklist (every run)
 
@@ -40,5 +40,5 @@ To run the stack for 7 days without manual intervention:
 
 1. Start with heartbeat: `docker compose --profile heartbeat up -d` (or `make up-heartbeat`).
 2. Ensure `digiquant/results/audit` is persisted (default compose volume).
-3. Set `REOPTIMIZE_STRATEGY` in the heartbeat service if you use ADDM drift → re-optimize (stub returns no drift by default).
+3. Set `REOPTIMIZE_STRATEGY` in the heartbeat service if you use ADDM drift → re-optimize (drift needs a digikey bearer and Sharpe history; without `DIGIQUANT_DATA_DIR` the re-optimize step logs `reoptimize_skipped`).
 4. No live trading without human gates (SECURITY.md). Monitor audit log and health as needed.
