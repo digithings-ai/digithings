@@ -8,8 +8,9 @@ former digichat-ui entrypoints ship as subpaths of this package. No bundled
 data, and no network I/O at import time or in ordinary rendering. Network
 access is opt-in: `fetchRepoActivityLive` fetches GitHub only when a caller
 enables the live repo-activity refresh, and the chat image copy action fetches
-an image when it is a URL rather than a data URI. The tests inject a fake
-`fetch`, so the suite runs offline.
+an image when it is a URL rather than a data URI. The repo-activity,
+artifacts-panel and replay tests inject a fake `fetch` and run offline; the
+chat image copy action's network path is not covered by a test.
 
 ```tsx
 import { Terminal, ThemeProvider } from "@digithings-ai/ui";
