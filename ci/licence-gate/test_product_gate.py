@@ -50,9 +50,89 @@ class PolicyFileTests(unittest.TestCase):
         self.assertEqual(set(policy["notice_required"]), set(lg.NOTICE_REQUIRED))
         self.assertEqual(set(policy["forbidden_published_extras"]), set(lg.FORBIDDEN_PUBLISHED_EXTRAS))
         self.assertEqual(policy["exact_alias_row_counts"], {"Apache 2.0": 11, "Apache License 2.0": 3})
+        # B1/H2/M5/L3: the tier encoding is data; file and module must agree.
+        self.assertEqual(set(policy["closure_notice_required"]), set(lg.CLOSURE_NOTICE_REQUIRED))
+        self.assertEqual(set(policy["tier_c_restricted"]), set(lg.TIER_C_RESTRICTED))
+        self.assertEqual(policy["elections"], lg.ELECTIONS)
+        self.assertEqual(policy["tier_b_acceptances"], lg.TIER_B_ACCEPTANCES)
+        self.assertEqual(policy["interim_acceptances"], lg.INTERIM_ACCEPTANCES)
+        self.assertEqual(policy["not_shipped"], lg.NOT_SHIPPED)
         data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
         self.assertEqual(data.licenses_version, "8791eda")
         self.assertEqual(data.exceptions_version, policy["spdx_license_list_version"])
+
+    def test_tier_records_bind_to_the_committed_notice_entries(self) -> None:
+        # B1: every acceptance with a notice_id binds to a valid sha-bound
+        # entry whose artifact_sha256 equals the record's.
+        notices = json.loads((HERE / "notices.json").read_text())
+        indexed = {(entry["name"], entry["version"]): entry for entry in notices["entries"]}
+        for table in (lg.TIER_B_ACCEPTANCES, lg.INTERIM_ACCEPTANCES):
+            for key, record in table.items():
+                name, version = key.split("@")
+                entry = indexed.get((name, version))
+                self.assertIsNotNone(entry, f"no notice entry for {key}")
+                self.assertTrue(lg.valid_notice_entry(entry), key)
+                self.assertEqual(entry["artifact_sha256"], record["artifact_sha256"], key)
+        for key, record in lg.NOT_SHIPPED.items():
+            if not record.get("notice_id"):
+                continue
+            name, version = key.split("@")
+            entry = indexed.get((name, version))
+            self.assertIsNotNone(entry, f"no notice entry for {key}")
+            self.assertEqual(entry["artifact_sha256"], record["artifact_sha256"], key)
+
+    def test_tier_record_sha256s_are_pinned_in_the_lock(self) -> None:
+        # M5/L3: the bound artifact must be one the lock actually pins for
+        # that exact name@version; a re-lock that drops it fails here.
+        artifacts = rlg.lock_artifact_hashes(repo_root())
+        for table in (lg.TIER_B_ACCEPTANCES, lg.INTERIM_ACCEPTANCES, lg.NOT_SHIPPED):
+            for key, record in table.items():
+                if record["ecosystem"] != "pypi":
+                    continue
+                self.assertIn(rec_sha := record["artifact_sha256"], artifacts.get(key, []), key)
+
+
+class NecessityEvidenceTests(unittest.TestCase):
+    """M6: every disposition points at a committed, reviewable evidence file."""
+
+    def tearDown(self) -> None:
+        lg._injected_tier_policy = None
+
+    def test_every_disposition_has_committed_evidence(self) -> None:
+        root = repo_root()
+        for table in (lg.TIER_B_ACCEPTANCES, lg.INTERIM_ACCEPTANCES, lg.NOT_SHIPPED):
+            for key, record in table.items():
+                path = record["necessity_record"]
+                self.assertTrue(path.startswith("ci/licence-gate/evidence/"), f"{key} -> {path}")
+                self.assertNotIn(".agent-tmp", path, key)
+                self.assertTrue((root / path).is_file(), f"{key} -> {path}")
+
+    def test_missing_evidence_path_is_a_structured_error(self) -> None:
+        policy = json.loads((HERE / "licence-policy.json").read_text())
+        policy["tier_b_acceptances"]["certifi@2026.10.23"]["necessity_record"] = (
+            "ci/licence-gate/evidence/not-a-file.md"
+        )
+        data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
+        lg.set_policy_data(data)
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.assert_policy(policy, data, repo_root())
+        self.assertEqual(raised.exception.reason, "necessity-record-missing")
+
+    def test_interim_acceptance_in_a_closure_is_reported_as_pending(self) -> None:
+        # L2: green-but-unsettled. The replacement plan is visible in the report.
+        contracts = {
+            "img": {
+                "role": "published-image",
+                "closure": [{"name": "pypdfium2", "version": "5.12.1"}],
+            },
+            "other": {
+                "role": "excluded",
+                "closure": [{"name": "pypdfium2", "version": "5.12.1"}],
+            },
+        }
+        pending = rlg.pending_replacements(contracts)
+        self.assertEqual([item["package"] for item in pending], ["pypdfium2@5.12.1"])
+        self.assertIn("pypdf", pending[0]["replacement"])
 
 
 class InventoryTests(unittest.TestCase):

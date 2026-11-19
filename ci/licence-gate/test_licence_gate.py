@@ -41,6 +41,9 @@ LICENSE_IDS = (
     "LGPL-3.0-or-later",
     "CC-BY-4.0",
     "MIT-CMU",
+    "HPND",
+    "GPL-3.0-only",
+    "AGPL-3.0-only",
 )
 
 VERSION = "8791eda"
@@ -366,11 +369,16 @@ class ImageNoticeCompositionTests(unittest.TestCase):
         self.assertFalse(result.notice_gate.blocks)
 
     def test_no_notice_required_aggregates_not_applicable(self) -> None:
+        # H2: MIT now requires closure notice evidence; a licence with no
+        # reproduction duty (0BSD) is the genuine not-applicable case, even
+        # with an unknown notice status.
         result = lg.image_gate(
             {
                 "role": "published-image",
                 "extras": ["server"],
-                "closure": [mit_row("a")],
+                "closure": [
+                    {"metadata_kind": "expression", "text": "0BSD", "name": "a", "notice_status": "unknown"}
+                ],
                 "expected_package_count": 1,
                 "extra_package_counts": {"server": 1},
             }
@@ -757,6 +765,416 @@ class EndToEndGateTests(unittest.TestCase):
                     ),
                     report["findings"],
                 )
+
+
+class ElectionTests(unittest.TestCase):
+    """B1: OR-elections are data applied by the parser; the default is unchanged."""
+
+    def test_recorded_election_selects_one_or_side(self) -> None:
+        decision = lg.evaluate_expression("(MPL-2.0 OR Apache-2.0)", election="Apache-2.0")
+        self.assertTrue(decision.accepted)
+        self.assertEqual(decision.reason, "or-elected")
+        self.assertEqual(decision.ids, ("Apache-2.0",))
+
+    def test_election_must_be_a_side_of_the_expression(self) -> None:
+        decision = lg.evaluate_expression("(MPL-2.0 OR Apache-2.0)", election="MIT")
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "election-not-in-expression")
+
+    def test_election_on_a_non_or_fails_closed(self) -> None:
+        decision = lg.evaluate_expression("MIT", election="MIT")
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "election-not-an-or")
+
+    def test_elected_side_must_itself_be_allowed(self) -> None:
+        decision = lg.evaluate_expression("(MPL-2.0 OR GPL-2.0-only)", election="GPL-2.0-only")
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "tier-c-restricted")
+
+    def test_default_or_still_requires_every_side(self) -> None:
+        decision = lg.evaluate_expression("(MPL-2.0 OR Apache-2.0)")
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "or-not-elected")
+
+    def test_dompurify_row_is_elected_through_the_data(self) -> None:
+        row = {
+            "metadata_kind": "expression",
+            "text": "(MPL-2.0 OR Apache-2.0)",
+            "name": "dompurify",
+            "version": "3.4.17",
+        }
+        decision = lg._decision_for_row(row)
+        self.assertTrue(decision.accepted)
+        self.assertEqual(decision.reason, "or-elected")
+        self.assertEqual(decision.ids, ("Apache-2.0",))
+
+    def test_election_is_version_bound(self) -> None:
+        # M5: a version bump drops the election; the OR reverts to the default.
+        row = {
+            "metadata_kind": "expression",
+            "text": "(MPL-2.0 OR Apache-2.0)",
+            "name": "dompurify",
+            "version": "3.4.18",
+        }
+        decision = lg._decision_for_row(row)
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "or-not-elected")
+
+
+class TierEncodingTests(unittest.TestCase):
+    """B1/M5/L3: tier acceptances are data-bound records, not licence-id allowances."""
+
+    def _entry(self, name: str, version: str, sha: str, kind: str = "attribution-license") -> dict:
+        return {
+            "name": name,
+            "version": version,
+            "ecosystem": "pypi",
+            "kind": kind,
+            "artifact_sha256": sha,
+            "digest_verified": True,
+            "member_count": 5,
+            "names_digest": "b" * 64,
+            "source_file": f"{name}/LICENSE" if kind != "verified-absence" else None,
+            "source_file_sha256": "c" * 64 if kind != "verified-absence" else None,
+            "text_sha256": "d" * 64 if kind != "verified-absence" else None,
+        }
+
+    def _row(self, name: str, version: str, text: str) -> dict:
+        return {
+            "metadata_kind": "expression",
+            "text": text,
+            "name": name,
+            "version": version,
+            "notice_status": "licence-file-present-no-notice",
+        }
+
+    def test_mpl_and_lgpl_are_not_blanket_approved(self) -> None:
+        # B1: the exact loophole the review forbids — approved += [MPL, LGPL].
+        self.assertNotIn("MPL-2.0", lg.APPROVED)
+        self.assertNotIn("MPL-1.1", lg.APPROVED)
+        self.assertNotIn("LGPL-3.0-only", lg.APPROVED)
+        self.assertFalse(lg.evaluate_expression("MPL-2.0").accepted)
+        self.assertFalse(lg.evaluate_expression("LGPL-3.0-only").accepted)
+
+    def test_tier_a_allowlist_is_closed_and_includes_mit_cmu_hpnd(self) -> None:
+        # L3: exactly the ids in APPROVED; MIT-CMU + HPND added for pillow.
+        self.assertIn("MIT-CMU", lg.APPROVED)
+        self.assertIn("HPND", lg.APPROVED)
+        self.assertTrue(lg.evaluate_expression("MIT-CMU").accepted)
+        self.assertTrue(lg.evaluate_expression("HPND").accepted)
+        self.assertEqual(lg.evaluate_expression("GPL-3.0-only").reason, "tier-c-restricted")
+        self.assertEqual(lg.evaluate_expression("AGPL-3.0-only").reason, "tier-c-restricted")
+
+    def test_tier_b_record_accepts_the_bound_artifact(self) -> None:
+        record = lg.TIER_B_ACCEPTANCES["certifi@2026.10.23"]
+        row = self._row("certifi", "2026.10.23", "MPL-2.0")
+        entry = self._entry("certifi", "2026.10.23", record["artifact_sha256"])
+        decision = lg.resolve_tier(row, entry, [record["artifact_sha256"]])
+        self.assertTrue(decision.accepted)
+        self.assertEqual(decision.reason, "tier-b-accepted")
+        self.assertEqual(decision.ids, ("MPL-2.0",))
+
+    def test_tier_b_version_bump_drops_the_record(self) -> None:
+        # M5/L3: the gate fails when the bound version changes.
+        record = lg.TIER_B_ACCEPTANCES["certifi@2026.10.23"]
+        row = self._row("certifi", "2027.1.1", "MPL-2.0")
+        entry = self._entry("certifi", "2027.1.1", record["artifact_sha256"])
+        self.assertIsNone(lg.resolve_tier(row, entry, [record["artifact_sha256"]]))
+        self.assertFalse(lg._decision_for_row(row).accepted)
+
+    def test_tier_b_sha_outside_the_lock_is_stale(self) -> None:
+        record = lg.TIER_B_ACCEPTANCES["certifi@2026.10.23"]
+        row = self._row("certifi", "2026.10.23", "MPL-2.0")
+        entry = self._entry("certifi", "2026.10.23", record["artifact_sha256"])
+        decision = lg.resolve_tier(row, entry, ["0" * 64])
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "tier-binding-stale")
+
+    def test_tier_b_requires_the_bound_notice_entry(self) -> None:
+        record = lg.TIER_B_ACCEPTANCES["psycopg@3.3.4"]
+        row = self._row("psycopg", "3.3.4", "LGPL-3.0-only")
+        decision = lg.resolve_tier(row, None, [record["artifact_sha256"]])
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "tier-notice-missing")
+
+    def test_tier_b_notice_sha_must_match_the_record(self) -> None:
+        record = lg.TIER_B_ACCEPTANCES["psycopg-binary@3.3.4"]
+        row = self._row("psycopg-binary", "3.3.4", "LGPL-3.0-only")
+        entry = self._entry("psycopg-binary", "3.3.4", "f" * 64)
+        decision = lg.resolve_tier(row, entry, [record["artifact_sha256"]])
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "tier-notice-missing")
+
+    def test_tier_b_conditions_must_be_attested(self) -> None:
+        record = dict(lg.TIER_B_ACCEPTANCES["tqdm@4.70.0"])
+        record["conditions"] = dict(record["conditions"], unmodified=False)
+        self.assertEqual(lg.validate_tier_record(record, "tier-b"), "tier-conditions-unmet")
+        record["conditions"] = dict(record["conditions"], unmodified=True, dynamic_link=False)
+        self.assertEqual(lg.validate_tier_record(record, "tier-b"), "tier-conditions-unmet")
+
+    def test_tier_b_record_shape_is_validated(self) -> None:
+        record = dict(lg.TIER_B_ACCEPTANCES["tqdm@4.70.0"])
+        record["artifact_sha256"] = "nope"
+        self.assertEqual(lg.validate_tier_record(record, "tier-b"), "tier-record-invalid")
+        record = dict(lg.TIER_B_ACCEPTANCES["tqdm@4.70.0"])
+        record["necessity_record"] = ""
+        self.assertEqual(lg.validate_tier_record(record, "tier-b"), "tier-record-invalid")
+
+    def test_interim_acceptance_is_bound_and_caveated(self) -> None:
+        # L2: the pypdfium2 fallback is data-bound, discloses the icu caveat
+        # and names the pending replacement.
+        record = lg.INTERIM_ACCEPTANCES["pypdfium2@5.12.1"]
+        row = {
+            "metadata_kind": "non-expression",
+            "text": "",
+            "name": "pypdfium2",
+            "version": "5.12.1",
+            "notice_status": "licence-file-present-no-notice",
+        }
+        entry = self._entry("pypdfium2", "5.12.1", record["artifact_sha256"])
+        decision = lg.resolve_tier(row, entry, [record["artifact_sha256"]])
+        self.assertTrue(decision.accepted)
+        self.assertEqual(decision.reason, "interim-accepted")
+        self.assertIn("GPL", record["caveat"])
+        self.assertIn("Autoconf", record["caveat"])
+        self.assertIn("pypdf", record["replacement"])
+        broken = dict(record)
+        broken["caveat"] = ""
+        self.assertEqual(lg.validate_tier_record(broken, "interim"), "tier-record-invalid")
+        missing = lg.resolve_tier(row, None, [record["artifact_sha256"]])
+        self.assertEqual(missing.reason, "tier-notice-missing")
+
+    def test_not_shipped_row_passes_inventory_but_not_a_published_closure(self) -> None:
+        record = lg.NOT_SHIPPED["tld@0.13.2"]
+        row = self._row("tld", "0.13.2", TLD)
+        entry = self._entry("tld", "0.13.2", record["artifact_sha256"])
+        key = "tld@0.13.2"
+        doc = {
+            "candidate_sha": "c" * 40,
+            "lock_sha256": "d" * 40,
+            "inventory": {"candidate_sha": "c" * 40, "lock_sha256": "d" * 40, "packages": [row]},
+            "notices": {"entries": [entry]},
+            "lock_artifacts": {key: [record["artifact_sha256"]]},
+            "images": {
+                "discovered": ["x/Dockerfile"],
+                "contracts": {"x": {"role": "excluded", "path": "x/Dockerfile", "exclusion": "scope"}},
+            },
+        }
+        code, report = lg.run_gate(doc)
+        self.assertEqual(code, 0, json.dumps(report, indent=2)[:2000])
+        self.assertEqual(report["counts"]["not_shipped"], 1)
+        self.assertEqual(report["counts"]["expression_allowed"], 0)
+        # The same row shipping in a published closure fails closed.
+        doc["images"]["contracts"]["x"] = {
+            "role": "published-image",
+            "path": "x/Dockerfile",
+            "extras": ["server"],
+            "closure": [dict(row, notice_entry=entry, artifact_sha256s=[record["artifact_sha256"]])],
+            "expected_package_count": 1,
+            "extra_package_counts": {"server": 1},
+        }
+        code, report = lg.run_gate(doc)
+        self.assertEqual(code, 1)
+        self.assertIn("not-shipped-in-closure", {f["reason"] for f in report["findings"]})
+
+    def test_not_shipped_version_bump_drops_the_record(self) -> None:
+        record = lg.NOT_SHIPPED["pandas@3.0.5"]
+        row = {
+            "metadata_kind": "prose",
+            "text": "",
+            "name": "pandas",
+            "version": "3.1.0",
+            "notice_status": "licence-file-present-no-notice",
+        }
+        entry = self._entry("pandas", "3.1.0", record["artifact_sha256"])
+        self.assertIsNone(lg.resolve_tier(row, entry, [record["artifact_sha256"]]))
+
+
+class TierPolicyInjectionTests(unittest.TestCase):
+    """B1: the committed policy file is the runtime source of truth, so the
+    tier tables are read from it rather than hard-coded per row."""
+
+    def tearDown(self) -> None:
+        lg._injected_tier_policy = None
+
+    def _policy(self) -> dict:
+        return {
+            "elections": {"or-pkg@1.0.0": "MIT"},
+            "tier_b_acceptances": {
+                "or-pkg@1.0.0": {
+                    "ecosystem": "pypi",
+                    "licence": "MPL-2.0",
+                    "artifact_sha256": "a" * 64,
+                    "necessity_record": "ci/licence-gate/evidence/or-pkg.md",
+                    "conditions": {
+                        "unmodified": True,
+                        "dynamic_link": True,
+                        "notice_id": "or-pkg@1.0.0",
+                    },
+                }
+            },
+            "interim_acceptances": {},
+            "not_shipped": {},
+            "tier_c_restricted": ["GPL-3.0-only"],
+            "closure_notice_required": ["MIT"],
+        }
+
+    def _entry(self) -> dict:
+        return {
+            "name": "or-pkg",
+            "version": "1.0.0",
+            "ecosystem": "pypi",
+            "kind": "attribution-license",
+            "artifact_sha256": "a" * 64,
+            "digest_verified": True,
+            "member_count": 3,
+            "names_digest": "b" * 64,
+            "source_file": "sdist:or-pkg-1.0.0.tar.gz:LICENSE",
+            "source_file_sha256": "c" * 64,
+            "text_sha256": "d" * 64,
+            "excerpt": "Copyright 2026 Someone",
+        }
+
+    def test_injected_tables_drive_the_decisions(self) -> None:
+        row = {
+            "metadata_kind": "expression",
+            "text": "MPL-2.0",
+            "name": "or-pkg",
+            "version": "1.0.0",
+            "notice_status": "licence-file-present-no-notice",
+        }
+        # Nothing binds or-pkg until the policy is injected.
+        self.assertIsNone(lg.resolve_tier(row, self._entry(), ["a" * 64]))
+        lg.set_tier_policy(self._policy())
+        decision = lg.resolve_tier(row, self._entry(), ["a" * 64])
+        self.assertTrue(decision.accepted)
+        self.assertEqual(decision.reason, "tier-b-accepted")
+
+    def test_injected_sets_replace_the_defaults(self) -> None:
+        self.assertEqual(lg.evaluate_expression("AGPL-3.0-only").reason, "tier-c-restricted")
+        lg.set_tier_policy(self._policy())
+        self.assertEqual(lg.evaluate_expression("AGPL-3.0-only").reason, "not-approved")
+        self.assertEqual(lg.evaluate_expression("GPL-3.0-only").reason, "tier-c-restricted")
+        self.assertEqual(lg.tier_policy().closure_notice, frozenset({"MIT"}))
+
+    def test_malformed_record_is_a_structured_input_error(self) -> None:
+        policy = self._policy()
+        policy["tier_b_acceptances"]["or-pkg@1.0.0"]["artifact_sha256"] = "nope"
+        with self.assertRaises(lg.GateInputError) as raised:
+            lg.load_tier_policy(policy)
+        self.assertEqual(raised.exception.reason, "tier-policy-invalid")
+        policy = self._policy()
+        policy["not_shipped"] = {"no-version@": {}}
+        with self.assertRaises(lg.GateInputError) as raised:
+            lg.load_tier_policy(policy)
+        self.assertEqual(raised.exception.reason, "tier-policy-invalid")
+
+
+class ClosureNoticeTests(unittest.TestCase):
+    """H2: NOTICE enforcement extends to every reproduction-required id,
+    scoped to the shipped closure (never the whole inventory)."""
+
+    def _contract(self, rows: list) -> dict:
+        return {
+            "role": "published-image",
+            "extras": ["server"],
+            "closure": rows,
+            "expected_package_count": len(rows),
+            "extra_package_counts": {"server": len(rows)},
+        }
+
+    def _entry(self, kind: str) -> dict:
+        return {
+            "name": "a",
+            "version": "1.0.0",
+            "ecosystem": "pypi",
+            "kind": kind,
+            "artifact_sha256": "a" * 64,
+            "digest_verified": True,
+            "member_count": 5,
+            "names_digest": "b" * 64,
+            "source_file": "a/LICENSE" if kind != "verified-absence" else None,
+            "source_file_sha256": "c" * 64 if kind != "verified-absence" else None,
+            "text_sha256": "d" * 64 if kind != "verified-absence" else None,
+        }
+
+    def test_mit_with_shipped_licence_file_is_evidenced(self) -> None:
+        result = lg.image_gate(self._contract([mit_row("a", notice_status="licence-file-present-no-notice")]))
+        self.assertEqual(result.notice_gate.status, "evidenced")
+        self.assertEqual(result.notice_findings, [])
+
+    def test_mit_artifact_opened_no_licence_file_blocks(self) -> None:
+        result = lg.image_gate(self._contract([mit_row("a", notice_status="artifact-opened-no-licence-file")]))
+        self.assertTrue(result.notice_gate.blocks)
+        self.assertEqual(result.notice_findings[0]["reason"], "closure-notice-evidence")
+        self.assertEqual(result.notice_findings[0]["name"], "a")
+        # The expression contract still passes; the failure is notice-evidence.
+        self.assertTrue(result.expression_contract_accepted)
+        self.assertEqual(lg.release_gate(result).reason, "notice-evidence")
+
+    def test_mit_text_entry_evidences_an_opened_artifact(self) -> None:
+        row = mit_row("a", notice_status="artifact-opened-no-licence-file")
+        row["notice_entry"] = self._entry("attribution-license")
+        result = lg.image_gate(self._contract([row]))
+        self.assertFalse(result.notice_gate.blocks)
+        self.assertEqual(result.notice_findings, [])
+
+    def test_verified_absence_supplies_no_text_for_mit(self) -> None:
+        row = mit_row("a", notice_status="artifact-opened-no-licence-file")
+        row["notice_entry"] = self._entry("verified-absence")
+        result = lg.image_gate(self._contract([row]))
+        self.assertTrue(result.notice_gate.blocks)
+
+    def test_apache_verified_absence_still_evidences(self) -> None:
+        # Chris's 2026-11-18 ruling is preserved for Apache-2.0.
+        row = apache_row("b", notice_status="licence-file-present-no-notice")
+        row["notice_entry"] = self._entry("verified-absence")
+        result = lg.image_gate(self._contract([row]))
+        self.assertFalse(result.notice_gate.blocks)
+
+    def test_mit_unknown_blocks_in_closure_but_not_in_inventory(self) -> None:
+        # E19 stays true at inventory scope; H2 enforces in the closure.
+        notice = lg.notice_gate(lg.evaluate_expression("MIT"), "unknown")
+        self.assertEqual(notice.status, "not-applicable")
+        self.assertFalse(notice.blocks)
+        result = lg.image_gate(self._contract([mit_row("a", "unknown")]))
+        self.assertTrue(result.notice_gate.blocks)
+        self.assertEqual(result.notice_gate.status, "unknown")
+
+    def test_mixed_or_needs_evidence_for_every_required_side(self) -> None:
+        # chonkie-core shape: MIT OR Apache-2.0 with a verified-absence entry.
+        # Apache is evidenced by the ruling; MIT still needs shipped text.
+        row = {
+            "metadata_kind": "expression",
+            "text": "MIT OR Apache-2.0",
+            "name": "a",
+            "notice_status": "artifact-opened-no-licence-file",
+            "notice_entry": self._entry("verified-absence"),
+        }
+        result = lg.image_gate(self._contract([row]))
+        self.assertTrue(result.notice_gate.blocks)
+
+    def test_closure_notice_findings_reach_exit_one_with_row_detail(self) -> None:
+        doc = {
+            "candidate_sha": "c" * 40,
+            "lock_sha256": "d" * 40,
+            "inventory": {"candidate_sha": "c" * 40, "lock_sha256": "d" * 40, "packages": [mit_row("a")]},
+            "images": {
+                "discovered": ["x/Dockerfile"],
+                "contracts": {
+                    "x": dict(
+                        self._contract([mit_row("a", notice_status="artifact-opened-no-licence-file")]),
+                        path="x/Dockerfile",
+                    )
+                },
+            },
+        }
+        code, report = lg.run_gate(doc)
+        self.assertEqual(code, 1)
+        row_findings = [f for f in report["findings"] if f.get("reason") == "closure-notice-evidence"]
+        self.assertEqual(len(row_findings), 1)
+        self.assertEqual(row_findings[0]["name"], "a")
+        self.assertEqual(report["images"]["x"]["release_acceptance"]["reason"], "notice-evidence")
 
 
 if __name__ == "__main__":
