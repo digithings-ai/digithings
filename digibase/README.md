@@ -19,7 +19,11 @@ pip install -e "./digibase"
 pip install -e "./digibase[otel]"   # tracing
 ```
 
-See [ARCHITECTURE.md](../ARCHITECTURE.md) for API compatibility and versioning.
+See [ARCHITECTURE.md § Cross-Reference](../ARCHITECTURE.md#cross-reference-per-component-architecture-docs)
+for the shared error envelope every service depends on and the cross-service
+compatibility rule (prefer the same git SHA across all services in production).
+There is no separate API-compatibility/versioning section: digibase is pre-1.0
+(`0.1.0`) and its `ApiErrorEnvelope` shape is the stable fleet-wide contract.
 
 ### digibase data plane (roadmap)
 

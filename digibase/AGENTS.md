@@ -22,7 +22,10 @@ In this order, before writing any code:
 Before making any change to `digibase/`:
 
 - [ ] Read `ARCHITECTURE.md` Section 1 (Role 1 vs Role 2 distinction) and Section 3 (API Surface)
-- [ ] Run `pytest tests/ -m unit -k "digibase" -v` — passes before and after
+- [ ] Run `pytest tests/db -m unit -v` — 358 tests, passes before and after (the
+      digibase suite lives in `tests/db/`. A root `-k "digibase"` filter finds only
+      two repo-script tests that mention the component name — dogfood compile and
+      board-area label — and none of the 358)
 - [ ] Run `ruff check digibase/ && ruff format --check digibase/` — zero errors
 - [ ] Confirm no side effects at import time — all library functions must be pure or accept explicit parameters
 - [ ] Confirm `ApiErrorEnvelope` shape is unchanged (or versioned) — every service depends on this error structure
@@ -48,11 +51,13 @@ Beyond root `AGENTS.md`:
 ## Test Commands
 
 ```bash
-# Unit tests (no stack required)
-pytest tests/ -m unit -k "digibase" -v
+# Unit tests (no stack required). The suite is tests/db/; a root `-k "digibase"`
+# filter matches only two repo-script tests that mention the component name, and
+# none of the 358 digibase tests.
+pytest tests/db -m unit -v
 
 # Single test file
-pytest tests/digibase/test_errors.py -v
+pytest tests/db/test_unhandled_500_request_id.py -v
 
 # Full unit suite
 make test-unit
