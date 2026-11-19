@@ -3,9 +3,24 @@
 from __future__ import annotations
 
 import os
+import shutil
 import sqlite3
+from pathlib import Path
 
 import pytest
+
+
+def resolve_wrangler_runtime(root: Path) -> Path | None:
+    """The Wrangler binary for the local D1 fixture: repo-relative, then PATH.
+
+    Never a personal absolute path. ``root`` is the repository root (the
+    monorepo layout installs Wrangler into ``node_modules/.bin``).
+    """
+    candidate = root / "node_modules" / ".bin" / "wrangler"
+    if candidate.is_file():
+        return candidate
+    found = shutil.which("wrangler")
+    return Path(found) if found else None
 
 
 def sql_statements(script):
@@ -51,7 +66,12 @@ def local_d1_client():
 
     root = Path(__file__).resolve().parents[3]
     fixtures = Path(__file__).resolve().parent / "fixtures"
-    runtime = Path("/Users/chrisstefan/Code/digithings/node_modules/.bin/wrangler")
+    runtime = resolve_wrangler_runtime(root)
+    if runtime is None:
+        pytest.fail(
+            "local D1 prerequisite: no Wrangler binary found "
+            "(repo node_modules/.bin/wrangler or on PATH)"
+        )
     scratch_root = root / ".agent-tmp/d1-58"
     scratch_root.mkdir(parents=True, exist_ok=True)
     scratch = Path(tempfile.mkdtemp(prefix="runtime-", dir=scratch_root))
