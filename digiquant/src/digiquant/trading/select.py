@@ -64,6 +64,11 @@ def _levels(candidate: SetupCandidate) -> tuple[float | None, float | None, list
     )
 
 
+def _figure(value: float | None, unit: str = "") -> str:
+    """A figure, or the truth about its absence. Never a zero standing in for missing."""
+    return "not reported" if value is None else f"{value:.2f}{unit}"
+
+
 def _reason(terms: ScoreTerms, evaluation: Evaluation) -> str:
     """Why this candidate, and what the half it did not compete on actually did.
 
@@ -76,8 +81,9 @@ def _reason(terms: ScoreTerms, evaluation: Evaluation) -> str:
         f"chosen on terms: trend {terms.trend:.2f}, volatility {terms.volatility:.2f}, "
         f"sample {terms.sample:.2f} (total {terms.total:.2f}); "
         f"held-out (not used to choose): {held.num_trades} trades, "
-        f"{held.total_return_pct:.2f}% return, {held.sharpe_ratio:.2f} sharpe, "
-        f"{held.max_drawdown_pct:.2f}% drawdown"
+        f"{_figure(held.total_return_pct, '%')} return, "
+        f"{_figure(held.sharpe_ratio)} sharpe, "
+        f"{_figure(held.max_drawdown_pct, '%')} drawdown"
     )
 
 

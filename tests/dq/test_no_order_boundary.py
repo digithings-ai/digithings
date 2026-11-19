@@ -23,6 +23,9 @@ reports it, so a green run cannot be a matcher that never matches.
   could import a broker transitively; that is not followed here.
 - Attribute use is out of scope: `os.environ`, a credential read through an
   allowed module, and a raw socket built from `__import__` are not scanned.
+- A banned module reached through its bare parent is not caught either: the ban
+  is on `urllib.request`, so `import urllib` followed by
+  `urllib.request.urlopen(...)` reads as `urllib` and passes.
 
 The broker and execution trees, their authorisation and their review remain the
 real boundary; this test exists so a direct import cannot land unnoticed.

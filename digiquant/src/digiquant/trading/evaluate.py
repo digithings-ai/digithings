@@ -62,7 +62,7 @@ def _chronological(bars: Sequence[Any]) -> list[Any]:
             "bars are only partly dated, so they keep the caller's order; the split "
             "assumes that order is chronological",
             UserWarning,
-            stacklevel=2,
+            stacklevel=3,
         )
         return list(bars)
     return sorted(bars, key=lambda bar: str(bar.get("date") if isinstance(bar, dict) else bar.date))
