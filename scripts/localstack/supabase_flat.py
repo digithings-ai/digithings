@@ -45,10 +45,12 @@ from pathlib import Path
 from typing import List, Mapping, Optional, Sequence
 
 try:  # imported as part of the scripts package
-    from .supabase_ports import PORT_KEYS, api_port as env_api_port, ports_for_api_port
+    from .supabase_ports import PORT_KEYS, ports_for_api_port
+    from .supabase_ports import api_port as env_api_port
 except ImportError:  # run as a script
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from supabase_ports import PORT_KEYS, api_port as env_api_port, ports_for_api_port
+    from supabase_ports import PORT_KEYS, ports_for_api_port
+    from supabase_ports import api_port as env_api_port
 
 #: The checked-in Supabase project dir, relative to the repository root.
 PROJECT_REL = "digiquant/supabase"

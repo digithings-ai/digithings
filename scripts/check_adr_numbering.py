@@ -47,7 +47,10 @@ NAME_RE = re.compile(r"^(?P<num>\d+)-(?P<slug>.+)\.md$")
 
 # Numbers deliberately never allocated, with the reason recorded here so a gap
 # is a decision on the record rather than an oversight. Keep the reason short.
-ALLOWED_GAPS: dict[int, str] = {}
+ALLOWED_GAPS: dict[int, str] = {
+    30: "never allocated (gap between ADR 0029 and 0032)",
+    31: "never allocated (gap between ADR 0029 and 0032)",
+}
 
 
 @dataclass(frozen=True)

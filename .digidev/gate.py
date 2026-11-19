@@ -48,7 +48,7 @@ def load(repo):
         return None, f"no review record at {RECORD}; run a review first"
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception as exc:  # noqa: BLE001 - any parse failure is a failure
+    except Exception as exc:
         return None, f"review record is not valid JSON: {exc}"
     if not isinstance(data, dict) or not isinstance(data.get("findings"), list):
         return None, "review record has no findings list"
