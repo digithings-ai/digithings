@@ -100,3 +100,18 @@ def test_scoring_uses_the_in_sample_half_not_the_holdout() -> None:
     picked = select([a, b], {"weak": weak_in, "strong": strong_out}, run_date="2026-11-19")[0]
     assert picked.suggestion is not None
     assert picked.suggestion.candidate_id == "weak"
+
+
+def test_the_reason_carries_the_heldout_numbers_it_did_not_choose_on() -> None:
+    ev = Evaluation(
+        candidate_id="c1",
+        in_sample=SideSummary(
+            num_trades=40, total_return_pct=5.0, sharpe_ratio=1.0, max_drawdown_pct=-3.0
+        ),
+        held_out=SideSummary(
+            num_trades=12, total_return_pct=1.25, sharpe_ratio=0.5, max_drawdown_pct=-2.5
+        ),
+    )
+    picked = select([_candidate("c1")], {"c1": ev}, run_date="2026-11-19")[0]
+    assert "held-out (not used to choose)" in picked.reason
+    assert "12 trades" in picked.reason

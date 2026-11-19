@@ -64,10 +64,20 @@ def _levels(candidate: SetupCandidate) -> tuple[float | None, float | None, list
     )
 
 
-def _reason(terms: ScoreTerms) -> str:
+def _reason(terms: ScoreTerms, evaluation: Evaluation) -> str:
+    """Why this candidate, and what the half it did not compete on actually did.
+
+    The holdout never picks the winner — that would turn it into the selection set
+    — so its numbers are carried here as evidence instead, where a reader can see
+    whether the choice generalised.
+    """
+    held = evaluation.held_out
     return (
         f"chosen on terms: trend {terms.trend:.2f}, volatility {terms.volatility:.2f}, "
-        f"sample {terms.sample:.2f} (total {terms.total:.2f})"
+        f"sample {terms.sample:.2f} (total {terms.total:.2f}); "
+        f"held-out (not used to choose): {held.num_trades} trades, "
+        f"{held.total_return_pct:.2f}% return, {held.sharpe_ratio:.2f} sharpe, "
+        f"{held.max_drawdown_pct:.2f}% drawdown"
     )
 
 
@@ -129,11 +139,11 @@ def select(
                     stop=stop,
                     targets=targets,
                     terms=winner_terms,
-                    reason=_reason(winner_terms),
+                    reason=_reason(winner_terms, evaluations[winner.candidate_id]),
                 ),
-                reason=_reason(winner_terms)
+                reason=_reason(winner_terms, evaluations[winner.candidate_id])
                 if len(scored) == 1
-                else f"{_reason(winner_terms)}; best of {len(scored)}",
+                else f"{_reason(winner_terms, evaluations[winner.candidate_id])}; best of {len(scored)}",
             )
         )
 

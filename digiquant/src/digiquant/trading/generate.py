@@ -22,6 +22,14 @@ class GenerationReport(BaseModel):
     candidates: list[SetupCandidate] = Field(default_factory=list)
     capped: dict[str, int] = Field(default_factory=dict)
     total_before_cap: int = 0
+    calibration_window: str | None = None
+    """The span the calibrated parameters were fit on, when the source records it.
+
+    `None` means unrecorded, which is the honest answer for a grid handed in as a
+    plain mapping: a candidate whose parameters were fit over a window that
+    includes the held-out half has a holdout in name only, and that cannot be
+    detected after the fact.
+    """
 
 
 def load_grids(path: str | Path | None = None) -> dict[str, list[dict[str, float]]]:
