@@ -1,8 +1,10 @@
 /**
  * Studio config verbs (leaf S2): get, set, unset, validate, diff.
+ * Studio bundle verbs (leaf S3): export, import.
  *
- * No TTY and no stdin. Agents call this with a config path. JSON goes to
- * stdout. Exit 0 is ok, 1 is invalid, 2 is an IO failure.
+ * No TTY and no stdin. Agents call this with a config path (or, for import, a
+ * bundle path). JSON goes to stdout. Exit 0 is ok, 1 is invalid, 2 is an IO
+ * failure.
  *
  * get and diff read the raw overlay. validate, set and unset check the
  * document after `extends` expansion. set and unset edit that raw file with
@@ -11,11 +13,33 @@
  * is already there, or a path that
  * is already absent, does not rewrite the file. A write is refused when the
  * expanded document would no longer parse.
+ *
+ * The bundle verbs are a thin shell over app/(devkit)/devkit/devkit-export.ts:
+ * this module reads and writes files and gzips the tar, and every transform
+ * (canonical document, secret refusal, tar bytes, schema validation) lives
+ * there.
  */
 
-import { chmodSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { load as loadYaml } from "js-yaml";
 import { isMap, isSeq, parseDocument, type Document, type Node } from "yaml";
+import {
+  buildStudioBundle,
+  importStudioBundle,
+  referencedStudioSkins,
+  type StudioAsset,
+} from "../app/(devkit)/devkit/devkit-export";
 import { expandDigichatDocument } from "../lib/deploy-config/loader";
 import { parseDigichatConfig } from "../lib/deploy-config/schema";
 
@@ -27,10 +51,13 @@ export type StudioOutcome = {
 };
 
 const VERBS = new Set(["get", "set", "unset", "validate", "diff"]);
+const BUNDLE_VERBS = new Set(["export", "import"]);
 
 type Flags = {
   configPath: string | null;
   against: string | null;
+  outPath: string | null;
+  bundlePath: string | null;
   json: boolean;
   verb: string | null;
   positionals: string[];
@@ -49,6 +76,8 @@ export function parseStudioArgs(argv: string[], env: NodeJS.ProcessEnv): Flags {
   const flags: Flags = {
     configPath: env.DIGICHAT_CONFIG_PATH?.trim() || null,
     against: null,
+    outPath: null,
+    bundlePath: null,
     json: false,
     verb: null,
     positionals: [],
@@ -62,14 +91,21 @@ export function parseStudioArgs(argv: string[], env: NodeJS.ProcessEnv): Flags {
       flags.json = true;
       continue;
     }
-    if (token === "--config" || token === "--against") {
+    if (
+      token === "--config" ||
+      token === "--against" ||
+      token === "--out" ||
+      token === "--bundle"
+    ) {
       const value = rest[i + 1];
       if (!value || value.startsWith("--")) {
         flags.error = `${token} needs a path`;
         return flags;
       }
       if (token === "--config") flags.configPath = value;
-      else flags.against = value;
+      else if (token === "--against") flags.against = value;
+      else if (token === "--out") flags.outPath = value;
+      else flags.bundlePath = value;
       i += 1;
       continue;
     }
@@ -321,13 +357,158 @@ function diffDocs(left: Record<string, unknown>, right: Record<string, unknown>)
   return changes;
 }
 
-export function runStudioConfig(argv: string[], env: NodeJS.ProcessEnv = process.env): StudioOutcome {
+/**
+ * Where an `extends:` base may live, for an export that has to inline it.
+ * First the overlay's own directory (the local convention), then the digichat
+ * config dir and the working directory (`apps/digichat` runs the CLI).
+ */
+function baseCandidates(configPath: string): string[] {
+  const dirs = [dirname(resolve(configPath)), join(process.cwd(), "config"), process.cwd()];
+  return [...new Set(dirs)];
+}
+
+function readBaseReader(configPath: string): (name: string) => unknown {
+  const dirs = baseCandidates(configPath);
+  return (name) => {
+    const file = name.endsWith(".yaml") || name.endsWith(".yml") ? name : `${name}.yaml`;
+    for (const dir of dirs) {
+      const candidate = join(dir, file);
+      if (!existsSync(candidate)) continue;
+      try {
+        return loadYaml(readFileSync(candidate, "utf8"));
+      } catch (err) {
+        throw new Error(`${candidate}: invalid YAML: ${(err as Error).message.split("\n")[0]}`);
+      }
+    }
+    throw new Error(`not found (looked in ${dirs.join(", ")})`);
+  };
+}
+
+/** Skin example directories, in the order they are probed. */
+function skinDirs(configPath: string): string[] {
+  const dirs = [
+    join(process.cwd(), "config/examples/skins"),
+    join(dirname(resolve(configPath)), "skins"),
+  ];
+  return [...new Set(dirs)];
+}
+
+/** Read the skin files the document references, as bundle assets. */
+function skinAssets(configPath: string, text: string): StudioAsset[] {
+  const dirs = skinDirs(configPath);
+  const assets: StudioAsset[] = [];
+  for (const skin of referencedStudioSkins(text)) {
+    const source = dirs.map((dir) => join(dir, `${skin}.yaml`)).find((file) => existsSync(file));
+    if (!source) continue;
+    assets.push({ path: `skins/${skin}.yaml`, content: readFileSync(source, "utf8") });
+  }
+  return assets;
+}
+
+function runStudioExport(flags: Flags): StudioOutcome {
+  if (!flags.configPath) {
+    return fail(1, "missing config path: pass --config or set DIGICHAT_CONFIG_PATH");
+  }
+  const file = resolve(flags.configPath);
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return fail(2, code === "ENOENT" ? `config not found: ${file}` : `cannot read ${file}`, {
+      path: file,
+    });
+  }
+  const built = buildStudioBundle({
+    text,
+    source: file,
+    readBase: readBaseReader(file),
+    assets: skinAssets(file, text),
+  });
+  if (!built.ok) return fail(1, built.error);
+
+  const out = resolve(flags.outPath ?? `${built.bundle.slug}.tar.gz`);
+  const gzipped = gzipSync(Buffer.from(built.bundle.tar), { level: 9 });
+  try {
+    writeFileSync(out, gzipped);
+  } catch {
+    return fail(2, `cannot write ${out}`, { path: out });
+  }
+  return ok({
+    verb: "export",
+    path: out,
+    slug: built.bundle.slug,
+    schema_version: built.bundle.manifest.schema_version,
+    files: built.bundle.manifest.files,
+    skins: built.bundle.skins,
+    secrets: built.bundle.secrets,
+    bytes: gzipped.length,
+    sha256: createHash("sha256").update(gzipped).digest("hex"),
+  });
+}
+
+function runStudioImport(flags: Flags): StudioOutcome {
+  if (!flags.bundlePath) return fail(1, "missing bundle: pass --bundle <bundle.tar.gz>");
+  const bundlePath = resolve(flags.bundlePath);
+  let raw: Buffer;
+  try {
+    raw = readFileSync(bundlePath);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return fail(
+      2,
+      code === "ENOENT" ? `bundle not found: ${bundlePath}` : `cannot read ${bundlePath}`,
+      {
+        path: bundlePath,
+      },
+    );
+  }
+  let tar: Uint8Array;
+  try {
+    tar = new Uint8Array(gunzipSync(raw));
+  } catch (err) {
+    return fail(1, `invalid bundle ${bundlePath}: not gzip: ${(err as Error).message}`, {
+      path: bundlePath,
+    });
+  }
+  const imported = importStudioBundle(tar, bundlePath);
+  if (!imported.ok) return fail(1, imported.error, { path: bundlePath });
+
+  const out = flags.outPath ? resolve(flags.outPath) : null;
+  if (out) {
+    try {
+      writeFileSync(out, imported.configYaml, "utf8");
+    } catch {
+      return fail(2, `cannot write ${out}`, { path: out });
+    }
+  }
+  return ok({
+    verb: "import",
+    bundle: bundlePath,
+    slug: imported.slug,
+    schema_version: imported.schemaVersion,
+    config: imported.configPath,
+    out,
+    files: imported.files.map((entry) => entry.path),
+  });
+}
+
+export function runStudioConfig(
+  argv: string[],
+  env: NodeJS.ProcessEnv = process.env,
+): StudioOutcome {
   const flags = parseStudioArgs(argv, env);
   if (flags.error) return fail(1, flags.error);
-  if (!flags.verb || !VERBS.has(flags.verb)) {
-    return fail(1, "usage: config <get|set|unset|validate|diff> [--config path] [--json]");
+  if (!flags.verb || (!VERBS.has(flags.verb) && !BUNDLE_VERBS.has(flags.verb))) {
+    return fail(
+      1,
+      "usage: config <get|set|unset|validate|diff> | export | import [--config path] [--json]",
+    );
   }
-  if (!flags.configPath) return fail(1, "missing config path: pass --config or set DIGICHAT_CONFIG_PATH");
+  if (flags.verb === "export") return runStudioExport(flags);
+  if (flags.verb === "import") return runStudioImport(flags);
+  if (!flags.configPath)
+    return fail(1, "missing config path: pass --config or set DIGICHAT_CONFIG_PATH");
   const file = resolve(flags.configPath);
   const loaded = readDocument(file);
   if ("error" in loaded) return loaded.error;

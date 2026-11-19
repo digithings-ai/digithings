@@ -1,12 +1,21 @@
 /**
- * Devkit export generators (P2). Pure string transforms, client-safe:
- * no node imports, no fetches. Everything builds from the live draft text.
+ * Devkit export generators (P2) and the Studio bundle (S3). Pure transforms,
+ * client-safe: no node imports, no fetches, no filesystem. Everything builds
+ * from text the caller hands in, and the caller does the reading and writing.
  *
  * Secrets in draft text are either redacted sentinels or operator-typed
  * values on `token:` / `consumeUrl:` lines (mirroring SECRET_LINE_KEYS in
  * lib/devkit-configs.ts). Export never emits those values: compose bundles
  * substitute `${VAR}` placeholders and list every var on a setup checklist.
+ * The Studio bundle adds a refusal path: a secret value that also appears
+ * outside a secret key cannot be replaced, so the export is refused instead
+ * of shipped.
  */
+
+import { dump as dumpYaml, load as loadYaml } from "js-yaml";
+import { expandExtendsDocument, isPlainObject } from "../../../lib/deploy-config/extends-merge";
+import { LATEST_SCHEMA_VERSION } from "../../../lib/deploy-config/migrations";
+import { parseDigichatConfig } from "../../../lib/deploy-config/schema";
 
 export interface ExportSecret {
   /** 0-based line index in the source text. */
@@ -241,8 +250,635 @@ export function buildEmbedBundle(slug: string, host: string | null): EmbedBundle
   ].join("\n");
   const notes = [
     "Replace <chat-origin> with the public digichat origin and <embed-token> with the tenant token (first-party registered hosts may skip it).",
-    "digichat sets frame-ancestors at runtime from DIGICHAT_EMBED_HOSTS (or tenant host keys) — never `*`.",
+    "digichat sets frame-ancestors at runtime from DIGICHAT_EMBED_HOSTS (or host keys) — never `*`.",
     "Smoke: /api/health, then open /embed?host=<parent-host>&token=…",
   ];
   return { snippet, envLines, notes };
+}
+
+/* ---------------------------------------------------------------------------
+ * Studio bundle (S3)
+ *
+ * One self-contained artifact: the single config YAML as a `schema_version: 2`
+ * document, the embed snippet and env fragment, an MCP catalog snippet when
+ * the document has one, and the skin files the document references — all in a
+ * deterministic ustar archive the caller gzips to `bundle.tar.gz`.
+ *
+ * Determinism is the contract, not a nicety: entries sorted by path, mtime 0,
+ * uid/gid 0, mode 0644, no user or group names. So export -> import -> export
+ * is byte-equal, and the roundtrip test can assert equality rather than
+ * sameness-of-shape.
+ *
+ * Import is the inverse and the gate: it reads the tar, checks the manifest,
+ * then validates the bundled document through the deploy-config schema — the
+ * same parse every load path uses, so the migration ladder runs and a document
+ * written for a newer schema is refused with a message naming its source.
+ * ------------------------------------------------------------------------ */
+
+/** Manifest file name inside the tar. */
+export const STUDIO_BUNDLE_MANIFEST = "studio.json";
+/** Manifest format marker: a future format is refused, never guessed at. */
+export const STUDIO_BUNDLE_FORMAT = "digichat-studio-bundle";
+/** Manifest format version. */
+export const STUDIO_BUNDLE_VERSION = 1;
+
+/** A file the caller resolved (a skin example, say) to carry in the bundle. */
+export interface StudioAsset {
+  /** Bundle-internal posix path, such as `skins/claude.yaml`. */
+  path: string;
+  content: string;
+}
+
+export type StudioBundleFile = StudioAsset;
+
+export interface StudioBundleManifest {
+  bundle: typeof STUDIO_BUNDLE_FORMAT;
+  bundle_version: number;
+  schema_version: number;
+  slug: string;
+  config: string;
+  /** Every payload path in the tar, sorted. Never includes the manifest. */
+  files: string[];
+  /** Skins the document references and the bundle carries. */
+  skins: string[];
+  /** Env var names the placeholders resolve to. Never a value. */
+  secrets: string[];
+  checklist: string[];
+}
+
+export interface StudioBundle {
+  slug: string;
+  configPath: string;
+  /** The canonical document: `schema_version: 2`, secrets substituted. */
+  configYaml: string;
+  manifest: StudioBundleManifest;
+  manifestJson: string;
+  files: StudioBundleFile[];
+  /**
+   * Deterministic ustar bytes. Gzip is the caller's step (`node:zlib`), which
+   * keeps this module free of node imports and usable from the client pane.
+   */
+  tar: Uint8Array;
+  secrets: string[];
+  skins: string[];
+}
+
+export type StudioExportResult = { ok: true; bundle: StudioBundle } | { ok: false; error: string };
+
+export type StudioImportResult =
+  | {
+      ok: true;
+      slug: string;
+      schemaVersion: number;
+      configPath: string;
+      configYaml: string;
+      manifest: StudioBundleManifest;
+      /** Every payload path in the tar, sorted. */
+      files: StudioBundleFile[];
+      /** Non-generated files (skins), ready to hand back to `buildStudioBundle`. */
+      assets: StudioAsset[];
+    }
+  | { ok: false; error: string };
+
+export interface StudioBundleInput {
+  /** Raw YAML the caller read from disk (or from an editor draft). */
+  text: string;
+  /** Where the text came from, for error messages: a path or a label. */
+  source: string;
+  /**
+   * Resolve an `extends:` base by name. The caller reads the file; this stays
+   * pure. Omit it and a document with `extends` is refused, because a bundle
+   * must not point at a file the recipient does not have.
+   */
+  readBase?: (name: string) => unknown;
+  /** Files the caller resolved — the skin examples the document references. */
+  assets?: StudioAsset[];
+}
+
+const TAR_BLOCK = 512;
+const TAR_MODE = 0o644;
+/** Secret values shorter than this are not leak-checked: they match words. */
+const MIN_LEAK_VALUE = 8;
+
+function refuse(error: string): { ok: false; error: string } {
+  return { ok: false, error };
+}
+
+function ensureNewline(text: string): string {
+  return text.endsWith("\n") ? text : `${text}\n`;
+}
+
+function parseYamlDocument(
+  text: string,
+  source: string,
+): { doc: Record<string, unknown> } | { error: string } {
+  let doc: unknown;
+  try {
+    doc = loadYaml(text);
+  } catch (err) {
+    return { error: `${source}: invalid YAML: ${(err as Error).message.split("\n")[0]}` };
+  }
+  if (doc == null) return { error: `${source}: empty document` };
+  if (!isPlainObject(doc)) return { error: `${source}: config root must be a mapping` };
+  return { doc };
+}
+
+/**
+ * The document as the bundle carries it: `version`, the current
+ * `schema_version`, then every other key in document order. `extends` is
+ * dropped because expansion already happened — a bundle is self-contained.
+ */
+function studioDocument(doc: Record<string, unknown>): Record<string, unknown> {
+  const ordered: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(doc)) {
+    if (key === "version" || key === "schema_version" || key === "extends") continue;
+    ordered[key] = value;
+  }
+  return { version: doc.version ?? 1, schema_version: LATEST_SCHEMA_VERSION, ...ordered };
+}
+
+/** Deployment slug, or the single host key for a hosts-only document. */
+function studioSlug(doc: Record<string, unknown>): string | null {
+  if (isPlainObject(doc.deployment) && typeof doc.deployment.slug === "string") {
+    return doc.deployment.slug;
+  }
+  if (isPlainObject(doc.hosts)) {
+    const keys = Object.keys(doc.hosts).sort();
+    if (keys.length === 1) return keys[0];
+  }
+  return null;
+}
+
+/** The deployment an MCP snippet and the embed host are read from. */
+function primaryDeployment(
+  doc: Record<string, unknown>,
+): { key: string; deployment: Record<string, unknown> } | null {
+  if (isPlainObject(doc.deployment)) return { key: "deployment", deployment: doc.deployment };
+  if (isPlainObject(doc.hosts)) {
+    const key = Object.keys(doc.hosts).sort()[0];
+    const row = key ? doc.hosts[key] : undefined;
+    if (key && isPlainObject(row)) return { key: `hosts.${key}`, deployment: row };
+  }
+  return null;
+}
+
+/** Skin ids the document references, sorted and unique. */
+function referencedSkins(doc: Record<string, unknown>): string[] {
+  const ids = new Set<string>();
+  const push = (deployment: unknown) => {
+    if (!isPlainObject(deployment) || !isPlainObject(deployment.chrome)) return;
+    const skin = deployment.chrome.skin;
+    if (typeof skin === "string" && skin !== "") ids.add(skin);
+  };
+  push(doc.deployment);
+  if (isPlainObject(doc.hosts)) {
+    for (const key of Object.keys(doc.hosts).sort()) push(doc.hosts[key]);
+  }
+  return [...ids].sort();
+}
+
+/**
+ * Skin ids a config text references. Empty when the text does not parse: the
+ * export reports the parse error itself, so the caller can resolve files
+ * first without swallowing the failure.
+ */
+export function referencedStudioSkins(text: string): string[] {
+  const parsed = parseYamlDocument(text, "config");
+  return "error" in parsed ? [] : referencedSkins(parsed.doc);
+}
+
+/** The parent host the embed snippet should name, when the document names one. */
+function embedHost(doc: Record<string, unknown>): string | null {
+  if (Array.isArray(doc.embedHosts)) {
+    const first = doc.embedHosts.find((host) => typeof host === "string" && host !== "");
+    if (typeof first === "string") return first;
+  }
+  if (!isPlainObject(doc.deployment) && isPlainObject(doc.hosts)) {
+    const keys = Object.keys(doc.hosts).sort();
+    if (keys.length === 1) return keys[0];
+  }
+  return null;
+}
+
+/**
+ * Value a secret line carries, so the export can prove it left the value
+ * behind. Block scalars keep their continuation lines.
+ */
+function secretValueAt(lines: string[], line: number): string | null {
+  const match = SECRET_LINE_RE.exec(lines[line] ?? "");
+  if (!match) return null;
+  if (isBlockScalar(match[5])) {
+    const indent = indentOf(lines[line]);
+    const body: string[] = [];
+    for (let i = line + 1; i < lines.length; i += 1) {
+      if (isBlank(lines[i]) || indentOf(lines[i]) <= indent) break;
+      body.push(lines[i].trim());
+    }
+    return body.join("\n") || null;
+  }
+  const value = match[5].trim().replace(/^["']|["']$/g, "");
+  return value === "" ? null : value;
+}
+
+/**
+ * A secret value that survives substitution outside its own line is a leak the
+ * export cannot fix: it is the same string the operator typed, and it is
+ * legitimate config elsewhere. Refusing names both lines so the operator can
+ * break the tie.
+ */
+function findSecretLeak(
+  substituted: string,
+  secrets: ExportSecret[],
+  serialisedLines: string[],
+  sourceLines: string[],
+): { line: number; other: number; context: string } | null {
+  const out = substituted.split("\n");
+  const removed = new Set(secrets.map((secret) => secret.line));
+  for (const secret of secrets) {
+    const value = secretValueAt(serialisedLines, secret.line);
+    if (!value || value.length < MIN_LEAK_VALUE) continue;
+    const at = out.findIndex((line, index) => !removed.has(index) && line.includes(value));
+    if (at < 0) continue;
+    // Report the operator's own lines: the canonical document is re-serialised,
+    // so its line numbers would not point at the file they have to edit.
+    const inSource = sourceLines.findIndex(
+      (line, index) => !removed.has(index) && line.includes(value),
+    );
+    return {
+      line: secret.line + 1,
+      other: (inSource >= 0 ? inSource : at) + 1,
+      context: secret.context,
+    };
+  }
+  return null;
+}
+
+/** Validate a config text at a labeled source; the message keeps the label. */
+function validateStudioConfig(
+  text: string,
+  source: string,
+): { doc: Record<string, unknown> } | { error: string } {
+  const parsed = parseYamlDocument(text, source);
+  if ("error" in parsed) return parsed;
+  if (typeof parsed.doc.extends === "string") {
+    return {
+      error: `${source}: a bundle config must be self-contained, but this document extends '${parsed.doc.extends}'`,
+    };
+  }
+  try {
+    parseDigichatConfig(parsed.doc, source);
+  } catch (err) {
+    return { error: (err as Error).message };
+  }
+  return { doc: parsed.doc };
+}
+
+/** MCP servers + tool catalog as a paste-ready snippet, or null when empty. */
+function mcpSnippet(
+  primary: { key: string; deployment: Record<string, unknown> },
+  slug: string,
+): string | null {
+  const mcp = isPlainObject(primary.deployment.mcp) ? primary.deployment.mcp : {};
+  const servers = Array.isArray(mcp.servers) ? mcp.servers : [];
+  const tools = isPlainObject(primary.deployment.tools) ? primary.deployment.tools : {};
+  const catalog = Array.isArray(tools.catalog) ? tools.catalog : [];
+  if (servers.length === 0 && catalog.length === 0) return null;
+  const snippet: Record<string, unknown> = {};
+  if (servers.length > 0) snippet.mcp = { servers };
+  if (catalog.length > 0) snippet.tools = { catalog };
+  const body = dumpYaml(snippet, { lineWidth: 120, noRefs: true });
+  return (
+    ensureNewline(
+      `# MCP catalog snippet exported from '${slug}' (${primary.key}) — paste under deployment: in another config.`,
+    ) + ensureNewline(body)
+  );
+}
+
+/** Bundle-internal paths only: relative, no traversal, no absolute roots. */
+function safeBundlePath(path: string): boolean {
+  if (path === "" || path.startsWith("/") || path.includes("\\")) return false;
+  if (path.split("/").some((part) => part === "" || part === "." || part === "..")) return false;
+  return !/[^\x20-\x7e]/.test(path);
+}
+
+function writeOctal(out: Uint8Array, offset: number, length: number, value: number): void {
+  const text = Math.max(0, value)
+    .toString(8)
+    .padStart(length - 1, "0")
+    .slice(-(length - 1));
+  for (let i = 0; i < text.length; i += 1) out[offset + i] = text.charCodeAt(i);
+  out[offset + length - 1] = 0;
+}
+
+function readOctal(block: Uint8Array, offset: number, length: number): number {
+  let text = "";
+  for (let i = 0; i < length; i += 1) {
+    const byte = block[offset + i];
+    if (byte === 0 || byte === 0x20) {
+      if (text !== "") break;
+      continue;
+    }
+    text += String.fromCharCode(byte);
+  }
+  return text === "" ? 0 : parseInt(text, 8);
+}
+
+function cString(block: Uint8Array, offset: number, length: number): string {
+  let end = offset;
+  while (end < offset + length && block[end] !== 0) end += 1;
+  return new TextDecoder().decode(block.subarray(offset, end));
+}
+
+/**
+ * Deterministic ustar archive: entries sorted by path, mtime 0, uid/gid 0,
+ * mode 0644, no user or group names, two zero blocks at the end.
+ */
+export function buildStudioTar(files: StudioBundleFile[]): Uint8Array {
+  const encoder = new TextEncoder();
+  const entries = [...files].sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+  const chunks: Uint8Array[] = [];
+  for (const entry of entries) {
+    const name = encoder.encode(entry.path);
+    if (name.length > 100) throw new Error(`bundle path too long for tar: ${entry.path}`);
+    const body = encoder.encode(entry.content);
+    const header = new Uint8Array(TAR_BLOCK);
+    header.set(name, 0);
+    writeOctal(header, 100, 8, TAR_MODE);
+    writeOctal(header, 108, 8, 0);
+    writeOctal(header, 116, 8, 0);
+    writeOctal(header, 124, 12, body.length);
+    writeOctal(header, 136, 12, 0);
+    header[156] = 0x30; // regular file
+    header.set(encoder.encode("ustar"), 257);
+    header[262] = 0;
+    header.set(encoder.encode("00"), 263);
+    for (let i = 148; i < 156; i += 1) header[i] = 0x20;
+    let sum = 0;
+    for (let i = 0; i < TAR_BLOCK; i += 1) sum += header[i];
+    const checksum = sum.toString(8).padStart(6, "0").slice(-6);
+    for (let i = 0; i < 6; i += 1) header[148 + i] = checksum.charCodeAt(i);
+    header[154] = 0;
+    header[155] = 0x20;
+    chunks.push(header, body);
+    const pad = (TAR_BLOCK - (body.length % TAR_BLOCK)) % TAR_BLOCK;
+    if (pad > 0) chunks.push(new Uint8Array(pad));
+  }
+  chunks.push(new Uint8Array(TAR_BLOCK * 2));
+  const total = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, at);
+    at += chunk.length;
+  }
+  return out;
+}
+
+/** Read a ustar archive back. Checksums and paths are checked, not assumed. */
+export function readStudioTar(
+  bytes: Uint8Array,
+  source: string,
+): { files: StudioBundleFile[] } | { error: string } {
+  const files: StudioBundleFile[] = [];
+  const decoder = new TextDecoder();
+  let offset = 0;
+  while (offset + TAR_BLOCK <= bytes.length) {
+    const header = bytes.subarray(offset, offset + TAR_BLOCK);
+    if (header.every((byte) => byte === 0)) break;
+    const name = cString(header, 0, 100);
+    const size = readOctal(header, 124, 12);
+    const type = header[156];
+    const stored = readOctal(header, 148, 8);
+    let sum = 0;
+    for (let i = 0; i < TAR_BLOCK; i += 1) sum += i >= 148 && i < 156 ? 0x20 : header[i];
+    if (sum !== stored) {
+      return { error: `${source}: tar header checksum mismatch at ${name || `offset ${offset}`}` };
+    }
+    if (type !== 0x30 && type !== 0x00) {
+      return {
+        error: `${source}: unsupported tar entry type '${String.fromCharCode(type)}' at ${name} — only regular files are accepted`,
+      };
+    }
+    if (!safeBundlePath(name)) {
+      return { error: `${source}: unsafe path ${JSON.stringify(name)} inside the bundle` };
+    }
+    const start = offset + TAR_BLOCK;
+    if (start + size > bytes.length) return { error: `${source}: truncated entry ${name}` };
+    files.push({ path: name, content: decoder.decode(bytes.subarray(start, start + size)) });
+    offset = start + Math.ceil(size / TAR_BLOCK) * TAR_BLOCK;
+  }
+  if (files.length === 0) return { error: `${source}: bundle holds no files` };
+  return { files };
+}
+
+/**
+ * Build the Studio bundle from the source text.
+ *
+ * Order matters and is the whole guarantee: expand `extends`, write the
+ * canonical `schema_version: 2` document, substitute every secret line, prove
+ * no secret value survived (refuse otherwise), then validate the result
+ * through the deploy-config schema before it becomes a bundle.
+ */
+export function buildStudioBundle(input: StudioBundleInput): StudioExportResult {
+  const { text, source, assets = [] } = input;
+  const lines = text.split("\n");
+  const sentinelAt = lines.findIndex((line) => line.includes(SENTINEL));
+  if (sentinelAt >= 0) {
+    return refuse(
+      `${source}:${sentinelAt + 1}: still holds the devkit sentinel ${SENTINEL} (an unsaved secret) — save the deployment before exporting`,
+    );
+  }
+  const parsed = parseYamlDocument(text, source);
+  if ("error" in parsed) return refuse(parsed.error);
+
+  let doc = parsed.doc;
+  if (typeof doc.extends === "string") {
+    if (!input.readBase) {
+      return refuse(
+        `${source}: extends '${doc.extends}' — export needs the base resolved; the caller must pass readBase so the bundle is self-contained`,
+      );
+    }
+    try {
+      doc = expandExtendsDocument(doc, input.readBase) as Record<string, unknown>;
+    } catch (err) {
+      return refuse(
+        `${source}: extends '${String(parsed.doc.extends)}': ${(err as Error).message}`,
+      );
+    }
+    if (!isPlainObject(doc)) return refuse(`${source}: extends did not resolve to a mapping`);
+  }
+
+  let serialised: string;
+  try {
+    serialised = dumpYaml(studioDocument(doc), { lineWidth: 120, noRefs: true });
+  } catch (err) {
+    return refuse(`${source}: cannot serialise the document: ${(err as Error).message}`);
+  }
+  const secrets = detectExportSecrets(serialised);
+  const substituted = substituteSecrets(serialised, secrets);
+  const leak = findSecretLeak(substituted, secrets, serialised.split("\n"), lines);
+  if (leak) {
+    return refuse(
+      `${source}:${leak.line + 1}: the value of the ${leak.context} also appears on line ${leak.other + 1} outside a secret key, so the export cannot remove it — move that copy out of the config and export again`,
+    );
+  }
+  const configYaml = ensureNewline(substituted);
+
+  const validated = validateStudioConfig(configYaml, `${source} (exported)`);
+  if ("error" in validated) return refuse(validated.error);
+
+  const slug = studioSlug(validated.doc);
+  if (!slug) {
+    return refuse(`${source}: needs a deployment.slug or a single hosts key to name the bundle`);
+  }
+  const configPath = `config/${slug}.yaml`;
+  const generated = new Set([STUDIO_BUNDLE_MANIFEST, configPath]);
+  const embed = buildEmbedBundle(slug, embedHost(validated.doc));
+  const compose = buildComposeBundle(slug, configYaml);
+
+  const files: StudioBundleFile[] = [
+    { path: configPath, content: configYaml },
+    { path: `embed/${slug}.env`, content: ensureNewline(compose.envFragment) },
+    { path: `embed/${slug}.html`, content: ensureNewline(embed.snippet) },
+  ];
+
+  const primary = primaryDeployment(validated.doc);
+  const snippet = primary ? mcpSnippet(primary, slug) : null;
+  if (snippet) files.push({ path: `mcp/${slug}.mcp.yaml`, content: snippet });
+
+  const skins = referencedSkins(validated.doc);
+  const seen = new Set(files.map((file) => file.path));
+  const carriedSkins = new Set<string>();
+  for (const asset of assets) {
+    if (!safeBundlePath(asset.path))
+      return refuse(`${source}: asset path ${JSON.stringify(asset.path)} is not a bundle path`);
+    if (generated.has(asset.path) || seen.has(asset.path)) {
+      return refuse(`${source}: asset ${asset.path} collides with a generated bundle file`);
+    }
+    seen.add(asset.path);
+    files.push({ path: asset.path, content: ensureNewline(asset.content) });
+    const skin = /^skins\/([^/]+)\.yaml$/.exec(asset.path)?.[1];
+    if (skin) carriedSkins.add(skin);
+  }
+
+  const vars = [...new Set(secrets.map((secret) => secret.variable))].sort();
+  const manifest: StudioBundleManifest = {
+    bundle: STUDIO_BUNDLE_FORMAT,
+    bundle_version: STUDIO_BUNDLE_VERSION,
+    schema_version: LATEST_SCHEMA_VERSION,
+    slug,
+    config: configPath,
+    files: files.map((file) => file.path).sort(),
+    skins: skins.filter((skin) => carriedSkins.has(skin)),
+    secrets: vars,
+    checklist: [
+      `Unpack: tar -xzf <bundle>.tar.gz`,
+      `Point DIGICHAT_CONFIG_PATH at ${configPath} (the document is schema_version ${LATEST_SCHEMA_VERSION} and self-contained).`,
+      vars.length > 0
+        ? `Fill ${vars.join(", ")} in embed/${slug}.env — the bundle carries placeholders, never the values.`
+        : `No secret values: embed/${slug}.env needs only AUTH_SECRET.`,
+      `Mount embed/${slug}.html on the parent site once the chat origin is live.`,
+    ],
+  };
+  const manifestJson = ensureNewline(JSON.stringify(manifest, null, 2));
+  const tarFiles = [...files, { path: STUDIO_BUNDLE_MANIFEST, content: manifestJson }];
+
+  return {
+    ok: true,
+    bundle: {
+      slug,
+      configPath,
+      configYaml,
+      manifest,
+      manifestJson,
+      files: tarFiles,
+      tar: buildStudioTar(tarFiles),
+      secrets: vars,
+      skins: manifest.skins,
+    },
+  };
+}
+
+/**
+ * Read and validate a Studio bundle. The manifest is checked first, then the
+ * bundled document goes through `parseDigichatConfig` — so the migration
+ * ladder runs and an unknown `schema_version` is refused with a message that
+ * names the file inside the bundle.
+ */
+export function importStudioBundle(tar: Uint8Array, source: string): StudioImportResult {
+  const read = readStudioTar(tar, source);
+  if ("error" in read) return { ok: false, error: read.error };
+  const byPath = new Map(read.files.map((file) => [file.path, file]));
+
+  const manifestFile = byPath.get(STUDIO_BUNDLE_MANIFEST);
+  if (!manifestFile)
+    return {
+      ok: false,
+      error: `${source}: missing ${STUDIO_BUNDLE_MANIFEST} — not a Studio bundle`,
+    };
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(manifestFile.content);
+  } catch (err) {
+    return {
+      ok: false,
+      error: `${source}:${STUDIO_BUNDLE_MANIFEST}: invalid JSON: ${(err as Error).message}`,
+    };
+  }
+  if (!isPlainObject(manifest) || manifest.bundle !== STUDIO_BUNDLE_FORMAT) {
+    return {
+      ok: false,
+      error: `${source}:${STUDIO_BUNDLE_MANIFEST}: not a ${STUDIO_BUNDLE_FORMAT} manifest`,
+    };
+  }
+  if (manifest.bundle_version !== STUDIO_BUNDLE_VERSION) {
+    return {
+      ok: false,
+      error: `${source}: unsupported bundle_version ${JSON.stringify(manifest.bundle_version)} — this digichat reads ${STUDIO_BUNDLE_VERSION}`,
+    };
+  }
+  const configPath = typeof manifest.config === "string" ? manifest.config : "";
+  if (!safeBundlePath(configPath)) {
+    return {
+      ok: false,
+      error: `${source}:${STUDIO_BUNDLE_MANIFEST}: config ${JSON.stringify(manifest.config)} is not a bundle path`,
+    };
+  }
+  const configFile = byPath.get(configPath);
+  if (!configFile) {
+    return {
+      ok: false,
+      error: `${source}: missing ${configPath} named by ${STUDIO_BUNDLE_MANIFEST}`,
+    };
+  }
+
+  const labelled = `${source}:${configPath}`;
+  const validated = validateStudioConfig(configFile.content, labelled);
+  if ("error" in validated) return { ok: false, error: validated.error };
+
+  const slug = studioSlug(validated.doc);
+  if (!slug)
+    return { ok: false, error: `${labelled}: needs a deployment.slug or a single hosts key` };
+  if (typeof manifest.slug === "string" && manifest.slug !== slug) {
+    return {
+      ok: false,
+      error: `${labelled}: deployment slug '${slug}' does not match the manifest slug '${manifest.slug}'`,
+    };
+  }
+
+  const assets = read.files
+    .filter((file) => file.path !== STUDIO_BUNDLE_MANIFEST && file.path !== configPath)
+    .filter((file) => !file.path.startsWith("embed/") && !file.path.startsWith("mcp/"))
+    .sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0));
+
+  return {
+    ok: true,
+    slug,
+    schemaVersion: LATEST_SCHEMA_VERSION,
+    configPath,
+    configYaml: configFile.content,
+    manifest: manifest as unknown as StudioBundleManifest,
+    files: read.files,
+    assets,
+  };
 }

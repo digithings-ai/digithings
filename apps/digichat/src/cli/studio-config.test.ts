@@ -1,9 +1,11 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { chmodSync, mkdtempSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
-import { formatStudioOutcome, runStudioConfig } from "./studio-config";
+import { formatStudioOutcome, parseStudioArgs, runStudioConfig } from "./studio-config";
 
 const dirs: string[] = [];
 
@@ -227,5 +229,113 @@ describe("studio config verbs", () => {
     );
     expect(ran.status).toBe(0);
     expect(ran.stdout).toBe('{"ok":true,"verb":"get","path":"version","value":1}\n');
+  });
+});
+
+describe("studio bundle verbs", () => {
+  it("parses --out and --bundle", () => {
+    const flags = parseStudioArgs(
+      ["export", "--config", "acme.yaml", "--out", "out.tar.gz", "--bundle", "in.tar.gz"],
+      {},
+    );
+    expect(flags.error).toBeNull();
+    expect(flags.verb).toBe("export");
+    expect(flags.outPath).toBe("out.tar.gz");
+    expect(flags.bundlePath).toBe("in.tar.gz");
+    expect(flags.configPath).toBe("acme.yaml");
+    expect(parseStudioArgs(["import", "--bundle"], {}).error).toBe("--bundle needs a path");
+    expect(parseStudioArgs(["export", "--out"], {}).error).toBe("--out needs a path");
+  });
+
+  it("exports a bundle and reports slug, sha256, and files", () => {
+    const file = fixture();
+    const out = join(file, "..", "acme.tar.gz");
+    const result = runStudioConfig(["export", "--config", file, "--out", out]);
+    expect(result.exitCode).toBe(0);
+    expect(result.body.slug).toBe("acme");
+    expect(result.body.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(result.body.files).toEqual(
+      expect.arrayContaining(["config/acme.yaml", "embed/acme.env", "embed/acme.html"]),
+    );
+    const gzipped = readFileSync(out);
+    expect(result.body.sha256).toBe(createHash("sha256").update(gzipped).digest("hex"));
+    expect(result.body.bytes).toBe(gzipped.length);
+
+    const imported = runStudioConfig([
+      "import",
+      "--bundle",
+      out,
+      "--out",
+      join(file, "..", "imported.yaml"),
+    ]);
+    expect(imported.exitCode).toBe(0);
+    expect(imported.body.slug).toBe("acme");
+    expect(imported.body.files).toEqual(
+      expect.arrayContaining(["config/acme.yaml", "studio.json"]),
+    );
+
+    const again = runStudioConfig([
+      "export",
+      "--config",
+      join(file, "..", "imported.yaml"),
+      "--out",
+      join(file, "..", "again.tar.gz"),
+    ]);
+    expect(again.exitCode).toBe(0);
+    expect(again.body.sha256).toBe(result.body.sha256);
+  });
+
+  it("refuses a gzip that is not a Studio bundle", () => {
+    const dir = mkdtempSync(join(tmpdir(), "studio-config-"));
+    dirs.push(dir);
+    const bundle = join(dir, "not-a-bundle.tar.gz");
+    writeFileSync(bundle, gzipSync(Buffer.from("this is not a studio bundle\n")));
+    const result = runStudioConfig(["import", "--bundle", bundle]);
+    expect(result.exitCode).toBe(1);
+    expect(result.body.ok).toBe(false);
+  });
+
+  it("refuses import when --bundle is missing", () => {
+    const result = runStudioConfig(["import"]);
+    expect(result.exitCode).toBe(1);
+    expect(result.body.error).toBe("missing bundle: pass --bundle <bundle.tar.gz>");
+  });
+
+  it("refuses a devkit sentinel on export", () => {
+    const dir = mkdtempSync(join(tmpdir(), "studio-config-"));
+    dirs.push(dir);
+    const file = join(dir, "sentinel.yaml");
+    writeFileSync(
+      file,
+      [
+        "version: 1",
+        "schema_version: 2",
+        "deployment:",
+        "  slug: acme",
+        "  token: __DEVKIT_PRESERVED__",
+        "  backend:",
+        "    type: digigraph",
+      ].join("\n"),
+    );
+    const result = runStudioConfig(["export", "--config", file, "--out", join(dir, "out.tar.gz")]);
+    expect(result.exitCode).toBe(1);
+    expect(String(result.body.error)).toContain("__DEVKIT_PRESERVED__");
+  });
+
+  it("uses exit 2 when the config or the bundle is missing", () => {
+    const missingConfig = runStudioConfig([
+      "export",
+      "--config",
+      join(tmpdir(), "studio-export-does-not-exist.yaml"),
+      "--out",
+      join(tmpdir(), "studio-export-out.tar.gz"),
+    ]);
+    expect(missingConfig.exitCode).toBe(2);
+    const missingBundle = runStudioConfig([
+      "import",
+      "--bundle",
+      join(tmpdir(), "studio-import-does-not-exist.tar.gz"),
+    ]);
+    expect(missingBundle.exitCode).toBe(2);
   });
 });

@@ -1,5 +1,11 @@
 /**
- * DIG-2962: the YAML export must round-trip.
+ * DIG-2962: the YAML export must round-trip, and (leaf S3) the Studio bundle
+ * must round-trip byte for byte.
+ *
+ * The bundle half is the stronger claim and it is only honest because the tar
+ * is deterministic: entries sorted by path, mtime 0, uid/gid 0, mode 0644, no
+ * user or group names. Export -> import -> export is therefore compared as
+ * bytes, not as "looks the same".
  *
  * "Round-trips" is bounded honestly. The export deliberately REPLACES every
  * secret scalar with a `${VAR}` placeholder and hands the values over in the
@@ -20,8 +26,16 @@
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
-import { buildComposeBundle, detectExportSecrets } from "./devkit-export";
+import {
+  buildComposeBundle,
+  buildStudioBundle,
+  buildStudioTar,
+  detectExportSecrets,
+  importStudioBundle,
+  STUDIO_BUNDLE_FORMAT,
+} from "./devkit-export";
 import { stripDeploymentSecrets, validateDevkitDraftText } from "@/lib/devkit-configs";
 
 const CONFIG_ROOT = resolve(__dirname, "../../../../config");
@@ -190,3 +204,49 @@ describe("YAML export round-trips", () => {
       );
     });
   });
+
+describe("Studio bundle byte equality", () => {
+  const text = [
+    "version: 1",
+    "schema_version: 2",
+    "deployment:",
+    "  slug: acme",
+    "  backend:",
+    "    type: digigraph",
+    "  chrome:",
+    "    title: Acme desk",
+    "    skin: base",
+  ].join("\n");
+  const assets = [{ path: "skins/base.yaml", content: "id: base\nname: Base\n" }];
+
+  it("export -> import -> export matches the deterministic ustar bytes", () => {
+    const first = buildStudioBundle({ text, source: "acme.yaml", assets });
+    expect(first.ok, first.ok ? "" : first.error).toBe(true);
+    if (!first.ok) return;
+
+    expect(first.bundle.manifest.bundle).toBe(STUDIO_BUNDLE_FORMAT);
+    expect(first.bundle.slug).toBe("acme");
+    expect(buildStudioTar(first.bundle.files)).toEqual(first.bundle.tar);
+    expect(buildStudioTar(first.bundle.files)).toEqual(
+      buildStudioTar([...first.bundle.files].reverse()),
+    );
+
+    const imported = importStudioBundle(first.bundle.tar, "acme.tar");
+    expect(imported.ok, imported.ok ? "" : imported.error).toBe(true);
+    if (!imported.ok) return;
+    expect(imported.assets.map((asset) => asset.path)).toEqual(["skins/base.yaml"]);
+
+    const second = buildStudioBundle({
+      text: imported.configYaml,
+      source: "reimport",
+      assets: imported.assets,
+    });
+    expect(second.ok, second.ok ? "" : second.error).toBe(true);
+    if (!second.ok) return;
+
+    expect(Buffer.from(second.bundle.tar)).toEqual(Buffer.from(first.bundle.tar));
+    expect(gzipSync(Buffer.from(second.bundle.tar), { level: 9 })).toEqual(
+      gzipSync(Buffer.from(first.bundle.tar), { level: 9 }),
+    );
+  });
+});
