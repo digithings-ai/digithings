@@ -323,6 +323,18 @@ describe("embed /theme pick (2.6.6)", () => {
     expect(
       resolveEmbedPalette({ pick: null, parent: null, url: "dracula", site: "nord" }),
     ).toBe("dracula");
+    expect(
+      resolveEmbedPalette({ pick: null, parent: null, url: null, tenant: "datatap", site: "nord" }),
+    ).toBe("datatap");
+    expect(
+      resolveEmbedPalette({
+        pick: null,
+        parent: null,
+        url: "dracula",
+        tenant: "datatap",
+        site: "nord",
+      }),
+    ).toBe("dracula");
     expect(resolveEmbedPalette({ pick: null, parent: null, site: "nord" })).toBe("nord");
     // A parent message that names no palette clears back to the default look.
     expect(

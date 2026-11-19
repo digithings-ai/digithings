@@ -40,13 +40,23 @@ export function themePinScript(theme: "dark" | "light"): string {
   );
 }
 
-/** When the document is pinned, adopt an allowlisted `?palette=` before paint. */
-export function embedPalettePinScript(): string {
+/**
+ * When the document is pinned, adopt an allowlisted `?palette=` before paint,
+ * else a server-validated tenant default (allowlisted id only, never raw request data).
+ */
+export function embedPalettePinScript(tenantPalette: string | null = null): string {
   const ids = JSON.stringify(PALETTE_IDS);
+  const tenant =
+    tenantPalette && (PALETTE_IDS as readonly string[]).includes(tenantPalette)
+      ? JSON.stringify(tenantPalette)
+      : "null";
   return (
     "try{var e=document.documentElement;if(e.getAttribute('data-theme-pin')!=='1'){/* site-owned */}" +
-    "else{var p=new URLSearchParams(location.search).get('palette');" +
-    `if(p){p=p.toLowerCase();var ok=${ids};if(ok.indexOf(p)!==-1)e.setAttribute('data-palette',p)}}}catch(err){}`
+    "else{var ok=" +
+    ids +
+    ";var p=new URLSearchParams(location.search).get('palette');" +
+    "if(p){p=p.toLowerCase();if(ok.indexOf(p)!==-1)e.setAttribute('data-palette',p)}" +
+    `else{var t=${tenant};if(t&&ok.indexOf(t)!==-1)e.setAttribute('data-palette',t)}}}catch(err){}`
   );
 }
 

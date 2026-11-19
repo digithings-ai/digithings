@@ -67,6 +67,20 @@ describe("embed site theme pin", () => {
     expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
   });
 
+  it("paints a pinned iframe from a tenant default when the URL has no palette", () => {
+    window.history.replaceState(null, "", "/embed?theme=light&host=localhost");
+    document.documentElement.setAttribute("data-theme-pin", "1");
+    run(embedPalettePinScript("datatap"));
+    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+  });
+
+  it("lets ?palette= beat a tenant default", () => {
+    window.history.replaceState(null, "", "/embed?theme=light&palette=dracula");
+    document.documentElement.setAttribute("data-theme-pin", "1");
+    run(embedPalettePinScript("datatap"));
+    expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
+  });
+
   it("marks rails only for the top-level document", () => {
     run(SITE_RAILS_SCRIPT);
     expect(document.documentElement.getAttribute("data-site-rails")).toBe("1");

@@ -17,12 +17,14 @@ import { resolveEmbedHostParamOrReferer } from "@/lib/embed-client-config";
 import { embedOriginHostOf, resolveEmbedClientConfigForPaint } from "@/lib/embed-chat-tenant";
 import { resolveEmbedRenderToken } from "@/lib/embed-token-transport";
 import { resolveEmbedSeededTenant } from "@/lib/route-client-config";
+import { parseEmbedPaletteParam } from "@/lib/embed-theme-messages";
 import {
   SITE_EMBED_CANVAS_CSS,
   SITE_RAILS_SCRIPT,
   embedPalettePinScript,
   themePinScript,
 } from "@/lib/embed-site-theme";
+import { isPaletteId } from "@digithings-ai/ui/theme";
 import { LayoutLines } from "@digithings-ai/ui";
 import { skinShowsSiteRails } from "@digithings-ai/ui/chat/skins";
 import { headers } from "next/headers";
@@ -91,6 +93,12 @@ export default async function EmbedRouteShell({
         ? "#121417" // canon-allow: the first parsed byte has no CSS var to read yet
         : "#f1f0eb" // canon-allow: same literal pair as the product-chrome.css term-bg fallback
       : "var(--background)";
+  const tenantPalettePin = (() => {
+    const raw = parseEmbedPaletteParam(seededCfg.palette ?? null);
+    return raw && raw !== "default" && isPaletteId(raw) ? raw : null;
+  })();
+  const digichatNamedPaletteCanvas =
+    seededCfg.skin === "digichat" ? ":root[data-palette]{--embed-canvas:var(--bg)}" : "";
 
   const tenantCfgColorsCss = tenantColorsCss(seededCfg.colors);
 
@@ -126,7 +134,7 @@ export default async function EmbedRouteShell({
             seededCfg.skin === "digichat"
               ? ':root[data-theme="dark"]{--embed-canvas:#121417}:root[data-theme="light"]{--embed-canvas:#f1f0eb}' // canon-allow: keeps the canvas token correct when the theme flips before hydration
               : ""
-          }${
+          }${digichatNamedPaletteCanvas}${
             first(params.host) || token
               ? "body.bg-background{background:var(--embed-canvas)}.dc-embed-shell{background:var(--embed-canvas)}"
               : "body.bg-background{background:transparent!important}body *{background:transparent!important}"
@@ -140,7 +148,7 @@ export default async function EmbedRouteShell({
         <style data-tenant-colors="" dangerouslySetInnerHTML={{ __html: tenantCfgColorsCss }} />
       ) : null}
       <script dangerouslySetInnerHTML={{ __html: themePinScript(paintTheme) }} />
-      <script dangerouslySetInnerHTML={{ __html: embedPalettePinScript() }} />
+      <script dangerouslySetInnerHTML={{ __html: embedPalettePinScript(tenantPalettePin) }} />
       <script
         dangerouslySetInnerHTML={{
           __html:

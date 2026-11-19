@@ -182,6 +182,7 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
       placeholder: cfg.placeholder,
       ...(cfg.locales ? { locales: cfg.locales } : {}),
       accent: cfg.accent,
+      ...(cfg.palette && cfg.palette !== "default" ? { palette: cfg.palette } : {}),
       ...(cfg.fonts ? { fonts: cfg.fonts } : {}),
       ...(cfg.colors ? { colors: cfg.colors } : {}),
       attribution: cfg.attribution,
@@ -552,6 +553,7 @@ function mergeEmbedTenantIntoDeployment(
     ...dep.chrome,
     ...(cfg.chatSlug ? { slug: cfg.chatSlug } : {}),
     ...(typeof cfg.productChat === "boolean" ? { productChat: cfg.productChat } : {}),
+    ...(cfg.palette ? { palette: cfg.palette } : {}),
   };
 
   return {

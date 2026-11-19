@@ -353,15 +353,14 @@ function EmbedPageInner({
     tenant: tenantCfg.theme,
     site: siteFollow?.mode ?? null,
   });
-  // /theme pick > parent message > ?palette= > site document > default.
-  // One writer (the theme effect below), so a parent palette cannot be
-  // reverted mid-tick. Until the parent has spoken, the URL and the site
-  // paint stay.
+  const tenantPalette = parseEmbedPaletteParam(tenantCfg.palette ?? null);
+  // /theme pick > parent message > (parent seen) > ?palette= > tenant > site > default.
   const effectivePalette = resolveEmbedPalette({
     pick: userTheme,
     parent: parentPalette,
     parentSeen,
     url: urlPalette,
+    tenant: tenantPalette,
     site: siteFollow?.palette ?? null,
   });
 

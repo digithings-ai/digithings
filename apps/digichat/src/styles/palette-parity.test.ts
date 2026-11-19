@@ -683,3 +683,32 @@ describe("dark embed wrapper keeps the palette accent", () => {
     expect(embedWrapperAccent(null)).toBe("oklch(0.274 0.006 286.033)");
   });
 });
+
+describe("digichat pinned embed shell canvas", () => {
+  function embedShellCanvas(id: string | null, theme: "light" | "dark"): string {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-theme-pin", "1");
+    if (id) document.documentElement.setAttribute("data-palette", id);
+    else document.documentElement.removeAttribute("data-palette");
+    const style = document.createElement("style");
+    style.textContent =
+      ':root{--embed-canvas:#f1f0eb}:root[data-theme="dark"]{--embed-canvas:#121417}:root[data-theme="light"]{--embed-canvas:#f1f0eb}:root[data-palette]{--embed-canvas:var(--bg)}';
+    document.head.appendChild(style);
+    const maps = cascade(chatRules, [document.documentElement]);
+    style.remove();
+    return (maps[0]["--embed-canvas"] ?? "").toLowerCase();
+  }
+
+  it("datatap light and dark: --embed-canvas resolves to the palette --bg", () => {
+    expect(embedShellCanvas("datatap", "light")).toBe(declaredBg("datatap", "light")!.toLowerCase());
+    expect(embedShellCanvas("datatap", "dark")).toBe(declaredBg("datatap", "dark")!.toLowerCase());
+  });
+
+  it("embed-route-shell keeps the palette canvas rule for digichat", () => {
+    const src = readFileSync(
+      path.join(ROOT, "apps/digichat/src/app/(digichat)/embed-route-shell.tsx"),
+      "utf8",
+    );
+    expect(src).toContain(":root[data-palette]{--embed-canvas:var(--bg)}");
+  });
+});

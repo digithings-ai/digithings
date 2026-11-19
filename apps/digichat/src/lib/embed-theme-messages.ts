@@ -227,12 +227,15 @@ export function resolveEmbedPalette(sources: {
   parent: PaletteName | null;
   parentSeen?: boolean;
   url?: PaletteName | null;
+  /** Registry default when the iframe is pinned and the URL names no palette. */
+  tenant?: PaletteName | null;
   site?: PaletteName | null;
 }): PaletteName {
   if (sources.pick) return sources.pick.palette;
   if (sources.parent) return sources.parent;
   if (sources.parentSeen) return "default";
   if (sources.url) return sources.url;
+  if (sources.tenant) return sources.tenant;
   if (sources.site) return sources.site;
   return "default";
 }

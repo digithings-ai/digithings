@@ -21,6 +21,7 @@ import type { EmbedTenantClientConfig } from "./embed-client-config";
 import type { DigichatClientConfig } from "./deploy-config";
 import type { StockChatPrefsConfig } from "@digithings-ai/ui/chat/stock";
 import { isEmbedHexColor } from "./embed-accent-style";
+import { isPaletteId } from "@digithings-ai/ui/theme";
 import { parseEmbedThemeParam } from "./embed-theme-messages";
 import { HOUSE_BACKEND_ID } from "./provider-label";
 import { toolControlFor } from "./tool-control";
@@ -97,6 +98,10 @@ export function resolveEmbedSeededTenant(
     urlTheme && urlTheme !== tenant.theme
       ? { ...tenant, theme: urlTheme }
       : tenant;
+  const tenantPaletteNamed = (() => {
+    const id = tenant.palette?.trim().toLowerCase();
+    return Boolean(id && id !== "default" && isPaletteId(id));
+  })();
   const seededCfg = {
     ...themedCfg,
     ...(uiWelcome ? { welcome: uiWelcome } : {}),
@@ -104,6 +109,7 @@ export function resolveEmbedSeededTenant(
     ...(uiSuggestions && uiSuggestions.length
       ? { suggestions: uiSuggestions }
       : {}),
+    ...(tenantPaletteNamed && !(uiAccent && uiAccentForeground) ? { accent: null } : {}),
     ...(uiAccent && uiAccentForeground
       ? { accent: { color: uiAccent, foreground: uiAccentForeground } }
       : {}),
