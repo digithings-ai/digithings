@@ -108,7 +108,7 @@ def norm(name: str) -> str:
     return name.lower().replace("_", "-")
 
 
-def export_rows(root: Path, package: str, extras: list[str], args: list[str]) -> list[tuple[str, str | None]]:
+def export_rows(root: Path, package: str, extras: list[str], args: list[str]) -> list[tuple[str, str | None, str | None]]:
     uv = os.environ.get("LICENCE_GATE_UV") or "uv"
     command = [uv, "export", "--frozen", "--package", package, *args]
     for extra in extras:
@@ -120,7 +120,11 @@ def export_rows(root: Path, package: str, extras: list[str], args: list[str]) ->
     if result.returncode != 0:
         tail = (result.stderr or result.stdout).strip().splitlines()[-5:]
         raise lg.GateInputError("uv-export-failed", " ".join(tail))
-    return lg.parse_uv_export(result.stdout)
+    parsed = lg.parse_uv_export(result.stdout)
+    # Keep counts and the closure consistent: rows whose environment marker
+    # is provably false on the release target do not ship and are not
+    # counted (Chris/PM 2026-11-18; the marker already lives in uv.lock).
+    return [row for row in parsed if lg.marker_holds_on_release_target(row[2])]
 
 
 def index_inventory(packages: list[dict]) -> dict[tuple[str, str], dict]:
@@ -132,9 +136,14 @@ def index_inventory(packages: list[dict]) -> dict[tuple[str, str], dict]:
     return index
 
 
-def closure_for(parsed: list[tuple[str, str | None]], index: dict[tuple[str, str], dict]) -> list[dict]:
+def closure_for(parsed: list[tuple[str, str | None, str | None]], index: dict[tuple[str, str], dict]) -> list[dict]:
     rows = []
-    for name, version in parsed:
+    for name, version, marker in parsed:
+        # Release-image marker rule: a row whose environment marker is
+        # provably false on the release target (linux/cpython) does not
+        # ship in the image and is not evaluated (Chris/PM 2026-11-18).
+        if not lg.marker_holds_on_release_target(marker):
+            continue
         found = index.get((norm(name), str(version)))
         if found is None:
             rows.append(
@@ -161,8 +170,8 @@ def closure_for(parsed: list[tuple[str, str | None]], index: dict[tuple[str, str
     return rows
 
 
-def names_of(parsed: list[tuple[str, str | None]]) -> set[tuple[str, str | None]]:
-    return set(parsed)
+def names_of(parsed: list[tuple[str, str | None, str | None]]) -> set[tuple[str, str | None]]:
+    return {(name, version) for name, version, _ in parsed}
 
 
 def fill_published(root: Path, contract: dict, index: dict[tuple[str, str], dict]) -> None:

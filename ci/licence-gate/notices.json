@@ -2,10 +2,10 @@
   "format": "notice-evidence-1",
   "generated_by": "release-qa lane 2026-11-18; GLM-5.3-Flash leaves pulled each package's shipped NOTICE or attribution text from its recorded inspected artifact, artifact sha256 verified against the lock digest; text_sha256 covers the full pulled text preserved in the lane records, excerpt is the display slice",
   "spdx_license_list_version": "8791eda",
-  "entry_count": 150,
+  "entry_count": 151,
   "kinds": {
     "notice-file": 1,
-    "attribution-license": 43,
+    "attribution-license": 44,
     "verified-absence": 106
   },
   "entries": [
@@ -2108,6 +2108,20 @@
       "source_file_sha256": null,
       "text_sha256": null,
       "excerpt": null
+    },
+    {
+      "name": "python-dateutil",
+      "version": "2.9.0.post0",
+      "ecosystem": "pypi",
+      "kind": "attribution-license",
+      "artifact_sha256": "a8b2bc7bffae282281c8140a97d3aa9c14da0b136dfe83f850eea9a5f7470427",
+      "digest_verified": true,
+      "member_count": 25,
+      "names_digest": "bbf28c28c92f845e82ce55bf90e87f65b4b4ab0f8fc5e3ba945e16adf286414e",
+      "source_file": "python_dateutil-2.9.0.post0.dist-info/LICENSE",
+      "source_file_sha256": "ba00f51a0d92823b5a1cde27d8b5b9d2321e67ed8da9bc163eff96d5e17e577e",
+      "text_sha256": "07b143b5c0e41ed8f0f5d90fe30abba33e6aa2794ee5916296585749053fee9e",
+      "excerpt": "Copyright 2017- Paul Ganssle <paul@ganssle.io>\nCopyright 2017- dateutil contributors (see AUTHORS file)\nCopyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>\nCopyright (c) 2012-2014 - Tomi Pievil\u00e4inen <tomi.pievilainen@iki.fi>\nCopyright (c) 2014-2016 - Yaron de Leeuw <me@jarondl.net>\nCopyright (c) 2015-     - Paul Ganssle <paul@ganssle.io>"
     }
   ]
 }

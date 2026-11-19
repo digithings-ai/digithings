@@ -524,11 +524,34 @@ class UvExportParserTests(unittest.TestCase):
             "anyio==4.9.0 \\\n"
             "    --hash=sha256:abc\n"
             "pillow==11.0.0 ; python_version >= '3.9'\n"
+            "psycopg-binary==3.3.4 ; implementation_name != 'pypy'\n"
+            "pywin32==312 ; sys_platform == 'win32'\n"
             "-e file:./local\n"
             "tld==0.13\n"
         )
         rows = lg.parse_uv_export(text)
-        self.assertEqual(rows, [("anyio", "4.9.0"), ("pillow", "11.0.0"), ("tld", "0.13")])
+        self.assertEqual(
+            rows,
+            [
+                ("anyio", "4.9.0", None),
+                ("pillow", "11.0.0", "python_version >= '3.9'"),
+                ("psycopg-binary", "3.3.4", "implementation_name != 'pypy'"),
+                ("pywin32", "312", "sys_platform == 'win32'"),
+                ("tld", "0.13", None),
+            ],
+        )
+
+    def test_marker_holds_on_release_target(self) -> None:
+        # provably false on linux/cpython -> excluded
+        self.assertFalse(lg.marker_holds_on_release_target("sys_platform == 'win32'"))
+        self.assertFalse(lg.marker_holds_on_release_target("sys_platform == 'darwin'"))
+        # true or undeclared -> fail closed, row stays
+        self.assertTrue(lg.marker_holds_on_release_target(None))
+        self.assertTrue(lg.marker_holds_on_release_target("implementation_name != 'pypy'"))
+        self.assertTrue(lg.marker_holds_on_release_target("python_version >= '3.9'"))
+        self.assertTrue(lg.marker_holds_on_release_target("platform_machine == 'x86_64'"))
+        self.assertTrue(lg.marker_holds_on_release_target("opaque_var == 'x'"))
+        self.assertTrue(lg.marker_holds_on_release_target("total nonsense"))
 
     def test_empty_export_yields_no_rows(self) -> None:
         self.assertEqual(lg.parse_uv_export("# nothing\n"), [])

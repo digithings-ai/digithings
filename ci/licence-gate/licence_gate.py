@@ -111,7 +111,7 @@ TOKEN_RE = re.compile(
 )
 REF_RE = re.compile(r"^(?:DocumentRef-[A-Za-z0-9.\-]+:)?LicenseRef-[A-Za-z0-9.\-]+$")
 OPERATORS = frozenset({"AND", "OR", "WITH", "+", "(", ")"})
-EXPORT_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\-]*)==([^\s;]+)")
+EXPORT_RE = re.compile(r"^([A-Za-z0-9][A-Za-z0-9._\-]*)==([^\s;]+)(?:\s*;\s*(.+?))?\s*(?:\\\s*)?$")
 
 
 class ParseError(Exception):
@@ -691,13 +691,14 @@ def unmodelled_images(discovered: list[str], contracts: dict) -> list[str]:
     return missing
 
 
-def parse_uv_export(text: str) -> list[tuple[str, str | None]]:
-    """H3: parse ``uv export --frozen`` output into (name, version) rows.
+def parse_uv_export(text: str) -> list[tuple[str, str | None, str | None]]:
+    """H3: parse ``uv export --frozen`` output into (name, version, marker).
 
     Comments, option lines and continuation lines are skipped. Direct
-    references keep version None so the gate can still evaluate them.
+    references keep version None so the gate can still evaluate them. The
+    environment marker after ``;`` is preserved verbatim (or None).
     """
-    rows: list[tuple[str, str | None]] = []
+    rows: list[tuple[str, str | None, str | None]] = []
     for line in text.splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or stripped.startswith("-"):
@@ -706,8 +707,64 @@ def parse_uv_export(text: str) -> list[tuple[str, str | None]]:
             continue
         match = EXPORT_RE.match(stripped)
         if match:
-            rows.append((match.group(1), match.group(2)))
+            rows.append((match.group(1), match.group(2), match.group(3)))
     return rows
+
+
+# The release-image target for closure marker evaluation. Declared here
+# because the published image ships Linux CPython (digisearch/Dockerfile
+# FROM python:3.12-slim); the machine architecture is deliberately NOT
+# declared (M1) — any marker comparing an unlisted variable fails closed
+# and the row stays in the closure.
+RELEASE_TARGET = {
+    "sys_platform": "linux",
+    "os_name": "posix",
+    "implementation_name": "cpython",
+    "platform_python_implementation": "CPython",
+    "python_version": "3.12",
+}
+
+
+def marker_holds_on_release_target(marker: str | None) -> bool:
+    """True when the closure row ships on the release image.
+
+    Fail-closed: None (no marker) holds; an unparseable marker or an
+    unknown variable comparison holds (the row stays evaluated, exactly as
+    before this rule); only a marker that is provably false on the release
+    target excludes the row.
+    """
+    if not marker:
+        return True
+    parts = [part.strip() for part in marker.split(" and ") if part.strip()]
+    for part in parts:
+        negated = False
+        expression = part
+        if expression.startswith("not ") and " in " in expression:
+            negated = True
+            expression = expression[4:].strip()
+        match = re.fullmatch(
+            r"([A-Za-z_][A-Za-z0-9_.]*)\s*(==|!=|in|not in)\s*'?([^']*)'?",
+            expression,
+        )
+        if match is None:
+            continue  # unparseable: fail closed, row stays
+        variable, operator, value = match.group(1), match.group(2), match.group(3).strip("'\"")
+        if variable not in RELEASE_TARGET:
+            continue  # undeclared variable: fail closed, row stays
+        actual = RELEASE_TARGET[variable]
+        if operator == "==":
+            result = actual == value
+        elif operator == "!=":
+            result = actual != value
+        elif operator == "in":
+            result = value in actual
+        else:  # not in
+            result = value not in actual
+        if negated:
+            result = not result
+        if result is False:
+            return False
+    return True
 
 
 def evaluate_inventory_packages(inventory: dict, notices=None) -> list[tuple[dict, Decision, Notice]]:

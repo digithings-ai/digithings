@@ -11455,7 +11455,7 @@
       "name": "aiosqlite",
       "version": "0.22.1",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -11623,8 +11623,8 @@
       "name": "chonkie",
       "version": "1.7.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -11639,15 +11639,15 @@
       "name": "choreographer",
       "version": "1.3.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "chromadb",
       "version": "1.5.9",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "Apache-2.0",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -11679,7 +11679,7 @@
       "name": "configparser",
       "version": "7.2.0",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -11687,8 +11687,8 @@
       "name": "contourpy",
       "version": "1.3.3",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -11751,8 +11751,8 @@
       "name": "cycler",
       "version": "0.12.1",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12007,8 +12007,8 @@
       "name": "hyperframe",
       "version": "6.1.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12039,8 +12039,8 @@
       "name": "isodate",
       "version": "0.7.2",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12127,16 +12127,16 @@
       "name": "kaleido",
       "version": "1.3.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "kiwisolver",
       "version": "1.5.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12247,8 +12247,8 @@
       "name": "logistro",
       "version": "2.0.1",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12279,7 +12279,7 @@
       "name": "markdown-it-py",
       "version": "4.2.0",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -12287,7 +12287,7 @@
       "name": "markdownify",
       "version": "1.2.3",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -12319,7 +12319,7 @@
       "name": "mdurl",
       "version": "0.1.2",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -12327,16 +12327,16 @@
       "name": "mmh3",
       "version": "5.2.1",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "model2vec",
       "version": "0.9.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "artifact-opened-no-licence-file"
     },
     {
@@ -12402,14 +12402,6 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "nano-vectordb",
-      "version": "0.0.4.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "classifier",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
     },
     {
       "name": "narwhals",
@@ -12575,7 +12567,7 @@
       "name": "optuna",
       "version": "4.9.0",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -12615,8 +12607,8 @@
       "name": "patsy",
       "version": "1.0.2",
       "ecosystem": "pypi",
-      "metadata_kind": "non-expression",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause AND PSF-2.0",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12631,7 +12623,7 @@
       "name": "pdfplumber",
       "version": "0.11.10",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -12687,8 +12679,8 @@
       "name": "polars",
       "version": "1.44.2",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12839,7 +12831,7 @@
       "name": "pyluach",
       "version": "2.3.0",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "artifact-opened-no-licence-file"
     },
@@ -12879,7 +12871,7 @@
       "name": "pyproject-hooks",
       "version": "1.2.0",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -12903,8 +12895,8 @@
       "name": "python-dateutil",
       "version": "2.9.0.post0",
       "ecosystem": "pypi",
-      "metadata_kind": "non-expression",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 AND BSD-3-Clause",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -12946,14 +12938,6 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pywin32",
-      "version": "312",
-      "ecosystem": "pypi",
-      "metadata_kind": "invalid",
-      "text": "PSF",
-      "notice_status": "notice-file-present"
     },
     {
       "name": "pyyaml",
@@ -13063,7 +13047,7 @@
       "name": "safetensors",
       "version": "0.8.0",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "Apache-2.0",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -13079,8 +13063,8 @@
       "name": "scipy",
       "version": "1.18.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -13156,14 +13140,6 @@
       "notice_status": "licence-file-present-no-notice"
     },
     {
-      "name": "sqlite-vec",
-      "version": "0.1.9",
-      "ecosystem": "pypi",
-      "metadata_kind": "non-expression",
-      "text": "",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
       "name": "sse-starlette",
       "version": "3.4.6",
       "ecosystem": "pypi",
@@ -13207,7 +13183,7 @@
       "name": "strenum",
       "version": "0.4.15",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
@@ -13271,8 +13247,8 @@
       "name": "tiktoken",
       "version": "0.14.0",
       "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
+      "metadata_kind": "expression",
+      "text": "MIT",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -13287,7 +13263,7 @@
       "name": "tokenizers",
       "version": "0.23.1",
       "ecosystem": "pypi",
-      "metadata_kind": "classifier",
+      "metadata_kind": "expression",
       "text": "Apache-2.0",
       "notice_status": "artifact-opened-no-licence-file"
     },
@@ -13489,6 +13465,38 @@
       "ecosystem": "pypi",
       "metadata_kind": "expression",
       "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MPL-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "psycopg",
+      "version": "3.3.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "LGPL-3.0-only",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "LGPL-3.0-only",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT AND MPL-2.0",
       "notice_status": "licence-file-present-no-notice"
     }
   ]
