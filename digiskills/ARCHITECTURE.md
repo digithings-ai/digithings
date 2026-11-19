@@ -10,8 +10,7 @@ like any hand-authored skill.
 
 Design decision record: [ADR-0023](../docs/adr/0023-digiskills-agent-skill-compiler.md).
 Phase plan (P0 ADR → P1 compiler core → P2 dogfood → P3 external pilot → P4
-hosted platform, explicitly deferred): tracking epic
-[#1453](#1453).
+hosted platform, explicitly deferred).
 
 **Status:** P1 (skill compiler core) + P2 (dogfood) shipped. P3 pre-flight
 hardening (SSRF, memory cap, secret redaction, untrusted-content flagging on
@@ -209,12 +208,13 @@ no environment variables at all.
 
 ## Versioning & consumption
 
-`digiskills` is versioned by release-please on the `module/digiskills` branch
-(`release-please-digiskills.yml`, mirroring digichat's setup — see #1343 for why
-module-branch rather than `main`). Releases tag `digiskills-vX.Y.Z`; the Python
-release-type bumps `pyproject.toml`, and an `extra-files` generic updater bumps
-`__version__` in `src/digiskills/__init__.py` (annotated
-`# x-release-please-version`) so the two never drift.
+`digiskills` versioning is configured for release-please by
+`release-please-config-digiskills.json` and
+`.release-please-manifest-digiskills.json` at the repo root. The Python
+release-type for the `digiskills` component tags releases `digiskills-vX.Y.Z`
+and bumps `pyproject.toml`; an `extra-files` generic updater bumps `__version__`
+in `src/digiskills/__init__.py` (annotated `# x-release-please-version`) so the
+two never drift. The manifest records the current released version.
 
 Because the digithings repo is public, an external consumer installs a pinned
 version straight from a tag — no PyPI publish, no registry:
