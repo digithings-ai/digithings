@@ -267,10 +267,25 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
   // design-spec 9 focus order: Skip to content, digidev, Board, Lane,
   // Open items, 4 awaiting you, Theme, then the board filters and cards.
   // The shell owns the first seven stops; the rest belong to leaf L4.
-  const EXEC = path.join(
-    os.homedir(),
-    'Library/Caches/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
-  );
+  // Any cached headless-shell build works; the newest wins. The pinned
+  // revision below is only the fallback when discovery finds nothing, so a
+  // Playwright cache update does not break this suite (L1 review medium).
+  const CACHE = path.join(os.homedir(), 'Library/Caches/ms-playwright');
+  const discoverExec = (): string => {
+    const found = fs
+      .readdirSync(CACHE)
+      .filter((d) => d.startsWith('chromium_headless_shell-'))
+      .map((d) =>
+        path.join(CACHE, d, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
+      )
+      .filter((p) => fs.existsSync(p))
+      .sort();
+    return found.length ? found[found.length - 1] : path.join(
+      CACHE,
+      'chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
+    );
+  };
+  const EXEC = discoverExec();
   const URL = pathToFileURL(SHELL_HTML).href;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let browser: any;
