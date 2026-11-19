@@ -11,6 +11,7 @@ network I/O.
 import { Terminal, ThemeProvider } from "@digithings-ai/ui";
 import "@digithings-ai/ui/styles/web-theme.css";
 import "@digithings-ai/ui/design/tokens.css";
+import "@digithings-ai/ui/design/site/site.css";
 
 export function InstallHero() {
   return (
