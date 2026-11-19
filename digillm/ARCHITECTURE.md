@@ -187,14 +187,20 @@ completion(
     *,
     temperature: float = 0.2,
     tools: list[ToolDefinition] | None = None,
-    tool_choice: str | dict = "auto",
+    tool_choice: str | ToolArguments = "auto",
     response_format: JsonSchemaResponseFormat | None = None,
     max_tokens: int | None = None,
-) -> str | tuple[str, list[ToolCallDict] | None]
+    usage_kind: str = "chat",
+) -> ChatCompletion
 ```
 
-- `tools=None` → returns the content `str` (response-cached unless BYOK active).
-- `tools` set → returns `(content, tool_calls)` for a tool loop (never cached).
+- Always returns the OpenAI `ChatCompletion` object — read
+  `resp.choices[0].message.content` and `.tool_calls`. A cache hit rehydrates the
+  serialized response, so the return type does not vary with caching.
+- `tools=None` → the response is cached unless BYOK is active.
+- `tools` set → the object carries `choices[0].message.tool_calls` for a tool loop
+  (never cached).
+- `usage_kind` labels the call for provider telemetry (`"chat"` by default).
 - `response_format` → OpenAI json_schema structured output (mutually exclusive
   with `tools`).
 - **The `model` argument is used as given** — a registered `provider/model_id`

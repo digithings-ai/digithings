@@ -121,6 +121,16 @@ Beyond root `AGENTS.md`:
 
 ## Test Commands
 
+The suite imports sibling workspace packages (`digisearch.embedding` in
+`test_art9_egress.py`) and `mcp` in `test_art9_mcp.py`, so it needs the full workspace
+install first — `uv sync --frozen --package digillm` alone collects with 1 error
+(`ModuleNotFoundError: No module named 'mcp'`), and `--all-extras` without
+`--all-packages` leaves 1 failure on the missing `digisearch` package:
+
+```bash
+uv sync --frozen --all-packages --all-extras   # prerequisite for the suite below
+```
+
 ```bash
 # Full suite (offline; every provider call is monkeypatched).
 pytest digillm/tests -v --tb=short
@@ -135,22 +145,22 @@ pytest digillm/tests/test_fail_fast.py -v
 ruff check digillm/src digillm/tests && ruff format --check digillm/src digillm/tests
 
 # Base library installs with no optional extras
-pip install -e digillm/ --dry-run
+uv pip install --dry-run -e digillm/
 ```
 
-> CI gate: `.github/workflows/test-digillm.yml`,
-> wired into `ci.yml`. It installs from the committed `uv.lock` (`uv sync --frozen
-> --all-packages --all-extras`) and runs ruff + the unfiltered suite.
+> CI gate: `.github/workflows/` holds exactly one workflow, `public-ci.yml`, and it does
+> not run `digillm/tests` — it installs with `uv sync --frozen --all-packages
+> --all-extras` then runs `pytest tests -m unit` (repo-root `tests/` only), a named
+> `tests/dq` list, and `digidev/tests`. There is no `test-digillm.yml` and no `ci.yml`.
+> The suite below is green locally; it is not executed by any workflow in this repo.
 >
 > The suite is mostly `unit`-marked (`pytestmark = pytest.mark.unit` in
 > `test_byok_isolation.py`, `test_digillm.py`, `test_fail_fast.py`, and
-> `test_provider_telemetry.py`, plus `@pytest.mark.unit` on two tests in
-> `test_mcp_server.py`), so `-m unit` selects most of it. The tests it excludes are
-> the wholly unmarked `test_cheaperinference_routing.py` and
-> `test_web_search_usage_kind.py` modules, plus the five unmarked cases in
-> `test_mcp_server.py`. The workflow comment claiming "no test
-> in digillm/tests carries the `unit` marker" is stale — do not edit workflows from
-> this docs PR; correct that comment when the workflow is next touched.
+> `test_provider_telemetry.py`, plus `@pytest.mark.unit` on three tests in
+> `test_mcp_server.py`), so `-m unit` selects most of it. Forty-one tests are unmarked
+> and therefore deselected: the wholly unmarked `test_cheaperinference_routing.py`
+> (26), `test_web_search_usage_kind.py` (5) and `test_dsml_tool_calls.py` (5) modules,
+> plus the five unmarked cases in `test_mcp_server.py`.
 
 ---
 
