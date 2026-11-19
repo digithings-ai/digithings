@@ -170,7 +170,9 @@ class PublishedExtraTests(unittest.TestCase):
         self.assertIn("pypdfium2", names)
         self.assertIn("certifi", names)
         self.assertIn("tqdm", names)
-        self.assertIn("tld", names)
+        # #134 landed on develop: trafilatura moved to web-extract, so the
+        # published web-search selection no longer pulls courlan and tld.
+        self.assertNotIn("tld", names)
         self.assertNotIn("cuda-bindings", names)
         self.assertNotIn("torch", names)
         self.assertNotIn("pandas", names)
