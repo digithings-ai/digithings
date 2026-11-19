@@ -195,24 +195,24 @@ describe('text contrast 4.6:1 across all 64 modes', () => {
     const fails: string[] = [];
     for (const th of gen.themes) {
       // Grounds the card actually paints:
-      //   title ink and sub/status mute on bg, and on surface-2 while hovered
-      //   open-PR chip (--info) on bg, and on surface-2 while that summary is hovered
+      //   title ink and sub/status-word mute on bg, and on surface while hovered
+      //   open-PR chip (--info) on bg, and on surface while that summary is hovered
       //   kicker (--accent-text) on bg; the focus ring is an outline, not text
       //   awaiting chip (--warn) and soft notes on bg and surface
+      //   the hover fill is --surface plus a --edge border, so no text is painted
+      //   on --surface-2 any more (ink/mute there were under the 4.6 floor)
       const pairs: ReadonlyArray<readonly [string, string, string, string]> = [
         ['ink', th.ink, 'bg', th.bg],
         ['mute', th.mute, 'bg', th.bg],
         ['soft', th.soft, 'bg', th.bg],
         ['warn', th.warn, 'bg', th.bg],
+        ['info', th.info, 'bg', th.bg],
+        ['accent-text', th.accentText, 'bg', th.bg],
         ['ink', th.ink, 'surface', th.surface],
         ['mute', th.mute, 'surface', th.surface],
         ['soft', th.soft, 'surface', th.surface],
         ['warn', th.warn, 'surface', th.surface],
-        ['info', th.info, 'bg', th.bg],
-        ['info', th.info, 'surface-2', th.surface2],
-        ['accent-text', th.accentText, 'bg', th.bg],
-        ['ink', th.ink, 'surface-2', th.surface2],
-        ['mute', th.mute, 'surface-2', th.surface2],
+        ['info', th.info, 'surface', th.surface],
       ];
       for (const [fgName, fg, bgName, bg] of pairs) {
         const ratio = contrast(fg, bg);

@@ -22,7 +22,7 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-2)/var(--lh-2) var(--font);overflow-x:clip}
 h1,p,dl,dd{margin:0;padding:0}
 :focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
-.sr,.st-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 main{padding:var(--s5) var(--gut) var(--s7);display:grid;gap:var(--s5);max-width:52rem}
 .kicker{color:var(--accent-text);font-size:var(--fs-0);line-height:var(--lh-0)}
 h1{font-size:1rem;line-height:1.5rem;font-weight:700}
@@ -79,14 +79,15 @@ h1{font-size:1rem;line-height:1.5rem;font-weight:700}
 /* status-dot.css — end */
 /* card chrome (design-spec §7 Card) */
 .card{border:1px solid var(--hair);background:var(--bg)}
-.card>summary{list-style:none;display:grid;grid-template-columns:auto 1fr auto;gap:var(--s1) var(--s3);align-items:center;min-height:44px;padding:6px var(--s3);cursor:pointer;position:relative}
+.card>summary{list-style:none;display:grid;grid-template-columns:auto auto 1fr auto;gap:var(--s1) var(--s3);align-items:center;min-height:44px;padding:6px var(--s3);cursor:pointer;position:relative;border:1px solid transparent}
 .card>summary::-webkit-details-marker{display:none}
 .card>summary>.dot{grid-column:1;grid-row:1 / span 2;align-self:center}
-.card>summary:hover,.card.is-hover>summary{background:var(--surface-2)}
+.card .st-word{grid-column:2;grid-row:1 / span 2;align-self:center;color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0);white-space:nowrap}
+.card>summary:hover,.card.is-hover>summary{background:var(--surface);border-color:var(--edge)}
 .card.is-focus>summary{outline:2px solid var(--accent-text);outline-offset:2px}
-.card .t{grid-column:2 / 4;grid-row:1;font-size:var(--fs-2);line-height:var(--lh-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.card .sub{grid-column:2;grid-row:2;align-self:center;display:flex;align-items:center;min-height:20px;color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card .chip,.card .chip-slot{grid-column:3;grid-row:2;justify-self:end;align-self:center}
+.card .t{grid-column:3 / 5;grid-row:1;font-size:var(--fs-2);line-height:var(--lh-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.card .sub{grid-column:3;grid-row:2;align-self:center;display:flex;align-items:center;min-height:20px;color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .chip,.card .chip-slot{grid-column:4;grid-row:2;justify-self:end;align-self:center}
 .card .chip{display:inline-flex;align-items:center;gap:var(--s2);min-height:20px;padding:0 var(--s3);border:1px solid var(--hair);color:var(--soft);font-size:var(--fs-0);line-height:var(--lh-0);white-space:nowrap}
 .card .chip.aw{border-color:var(--warn);color:var(--warn)}
 .card .chip.pr{border-color:var(--info);color:var(--info)}
@@ -109,8 +110,8 @@ h1{font-size:1rem;line-height:1.5rem;font-weight:700}
   var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
   var DARK={bg:'#0A0E0C',surface:'#121417','surface-2':'#171A1E',hair:'#202422',edge:'#707373',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#3DD6C4','accent-text':'#3DD6C4','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
   var q=new URLSearchParams(location.search).get('theme');
-  var id=q==='default-light'?'default-light':(q==='default-dark'||!q?(matchMedia('(prefers-color-scheme: light)').matches&&!q?'default-light':'default-dark'):'default-dark');
-  if(q&&q!=='default-light'&&q!=='default-dark')id=matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark';
+  var id=(q==='default-light'||q==='default-dark')?q
+    :(matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark');
   var t=id==='default-light'?LIGHT:DARK;
   var s=document.documentElement.style;
   Object.keys(t).forEach(function(k){s.setProperty('--'+k,t[k]);});
