@@ -13,11 +13,12 @@ browser bundle, a Worker and a Node service.
 | `@digiquant-io/contract/book-reconciliation` | Book reconciliation shapes and helpers |
 | `@digiquant-io/contract/brief-book-event` | The brief book-event shape |
 | `@digiquant-io/contract/dashboard-ssot` | The dashboard's single source of truth |
+| `@digiquant-io/contract/desk-manifest` | The desk manifest payload and its rail projection |
 | `@digiquant-io/contract/performance-ssot` | The performance single source of truth |
 | `@digiquant-io/contract/position-event-economics` | Position event economics |
 
 ```ts
-import type { DeskPosition } from "@digiquant-io/contract/types";
+import type { Position } from "@digiquant-io/contract/types";
 ```
 
 Portfolio performance maths lives in `@digithings-ai/perf-math`, which this
@@ -42,3 +43,4 @@ A bundler that already compiles TS (Vite, tsup, Bun) resolves the source
 directly and needs no extra configuration.
 
 Tests: `npm test --workspace @digiquant-io/contract`.
+Typecheck: `npm run typecheck --workspace @digiquant-io/contract`.
