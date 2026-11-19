@@ -1,0 +1,37 @@
+{
+  "approved": [
+    "0BSD",
+    "AFL-2.1",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "BSL-1.0",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "CNRI-Python",
+    "ISC",
+    "MIT",
+    "MIT-0",
+    "PSF-2.0",
+    "Python-2.0",
+    "Unlicense",
+    "Zlib"
+  ],
+  "exact_aliases": {
+    "Apache 2.0": "Apache-2.0",
+    "Apache License 2.0": "Apache-2.0"
+  },
+  "exact_alias_row_counts": {
+    "Apache 2.0": 11,
+    "Apache License 2.0": 3
+  },
+  "alias_row_note": "Recorded whole-string phrase counts. Inventory rows store the normalized SPDX id Apache-2.0, not the phrase.",
+  "notice_required": [
+    "Apache-2.0"
+  ],
+  "forbidden_published_extras": [
+    "all",
+    "rerank"
+  ],
+  "spdx_license_list_version": "8791eda"
+}

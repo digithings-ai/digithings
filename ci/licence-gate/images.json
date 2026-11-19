@@ -1,0 +1,116 @@
+{
+  "contracts": {
+    "digisearch": {
+      "role": "published-image",
+      "release_image": true,
+      "path": "digisearch/Dockerfile",
+      "covers": [],
+      "package": "digisearch",
+      "extras": ["server", "ingestion", "azure", "minilm", "web-search"],
+      "export_args": ["--no-hashes", "--no-emit-project"],
+      "selects_web_search": true,
+      "selects_rerank": false,
+      "selects_all": false
+    },
+    "public_ci_unit": {
+      "role": "runner-download",
+      "path": ".github/workflows/public-ci.yml#unit",
+      "covers": [],
+      "command_fragments": ["run: uv sync --frozen --all-packages --all-extras"]
+    },
+    "public_ci_no_chroma": {
+      "role": "runner-download",
+      "path": ".github/workflows/public-ci.yml#no-chroma",
+      "covers": [],
+      "command_fragments": [
+        "uv sync --frozen --all-packages --all-extras",
+        "--no-extra chroma",
+        "--no-extra all"
+      ]
+    },
+    "digichat": {
+      "role": "excluded",
+      "path": "apps/digichat/Dockerfile",
+      "covers": [],
+      "exclusion": "Node image (node:22-alpine). npm ci for apps/digichat. Not the digisearch Python release closure."
+    },
+    "assistant_ui_base": {
+      "role": "excluded",
+      "path": "apps/digichat/reference/assistant-ui-templates/base-assistant-ui/Dockerfile",
+      "covers": [],
+      "exclusion": "Node image (node:24-bookworm-slim). npm ci --include=dev. Reference template, not the digisearch Python release closure."
+    },
+    "assistant_ui_product_page": {
+      "role": "excluded",
+      "path": "apps/digichat/reference/assistant-ui-templates/product-page-assistant/Dockerfile",
+      "covers": [],
+      "exclusion": "Node image (node:24-bookworm-slim). npm ci --include=dev. Reference template, not the digisearch Python release closure."
+    },
+    "assistant_ui_webpage": {
+      "role": "excluded",
+      "path": "apps/digichat/reference/assistant-ui-templates/webpage-assistant/Dockerfile",
+      "covers": [],
+      "exclusion": "Node image (node:24-bookworm-slim). npm ci --include=dev. Reference template, not the digisearch Python release closure."
+    },
+    "digibot": {
+      "role": "excluded",
+      "path": "digibot/Dockerfile",
+      "covers": [],
+      "exclusion": "Python service image. uv pip install -e ./digibase and -e ./digibot. Out of this PR's published closure (digisearch export). Not a licence pass."
+    },
+    "digigraph": {
+      "role": "excluded",
+      "path": "digigraph/Dockerfile",
+      "covers": [],
+      "exclusion": "Python service image. uv pip install -e of digibase, digikey, digitrace[tracing], digillm, and digigraph[mcp]. Out of this PR's published closure. Not a licence pass."
+    },
+    "digikey": {
+      "role": "excluded",
+      "path": "digikey/Dockerfile",
+      "covers": [],
+      "exclusion": "Read: python:3.12-slim, uv pip install -e ./digibase and uv pip install -e . . Out of this PR's published closure (digisearch export). Not a licence pass."
+    },
+    "digiquant": {
+      "role": "excluded",
+      "path": "digiquant/Dockerfile",
+      "covers": [],
+      "exclusion": "Python service image. uv export --frozen --package digiquant --extra nautilus --extra mcp. Out of this PR's published closure. Not a licence pass."
+    },
+    "digiquant_mcp": {
+      "role": "excluded",
+      "path": "digiquant/Dockerfile.mcp",
+      "covers": [],
+      "exclusion": "Python service image. uv pip install -e of digibase, digikey, digifetch, and digiquant[research,mcp]. Out of this PR's published closure. Not a licence pass."
+    },
+    "digiquant_sandbox": {
+      "role": "excluded",
+      "path": "digiquant/Dockerfile.sandbox",
+      "covers": [],
+      "exclusion": "Python sandbox image. pip install -r /tmp/requirements.sandbox.txt, not the workspace uv export. Out of this PR's published closure. Not a licence pass."
+    },
+    "digitrace": {
+      "role": "excluded",
+      "path": "digitrace/Dockerfile",
+      "covers": [],
+      "exclusion": "Python service image. uv pip install -e ./digibase and -e .[tracing]. Out of this PR's published closure. Not a licence pass."
+    },
+    "digivault": {
+      "role": "excluded",
+      "path": "digivault/Dockerfile",
+      "covers": [],
+      "exclusion": "Python service image. uv pip install -e of digibase, digikey, and .[service,supabase]. Out of this PR's published closure. Not a licence pass."
+    },
+    "digivault_mcp": {
+      "role": "excluded",
+      "path": "digivault/Dockerfile.mcp",
+      "covers": [],
+      "exclusion": "Python service image. uv pip install -e of digibase, digikey, and digivault[service]. Out of this PR's published closure. Not a licence pass."
+    },
+    "digillm": {
+      "role": "excluded",
+      "path": "infra/docker/Dockerfile.digillm",
+      "covers": [],
+      "exclusion": "Python service image. pip install litellm[proxy] and ./digillm. Out of this PR's published closure. Not a licence pass."
+    }
+  }
+}
