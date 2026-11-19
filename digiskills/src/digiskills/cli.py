@@ -6,6 +6,7 @@ from pathlib import Path
 
 import typer
 
+from digiskills import __version__
 from digiskills.compiler import compile_skill
 from digiskills.ingest import LocalPathCorpusBuilder
 from digiskills.models import SkillSource, SourceKind
@@ -16,14 +17,31 @@ app = typer.Typer(
 )
 
 
+def _version_callback(value: bool) -> None:
+    """Eager ``--version`` handler: print ``digiskills <version>`` and exit 0."""
+    if value:
+        typer.echo(f"digiskills {__version__}")
+        raise typer.Exit()
+
+
 @app.callback()
-def _main() -> None:
+def _main(
+    version: bool = typer.Option(
+        False,
+        "--version",
+        help="Show the digiskills version and exit.",
+        callback=_version_callback,
+        is_eager=True,
+    ),
+) -> None:
     """digiskills – compile a codebase/docs source into an installable Agent Skill.
 
     Empty callback: keeps ``digiskills compile ...`` requiring the explicit
     subcommand name even while it's the only command (Typer otherwise
     collapses a single-command app so the subcommand name isn't needed) —
     stable CLI shape as more subcommands (``validate``, ``list``, ...) land.
+    The only work it does is the eager ``--version`` flag, which exits 0 before
+    any subcommand is resolved.
     """
 
 
