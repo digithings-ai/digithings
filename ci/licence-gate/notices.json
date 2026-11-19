@@ -1000,8 +1000,8 @@
       "names_digest": "26c324e9cec1c6ac78ed59145ae095e9aa020ec00f9f604caae39bbd9c2614f7",
       "source_file": "package/LICENSE",
       "source_file_sha256": "0f2c1c521a08ca2e202316a29c57cba39077ebe2618cf10f23df410f4047f60a",
-      "text_sha256": "051d4331e91e5af90a1be4a77c588f2f71eb8bc976b699a341e886dead8dae87",
-      "excerpt": "   Copyright 2019 ehmicky <ehmicky@gmail.com>"
+      "text_sha256": "6bd44d73d3c90b0eb94093526b3775d4865708019a6cd1be6bcc922c75756512",
+      "excerpt": "   Copyright 2019 ehmicky"
     },
     {
       "name": "human-signals",
@@ -1014,8 +1014,8 @@
       "names_digest": "e31ef0b70e286f35db9c2c3078ae2ac2fe04ba2af16c9797e26b2f3f2adcab3c",
       "source_file": "package/LICENSE",
       "source_file_sha256": "f4ff0f211345d2496a6e9dc56d6f13f4ee52c0223ab718bfe7ebc77945af3942",
-      "text_sha256": "46c43080c3f1053e129efe0d7c4e8bd5157f20038837065990389de4d249a7c4",
-      "excerpt": "   Copyright 2025 ehmicky <ehmicky@gmail.com>"
+      "text_sha256": "9d26d73199042224f5479deb87419f682830986305250dd5f25d8bb4652e6a9f",
+      "excerpt": "   Copyright 2025 ehmicky"
     },
     {
       "name": "lightweight-charts",
@@ -1574,8 +1574,8 @@
       "names_digest": "2efcf738b219a331116bd262a2237738f054dddaa09f826b43f315edf935faec",
       "source_file": "msgpack-1.2.2.dist-info/licenses/COPYING",
       "source_file_sha256": "4fbdff42eba4593c16f7a7ea7078883b2b734870a1e2b636284ce2dce62bf4f7",
-      "text_sha256": "82b80b332d2d7cdfe35eda05a83cfdd7764ecc5a7efb34cc9ffd4beac9435629",
-      "excerpt": "Copyright (C) 2008-2011 INADA Naoki <songofacandy@gmail.com>"
+      "text_sha256": "597002ae42eca7adbb187a6c9a495a8ca9d32fa32d027d113aba84fe04802d87",
+      "excerpt": "Copyright (C) 2008-2011 INADA Naoki"
     },
     {
       "name": "multidict",
@@ -2204,8 +2204,8 @@
       "names_digest": "bbf28c28c92f845e82ce55bf90e87f65b4b4ab0f8fc5e3ba945e16adf286414e",
       "source_file": "python_dateutil-2.9.0.post0.dist-info/LICENSE",
       "source_file_sha256": "ba00f51a0d92823b5a1cde27d8b5b9d2321e67ed8da9bc163eff96d5e17e577e",
-      "text_sha256": "07b143b5c0e41ed8f0f5d90fe30abba33e6aa2794ee5916296585749053fee9e",
-      "excerpt": "Copyright 2017- Paul Ganssle <paul@ganssle.io>\nCopyright 2017- dateutil contributors (see AUTHORS file)\nCopyright (c) 2003-2011 - Gustavo Niemeyer <gustavo@niemeyer.net>\nCopyright (c) 2012-2014 - Tomi Pievil\u00e4inen <tomi.pievilainen@iki.fi>\nCopyright (c) 2014-2016 - Yaron de Leeuw <me@jarondl.net>\nCopyright (c) 2015-     - Paul Ganssle <paul@ganssle.io>"
+      "text_sha256": "99b0b07b8f30affbab380e6272cb7c7524cd3d9242d15dd86440012d75f43029",
+      "excerpt": "Copyright 2017- Paul Ganssle\nCopyright 2017- dateutil contributors (see AUTHORS file)\nCopyright (c) 2003-2011 - Gustavo Niemeyer\nCopyright (c) 2012-2014 - Tomi Pieviläinen\nCopyright (c) 2014-2016 - Yaron de Leeuw\nCopyright (c) 2015-     - Paul Ganssle"
     }
   ]
 }
