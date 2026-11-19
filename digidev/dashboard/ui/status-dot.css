@@ -1,0 +1,54 @@
+/* digidev dashboard — status dots (design-spec §7).
+   Shape plus colour, never colour alone. Always paired with a visible word
+   in the markup (.st-word). Owned by leaf L3; card.html inlines this file. */
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 2px solid var(--mute);
+  border-radius: 50%;
+  background: transparent;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+/* running = filled circle (ok) */
+.dot.run {
+  background: var(--ok);
+  border-color: var(--ok);
+  border-radius: 50%;
+  transform: none;
+}
+/* idle = hollow circle (no colour fill) */
+.dot.idle {
+  background: transparent;
+  border-color: var(--mute);
+  border-radius: 50%;
+  transform: none;
+}
+/* awaiting you = diamond (warn) */
+.dot.await {
+  border-radius: 0;
+  transform: rotate(45deg) scale(0.8);
+  background: var(--warn);
+  border-color: var(--warn);
+}
+/* in review = hollow square (info) */
+.dot.rev {
+  border-radius: 0;
+  transform: none;
+  background: transparent;
+  border-color: var(--info);
+}
+/* failed = filled square (danger) */
+.dot.fail {
+  border-radius: 0;
+  transform: none;
+  background: var(--danger);
+  border-color: var(--danger);
+}
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+  }
+}

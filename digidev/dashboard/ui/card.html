@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-theme="default-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>digidev · card</title>
+<meta name="color-scheme" content="light dark">
+<!-- digidev dashboard · leaf L3 card + status dot. Single file, zero requests,
+     no storage (SPEC 1, design-spec 11). Tokens from theme/tokens.css (L0).
+     Status-dot rules are inlined from status-dot.css (canonical). Card chrome
+     ports prototypes/board.html behaviour onto those tokens — not a wholesale
+     CSS copy. Fixture cards match buildCardMarkup() in card.ts. -->
+<style>
+:root{--bg:#0A0E0C;--surface:#121417;--surface-2:#171A1E;--hair:#202422;--edge:#707373;--ink:#ECEEF0;--soft:#9AA0A6;--mute:#7D8389;--accent:#3DD6C4;--accent-text:#3DD6C4;--on-accent:#000000;--ok:#1EC98A;--warn:#E0B341;--info:#5AD4F0;--danger:#E94959;color-scheme:dark;
+--s1:2px;--s2:4px;--s3:8px;--s4:12px;--s5:16px;--s6:24px;--s7:32px;
+--fs-0:.75rem;--fs-1:.8125rem;--fs-2:.875rem;
+--lh-0:1rem;--lh-1:1.125rem;--lh-2:1.25rem;
+--font:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+--gut:var(--s5)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-2)/var(--lh-2) var(--font);overflow-x:clip}
+h1,p,dl,dd{margin:0;padding:0}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.sr,.st-word{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+main{padding:var(--s5) var(--gut) var(--s7);display:grid;gap:var(--s5);max-width:52rem}
+.kicker{color:var(--accent-text);font-size:var(--fs-0);line-height:var(--lh-0)}
+h1{font-size:1rem;line-height:1.5rem;font-weight:700}
+.meta{color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0);max-width:60ch}
+.stack{display:grid;gap:var(--s3)}
+.stack h2{margin:0;font-size:var(--fs-0);line-height:var(--lh-0);color:var(--soft);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+/* status-dot.css (canonical, comments stripped for byte-stable inline) — begin */
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 2px solid var(--mute);
+  border-radius: 50%;
+  background: transparent;
+  box-sizing: border-box;
+  vertical-align: middle;
+}
+.dot.run {
+  background: var(--ok);
+  border-color: var(--ok);
+  border-radius: 50%;
+  transform: none;
+}
+.dot.idle {
+  background: transparent;
+  border-color: var(--mute);
+  border-radius: 50%;
+  transform: none;
+}
+.dot.await {
+  border-radius: 0;
+  transform: rotate(45deg) scale(0.8);
+  background: var(--warn);
+  border-color: var(--warn);
+}
+.dot.rev {
+  border-radius: 0;
+  transform: none;
+  background: transparent;
+  border-color: var(--info);
+}
+.dot.fail {
+  border-radius: 0;
+  transform: none;
+  background: var(--danger);
+  border-color: var(--danger);
+}
+@media (forced-colors: active) {
+  .dot {
+    forced-color-adjust: none;
+  }
+}
+/* status-dot.css — end */
+/* card chrome (design-spec §7 Card) */
+.card{border:1px solid var(--hair);background:var(--bg)}
+.card>summary{list-style:none;display:grid;grid-template-columns:auto 1fr auto;gap:var(--s1) var(--s3);align-items:center;min-height:44px;padding:6px var(--s3);cursor:pointer;position:relative}
+.card>summary::-webkit-details-marker{display:none}
+.card>summary>.dot{grid-column:1;grid-row:1 / span 2;align-self:center}
+.card>summary:hover,.card.is-hover>summary{background:var(--surface-2)}
+.card.is-focus>summary{outline:2px solid var(--accent-text);outline-offset:2px}
+.card .t{grid-column:2 / 4;grid-row:1;font-size:var(--fs-2);line-height:var(--lh-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.card .sub{grid-column:2;grid-row:2;align-self:center;display:flex;align-items:center;min-height:20px;color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .chip,.card .chip-slot{grid-column:3;grid-row:2;justify-self:end;align-self:center}
+.card .chip{display:inline-flex;align-items:center;gap:var(--s2);min-height:20px;padding:0 var(--s3);border:1px solid var(--hair);color:var(--soft);font-size:var(--fs-0);line-height:var(--lh-0);white-space:nowrap}
+.card .chip.aw{border-color:var(--warn);color:var(--warn)}
+.card .chip.pr{border-color:var(--info);color:var(--info)}
+.card .chip-slot{display:block;min-height:20px;width:0;overflow:hidden}
+.card[open]{border-color:var(--edge)}
+.card[open] .t{white-space:normal}
+.card .body{display:grid;gap:var(--s2);padding:var(--s3) var(--s3) var(--s4) calc(var(--s3) + 10px + var(--s3));border-top:1px solid var(--hair);font-size:var(--fs-1);line-height:var(--lh-1)}
+.card .body dl{display:grid;grid-template-columns:5.5rem 1fr;gap:var(--s2) var(--s3)}
+.card .body dt{color:var(--mute)}
+.card .body dd{overflow-wrap:anywhere;color:var(--ink)}
+.card .stored-note{color:var(--soft);font-size:var(--fs-1);line-height:var(--lh-1)}
+@media (prefers-reduced-motion:no-preference){
+.card>summary{transition:background-color .12s,border-color .12s}
+}
+@media (max-width:760px){:root{--gut:var(--s4)}}
+</style>
+<script>
+// Theme from ?theme= only (default-dark / default-light for screenshots). No storage.
+(function(){
+  var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
+  var DARK={bg:'#0A0E0C',surface:'#121417','surface-2':'#171A1E',hair:'#202422',edge:'#707373',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#3DD6C4','accent-text':'#3DD6C4','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
+  var q=new URLSearchParams(location.search).get('theme');
+  var id=q==='default-light'?'default-light':(q==='default-dark'||!q?(matchMedia('(prefers-color-scheme: light)').matches&&!q?'default-light':'default-dark'):'default-dark');
+  if(q&&q!=='default-light'&&q!=='default-dark')id=matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark';
+  var t=id==='default-light'?LIGHT:DARK;
+  var s=document.documentElement.style;
+  Object.keys(t).forEach(function(k){s.setProperty('--'+k,t[k]);});
+  s.colorScheme=id.endsWith('light')?'light':'dark';
+  document.documentElement.dataset.theme=id;
+})();
+</script>
+</head>
+<body>
+<main id="main">
+  <header>
+    <p class="kicker">digidev dashboard · leaf L3</p>
+    <h1>Card and status dot</h1>
+    <p class="meta">Fixture page for the six chrome states and the five status shapes. Title is the heading; the id is never the heading. No network, no storage.</p>
+  </header>
+
+  <section class="stack" aria-label="Six chrome states">
+    <h2>Chrome states</h2>
+<details class="card" data-id="card-default" data-chrome="default"><summary><i class="dot run" aria-hidden="true"></i><span class="st-word">running</span><span class="t">Trials e2e: local steps 1 to 3</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">apollo#9 · 3h</span></summary><div class="body"><dl><dt>Worker</dt><dd>glm-5.3</dd><dt>Next</dt><dd>Wait for the image.</dd><dt>Owner</dt><dd>t3 · glm-5.3</dd><dt>State</dt><dd>running</dd><dt>Updated</dt><dd>3h ago</dd></dl></div></details>
+<details class="card is-hover" data-id="card-hover" data-chrome="hover"><summary><i class="dot idle" aria-hidden="true"></i><span class="st-word">idle</span><span class="t">Module docs pass</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">digithings#188 · 4h</span></summary><div class="body"><dl><dt>Worker</dt><dd>glm-5.3</dd><dt>Next</dt><dd>Review the next five.</dd><dt>Owner</dt><dd>t3</dd><dt>State</dt><dd>idle</dd><dt>Updated</dt><dd>4h ago</dd></dl></div></details>
+<details class="card is-focus" data-id="card-focus" data-chrome="focus"><summary><i class="dot run" aria-hidden="true"></i><span class="st-word">running</span><span class="t">digivoice capture readiness</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">digithings#73 · 30m</span></summary><div class="body"><dl><dt>Worker</dt><dd>glm-5.3</dd><dt>Next</dt><dd>Leaf B: device tests.</dd><dt>Owner</dt><dd>t3</dd><dt>State</dt><dd>running</dd><dt>Updated</dt><dd>30m ago</dd></dl></div></details>
+<details class="card" data-id="card-open" data-chrome="open" open><summary><i class="dot rev" aria-hidden="true"></i><span class="st-word">in review</span><span class="t">PR review: catalogue typecheck</span><span class="chip pr">open PR</span><span class="sub">digithings#116 · 2h</span></summary><div class="body"><dl><dt>Worker</dt><dd>glm-5.3</dd><dt>Next</dt><dd>Address review notes.</dd><dt>Owner</dt><dd>you</dd><dt>State</dt><dd>in review</dd><dt>Updated</dt><dd>2h ago</dd></dl></div></details>
+<details class="card is-awaiting" data-id="card-awaiting" data-chrome="awaiting" data-await="1"><summary><i class="dot await" aria-hidden="true"></i><span class="st-word">awaiting you</span><span class="t">Approve studio and voice plans</span><span class="chip aw">awaiting you</span><span class="sub">digichat#101 · 1d 12h</span></summary><div class="body"><dl><dt>Worker</dt><dd>glm-5.3</dd><dt>Next</dt><dd>Approve, change or defer.</dd><dt>Owner</dt><dd>you</dd><dt>State</dt><dd>awaiting you</dd><dt>Updated</dt><dd>1d 12h ago</dd></dl></div></details>
+<details class="card stored" data-id="card-stored" data-chrome="stored" data-stored><summary><i class="dot idle" aria-hidden="true"></i><span class="st-word">idle</span><span class="t">Dashboard redesign, design only</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">workspace · 20m</span></summary><div class="body"><p class="stored-note">Stored card — no live thread read.</p><dl><dt>Worker</dt><dd>claude-code</dd><dt>Next</dt><dd>Show the mocks to Chris.</dd><dt>Owner</dt><dd>claude-code</dd><dt>State</dt><dd>idle · stored card, no live thread read</dd><dt>Updated</dt><dd>20m ago</dd></dl></div></details>
+  </section>
+
+  <section class="stack" aria-label="Status dot shapes">
+    <h2>Status dots</h2>
+<details data-dot="running" class="card" data-id="dot-running"><summary><i class="dot run" aria-hidden="true"></i><span class="st-word">running</span><span class="t">Dot sample: running</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">sample · 1m</span></summary><div class="body"><dl><dt>Worker</dt><dd>t3</dd><dt>Next</dt><dd>n/a</dd><dt>Owner</dt><dd>t3</dd><dt>State</dt><dd>running</dd><dt>Updated</dt><dd>1m ago</dd></dl></div></details>
+<details data-dot="idle" class="card" data-id="dot-idle"><summary><i class="dot idle" aria-hidden="true"></i><span class="st-word">idle</span><span class="t">Dot sample: idle</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">sample · 1m</span></summary><div class="body"><dl><dt>Worker</dt><dd>t3</dd><dt>Next</dt><dd>n/a</dd><dt>Owner</dt><dd>t3</dd><dt>State</dt><dd>idle</dd><dt>Updated</dt><dd>1m ago</dd></dl></div></details>
+<details data-dot="awaiting" class="card is-awaiting" data-id="dot-awaiting" data-await="1"><summary><i class="dot await" aria-hidden="true"></i><span class="st-word">awaiting you</span><span class="t">Dot sample: awaiting</span><span class="chip aw">awaiting you</span><span class="sub">sample · 1m</span></summary><div class="body"><dl><dt>Worker</dt><dd>t3</dd><dt>Next</dt><dd>n/a</dd><dt>Owner</dt><dd>t3</dd><dt>State</dt><dd>awaiting you</dd><dt>Updated</dt><dd>1m ago</dd></dl></div></details>
+<details data-dot="review" class="card" data-id="dot-review"><summary><i class="dot rev" aria-hidden="true"></i><span class="st-word">in review</span><span class="t">Dot sample: review</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">sample · 1m</span></summary><div class="body"><dl><dt>Worker</dt><dd>t3</dd><dt>Next</dt><dd>n/a</dd><dt>Owner</dt><dd>t3</dd><dt>State</dt><dd>in review</dd><dt>Updated</dt><dd>1m ago</dd></dl></div></details>
+<details data-dot="failed" class="card" data-id="dot-failed"><summary><i class="dot fail" aria-hidden="true"></i><span class="st-word">failed</span><span class="t">Dot sample: failed</span><span class="chip-slot" aria-hidden="true"></span><span class="sub">sample · 1m</span></summary><div class="body"><dl><dt>Worker</dt><dd>t3</dd><dt>Next</dt><dd>n/a</dd><dt>Owner</dt><dd>t3</dd><dt>State</dt><dd>failed</dd><dt>Updated</dt><dd>1m ago</dd></dl></div></details>
+  </section>
+</main>
+</body>
+</html>
