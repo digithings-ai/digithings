@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { BACKEND_ADAPTERS } from "./backend-adapters";
 import type { BYOKProvider } from "./byok-providers";
-import { HOUSE_BACKEND_ID, backendLabel } from "./provider-label";
+import {
+  FOUNDRY_AGENT_LABEL,
+  HOUSE_BACKEND_ID,
+  agentSlotLabel,
+  backendLabel,
+} from "./provider-label";
 
 describe("backendLabel (#4597)", () => {
   it("names the own-key provider when the session carries one", () => {
@@ -51,5 +56,33 @@ describe("backendLabel (#4597)", () => {
     expect(backendLabel("openrouter", "foundry")).toBe("openrouter");
     // A blank own key is no own key.
     expect(backendLabel("" as BYOKProvider, "foundry")).toBe("Azure AI Foundry");
+  });
+});
+
+describe("configured labels (DataTap chat surface)", () => {
+  it("names the provider the tenant configured", () => {
+    expect(backendLabel(null, "foundry", "Azure OpenAI")).toBe("Azure OpenAI");
+    expect(backendLabel(null, "digigraph", "Azure OpenAI")).toBe("Azure OpenAI");
+  });
+
+  it("hides the provider when the tenant configured an empty label", () => {
+    expect(backendLabel(null, "foundry", "")).toBe("");
+    expect(backendLabel(null, "foundry", "   ")).toBe("");
+  });
+
+  it("still names the own key over the configured label", () => {
+    expect(backendLabel("openrouter", "foundry", "Azure OpenAI")).toBe("openrouter");
+  });
+
+  it("gives a Foundry chat the agent slot, and nobody else", () => {
+    expect(agentSlotLabel("foundry")).toBe(FOUNDRY_AGENT_LABEL);
+    expect(FOUNDRY_AGENT_LABEL).toBe("Foundry agent");
+    expect(agentSlotLabel("digigraph")).toBeUndefined();
+    expect(agentSlotLabel(undefined, "Foundry agent")).toBeUndefined();
+  });
+
+  it("takes the configured agent wording, and an empty one hides the slot", () => {
+    expect(agentSlotLabel("foundry", "Azure AI Foundry agent")).toBe("Azure AI Foundry agent");
+    expect(agentSlotLabel("foundry", "")).toBe("");
   });
 });

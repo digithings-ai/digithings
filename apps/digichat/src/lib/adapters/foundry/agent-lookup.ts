@@ -41,7 +41,8 @@ export type FoundryAgentClientFactory = (projectEndpoint: string) => FoundryAgen
  */
 const clients = new Map<string, FoundryAgentClient>();
 
-const defaultFactory: FoundryAgentClientFactory = (projectEndpoint) => {
+/** The process-wide client for a project, shared with the agent-surface reader. */
+export const defaultFoundryAgentClient: FoundryAgentClientFactory = (projectEndpoint) => {
   const existing = clients.get(projectEndpoint);
   if (existing) return existing;
   const client = new AIProjectClient(
@@ -59,7 +60,7 @@ export type FoundryAgentLookup = (
 
 /** Build a lookup against an injectable client (tests supply a fake). */
 export function createFoundryAgentLookup(
-  factory: FoundryAgentClientFactory = defaultFactory,
+  factory: FoundryAgentClientFactory = defaultFoundryAgentClient,
 ): FoundryAgentLookup {
   return async function hasFoundryAgent(projectEndpoint, agentName) {
     try {

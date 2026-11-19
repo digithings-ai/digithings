@@ -175,6 +175,8 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
       theme: cfg.theme,
       skin: cfg.skin ?? defaultThreadSkinForTenant({ slug: cfg.slug, aliases: cfg.aliases }),
       title: cfg.title,
+      ...(typeof cfg.providerLabel === "string" ? { providerLabel: cfg.providerLabel } : {}),
+      ...(typeof cfg.agentLabel === "string" ? { agentLabel: cfg.agentLabel } : {}),
       welcome,
       suggestions: cfg.suggestions,
       ...(cfg.chatSlug ? { slug: cfg.chatSlug } : {}),
@@ -309,6 +311,10 @@ export function deploymentToEmbedTenant(dep: DigichatDeployment): EmbedTenantCon
     ...(dep.chrome.colors ? { colors: dep.chrome.colors } : {}),
     attribution: dep.chrome.attribution !== false,
     title: dep.chrome.title,
+    ...(typeof dep.chrome.providerLabel === "string"
+      ? { providerLabel: dep.chrome.providerLabel }
+      : {}),
+    ...(typeof dep.chrome.agentLabel === "string" ? { agentLabel: dep.chrome.agentLabel } : {}),
     welcome: welcomeTitle(dep.chrome.welcome),
     welcomeBody: welcomeBodyLines(dep.chrome.welcome),
     suggestions: dep.chrome.suggestions,

@@ -102,7 +102,8 @@ import { EMBED_TRIAL_TURN_LIMIT } from "@/lib/embed-turn-limits";
 import { buildEmbedAccentStyle } from "@/lib/embed-accent-style";
 import { TENANT_HEADING_FONT_CSS, tenantFontStyle, tenantOverlayFontCss } from "@/lib/tenant-fonts";
 import { useEmbedUiParams } from "@/hooks/use-embed-ui-params";
-import { backendLabel } from "@/lib/provider-label";
+import { agentSlotLabel, backendLabel } from "@/lib/provider-label";
+import { useAgentSurface } from "@/hooks/use-agent-surface";
 import type { EmbedUiParams } from "@/lib/embed-ui-params";
 import { useEmbedSuggestions } from "@/hooks/use-embed-suggestions";
 import { privateSessionChrome } from "@/lib/private-chrome";
@@ -1369,6 +1370,16 @@ function EmbedChat({
 
   const catalog = stockClient.tools.catalog;
   const catalogTools = useMemo(() => catalogToolsFromClient(stockClient), [stockClient]);
+  // A Foundry agent's tools live on the agent: read them once per mount, so
+  // the toolbar and the read-only /tools and /mcp panes show what it can call.
+  const agentSurfaceSource = useMemo(
+    () =>
+      stockClient.backendType === "foundry"
+        ? ({ kind: "embed", token, host } as const)
+        : null,
+    [stockClient.backendType, token, host],
+  );
+  const agentSurface = useAgentSurface(agentSurfaceSource);
   const showModels = showModelPicker({
     allowPicker: stockClient.models.allowPicker,
     featureModelPicker: stockClient.features.modelPicker,
@@ -1450,23 +1461,37 @@ function EmbedChat({
       tenantAllowsWeb,
       showByok,
       // The backend that serves this chat: the own-key provider the
-      // session carries, else the house backend. This is the label the
-      // composer chip shows, so it follows the active provider.
+      // session carries, else the tenant's own label, else the house
+      // backend. This is the label the composer chip shows, so it follows
+      // the active provider.
       providerLabel: backendLabel(
         byokIsSet ? byokProvider : null,
         stockClient.backendType,
+        stockClient.chrome.providerLabel,
       ),
+      agentLabel: agentSlotLabel(stockClient.backendType, stockClient.chrome.agentLabel),
+      ...(agentSurface ? { agentSurface } : {}),
       showModels,
       showContextMeter: contextMeterEnabled(tenantCfg.showContextMeter, tenantCfg.slug),
       // The gate's own budget takes the meter slot: a trial tenant gates on
       // turns, so the turns are the number worth showing, and a Foundry
       // agent reports no token usage for the context bar to size.
-      usage: isTrialForm ? { used: gate.turns, limit: gate.limit } : undefined,
+      usage: isTrialForm
+        ? {
+            used: gate.turns,
+            limit: gate.limit,
+            label: trialUnlocked ? "questions" : "free questions",
+          }
+        : undefined,
       // The model the turn sends, including a bring-your-own-key binding.
       // Not the session model alone, and not written back into the session.
       meterModel: contextMeterModel({
+        // A Foundry agent's session names no model; the agent's own
+        // deployment sizes the bar.
         sessionModel:
-          modelSentOnTurn(chatPrefs.model, { isSet: byokIsSet, model: byokModel }) ?? "",
+          modelSentOnTurn(chatPrefs.model, { isSet: byokIsSet, model: byokModel }) ??
+          agentSurface?.model ??
+          "",
       }),
       hasDigisearch: catalog.some((e) => e.id === "digisearch"),
       hasVault: catalog.some((e) => e.id === "digivault"),
@@ -1594,8 +1619,12 @@ function EmbedChat({
       tenantCfg.showContextMeter,
       tenantCfg.slug,
       isTrialForm,
+      trialUnlocked,
       gate.turns,
       gate.limit,
+      agentSurface,
+      stockClient.chrome.providerLabel,
+      stockClient.chrome.agentLabel,
       catalog,
       catalogTools,
       gate.host,
