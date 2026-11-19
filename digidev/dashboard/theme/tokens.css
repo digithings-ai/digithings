@@ -1,0 +1,20 @@
+/* digidev dashboard — the 15 theme properties, default-dark values.
+   Generated values come from theme/palettes.build.mjs (design-spec 8.2, Appendix A).
+   A theme change sets these 15 custom properties on <html>; nothing else moves. */
+:root {
+  --bg: #0A0E0C;
+  --surface: #121417;
+  --surface-2: #171A1E;
+  --hair: #202422;
+  --edge: #707373;
+  --ink: #ECEEF0;
+  --soft: #9AA0A6;
+  --mute: #7D8389;
+  --accent: #3DD6C4;
+  --accent-text: #3DD6C4;
+  --on-accent: #000000;
+  --ok: #1EC98A;
+  --warn: #E0B341;
+  --info: #5AD4F0;
+  --danger: #E94959;
+}
