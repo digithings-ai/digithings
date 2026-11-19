@@ -102,7 +102,19 @@ h1{font-size:1rem;line-height:1.5rem;font-weight:700}
 @media (prefers-reduced-motion:no-preference){
 .card>summary{transition:background-color .12s,border-color .12s}
 }
-@media (max-width:760px){:root{--gut:var(--s4)}}
+@media (max-width:760px){
+:root{--gut:var(--s4)}
+/* Narrow rows (review delta-9d50163 #1): the word column plus the chip column
+   squeeze .t and .sub until the title ellipsizes and the age is cut off. Drop
+   the chip to its own line under the sub, move the word down beside it, and
+   let title and sub span the full width. The dot keeps the left edge. */
+.card>summary{grid-template-columns:auto 1fr auto}
+.card>summary>.dot{grid-column:1;grid-row:1 / span 3}
+.card .t{grid-column:2 / 4;grid-row:1}
+.card .sub{grid-column:2 / 4;grid-row:2}
+.card .st-word{grid-column:2;grid-row:3;align-self:center}
+.card .chip,.card .chip-slot{grid-column:3;grid-row:3;justify-self:end;align-self:center}
+}
 </style>
 <script>
 // Theme from ?theme= only (default-dark / default-light for screenshots). No storage.
