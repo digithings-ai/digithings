@@ -606,7 +606,7 @@ The digibase service will need to expose Postgres connection pools sized for the
 The library is the single lowest-level shared artifact in the monorepo Python stack. Every Python HTTP service depends on it. This makes it:
 
 - A natural place to evolve cross-cutting standards (error envelope version bumps, new correlation headers, audit schema changes).
-- A high-impact change target: breaking changes in `digibase` affect all five services simultaneously. The `__all__` exports are intentionally narrow to minimize accidental coupling. Note: `__init__.py` only re-exports `outbound_request_id_headers`; `outbound_service_headers` (the more heavily used function) is imported directly from `digibase.http` by all consumers — a gap worth closing in a future patch.
+- A high-impact change target: breaking changes in `digibase` affect all five services simultaneously. The `__all__` exports are intentionally narrow to minimize accidental coupling. Both `outbound_request_id_headers` and `outbound_service_headers` are re-exported from `__init__.py` (and listed in `__all__`), so consumers can import either from the package root or from `digibase.http`.
 - A deployment dependency: every service image must install the package. Current `pyproject.toml` sets it as a direct editable install from the monorepo. This is correct for local dev; production Docker builds must copy and install the package explicitly.
 
 ### Future service: position in the stack

@@ -308,10 +308,13 @@ These are intentionally **outside** this package:
 2. **`scripts/project_routing.json`** — add `component:digifetch` once a GitHub
    Project number is allocated for it (a human must pick the number;
    `setup_module_project.sh` is the helper). Left for a human.
-3. **`scripts/install-workspace.sh`** — add `digifetch` to the `ALL=(…)` and
-   `has_dev` lists if/when CI installs it as an editable workspace package (it
-   is a flat leaf, so order does not matter). Left for a human.
-4. **`CODEOWNERS`** — add a `/digifetch/` owner line.
+3. ~~**`scripts/install-workspace.sh`**~~ — **done.** `ALL=(digibase digifetch
+   digitrace …)` already carries `digifetch` (`scripts/install-workspace.sh:37`).
+   It is deliberately absent from `has_dev`: digifetch has no `[dev]` *extra*, its
+   dev tools live in `[dependency-groups] dev` and `uv sync` installs them by
+   default, so `--with-dev` correctly skips it.
+4. ~~**`CODEOWNERS`**~~ — **done.** `/digifetch/ @digithings-ai/maintainers`
+   (`CODEOWNERS:9`).
 5. **PR-template / CI matrix** — add a `digifetch` component checkbox to
    `.github/PULL_REQUEST_TEMPLATE.md` and a digifetch entry to any per-component
    CI matrix. Left for a human (infra not verifiable from this worktree).

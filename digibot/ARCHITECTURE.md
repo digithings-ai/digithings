@@ -50,11 +50,14 @@ Everything else in scope for digibot — a persistent gateway runtime with chann
 | `digibot/monitors_tick.py` | `run_due_monitors()` — POSTs digisearch `/v1/monitors/tick` with a digikey service JWT (#4065) |
 | `digibot/agents/*.yaml` | Example schedule-focused agent definitions (includes `web-watch-tick.yaml`) |
 | `digibot/skills/README.md` | Skill contract definition for `run_digigraph_workflow` (Phase 0 contract only, no implementation) |
-| `HEARTBEAT.md` (repo root) | Checklist document read by the heartbeat agent; documents four check categories and the 7-day unattended run milestone |
+| `digibot/docs/HEARTBEAT.md` | Checklist document probed by the heartbeat; documents four check categories and the 7-day unattended run milestone. The runner never parses it — it only logs `heartbeat_checklist_seen` when the file is found |
 
 ### Heartbeat runner behaviour
 
-`python -m digibot` executes one cycle and exits with code 0 if it completes without an unhandled exception. In Docker, the heartbeat service wraps this in a shell loop:
+`python -m digibot` executes one cycle and exits with code 0 when every health ping
+reported healthy, and code 1 when any of them did not (`return 0 if all(results.values())
+else 1`). An unhandled exception is a separate failure — a traceback, not a status code.
+In Docker, the heartbeat service wraps this in a shell loop:
 
 ```
 while true; do python -m digibot; sleep 1800; done
@@ -64,7 +67,7 @@ One cycle does the following in sequence:
 
 1. `run_heartbeat()` — HTTP GET to `{DIGIGRAPH_URL}/health` and `{DIGIQUANT_URL}/health` with a 5-second timeout; logs one `heartbeat` audit event with per-service OK/detail fields.
 2. `_check_drift_and_reoptimize()` — HTTP GET to `{DIGIQUANT_URL}/check_drift?strategy_id=<REOPTIMIZE_STRATEGY>`; if `drift_detected` is true in the response body, logs `reoptimize_triggered`, then POSTs to `{DIGIQUANT_URL}/run_optimize`; logs `reoptimize_completed` or `reoptimize_failed`.
-3. `HEARTBEAT.md` presence check — if the file exists at `{DIGI_WORKSPACE}/HEARTBEAT.md`, logs `heartbeat_checklist_seen`.
+3. `HEARTBEAT.md` presence check — `_heartbeat_checklist_path()` probes three locations in order: `{DIGI_WORKSPACE}/HEARTBEAT.md`, `{DIGI_WORKSPACE}/digibot/docs/HEARTBEAT.md`, and the in-tree `digibot/docs/HEARTBEAT.md` (resolved from the module's own path, which is what the Docker image and a local run hit). If one is found, it logs `heartbeat_checklist_seen` with its path. The file is never parsed.
 
 Drift checks are **auth-blocked**, not logic-blocked: without a digikey bearer (`digikey_bearer_token()`), the runner logs `drift_check_skipped` and never calls `/check_drift`. With a bearer and sufficient Sharpe history (≥3 observations via backtests), `/check_drift` may return `drift_detected: true` and trigger re-optimization.
 
@@ -239,7 +242,7 @@ On restart, running agents whose `next_run_at` is overdue (or marked `pending`) 
         v
   heartbeat_runner.main()
         |
-        +-- run_heartbeat()   [return value dict discarded by main()]
+        +-- run_heartbeat()   [returns a per-service dict; main() exits 1 if any value is not OK]
         |       |-- HTTP GET {DIGIGRAPH_URL}/health  (timeout 5s)
         |       |-- HTTP GET {DIGIQUANT_URL}/health  (timeout 5s)
         |       `-- audit_log("heartbeat", ...)
@@ -277,7 +280,7 @@ There is no queue, no buffer, and no batching. Each call opens, appends, and clo
 
 ### HEARTBEAT.md-driven checklist
 
-`HEARTBEAT.md` in the repo root defines four check categories: service health, portfolio/strategy drift, security, and macro/data. The heartbeat runner does not parse the checklist; it only tests whether the file exists at `{DIGI_WORKSPACE}/HEARTBEAT.md` and logs a `heartbeat_checklist_seen` event. All actual checklist logic is encoded in Python, not driven from the Markdown file. The file functions as documentation and a human-readable record of intent, not as executable configuration.
+`digibot/docs/HEARTBEAT.md` defines four check categories: service health, portfolio/strategy drift, security, and macro/data. The heartbeat runner does not parse the checklist; `_heartbeat_checklist_path()` probes `{DIGI_WORKSPACE}/HEARTBEAT.md`, `{DIGI_WORKSPACE}/digibot/docs/HEARTBEAT.md`, then the in-tree `digibot/docs/HEARTBEAT.md`, and logs a `heartbeat_checklist_seen` event for the first one found. All actual checklist logic is encoded in Python, not driven from the Markdown file. The file functions as documentation and a human-readable record of intent, not as executable configuration.
 
 ### ADDM detection (auth-gated, in-process history)
 
@@ -384,7 +387,7 @@ The planned OpenClaw Node.js gateway is an event-loop-based runtime suited to co
 
 ### Heartbeat interval
 
-The Docker shell loop sleeps 1800 seconds (30 minutes) between cycles. `HEARTBEAT.md` specifies 30–60 minutes as the intended interval. The sleep value is hardcoded in the Docker Compose `command` field, not driven by an environment variable. Adjusting it requires editing `docker-compose.yml`.
+The Docker shell loop sleeps 1800 seconds (30 minutes) between cycles. The sleep value is hardcoded in the Docker Compose `command` field, not driven by an environment variable. Adjusting it requires editing `docker-compose.yml`.
 
 ### JSONL append cost
 
@@ -396,7 +399,7 @@ The remote sink POST has a 3-second timeout. On each `audit_log()` call, if `AUD
 
 ### Health check HTTP round-trip
 
-Both health checks in `run_heartbeat()` have a 5-second timeout. The total worst-case blocking time per heartbeat cycle is 70 seconds: 5s + 5s for the two health checks, 5s for `/check_drift`, and up to 60s for `/run_optimize` if drift is detected. For a 30-minute interval daemon this is acceptable.
+Both health checks in `run_heartbeat()` have a 5-second timeout. The total worst-case blocking time per heartbeat cycle is 75 seconds: 5s + 5s for the two health checks, 5s for `/check_drift`, and up to 60s for `/run_optimize` if drift is detected. For a 30-minute interval daemon this is acceptable.
 
 ---
 
@@ -471,7 +474,7 @@ points the scheduler at the mounted YAML definitions (the image ships no
 | `DIGIBOT_SCHEDULER_STATE` | `{DIGI_WORKSPACE}/.digibot/scheduler_state.json` | Durable scheduler lifecycle / next-run state |
 | `DIGISEARCH_URL` | `http://127.0.0.1:8002` | digisearch base URL for the monitor tick (`run_due_monitors`; compose sets `http://digisearch:8002`) |
 | `DIGIBOT_DIGIKEY_API_KEY` | (unset) | Machine API key exchanged for the tick's digikey service JWT; missing ⇒ `ServiceAuthError` surfaces as the agent's `last_error` |
-| `DIGIKEY_URL` | (unset) | digikey base URL read by `get_service_jwt` for the token exchange; unset ⇒ `ServiceAuthError` |
+| `DIGIKEY_URL` | `http://127.0.0.1:8005` | digikey base URL for the heartbeat's drift bearer (`digikey_bearer_token`, which defaults it; a missing *API key* yields `drift_check_skipped`). The monitor tick's `digibase.service_auth.get_service_jwt` has no default here and raises `ServiceAuthError` when it is unset |
 
 In Docker Compose, `DIGIGRAPH_URL`, `DIGIQUANT_URL`, and `DIGISEARCH_URL` are overridden to use internal service names (`http://digigraph:8000`, `http://digiquant:8001`, `http://digisearch:8002`).
 
