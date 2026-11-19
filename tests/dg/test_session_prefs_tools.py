@@ -6,6 +6,7 @@ import pytest
 from digigraph.orchestration import builtin as _  # noqa: F401
 from digigraph.orchestration.registry import ToolContext, execute, get_tools
 from digigraph.orchestration.session_prefs_tools import (
+    SESSION_PALETTES,
     SESSION_SET_DENSITY,
     SESSION_SET_SEARCH_ENGINE,
     SESSION_SET_THEME,
@@ -17,6 +18,14 @@ from digigraph.orchestration.session_prefs_tools import (
     SESSION_TOOL_NAMES,
     SESSION_UPSERT_MCP,
 )
+
+
+@pytest.mark.unit
+def test_session_palettes_mirror_palette_ids() -> None:
+    from digivoice.themes import PALETTE_IDS
+
+    assert SESSION_PALETTES[0] == "default"
+    assert SESSION_PALETTES[1:] == PALETTE_IDS
 
 
 def _ctx() -> ToolContext:

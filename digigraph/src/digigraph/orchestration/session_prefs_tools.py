@@ -61,6 +61,7 @@ SESSION_PALETTES: tuple[str, ...] = (
     "catppuccin-macchiato",
     "cobalt2",
     "cursor",
+    "datatap",
     "dracula",
     "everforest",
     "flexoki",
