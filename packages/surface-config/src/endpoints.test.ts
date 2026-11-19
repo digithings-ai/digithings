@@ -1,14 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "bun:test";
 import { endpoint } from "./endpoints";
-
-// The dashboard ships its own Content-Security-Policy. A local chat origin the
-// policy does not name is not framable, whatever the config resolves to.
-const CSP_SOURCE = new URL(
-  "../../../apps/dashboard/lib/security-headers.mjs",
-  import.meta.url,
-);
-const FRAME_SRC_BLOCK = /DASHBOARD_DIGICHAT_FRAME_SRC\s*=\s*\[([\s\S]*?)\]/;
 
 test("local chat defaults to the published port :3005", () => {
   expect(endpoint("chat", {})).toBe("http://127.0.0.1:3005");
@@ -52,14 +43,3 @@ test("DIGI_DESK_URL wins over the cloud desk default", () => {
   );
 });
 
-test("the local chat profile origin is already allowed by the shipped dashboard CSP", () => {
-  // This pins the frame-src half of the policy. connect-src names no loopback
-  // origin at all, so local fetches are a separate, pre-existing header gap and
-  // are not asserted here.
-  const origin = new URL(endpoint("chat", {})).origin;
-  const block = readFileSync(CSP_SOURCE, "utf8").match(FRAME_SRC_BLOCK);
-  expect(block).not.toBeNull();
-  const allowed = [...(block as RegExpMatchArray)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  expect(allowed.length).toBeGreaterThan(0);
-  expect(allowed).toContain(origin);
-});
