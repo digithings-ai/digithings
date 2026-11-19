@@ -1,0 +1,3376 @@
+{
+  "paletteCount": 33,
+  "modeCount": 64,
+  "themes": [
+    {
+      "id": "default-dark",
+      "palette": "default",
+      "mode": "dark",
+      "bg": "#0A0E0C",
+      "surface": "#121417",
+      "surface2": "#171A1E",
+      "hair": "#202422",
+      "edge": "#707373",
+      "ink": "#ECEEF0",
+      "soft": "#9AA0A6",
+      "mute": "#7D8389",
+      "accent": "#3DD6C4",
+      "accentText": "#3DD6C4",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#E94959",
+      "adjusted": []
+    },
+    {
+      "id": "default-light",
+      "palette": "default",
+      "mode": "light",
+      "bg": "#FBFBF9",
+      "surface": "#FFFFFF",
+      "surface2": "#F4F4F1",
+      "hair": "#e3e3e2",
+      "edge": "#8d8f8f",
+      "ink": "#14181B",
+      "soft": "#5C636A",
+      "mute": "#666C73",
+      "accent": "#0C7C71",
+      "accentText": "#0C7C71",
+      "onAccent": "#FFFFFF",
+      "ok": "#177954",
+      "warn": "#8F6220",
+      "info": "#1a7488",
+      "danger": "#C32232",
+      "adjusted": [
+        "ok",
+        "info"
+      ]
+    },
+    {
+      "id": "aura-dark",
+      "palette": "aura",
+      "mode": "dark",
+      "bg": "#15141b",
+      "surface": "#201f26",
+      "surface2": "#28272e",
+      "hair": "#38373d",
+      "edge": "#76757a",
+      "ink": "#edecee",
+      "soft": "#bdbcc0",
+      "mute": "#929195",
+      "accent": "#a277ff",
+      "accentText": "#a277ff",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ed6674",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "aura-light",
+      "palette": "aura",
+      "mode": "light",
+      "bg": "#f5f0ff",
+      "surface": "#ebe6f5",
+      "surface2": "#e3deee",
+      "hair": "#c9c4d5",
+      "edge": "#827d8e",
+      "ink": "#2d2640",
+      "soft": "#59526a",
+      "mute": "#676273",
+      "accent": "#906ae3",
+      "accentText": "#7153b2",
+      "onAccent": "#000000",
+      "ok": "#156f4d",
+      "warn": "#845a1d",
+      "info": "#186a7d",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "ayu-dark",
+      "palette": "ayu",
+      "mode": "dark",
+      "bg": "#0f1419",
+      "surface": "#191e23",
+      "surface2": "#21262b",
+      "hair": "#31363b",
+      "edge": "#696d73",
+      "ink": "#d6dae0",
+      "soft": "#aaaeb4",
+      "mute": "#82878c",
+      "accent": "#3fb7e3",
+      "accentText": "#3fb7e3",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ec5f6d",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "ayu-light",
+      "palette": "ayu",
+      "mode": "light",
+      "bg": "#fdfaf4",
+      "surface": "#f3f0eb",
+      "surface2": "#eceae6",
+      "hair": "#cecfcd",
+      "edge": "#858788",
+      "ink": "#4f5964",
+      "soft": "#646b72",
+      "mute": "#65686c",
+      "accent": "#3f90ab",
+      "accentText": "#327086",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "catppuccin-dark",
+      "palette": "catppuccin",
+      "mode": "dark",
+      "bg": "#1e1e2e",
+      "surface": "#272738",
+      "surface2": "#2e2f40",
+      "hair": "#3c3d50",
+      "edge": "#73778c",
+      "ink": "#cdd6f4",
+      "soft": "#a6aec8",
+      "mute": "#8e92a9",
+      "accent": "#b4befe",
+      "accentText": "#b4befe",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ee7581",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "catppuccin-light",
+      "palette": "catppuccin",
+      "mode": "light",
+      "bg": "#f5e0dc",
+      "surface": "#ebd7d5",
+      "surface2": "#e4d2d0",
+      "hair": "#c6b7bc",
+      "edge": "#7a7279",
+      "ink": "#4c4f69",
+      "soft": "#5c5b6f",
+      "mute": "#605c68",
+      "accent": "#5f70d2",
+      "accentText": "#4a58a4",
+      "onAccent": "#000000",
+      "ok": "#136546",
+      "warn": "#78521b",
+      "info": "#166172",
+      "danger": "#ac1e2c",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "catppuccin-frappe-dark",
+      "palette": "catppuccin-frappe",
+      "mode": "dark",
+      "bg": "#303446",
+      "surface": "#373c4f",
+      "surface2": "#3e4256",
+      "hair": "#4a4f64",
+      "edge": "#858aa2",
+      "ink": "#c6d0f5",
+      "soft": "#a5aece",
+      "mute": "#a4a9c0",
+      "accent": "#8da4e2",
+      "accentText": "#92a8e3",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f399a2",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "catppuccin-macchiato-dark",
+      "palette": "catppuccin-macchiato",
+      "mode": "dark",
+      "bg": "#24273a",
+      "surface": "#2c3043",
+      "surface2": "#33364b",
+      "hair": "#3f4358",
+      "edge": "#7b7f97",
+      "ink": "#cad3f5",
+      "soft": "#a5adcc",
+      "mute": "#9399b1",
+      "accent": "#8aadf4",
+      "accentText": "#8aadf4",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f0838e",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "cobalt2-dark",
+      "palette": "cobalt2",
+      "mode": "dark",
+      "bg": "#193549",
+      "surface": "#243f52",
+      "surface2": "#2e4759",
+      "hair": "#3e5566",
+      "edge": "#81909b",
+      "ink": "#ffffff",
+      "soft": "#ccd3d7",
+      "mute": "#9eaab3",
+      "accent": "#0088ff",
+      "accentText": "#52aeff",
+      "onAccent": "#000000",
+      "ok": "#27cb8f",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f4a0a9",
+      "adjusted": [
+        "accentText",
+        "ok",
+        "danger"
+      ]
+    },
+    {
+      "id": "cobalt2-light",
+      "palette": "cobalt2",
+      "mode": "light",
+      "bg": "#ffffff",
+      "surface": "#f4f5f6",
+      "surface2": "#eaedef",
+      "hair": "#ccd3d7",
+      "edge": "#808a91",
+      "ink": "#193549",
+      "soft": "#4c6171",
+      "mute": "#626e77",
+      "accent": "#0066cc",
+      "accentText": "#0066cc",
+      "onAccent": "#FFFFFF",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "cursor-dark",
+      "palette": "cursor",
+      "mode": "dark",
+      "bg": "#181818",
+      "surface": "#222222",
+      "surface2": "#2a2a2a",
+      "hair": "#393939",
+      "edge": "#747474",
+      "ink": "#e4e4e4",
+      "soft": "#b7b7b7",
+      "mute": "#8e8e8e",
+      "accent": "#88c0d0",
+      "accentText": "#88c0d0",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ed6674",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "cursor-light",
+      "palette": "cursor",
+      "mode": "light",
+      "bg": "#fcfcfc",
+      "surface": "#f0f0f0",
+      "surface2": "#e7e7e7",
+      "hair": "#d0d0d0",
+      "edge": "#888888",
+      "ink": "#141414",
+      "soft": "#474747",
+      "mute": "#6c6c6c",
+      "accent": "#658d97",
+      "accentText": "#4f6e76",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "dracula-dark",
+      "palette": "dracula",
+      "mode": "dark",
+      "bg": "#1d1e28",
+      "surface": "#282932",
+      "surface2": "#31323a",
+      "hair": "#404148",
+      "edge": "#808083",
+      "ink": "#f8f8f2",
+      "soft": "#c8c8c6",
+      "mute": "#9c9c9d",
+      "accent": "#bd93f9",
+      "accentText": "#bd93f9",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ef7c87",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "dracula-light",
+      "palette": "dracula",
+      "mode": "light",
+      "bg": "#f8f8f2",
+      "surface": "#edede8",
+      "surface2": "#e4e4e0",
+      "hair": "#cacac9",
+      "edge": "#848488",
+      "ink": "#1f1f2f",
+      "soft": "#4f4f5a",
+      "mute": "#66666c",
+      "accent": "#7c6bf5",
+      "accentText": "#6356c4",
+      "onAccent": "#000000",
+      "ok": "#156f4d",
+      "warn": "#845a1d",
+      "info": "#186a7d",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "everforest-dark",
+      "palette": "everforest",
+      "mode": "dark",
+      "bg": "#2d353b",
+      "surface": "#353c41",
+      "surface2": "#3c4245",
+      "hair": "#4b4f4f",
+      "edge": "#8e8c84",
+      "ink": "#d3c6aa",
+      "soft": "#aea692",
+      "mute": "#adaaa0",
+      "accent": "#a7c080",
+      "accentText": "#a7c080",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f399a2",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "everforest-light",
+      "palette": "everforest",
+      "mode": "light",
+      "bg": "#fdf6e3",
+      "surface": "#f2ecdb",
+      "surface2": "#ebe7d7",
+      "hair": "#cbcbc0",
+      "edge": "#82847f",
+      "ink": "#5c6a72",
+      "soft": "#5e696f",
+      "mute": "#616868",
+      "accent": "#7a8b01",
+      "accentText": "#606d01",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#845a1d",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "flexoki-dark",
+      "palette": "flexoki",
+      "mode": "dark",
+      "bg": "#100F0F",
+      "surface": "#1a1818",
+      "surface2": "#21201f",
+      "hair": "#343331",
+      "edge": "#6c6b66",
+      "ink": "#cecdc3",
+      "soft": "#a4a39b",
+      "mute": "#888782",
+      "accent": "#da702c",
+      "accentText": "#da702c",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#eb5866",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "flexoki-light",
+      "palette": "flexoki",
+      "mode": "light",
+      "bg": "#FFFCF0",
+      "surface": "#f3f0e5",
+      "surface2": "#e9e7dc",
+      "hair": "#d2cfc5",
+      "edge": "#878580",
+      "ink": "#100f0f",
+      "soft": "#454340",
+      "mute": "#6b6a65",
+      "accent": "#205ea6",
+      "accentText": "#205ea6",
+      "onAccent": "#FFFFFF",
+      "ok": "#167451",
+      "warn": "#845a1d",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "github-dark",
+      "palette": "github",
+      "mode": "dark",
+      "bg": "#0d1117",
+      "surface": "#161b21",
+      "surface2": "#1e2228",
+      "hair": "#2f343a",
+      "edge": "#686d74",
+      "ink": "#c9d1d9",
+      "soft": "#a0a7ae",
+      "mute": "#7f858d",
+      "accent": "#58a6ff",
+      "accentText": "#58a6ff",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#eb5866",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "github-light",
+      "palette": "github",
+      "mode": "light",
+      "bg": "#ffffff",
+      "surface": "#f4f4f5",
+      "surface2": "#ebecec",
+      "hair": "#d1d2d3",
+      "edge": "#838687",
+      "ink": "#24292f",
+      "soft": "#54585d",
+      "mute": "#6c6e71",
+      "accent": "#0969da",
+      "accentText": "#0969da",
+      "onAccent": "#FFFFFF",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "gruvbox-dark",
+      "palette": "gruvbox",
+      "mode": "dark",
+      "bg": "#282828",
+      "surface": "#32312f",
+      "surface2": "#3a3834",
+      "hair": "#47453e",
+      "edge": "#857e6c",
+      "ink": "#ebdbb2",
+      "soft": "#c0b494",
+      "mute": "#a59d88",
+      "accent": "#83a598",
+      "accentText": "#83a598",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f0838e",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "gruvbox-light",
+      "palette": "gruvbox",
+      "mode": "light",
+      "bg": "#fbf1c7",
+      "surface": "#f1e8c0",
+      "surface2": "#eae0ba",
+      "hair": "#cfc6a6",
+      "edge": "#847e6b",
+      "ink": "#3c3836",
+      "soft": "#666156",
+      "mute": "#6a6657",
+      "accent": "#076678",
+      "accentText": "#076678",
+      "onAccent": "#FFFFFF",
+      "ok": "#156f4d",
+      "warn": "#7e561c",
+      "info": "#186a7d",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "kanagawa-dark",
+      "palette": "kanagawa",
+      "mode": "dark",
+      "bg": "#1F1F28",
+      "surface": "#28282f",
+      "surface2": "#303035",
+      "hair": "#3f3e41",
+      "edge": "#7a7870",
+      "ink": "#dcd7ba",
+      "soft": "#b2af9a",
+      "mute": "#969387",
+      "accent": "#7e9cd8",
+      "accentText": "#7e9cd8",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ee7581",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "kanagawa-light",
+      "palette": "kanagawa",
+      "mode": "light",
+      "bg": "#F2E9DE",
+      "surface": "#e9dfd4",
+      "surface2": "#e2d8ce",
+      "hair": "#c9beb3",
+      "edge": "#827870",
+      "ink": "#54433a",
+      "soft": "#6c5e55",
+      "mute": "#695f58",
+      "accent": "#2d4f67",
+      "accentText": "#2d4f67",
+      "onAccent": "#FFFFFF",
+      "ok": "#146a4a",
+      "warn": "#7e561c",
+      "info": "#176677",
+      "danger": "#b31f2e",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "material-dark",
+      "palette": "material",
+      "mode": "dark",
+      "bg": "#263238",
+      "surface": "#303c42",
+      "surface2": "#38444a",
+      "hair": "#465358",
+      "edge": "#808e92",
+      "ink": "#eeffff",
+      "soft": "#c2d2d3",
+      "mute": "#9aa9ab",
+      "accent": "#82aaff",
+      "accentText": "#82aaff",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f399a2",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "material-light",
+      "palette": "material",
+      "mode": "light",
+      "bg": "#fafafa",
+      "surface": "#eff0f0",
+      "surface2": "#e7e8e9",
+      "hair": "#cbcecf",
+      "edge": "#828689",
+      "ink": "#263238",
+      "soft": "#555e63",
+      "mute": "#666b6e",
+      "accent": "#6182b8",
+      "accentText": "#4e6893",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "matrix-dark",
+      "palette": "matrix",
+      "mode": "dark",
+      "bg": "#0a0e0a",
+      "surface": "#0e1a11",
+      "surface2": "#122416",
+      "hair": "#1a3923",
+      "edge": "#327a48",
+      "ink": "#62ff94",
+      "soft": "#4fca76",
+      "mute": "#3d9a5a",
+      "accent": "#2eff6a",
+      "accentText": "#2eff6a",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#eb5866",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "matrix-light",
+      "palette": "matrix",
+      "mode": "light",
+      "bg": "#eef3ea",
+      "surface": "#e4e9e0",
+      "surface2": "#dbe1d8",
+      "hair": "#c1c8be",
+      "edge": "#7a8279",
+      "ink": "#203022",
+      "soft": "#4d5b4e",
+      "mute": "#5f685e",
+      "accent": "#159439",
+      "accentText": "#11742d",
+      "onAccent": "#000000",
+      "ok": "#156f4d",
+      "warn": "#7e561c",
+      "info": "#186a7d",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "mercury-dark",
+      "palette": "mercury",
+      "mode": "dark",
+      "bg": "#171721",
+      "surface": "#21212b",
+      "surface2": "#292933",
+      "hair": "#373740",
+      "edge": "#707079",
+      "ink": "#dddde5",
+      "soft": "#b1b1ba",
+      "mute": "#8a8a93",
+      "accent": "#8da4f5",
+      "accentText": "#8da4f5",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ed6674",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "mercury-light",
+      "palette": "mercury",
+      "mode": "light",
+      "bg": "#ffffff",
+      "surface": "#f5f5f6",
+      "surface2": "#ededee",
+      "hair": "#d1d1d4",
+      "edge": "#8b8b90",
+      "ink": "#363644",
+      "soft": "#62626d",
+      "mute": "#6e6e76",
+      "accent": "#5266eb",
+      "accentText": "#4f62e2",
+      "onAccent": "#FFFFFF",
+      "ok": "#177954",
+      "warn": "#895e1f",
+      "info": "#1a7488",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "monokai-dark",
+      "palette": "monokai",
+      "mode": "dark",
+      "bg": "#272822",
+      "surface": "#31322c",
+      "surface2": "#3a3b35",
+      "hair": "#484943",
+      "edge": "#858680",
+      "ink": "#f8f8f2",
+      "soft": "#cacac4",
+      "mute": "#a0a19b",
+      "accent": "#ae81ff",
+      "accentText": "#b186ff",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f18b95",
+      "adjusted": [
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "monokai-light",
+      "palette": "monokai",
+      "mode": "light",
+      "bg": "#fdf8ec",
+      "surface": "#f2ede1",
+      "surface2": "#eae5d9",
+      "hair": "#d0cbbf",
+      "edge": "#858076",
+      "ink": "#292318",
+      "soft": "#585247",
+      "mute": "#6d685f",
+      "accent": "#a469da",
+      "accentText": "#8052ab",
+      "onAccent": "#000000",
+      "ok": "#156f4d",
+      "warn": "#845a1d",
+      "info": "#186a7d",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "nightowl-dark",
+      "palette": "nightowl",
+      "mode": "dark",
+      "bg": "#011627",
+      "surface": "#0c2031",
+      "surface2": "#142839",
+      "hair": "#253848",
+      "edge": "#61707f",
+      "ink": "#d6deeb",
+      "soft": "#a7b2c0",
+      "mute": "#7d8a99",
+      "accent": "#82aaff",
+      "accentText": "#82aaff",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ec5f6d",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "nightowl-light",
+      "palette": "nightowl",
+      "mode": "light",
+      "bg": "#f0f0f0",
+      "surface": "#e7e7e8",
+      "surface2": "#e0e0e2",
+      "hair": "#c4c4c9",
+      "edge": "#818087",
+      "ink": "#403f53",
+      "soft": "#636271",
+      "mute": "#63636b",
+      "accent": "#4876d6",
+      "accentText": "#3c63b4",
+      "onAccent": "#000000",
+      "ok": "#156f4d",
+      "warn": "#845a1d",
+      "info": "#186a7d",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "nord-dark",
+      "palette": "nord",
+      "mode": "dark",
+      "bg": "#2e3440",
+      "surface": "#373d49",
+      "surface2": "#3e4450",
+      "hair": "#4b515c",
+      "edge": "#858a93",
+      "ink": "#e5e9f0",
+      "soft": "#bdc1c9",
+      "mute": "#a4a9b1",
+      "accent": "#88c0d0",
+      "accentText": "#88c0d0",
+      "onAccent": "#000000",
+      "ok": "#27cb8f",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f399a2",
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "danger"
+      ]
+    },
+    {
+      "id": "nord-light",
+      "palette": "nord",
+      "mode": "light",
+      "bg": "#eceff4",
+      "surface": "#e2e6eb",
+      "surface2": "#dbdee4",
+      "hair": "#c0c4cb",
+      "edge": "#797c82",
+      "ink": "#2e3440",
+      "soft": "#585d68",
+      "mute": "#60646a",
+      "accent": "#5e81ac",
+      "accentText": "#4b678a",
+      "onAccent": "#000000",
+      "ok": "#146a4a",
+      "warn": "#7e561c",
+      "info": "#176677",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "one-dark-dark",
+      "palette": "one-dark",
+      "mode": "dark",
+      "bg": "#282c34",
+      "surface": "#2f333b",
+      "surface2": "#343841",
+      "hair": "#444851",
+      "edge": "#7c8089",
+      "ink": "#abb2bf",
+      "soft": "#979da8",
+      "mute": "#9b9fa7",
+      "accent": "#61afef",
+      "accentText": "#61afef",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f0838e",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "one-dark-light",
+      "palette": "one-dark",
+      "mode": "light",
+      "bg": "#fafafa",
+      "surface": "#f0f0f1",
+      "surface2": "#e9e9e9",
+      "hair": "#cdced0",
+      "edge": "#828386",
+      "ink": "#383a42",
+      "soft": "#63646a",
+      "mute": "#686a6d",
+      "accent": "#4078f2",
+      "accentText": "#3665cb",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "osaka-jade-dark",
+      "palette": "osaka-jade",
+      "mode": "dark",
+      "bg": "#111c18",
+      "surface": "#1a241e",
+      "surface2": "#212b23",
+      "hair": "#323c30",
+      "edge": "#6d745f",
+      "ink": "#c1c497",
+      "soft": "#9a9f7b",
+      "mute": "#878d75",
+      "accent": "#2dd5b7",
+      "accentText": "#2dd5b7",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ed6674",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "osaka-jade-light",
+      "palette": "osaka-jade",
+      "mode": "light",
+      "bg": "#F6F5DD",
+      "surface": "#ebead3",
+      "surface2": "#e1e1cb",
+      "hair": "#c8cab6",
+      "edge": "#7e8174",
+      "ink": "#111c18",
+      "soft": "#434c43",
+      "mute": "#63695e",
+      "accent": "#1b917b",
+      "accentText": "#157260",
+      "onAccent": "#000000",
+      "ok": "#156f4d",
+      "warn": "#7e561c",
+      "info": "#186a7d",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "orng-dark",
+      "palette": "orng",
+      "mode": "dark",
+      "bg": "#0a0a0a",
+      "surface": "#151515",
+      "surface2": "#1f1f1f",
+      "hair": "#313131",
+      "edge": "#717171",
+      "ink": "#eeeeee",
+      "soft": "#bcbcbc",
+      "mute": "#8e8e8e",
+      "accent": "#ec5b2b",
+      "accentText": "#ec5b2b",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#eb5866",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "orng-light",
+      "palette": "orng",
+      "mode": "light",
+      "bg": "#ffffff",
+      "surface": "#f4f4f4",
+      "surface2": "#eaeaea",
+      "hair": "#d1d1d1",
+      "edge": "#868686",
+      "ink": "#1a1a1a",
+      "soft": "#4c4c4c",
+      "mute": "#6b6b6b",
+      "accent": "#ec5b2b",
+      "accentText": "#bd4922",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "lucent-orng-dark",
+      "palette": "lucent-orng",
+      "mode": "dark",
+      "bg": "#2a1a15",
+      "surface": "#342520",
+      "surface2": "#3c2d29",
+      "hair": "#493c38",
+      "edge": "#827977",
+      "ink": "#eeeeee",
+      "soft": "#c3bfbe",
+      "mute": "#9c9593",
+      "accent": "#ec5b2b",
+      "accentText": "#ee683c",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ee7581",
+      "adjusted": [
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "lucent-orng-light",
+      "palette": "lucent-orng",
+      "mode": "light",
+      "bg": "#fff5f0",
+      "surface": "#f4eae5",
+      "surface2": "#eae1dd",
+      "hair": "#d1c9c5",
+      "edge": "#86807f",
+      "ink": "#1a1a1a",
+      "soft": "#4c4a49",
+      "mute": "#6b6866",
+      "accent": "#e35729",
+      "accentText": "#b34521",
+      "onAccent": "#000000",
+      "ok": "#156f4d",
+      "warn": "#845a1d",
+      "info": "#186a7d",
+      "danger": "#bb2130",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "palenight-dark",
+      "palette": "palenight",
+      "mode": "dark",
+      "bg": "#292d3e",
+      "surface": "#2f3345",
+      "surface2": "#34384b",
+      "hair": "#43485c",
+      "edge": "#7a7e93",
+      "ink": "#a6accd",
+      "soft": "#9ba0b9",
+      "mute": "#999db0",
+      "accent": "#82aaff",
+      "accentText": "#82aaff",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f0838e",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "palenight-light",
+      "palette": "palenight",
+      "mode": "light",
+      "bg": "#fafafa",
+      "surface": "#f0f0f1",
+      "surface2": "#e7e8e9",
+      "hair": "#cccdd1",
+      "edge": "#83858b",
+      "ink": "#292d3e",
+      "soft": "#575a67",
+      "mute": "#676971",
+      "accent": "#4976eb",
+      "accentText": "#3d63c5",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "rosepine-dark",
+      "palette": "rosepine",
+      "mode": "dark",
+      "bg": "#191724",
+      "surface": "#23212e",
+      "surface2": "#2b2937",
+      "hair": "#393745",
+      "edge": "#737182",
+      "ink": "#e0def4",
+      "soft": "#b4b2c6",
+      "mute": "#8c8a9d",
+      "accent": "#9ccfd8",
+      "accentText": "#9ccfd8",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ed6d7a",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "rosepine-light",
+      "palette": "rosepine",
+      "mode": "light",
+      "bg": "#faf4ed",
+      "surface": "#f0eae6",
+      "surface2": "#eae4e1",
+      "hair": "#cec8ce",
+      "edge": "#87828d",
+      "ink": "#575279",
+      "soft": "#686381",
+      "mute": "#686475",
+      "accent": "#31748f",
+      "accentText": "#2f6f89",
+      "onAccent": "#FFFFFF",
+      "ok": "#156f4d",
+      "warn": "#845a1d",
+      "info": "#186a7d",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "solarized-dark",
+      "palette": "solarized",
+      "mode": "dark",
+      "bg": "#002b36",
+      "surface": "#07313b",
+      "surface2": "#0d3640",
+      "hair": "#254851",
+      "edge": "#688085",
+      "ink": "#93a1a1",
+      "soft": "#8a9b9c",
+      "mute": "#899b9e",
+      "accent": "#6c71c4",
+      "accentText": "#8f93d2",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ee7581",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "solarized-light",
+      "palette": "solarized",
+      "mode": "light",
+      "bg": "#fdf6e3",
+      "surface": "#f1ecdb",
+      "surface2": "#ebe7d7",
+      "hair": "#caccc1",
+      "edge": "#818580",
+      "ink": "#546a70",
+      "soft": "#586c70",
+      "mute": "#5e6869",
+      "accent": "#268bd2",
+      "accentText": "#1d6aa0",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#845a1d",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "ink",
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "synthwave84-dark",
+      "palette": "synthwave84",
+      "mode": "dark",
+      "bg": "#262335",
+      "surface": "#312e3f",
+      "surface2": "#3a3747",
+      "hair": "#494655",
+      "edge": "#888690",
+      "ink": "#ffffff",
+      "soft": "#cfcfd3",
+      "mute": "#a4a3aa",
+      "accent": "#36f9f6",
+      "accentText": "#36f9f6",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#f18b95",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "synthwave84-light",
+      "palette": "synthwave84",
+      "mode": "light",
+      "bg": "#fafafa",
+      "surface": "#efeff0",
+      "surface2": "#e7e7e8",
+      "hair": "#cdcdd1",
+      "edge": "#828187",
+      "ink": "#262335",
+      "soft": "#555260",
+      "mute": "#6b6972",
+      "accent": "#0093a6",
+      "accentText": "#007382",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "tokyonight-dark",
+      "palette": "tokyonight",
+      "mode": "dark",
+      "bg": "#1a1b26",
+      "surface": "#222430",
+      "surface2": "#292b39",
+      "hair": "#383a4b",
+      "edge": "#6b7088",
+      "ink": "#c0caf5",
+      "soft": "#9ba4c7",
+      "mute": "#8a8faa",
+      "accent": "#7aa2f7",
+      "accentText": "#7aa2f7",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ed6d7a",
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "tokyonight-light",
+      "palette": "tokyonight",
+      "mode": "light",
+      "bg": "#e1e2e7",
+      "surface": "#d8d9e0",
+      "surface2": "#d0d2da",
+      "hair": "#b6b9c5",
+      "edge": "#717583",
+      "ink": "#273153",
+      "soft": "#505874",
+      "mute": "#595d6e",
+      "accent": "#2a73d6",
+      "accentText": "#215aa8",
+      "onAccent": "#FFFFFF",
+      "ok": "#136546",
+      "warn": "#78521b",
+      "info": "#166172",
+      "danger": "#ac1e2c",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "vesper-dark",
+      "palette": "vesper",
+      "mode": "dark",
+      "bg": "#101010",
+      "surface": "#1c1c1c",
+      "surface2": "#262626",
+      "hair": "#363636",
+      "edge": "#7c7c7c",
+      "ink": "#ffffff",
+      "soft": "#cacaca",
+      "mute": "#9b9b9b",
+      "accent": "#ffc799",
+      "accentText": "#ffc799",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#ec5f6d",
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "vesper-light",
+      "palette": "vesper",
+      "mode": "light",
+      "bg": "#F0F0F0",
+      "surface": "#e5e5e5",
+      "surface2": "#dcdcdc",
+      "hair": "#c5c5c5",
+      "edge": "#808080",
+      "ink": "#101010",
+      "soft": "#414141",
+      "mute": "#656565",
+      "accent": "#9b795d",
+      "accentText": "#795e49",
+      "onAccent": "#000000",
+      "ok": "#146a4a",
+      "warn": "#7e561c",
+      "info": "#176677",
+      "danger": "#b31f2e",
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "vercel-dark",
+      "palette": "vercel",
+      "mode": "dark",
+      "bg": "#000000",
+      "surface": "#0e0e0e",
+      "surface2": "#181818",
+      "hair": "#2d2d2d",
+      "edge": "#6b6b6b",
+      "ink": "#ededed",
+      "soft": "#b9b9b9",
+      "mute": "#898989",
+      "accent": "#0070f3",
+      "accentText": "#147bf4",
+      "onAccent": "#000000",
+      "ok": "#1EC98A",
+      "warn": "#E0B341",
+      "info": "#5AD4F0",
+      "danger": "#e94959",
+      "adjusted": [
+        "accentText"
+      ]
+    },
+    {
+      "id": "vercel-light",
+      "palette": "vercel",
+      "mode": "light",
+      "bg": "#FFFFFF",
+      "surface": "#f3f3f3",
+      "surface2": "#eaeaea",
+      "hair": "#d1d1d1",
+      "edge": "#858585",
+      "ink": "#171717",
+      "soft": "#4a4a4a",
+      "mute": "#6a6a6a",
+      "accent": "#0070f3",
+      "accentText": "#0067e0",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#196f83",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "zenburn-dark",
+      "palette": "zenburn",
+      "mode": "dark",
+      "bg": "#3f3f3f",
+      "surface": "#474746",
+      "surface2": "#4d4d4c",
+      "hair": "#5a5a57",
+      "edge": "#999993",
+      "ink": "#dcdccc",
+      "soft": "#b9b9ad",
+      "mute": "#babab4",
+      "accent": "#8cd0d3",
+      "accentText": "#8cd0d3",
+      "onAccent": "#000000",
+      "ok": "#54d6a6",
+      "warn": "#e4bc58",
+      "info": "#5AD4F0",
+      "danger": "#f5aeb5",
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "danger"
+      ]
+    },
+    {
+      "id": "zenburn-light",
+      "palette": "zenburn",
+      "mode": "light",
+      "bg": "#ffffef",
+      "surface": "#f5f5e6",
+      "surface2": "#eeeedf",
+      "hair": "#d1d1c5",
+      "edge": "#878780",
+      "ink": "#3f3f3f",
+      "soft": "#696966",
+      "mute": "#6d6d68",
+      "accent": "#5f7f8f",
+      "accentText": "#54707e",
+      "onAccent": "#000000",
+      "ok": "#167451",
+      "warn": "#895e1f",
+      "info": "#1a7488",
+      "danger": "#c32232",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "carbonfox-dark",
+      "palette": "carbonfox",
+      "mode": "dark",
+      "bg": "#393939",
+      "surface": "#424243",
+      "surface2": "#4a4a4a",
+      "hair": "#575758",
+      "edge": "#919293",
+      "ink": "#f2f4f8",
+      "soft": "#c9cbce",
+      "mute": "#afb0b2",
+      "accent": "#33b1ff",
+      "accentText": "#4bbaff",
+      "onAccent": "#000000",
+      "ok": "#42d29d",
+      "warn": "#e1b649",
+      "info": "#5AD4F0",
+      "danger": "#f4a8af",
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "danger"
+      ]
+    },
+    {
+      "id": "carbonfox-light",
+      "palette": "carbonfox",
+      "mode": "light",
+      "bg": "#8e8e8e",
+      "surface": "#888888",
+      "surface2": "#838383",
+      "hair": "#707070",
+      "edge": "#3c3c3c",
+      "ink": "#161616",
+      "soft": "#1e1e1e",
+      "mute": "#1d1d1d",
+      "accent": "#003c67",
+      "accentText": "#002138",
+      "onAccent": "#FFFFFF",
+      "ok": "#051912",
+      "warn": "#221808",
+      "info": "#05181c",
+      "danger": "#34090e",
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    }
+  ],
+  "report": [
+    {
+      "id": "default-dark",
+      "pre": {
+        "ink": 15.863087151807672,
+        "soft": 6.98759524835017,
+        "mute": 4.814587022371884,
+        "accentText": 10.20437275399795,
+        "accent": 10.20437275399795,
+        "status": 4.623682713033868,
+        "edge": 3.8560704230637795
+      },
+      "post": {
+        "ink": 15.863087151807672,
+        "soft": 6.98759524835017,
+        "mute": 4.814587022371884,
+        "accentText": 10.20437275399795,
+        "accent": 10.20437275399795,
+        "status": 4.623682713033868,
+        "edge": 3.8560704230637795
+      },
+      "adjusted": []
+    },
+    {
+      "id": "default-light",
+      "pre": {
+        "ink": 17.2319397919143,
+        "soft": 5.878509271840549,
+        "mute": 5.121519680151681,
+        "accentText": 4.899183687794351,
+        "accent": 4.899183687794351,
+        "status": 4.5676851248721135,
+        "edge": 2.9064914318185613
+      },
+      "post": {
+        "ink": 17.2319397919143,
+        "soft": 5.878509271840549,
+        "mute": 5.121519680151681,
+        "accentText": 4.899183687794351,
+        "accent": 4.899183687794351,
+        "status": 4.841909508073678,
+        "edge": 3.1384514017739145
+      },
+      "adjusted": [
+        "ok",
+        "info"
+      ]
+    },
+    {
+      "id": "aura-dark",
+      "pre": {
+        "ink": 13.874065534957504,
+        "soft": 8.649621333159365,
+        "mute": 5.217328434490208,
+        "accentText": 5.149383316468906,
+        "accent": 5.149383316468906,
+        "status": 3.9172255226839434,
+        "edge": 3.57543313549568
+      },
+      "post": {
+        "ink": 13.874065534957504,
+        "soft": 8.649621333159365,
+        "mute": 5.217328434490208,
+        "accentText": 5.149383316468906,
+        "accent": 5.149383316468906,
+        "status": 4.756482105410077,
+        "edge": 3.57543313549568
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "aura-light",
+      "pre": {
+        "ink": 11.737090288115358,
+        "soft": 6.046068005596743,
+        "mute": 3.3214490438189945,
+        "accentText": 2.7564123042346074,
+        "accent": 2.7564123042346074,
+        "status": 3.8228008175652723,
+        "edge": 2.3631442415784725
+      },
+      "post": {
+        "ink": 11.737090288115358,
+        "soft": 6.046068005596743,
+        "mute": 4.80761862574097,
+        "accentText": 4.7928986228063115,
+        "accent": 3.2052813117227053,
+        "status": 4.607873729949862,
+        "edge": 3.256019129347863
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "ayu-dark",
+      "pre": {
+        "ink": 11.958753997205518,
+        "soft": 7.530235885320512,
+        "mute": 4.629889464269549,
+        "accentText": 7.267527440094941,
+        "accent": 7.267527440094941,
+        "status": 4.039814737589744,
+        "edge": 3.225144856947115
+      },
+      "post": {
+        "ink": 11.958753997205518,
+        "soft": 7.530235885320512,
+        "mute": 4.629889464269549,
+        "accentText": 7.267527440094941,
+        "accent": 7.267527440094941,
+        "status": 4.666112196997349,
+        "edge": 3.225144856947115
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "ayu-light",
+      "pre": {
+        "ink": 6.272306517641511,
+        "soft": 4.1614664426492185,
+        "mute": 2.7967877952651636,
+        "accentText": 2.7502354950684538,
+        "accent": 2.7502354950684538,
+        "status": 4.189287311151667,
+        "edge": 1.877140925075061
+      },
+      "post": {
+        "ink": 6.272306517641511,
+        "soft": 4.751791450389884,
+        "mute": 4.926550552908334,
+        "accentText": 4.8648921836066235,
+        "accent": 3.1914885938324464,
+        "status": 4.743694929397919,
+        "edge": 3.175196461792799
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "catppuccin-dark",
+      "pre": {
+        "ink": 10.129041634942617,
+        "soft": 6.633637109526163,
+        "mute": 4.236956009715568,
+        "accentText": 8.187334358365122,
+        "accent": 8.187334358365122,
+        "status": 3.4831991163104083,
+        "edge": 3.0428360175942357
+      },
+      "post": {
+        "ink": 10.129041634942617,
+        "soft": 6.633637109526163,
+        "mute": 4.767524694004624,
+        "accentText": 8.187334358365122,
+        "accent": 8.187334358365122,
+        "status": 4.694955305056433,
+        "edge": 3.3108651187195077
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "catppuccin-light",
+      "pre": {
+        "ink": 5.785284032485393,
+        "soft": 4.222789512619329,
+        "mute": 2.7722771887109396,
+        "accentText": 2.7757609067976423,
+        "accent": 2.7757609067976423,
+        "status": 3.458228191352522,
+        "edge": 1.8526552548755928
+      },
+      "post": {
+        "ink": 5.785284032485393,
+        "soft": 4.782539050506651,
+        "mute": 4.71279297759473,
+        "accentText": 4.720085157563436,
+        "accent": 3.2130573365550523,
+        "status": 4.775418377230177,
+        "edge": 3.372865025288943
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "catppuccin-frappe-dark",
+      "pre": {
+        "ink": 7.151002523950732,
+        "soft": 4.967257022274368,
+        "mute": 3.3798831113448182,
+        "accentText": 4.444483939470842,
+        "accent": 4.444483939470842,
+        "status": 2.625454843095099,
+        "edge": 2.5812678557480537
+      },
+      "post": {
+        "ink": 7.151002523950732,
+        "soft": 4.967257022274368,
+        "mute": 4.691099268611887,
+        "accentText": 4.648229600777266,
+        "accent": 4.444483939470842,
+        "status": 4.615013029258165,
+        "edge": 3.202610266668953
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "catppuccin-macchiato-dark",
+      "pre": {
+        "ink": 8.782241115586723,
+        "soft": 5.865711390567636,
+        "mute": 3.8641084298600656,
+        "accentText": 5.813065996182179,
+        "accent": 5.813065996182179,
+        "status": 3.1423222468480496,
+        "edge": 2.833562498264031
+      },
+      "post": {
+        "ink": 8.782241115586723,
+        "soft": 5.865711390567636,
+        "mute": 4.613477817894715,
+        "accentText": 5.813065996182179,
+        "accent": 5.813065996182179,
+        "status": 4.7130163908195435,
+        "edge": 3.305437892861028
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "cobalt2-dark",
+      "pre": {
+        "ink": 11.007122573942134,
+        "soft": 7.268076106418129,
+        "mute": 4.641150595707718,
+        "accentText": 3.1268948776611847,
+        "accent": 3.1268948776611847,
+        "status": 2.5729536109886832,
+        "edge": 3.3524762851095518
+      },
+      "post": {
+        "ink": 11.007122573942134,
+        "soft": 7.268076106418129,
+        "mute": 4.641150595707718,
+        "accentText": 4.6424837339024245,
+        "accent": 3.1268948776611847,
+        "status": 4.637643655175928,
+        "edge": 3.3524762851095518
+      },
+      "adjusted": [
+        "accentText",
+        "ok",
+        "danger"
+      ]
+    },
+    {
+      "id": "cobalt2-light",
+      "pre": {
+        "ink": 11.682376300941774,
+        "soft": 5.909257396916726,
+        "mute": 3.262455416219234,
+        "accentText": 5.0996615936044964,
+        "accent": 5.0996615936044964,
+        "status": 4.2804210654039965,
+        "edge": 2.3322911903021635
+      },
+      "post": {
+        "ink": 11.682376300941774,
+        "soft": 5.909257396916726,
+        "mute": 4.79031988479777,
+        "accentText": 5.0996615936044964,
+        "accent": 5.0996615936044964,
+        "status": 4.846889266724219,
+        "edge": 3.226775081378455
+      },
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "cursor-dark",
+      "pre": {
+        "ink": 12.513160606516836,
+        "soft": 7.932740907864572,
+        "mute": 4.856299871843429,
+        "accentText": 7.9531103709133575,
+        "accent": 7.9531103709133575,
+        "status": 3.8016014201384296,
+        "edge": 3.4039397093320423
+      },
+      "post": {
+        "ink": 12.513160606516836,
+        "soft": 7.932740907864572,
+        "mute": 4.856299871843429,
+        "accentText": 7.9531103709133575,
+        "accent": 7.9531103709133575,
+        "status": 4.6160858041179775,
+        "edge": 3.4039397093320423
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "cursor-light",
+      "pre": {
+        "ink": 16.16563713063092,
+        "soft": 8.15296854502324,
+        "mute": 4.043062545421289,
+        "accentText": 2.727729950222184,
+        "accent": 2.727729950222184,
+        "status": 4.070336579664417,
+        "edge": 2.661847004302034
+      },
+      "post": {
+        "ink": 16.16563713063092,
+        "soft": 8.15296854502324,
+        "mute": 4.607761990905611,
+        "accentText": 4.8183286352144865,
+        "accent": 3.1715700970411893,
+        "status": 4.609002333761857,
+        "edge": 3.110611047693272
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "dracula-dark",
+      "pre": {
+        "ink": 13.554182987957612,
+        "soft": 8.622911895457081,
+        "mute": 5.267330496881632,
+        "accentText": 5.989282979543288,
+        "accent": 5.989282979543288,
+        "status": 3.3751383481935475,
+        "edge": 3.669354194411957
+      },
+      "post": {
+        "ink": 13.554182987957612,
+        "soft": 8.622911895457081,
+        "mute": 5.267330496881632,
+        "accentText": 5.989282979543288,
+        "accent": 5.989282979543288,
+        "status": 4.7957431512099395,
+        "edge": 3.669354194411957
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "dracula-light",
+      "pre": {
+        "ink": 13.803579546726349,
+        "soft": 6.880868451442354,
+        "mute": 3.6279712285650985,
+        "accentText": 3.387221234575829,
+        "accent": 3.387221234575829,
+        "status": 3.948209139704082,
+        "edge": 2.50910898018753
+      },
+      "post": {
+        "ink": 13.803579546726349,
+        "soft": 6.880868451442354,
+        "mute": 4.855945922843328,
+        "accentText": 4.8868658749032186,
+        "accent": 3.387221234575829,
+        "status": 4.759036644440539,
+        "edge": 3.171796300804882
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "everforest-dark",
+      "pre": {
+        "ink": 6.631551566767752,
+        "soft": 4.62596045614564,
+        "mute": 3.1999236569662455,
+        "accentText": 5.599983719599957,
+        "accent": 5.599983719599957,
+        "status": 2.7034747767760163,
+        "edge": 2.460345292974441
+      },
+      "post": {
+        "ink": 6.631551566767752,
+        "soft": 4.62596045614564,
+        "mute": 4.820760160790122,
+        "accentText": 5.599983719599957,
+        "accent": 5.599983719599957,
+        "status": 4.752156127120331,
+        "edge": 3.3267923519865406
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "everforest-light",
+      "pre": {
+        "ink": 4.733550237395382,
+        "soft": 4.189411921282677,
+        "mute": 2.7684438047510658,
+        "accentText": 2.7701497666853507,
+        "accent": 2.7701497666853507,
+        "status": 4.0612294398119895,
+        "edge": 1.716972049111919
+      },
+      "post": {
+        "ink": 4.733550237395382,
+        "soft": 4.776172125799387,
+        "mute": 4.825131408232785,
+        "accentText": 4.829118537587151,
+        "accent": 3.223423671786833,
+        "status": 4.6408253157011785,
+        "edge": 3.203042032031408
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "flexoki-dark",
+      "pre": {
+        "ink": 11.066928920373181,
+        "soft": 6.980073820916898,
+        "mute": 4.282791371947197,
+        "accentText": 5.333647860439108,
+        "accent": 5.333647860439108,
+        "status": 4.308096519831269,
+        "edge": 3.0269726780666373
+      },
+      "post": {
+        "ink": 11.066928920373181,
+        "soft": 6.980073820916898,
+        "mute": 4.912399015677006,
+        "accentText": 5.333647860439108,
+        "accent": 5.333647860439108,
+        "status": 4.740444515313155,
+        "edge": 3.3108965454881645
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "flexoki-light",
+      "pre": {
+        "ink": 16.774887756226576,
+        "soft": 8.641759275660677,
+        "mute": 4.164295082116973,
+        "accentText": 5.728493069243322,
+        "accent": 5.728493069243322,
+        "status": 4.057513417520771,
+        "edge": 2.7622372522802254
+      },
+      "post": {
+        "ink": 16.774887756226576,
+        "soft": 8.641759275660677,
+        "mute": 4.750418230930773,
+        "accentText": 5.728493069243322,
+        "accent": 5.728493069243322,
+        "status": 4.636578963561173,
+        "edge": 3.2309540956243334
+      },
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "github-dark",
+      "pre": {
+        "ink": 11.217916746169452,
+        "soft": 7.118283058512216,
+        "mute": 4.345717213013426,
+        "accentText": 6.854463647137415,
+        "accent": 6.854463647137415,
+        "status": 4.230766593695115,
+        "edge": 3.037963782993579
+      },
+      "post": {
+        "ink": 11.217916746169452,
+        "soft": 7.118283058512216,
+        "mute": 4.65188550641044,
+        "accentText": 6.854463647137415,
+        "accent": 6.854463647137415,
+        "status": 4.655353983442701,
+        "edge": 3.3213187308035814
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "github-light",
+      "pre": {
+        "ink": 13.3302587132421,
+        "soft": 6.518579622276545,
+        "mute": 3.4682842401344387,
+        "accentText": 4.723639971835776,
+        "accent": 4.723639971835776,
+        "status": 4.252445466611392,
+        "edge": 2.4222446005529608
+      },
+      "post": {
+        "ink": 13.3302587132421,
+        "soft": 6.518579622276545,
+        "mute": 4.652533857258003,
+        "accentText": 4.723639971835776,
+        "accent": 4.723639971835776,
+        "status": 4.815211394980715,
+        "edge": 3.337217168548765
+      },
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "gruvbox-dark",
+      "pre": {
+        "ink": 9.47275113087074,
+        "soft": 6.310307454045531,
+        "mute": 4.093441366426089,
+        "accentText": 4.827066733952716,
+        "accent": 4.827066733952716,
+        "status": 3.098323248044544,
+        "edge": 2.9979374148232054
+      },
+      "post": {
+        "ink": 9.47275113087074,
+        "soft": 6.310307454045531,
+        "mute": 4.813240947503255,
+        "accentText": 4.827066733952716,
+        "accent": 4.827066733952716,
+        "status": 4.647024431290704,
+        "edge": 3.216714946622901
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "gruvbox-light",
+      "pre": {
+        "ink": 9.410988464607383,
+        "soft": 4.999383777954465,
+        "mute": 2.9525151751590086,
+        "accentText": 5.358392868803877,
+        "accent": 5.358392868803877,
+        "status": 3.8037417035967303,
+        "edge": 2.175400863861828
+      },
+      "post": {
+        "ink": 9.410988464607383,
+        "soft": 4.999383777954465,
+        "mute": 4.66828880744725,
+        "accentText": 5.358392868803877,
+        "accent": 5.358392868803877,
+        "status": 4.650040951760642,
+        "edge": 3.2917646682308663
+      },
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "kanagawa-dark",
+      "pre": {
+        "ink": 10.086749299708226,
+        "soft": 6.615338788372333,
+        "mute": 4.22645913174969,
+        "accentText": 5.320708579367321,
+        "accent": 5.320708579367321,
+        "status": 3.476542769748917,
+        "edge": 3.0371388184998978
+      },
+      "post": {
+        "ink": 10.086749299708226,
+        "soft": 6.615338788372333,
+        "mute": 4.753420979005396,
+        "accentText": 5.320708579367321,
+        "accent": 5.320708579367321,
+        "status": 4.685983308751418,
+        "edge": 3.3092530382365304
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "kanagawa-light",
+      "pre": {
+        "ink": 7.126746554275653,
+        "soft": 4.190111841007843,
+        "mute": 2.751762258990024,
+        "accentText": 6.583529639840128,
+        "accent": 6.583529639840128,
+        "status": 3.582647598859058,
+        "edge": 1.9839235573275855
+      },
+      "post": {
+        "ink": 7.126746554275653,
+        "soft": 4.73917865426574,
+        "mute": 4.727163501573816,
+        "accentText": 6.583529639840128,
+        "accent": 6.583529639840128,
+        "status": 4.620497285104001,
+        "edge": 3.279547523219308
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "material-dark",
+      "pre": {
+        "ink": 11.013969640756716,
+        "soft": 7.269258350010003,
+        "mute": 4.667044684487721,
+        "accentText": 4.940353123855216,
+        "accent": 4.940353123855216,
+        "status": 2.6563096517105262,
+        "edge": 3.3512410797573318
+      },
+      "post": {
+        "ink": 11.013969640756716,
+        "soft": 7.269258350010003,
+        "mute": 4.667044684487721,
+        "accentText": 4.940353123855216,
+        "accent": 4.940353123855216,
+        "status": 4.669249476763618,
+        "edge": 3.3512410797573318
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "material-light",
+      "pre": {
+        "ink": 11.525818766154567,
+        "soft": 5.806588958105533,
+        "mute": 3.241715733958504,
+        "accentText": 3.4101309878205526,
+        "accent": 3.4101309878205526,
+        "status": 4.102697263181202,
+        "edge": 2.313250790766972
+      },
+      "post": {
+        "ink": 11.525818766154567,
+        "soft": 5.806588958105533,
+        "mute": 4.72425561421476,
+        "accentText": 4.93705867241432,
+        "accent": 3.4101309878205526,
+        "status": 4.6456456095528935,
+        "edge": 3.2152172259854117
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "matrix-dark",
+      "pre": {
+        "ink": 13.836202909795714,
+        "soft": 8.550070232082648,
+        "mute": 5.081458968142385,
+        "accentText": 13.3060582938263,
+        "accent": 13.3060582938263,
+        "status": 4.312778247137404,
+        "edge": 3.41671177316418
+      },
+      "post": {
+        "ink": 13.836202909795714,
+        "soft": 8.550070232082648,
+        "mute": 5.081458968142385,
+        "accentText": 13.3060582938263,
+        "accent": 13.3060582938263,
+        "status": 4.745596087110212,
+        "edge": 3.41671177316418
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "matrix-light",
+      "pre": {
+        "ink": 11.29886786346115,
+        "soft": 5.828444088245961,
+        "mute": 3.2507329762127,
+        "accentText": 2.74514689699956,
+        "accent": 2.74514689699956,
+        "status": 3.7807060811667905,
+        "edge": 2.3345079686113666
+      },
+      "post": {
+        "ink": 11.29886786346115,
+        "soft": 5.828444088245961,
+        "mute": 4.693812168948655,
+        "accentText": 4.7840688986887,
+        "accent": 3.1970999252140286,
+        "status": 4.621880104890511,
+        "edge": 3.215368863804542
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "mercury-dark",
+      "pre": {
+        "ink": 11.805120616781588,
+        "soft": 7.491736735210542,
+        "mute": 4.659780245832503,
+        "accentText": 6.65195509935568,
+        "accent": 6.65195509935568,
+        "status": 3.8115151614320806,
+        "edge": 3.251640488680216
+      },
+      "post": {
+        "ink": 11.805120616781588,
+        "soft": 7.491736735210542,
+        "mute": 4.659780245832503,
+        "accentText": 6.65195509935568,
+        "accent": 6.65195509935568,
+        "status": 4.628123541743205,
+        "edge": 3.251640488680216
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "mercury-light",
+      "pre": {
+        "ink": 10.90176100387312,
+        "soft": 5.527082928918906,
+        "mute": 3.1404729571288805,
+        "accentText": 4.322594374135585,
+        "accent": 4.322594374135585,
+        "status": 4.302143741384863,
+        "edge": 2.249040771706867
+      },
+      "post": {
+        "ink": 10.90176100387312,
+        "soft": 5.527082928918906,
+        "mute": 4.638832671824205,
+        "accentText": 4.6135709327710765,
+        "accent": 4.322594374135585,
+        "status": 4.603065256674077,
+        "edge": 3.1119758736294005
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "monokai-dark",
+      "pre": {
+        "ink": 12.136743369530029,
+        "soft": 7.858917147455692,
+        "mute": 4.969168773879313,
+        "accentText": 4.548926554287402,
+        "accent": 4.548926554287402,
+        "status": 2.9953104638314665,
+        "edge": 3.5233092511179267
+      },
+      "post": {
+        "ink": 12.136743369530029,
+        "soft": 7.858917147455692,
+        "mute": 4.969168773879313,
+        "accentText": 4.758157343507441,
+        "accent": 4.548926554287402,
+        "status": 4.775257867713354,
+        "edge": 3.5233092511179267
+      },
+      "adjusted": [
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "monokai-light",
+      "pre": {
+        "ink": 13.33671923340091,
+        "soft": 6.626390769300308,
+        "mute": 3.545162314272517,
+        "accentText": 2.7559262940750586,
+        "accent": 2.7559262940750586,
+        "status": 4.004688331325338,
+        "edge": 2.4525278564190107
+      },
+      "post": {
+        "ink": 13.33671923340091,
+        "soft": 6.626390769300308,
+        "mute": 4.736092623801485,
+        "accentText": 4.841714850687844,
+        "accent": 3.203474277520558,
+        "status": 4.6472367601952085,
+        "edge": 3.3622196375569144
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "nightowl-dark",
+      "pre": {
+        "ink": 12.24342646124204,
+        "soft": 7.715543050625142,
+        "mute": 4.711374521896646,
+        "accentText": 7.218653050807996,
+        "accent": 7.218653050807996,
+        "status": 3.9947051855981552,
+        "edge": 3.2626304356434717
+      },
+      "post": {
+        "ink": 12.24342646124204,
+        "soft": 7.715543050625142,
+        "mute": 4.711374521896646,
+        "accentText": 7.218653050807996,
+        "accent": 7.218653050807996,
+        "status": 4.614009255545479,
+        "edge": 3.2626304356434717
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "nightowl-light",
+      "pre": {
+        "ink": 8.273689334781153,
+        "soft": 4.54506931012466,
+        "mute": 2.7890459672404724,
+        "accentText": 3.512536948254889,
+        "accent": 3.512536948254889,
+        "status": 3.818155602628538,
+        "edge": 2.0936456423261873
+      },
+      "post": {
+        "ink": 8.273689334781153,
+        "soft": 4.8330859348555055,
+        "mute": 4.817303117285201,
+        "accentText": 4.673745440851437,
+        "accent": 3.512536948254889,
+        "status": 4.602274546288867,
+        "edge": 3.1639460426825043
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "nord-dark",
+      "pre": {
+        "ink": 8.953311032013,
+        "soft": 6.040628639858988,
+        "mute": 4.002025888637685,
+        "accentText": 5.449998600798782,
+        "accent": 5.449998600798782,
+        "status": 2.589972260170519,
+        "edge": 2.9434279317048717
+      },
+      "post": {
+        "ink": 8.953311032013,
+        "soft": 6.040628639858988,
+        "mute": 4.614673466043709,
+        "accentText": 5.449998600798782,
+        "accent": 5.449998600798782,
+        "status": 4.60493505680136,
+        "edge": 3.143066065324508
+      },
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "danger"
+      ]
+    },
+    {
+      "id": "nord-light",
+      "pre": {
+        "ink": 9.963201087284613,
+        "soft": 5.267002757257836,
+        "mute": 3.039022728873718,
+        "accentText": 3.2142954844351856,
+        "accent": 3.2142954844351856,
+        "status": 3.73448019033708,
+        "edge": 2.2237502333153425
+      },
+      "post": {
+        "ink": 9.963201087284613,
+        "soft": 5.267002757257836,
+        "mute": 4.747859655437371,
+        "accentText": 4.6452779983335715,
+        "accent": 3.2142954844351856,
+        "status": 4.619025199591706,
+        "edge": 3.3381429161496854
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "one-dark-dark",
+      "pre": {
+        "ink": 5.943743512423142,
+        "soft": 4.197002739697719,
+        "mute": 2.9351156189017917,
+        "accentText": 5.361320818932413,
+        "accent": 5.361320818932413,
+        "status": 3.1107150061136277,
+        "edge": 2.26733020188499
+      },
+      "post": {
+        "ink": 5.943743512423142,
+        "soft": 4.647868223216386,
+        "mute": 4.7726851789345055,
+        "accentText": 5.361320818932413,
+        "accent": 5.361320818932413,
+        "status": 4.665610226859329,
+        "edge": 3.2010555337383746
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "one-dark-light",
+      "pre": {
+        "ink": 9.956176877818939,
+        "soft": 5.17735790445888,
+        "mute": 2.996619603964392,
+        "accentText": 3.5550727345394932,
+        "accent": 3.5550727345394932,
+        "status": 4.1458076638881876,
+        "edge": 2.188508255921198
+      },
+      "post": {
+        "ink": 9.956176877818939,
+        "soft": 5.17735790445888,
+        "mute": 4.763374762001809,
+        "accentText": 4.751547906056592,
+        "accent": 3.5550727345394932,
+        "status": 4.694461213269942,
+        "edge": 3.328428143500639
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "osaka-jade-dark",
+      "pre": {
+        "ink": 8.82901533433764,
+        "soft": 5.794033088858121,
+        "mute": 3.721769048298424,
+        "accentText": 8.602951612577876,
+        "accent": 8.602951612577876,
+        "status": 3.8773428613900682,
+        "edge": 2.734787434712712
+      },
+      "post": {
+        "ink": 8.82901533433764,
+        "soft": 5.794033088858121,
+        "mute": 4.636430483374017,
+        "accentText": 8.602951612577876,
+        "accent": 8.602951612577876,
+        "status": 4.70805467541864,
+        "edge": 3.2802860425553977
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "osaka-jade-light",
+      "pre": {
+        "ink": 14.331168371436114,
+        "soft": 7.326239535183221,
+        "mute": 3.7868460067167593,
+        "accentText": 2.7424135448714524,
+        "accent": 2.7424135448714524,
+        "status": 3.7951548140443463,
+        "edge": 2.5832530068971615
+      },
+      "post": {
+        "ink": 14.331168371436114,
+        "soft": 7.326239535183221,
+        "mute": 4.6439979759791115,
+        "accentText": 4.77925251612055,
+        "accent": 3.2032165360271843,
+        "status": 4.639543554413952,
+        "edge": 3.26592666977461
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "orng-dark",
+      "pre": {
+        "ink": 15.739266835724914,
+        "soft": 9.61557853038159,
+        "mute": 5.573968458671173,
+        "accentText": 5.302603357768003,
+        "accent": 5.302603357768003,
+        "status": 4.365633389792947,
+        "edge": 3.741492453993611
+      },
+      "post": {
+        "ink": 15.739266835724914,
+        "soft": 9.61557853038159,
+        "mute": 5.573968458671173,
+        "accentText": 5.302603357768003,
+        "accent": 5.302603357768003,
+        "status": 4.803755617648627,
+        "edge": 3.741492453993611
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "orng-light",
+      "pre": {
+        "ink": 15.824034058948456,
+        "soft": 7.807693831931255,
+        "mute": 3.902663892766229,
+        "accentText": 3.131119076702298,
+        "accent": 3.131119076702298,
+        "status": 4.183865654039277,
+        "edge": 2.622776859033336
+      },
+      "post": {
+        "ink": 15.824034058948456,
+        "soft": 7.807693831931255,
+        "mute": 4.845325174334704,
+        "accentText": 4.6120240256379,
+        "accent": 3.131119076702298,
+        "status": 4.737555773631612,
+        "edge": 3.3102260943865467
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "lucent-orng-dark",
+      "pre": {
+        "ink": 12.644003589690605,
+        "soft": 8.04492280599793,
+        "mute": 4.983509988315662,
+        "accentText": 4.259800446240805,
+        "accent": 4.259800446240805,
+        "status": 3.4773244727258534,
+        "edge": 3.458265244061883
+      },
+      "post": {
+        "ink": 12.644003589690605,
+        "soft": 8.04492280599793,
+        "mute": 4.983509988315662,
+        "accentText": 4.667004999454702,
+        "accent": 4.259800446240805,
+        "status": 4.687036955245919,
+        "edge": 3.458265244061883
+      },
+      "adjusted": [
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "lucent-orng-light",
+      "pre": {
+        "ink": 14.708459617595844,
+        "soft": 7.447347900843729,
+        "mute": 3.7993736556291986,
+        "accentText": 2.910379131263076,
+        "accent": 2.910379131263076,
+        "status": 3.9098934849317577,
+        "edge": 2.591071707557952
+      },
+      "post": {
+        "ink": 14.708459617595844,
+        "soft": 7.447347900843729,
+        "mute": 4.6738175902721695,
+        "accentText": 4.682692557980019,
+        "accent": 3.134726003432095,
+        "status": 4.712852260922575,
+        "edge": 3.281775858363721
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "palenight-dark",
+      "pre": {
+        "ink": 5.596490162294948,
+        "soft": 4.125939338288561,
+        "mute": 2.826666553881721,
+        "accentText": 5.441218549405212,
+        "accent": 5.441218549405212,
+        "status": 3.06736527692264,
+        "edge": 2.2079546075320096
+      },
+      "post": {
+        "ink": 5.596490162294948,
+        "soft": 4.833919546676962,
+        "mute": 4.644418825136562,
+        "accentText": 5.441218549405212,
+        "accent": 5.441218549405212,
+        "status": 4.600592075261526,
+        "edge": 3.1143682317451136
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "palenight-light",
+      "pre": {
+        "ink": 11.979786927632084,
+        "soft": 6.0188855787247775,
+        "mute": 3.3136948644112567,
+        "accentText": 3.6338545808789817,
+        "accent": 3.6338545808789817,
+        "status": 4.102697263181202,
+        "edge": 2.3496539895130786
+      },
+      "post": {
+        "ink": 11.979786927632084,
+        "soft": 6.0188855787247775,
+        "mute": 4.807156842883331,
+        "accentText": 4.866011823447711,
+        "accent": 3.6338545808789817,
+        "status": 4.6456456095528935,
+        "edge": 3.239000660075024
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "rosepine-dark",
+      "pre": {
+        "ink": 11.987047267243751,
+        "soft": 7.62105686694231,
+        "mute": 4.695173875188222,
+        "accentText": 9.281647166440974,
+        "accent": 9.281647166440974,
+        "status": 3.7706917009567973,
+        "edge": 3.32216493558059
+      },
+      "post": {
+        "ink": 11.987047267243751,
+        "soft": 7.62105686694231,
+        "mute": 4.695173875188222,
+        "accentText": 9.281647166440974,
+        "accent": 9.281647166440974,
+        "status": 4.7926090218693105,
+        "edge": 3.32216493558059
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "rosepine-light",
+      "pre": {
+        "ink": 6.099456146328773,
+        "soft": 4.168814792610905,
+        "mute": 2.752355095168335,
+        "accentText": 4.376430763056774,
+        "accent": 4.376430763056774,
+        "status": 3.998680440559175,
+        "edge": 1.8750981233839448
+      },
+      "post": {
+        "ink": 6.099456146328773,
+        "soft": 4.773760593301572,
+        "mute": 4.802380192276763,
+        "accentText": 4.690472749731767,
+        "accent": 4.376430763056774,
+        "status": 4.64026490907727,
+        "edge": 3.14145637487416
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "solarized-dark",
+      "pre": {
+        "ink": 5.195588822000886,
+        "soft": 4.26771775361002,
+        "mute": 2.788067254105303,
+        "accentText": 3.1734993240720515,
+        "accent": 3.1734993240720515,
+        "status": 3.4358503310686173,
+        "edge": 2.0487161691132783
+      },
+      "post": {
+        "ink": 5.195588822000886,
+        "soft": 4.796025092618928,
+        "mute": 4.793830425362955,
+        "accentText": 4.8111035825860275,
+        "accent": 3.1734993240720515,
+        "status": 4.63113454057071,
+        "edge": 3.317849065336038
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "danger"
+      ]
+    },
+    {
+      "id": "solarized-light",
+      "pre": {
+        "ink": 4.55161218879227,
+        "soft": 4.108634584485416,
+        "mute": 2.7621225989555467,
+        "accentText": 3.1126796387397233,
+        "accent": 3.1126796387397233,
+        "status": 4.0612294398119895,
+        "edge": 1.691675192825452
+      },
+      "post": {
+        "ink": 4.836215065633476,
+        "soft": 4.6814777765667195,
+        "mute": 4.852733200442793,
+        "accentText": 4.904427115778654,
+        "accent": 3.1126796387397233,
+        "status": 4.6408253157011785,
+        "edge": 3.171569235256072
+      },
+      "adjusted": [
+        "ink",
+        "inkSoft",
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "synthwave84-dark",
+      "pre": {
+        "ink": 13.181285092094146,
+        "soft": 8.485507996179415,
+        "mute": 5.271155522690932,
+        "accentText": 10.066667214469168,
+        "accent": 10.066667214469168,
+        "status": 3.060465989817608,
+        "edge": 3.6779615847170386
+      },
+      "post": {
+        "ink": 13.181285092094146,
+        "soft": 8.485507996179415,
+        "mute": 5.271155522690932,
+        "accentText": 10.066667214469168,
+        "accent": 10.066667214469168,
+        "status": 4.879131720473291,
+        "edge": 3.6779615847170386
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "synthwave84-light",
+      "pre": {
+        "ink": 13.298309262591875,
+        "soft": 6.616385695758824,
+        "mute": 3.5202678590653984,
+        "accentText": 2.732759296299585,
+        "accent": 2.732759296299585,
+        "status": 4.073053333947453,
+        "edge": 2.448141054333789
+      },
+      "post": {
+        "ink": 13.298309262591875,
+        "soft": 6.616385695758824,
+        "mute": 4.6994279312931955,
+        "accentText": 4.841527974300671,
+        "accent": 3.192629182323609,
+        "status": 4.612078621578772,
+        "edge": 3.359917180140225
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "tokyonight-dark",
+      "pre": {
+        "ink": 9.543340424233289,
+        "soft": 6.257012121489295,
+        "mute": 3.9682481465479467,
+        "accentText": 6.117711525131345,
+        "accent": 6.117711525131345,
+        "status": 3.7106815948953336,
+        "edge": 2.8925584903977932
+      },
+      "post": {
+        "ink": 9.543340424233289,
+        "soft": 6.257012121489295,
+        "mute": 4.834826484655838,
+        "accentText": 6.117711525131345,
+        "accent": 6.117711525131345,
+        "status": 4.7163352242420675,
+        "edge": 3.1534814228014665
+      },
+      "adjusted": [
+        "inkMute",
+        "danger"
+      ]
+    },
+    {
+      "id": "tokyonight-light",
+      "pre": {
+        "ink": 9.040474234246163,
+        "soft": 4.9917758572905875,
+        "mute": 2.985194492973821,
+        "accentText": 2.8550647927661363,
+        "accent": 2.8550647927661363,
+        "status": 3.3347333741739824,
+        "edge": 2.2007268751459224
+      },
+      "post": {
+        "ink": 9.040474234246163,
+        "soft": 4.9917758572905875,
+        "mute": 4.640184727229144,
+        "accentText": 4.824894835158905,
+        "accent": 3.2998933665088424,
+        "status": 4.60488613157856,
+        "edge": 3.261914571805625
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "vesper-dark",
+      "pre": {
+        "ink": 17.04206683163051,
+        "soft": 10.397589619570487,
+        "mute": 6.131542471053194,
+        "accentText": 11.265091109552616,
+        "accent": 11.265091109552616,
+        "status": 4.008222506628483,
+        "edge": 4.082893799122591
+      },
+      "post": {
+        "ink": 17.04206683163051,
+        "soft": 10.397589619570487,
+        "mute": 6.131542471053194,
+        "accentText": 11.265091109552616,
+        "accent": 11.265091109552616,
+        "status": 4.629622183520482,
+        "edge": 4.082893799122591
+      },
+      "adjusted": [
+        "danger"
+      ]
+    },
+    {
+      "id": "vesper-light",
+      "pre": {
+        "ink": 15.10538023125543,
+        "soft": 8.103563565358003,
+        "mute": 4.047744891636821,
+        "accentText": 2.733178239015949,
+        "accent": 2.733178239015949,
+        "status": 3.6704984266225926,
+        "edge": 2.704685817605343
+      },
+      "post": {
+        "ink": 15.10538023125543,
+        "soft": 8.103563565358003,
+        "mute": 4.627257104395117,
+        "accentText": 4.7491257828724684,
+        "accent": 3.153324376814368,
+        "status": 4.733797435335026,
+        "edge": 3.135244954286521
+      },
+      "adjusted": [
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    },
+    {
+      "id": "vercel-dark",
+      "pre": {
+        "ink": 16.489234297060758,
+        "soft": 9.83886288008315,
+        "mute": 5.518483671080192,
+        "accentText": 4.239528281160705,
+        "accent": 4.239528281160705,
+        "status": 4.702872538329033,
+        "edge": 3.622394610572747
+      },
+      "post": {
+        "ink": 16.489234297060758,
+        "soft": 9.83886288008315,
+        "mute": 5.518483671080192,
+        "accentText": 4.751904503071621,
+        "accent": 4.239528281160705,
+        "status": 4.702872538329033,
+        "edge": 3.622394610572747
+      },
+      "adjusted": [
+        "accentText"
+      ]
+    },
+    {
+      "id": "vercel-light",
+      "pre": {
+        "ink": 16.156729336790068,
+        "soft": 7.986866733483658,
+        "mute": 3.9789180071196375,
+        "accentText": 4.103615533834712,
+        "accent": 4.103615533834712,
+        "status": 4.183865654039277,
+        "edge": 2.6324093497636194
+      },
+      "post": {
+        "ink": 16.156729336790068,
+        "soft": 7.986866733483658,
+        "mute": 4.874449117080598,
+        "accentText": 4.7119537482439435,
+        "accent": 4.103615533834712,
+        "status": 4.737555773631612,
+        "edge": 3.3254873217544345
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "zenburn-dark",
+      "pre": {
+        "ink": 6.711542472780358,
+        "soft": 4.6977402807100335,
+        "mute": 3.2800042994494563,
+        "accentText": 5.349833919873965,
+        "accent": 5.349833919873965,
+        "status": 2.438664188226791,
+        "edge": 2.5358088858846672
+      },
+      "post": {
+        "ink": 6.711542472780358,
+        "soft": 4.6977402807100335,
+        "mute": 4.7706354791405525,
+        "accentText": 5.349833919873965,
+        "accent": 5.349833919873965,
+        "status": 4.652982601519916,
+        "edge": 3.2477401161898105
+      },
+      "adjusted": [
+        "inkMute",
+        "ok",
+        "warn",
+        "danger"
+      ]
+    },
+    {
+      "id": "zenburn-light",
+      "pre": {
+        "ink": 9.571131359371764,
+        "soft": 5.005343458743943,
+        "mute": 2.919974374410501,
+        "accentText": 3.8801057621643786,
+        "accent": 3.8801057621643786,
+        "status": 4.297732695902842,
+        "edge": 2.1518056847457556
+      },
+      "post": {
+        "ink": 9.571131359371764,
+        "soft": 5.005343458743943,
+        "mute": 4.727096848613086,
+        "accentText": 4.776414988414622,
+        "accent": 3.8801057621643786,
+        "status": 4.600475928226922,
+        "edge": 3.2864723003142036
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "info"
+      ]
+    },
+    {
+      "id": "carbonfox-dark",
+      "pre": {
+        "ink": 9.116308061507292,
+        "soft": 6.17457519919275,
+        "mute": 4.075547598964698,
+        "accentText": 4.241720352733489,
+        "accent": 4.241720352733489,
+        "status": 2.347267358331459,
+        "edge": 3.021853763595169
+      },
+      "post": {
+        "ink": 9.116308061507292,
+        "soft": 6.17457519919275,
+        "mute": 4.625173501593341,
+        "accentText": 4.6686428433526705,
+        "accent": 4.241720352733489,
+        "status": 4.615682273297372,
+        "edge": 3.220299015809486
+      },
+      "adjusted": [
+        "inkMute",
+        "accentText",
+        "ok",
+        "warn",
+        "danger"
+      ]
+    },
+    {
+      "id": "carbonfox-light",
+      "pre": {
+        "ink": 5.10487809215262,
+        "soft": 4.159020536006172,
+        "mute": 2.834997540143485,
+        "accentText": 2.843005421026274,
+        "accent": 2.843005421026274,
+        "status": 1.3276889542284467,
+        "edge": 2.0069561005329524
+      },
+      "post": {
+        "ink": 5.10487809215262,
+        "soft": 4.702874975892532,
+        "mute": 4.755466787765171,
+        "accentText": 4.647580772326948,
+        "accent": 3.215738236851437,
+        "status": 4.607741910154273,
+        "edge": 3.111809412083359
+      },
+      "adjusted": [
+        "inkSoft",
+        "inkMute",
+        "accent",
+        "accentText",
+        "ok",
+        "warn",
+        "info",
+        "danger"
+      ]
+    }
+  ]
+}
