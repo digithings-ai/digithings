@@ -71,8 +71,10 @@ Do **not** add a second `@mcp.tool` in `mcp_server.py` or a parallel if/elif in
 # Core only (pydantic + pyyaml):
 pip install -e ./digivault && pytest tests/dv -m unit
 
-# Full (service + cli):
-pip install -e ./digibase -e ./digikey -e "./digivault[service,dev]"
+# Full (service + cli). The extras are `service` and `supabase` — there is no `dev`
+# extra; pytest and ruff live in the `[dependency-groups] dev` group, which
+# `uv sync` installs by default:
+pip install -e ./digibase -e ./digikey -e "./digivault[service]"
 pytest tests/dv -m unit
 ruff check digivault/src tests/dv && ruff format --check digivault/src tests/dv
 
