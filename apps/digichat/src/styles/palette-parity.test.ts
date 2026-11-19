@@ -399,15 +399,15 @@ describe("chat thread column sits on the page canvas", () => {
     expect(footer["--surface"]).toBe("transparent");
   });
 
-  it("the site-chat rule clears the footer background with no palette gate", () => {
+  it("site-chat clears the footer background for app/tenantb and palette embed", () => {
     const css = stripComments(
       readFileSync(path.join(ROOT, "apps/digichat/src/styles/site-chat.css"), "utf8"),
     );
-    const rule = css.match(/[^{}]*\.digichat-thread__footer[^{}]*\{[^}]*\}/g) ?? [];
-    const canvas = rule.find((r) => /background:\s*transparent/.test(r));
-    expect(canvas, "site-chat.css footer canvas rule").toBeTruthy();
-    expect(canvas).not.toMatch(/data-palette/);
-    expect(canvas).toMatch(/data-site-theme="1"/);
+    const rules = css.match(/[^{}]*\.digichat-thread__footer[^{}]*\{[^}]*\}/g) ?? [];
+    const canvasRules = rules.filter((r) => /background:\s*transparent/.test(r));
+    expect(canvasRules.length, "site-chat.css footer canvas rules").toBeGreaterThanOrEqual(2);
+    expect(canvasRules.some((r) => r.includes("data-site-theme"))).toBe(true);
+    expect(canvasRules.some((r) => r.includes("data-palette"))).toBe(true);
   });
 });
 
@@ -477,17 +477,19 @@ describe("chat menus keep the palette canvas inside the clear footer", () => {
     expect(menu["--term-bg"]?.toLowerCase()).toBe(thread["--bg"].toLowerCase());
   });
 
-  it("site-chat.css paints the menus with the thread's canvas on every site chat", () => {
+  it("site-chat.css paints the menus with the thread's canvas on site chat and palette embed", () => {
     const css = stripComments(
       readFileSync(path.join(ROOT, "apps/digichat/src/styles/site-chat.css"), "utf8"),
     );
-    const rule = (css.match(/[^{}]*\.dc-composer-menu[^{}]*\{[^}]*\}/g) ?? []).find((r) =>
+    const rules = (css.match(/[^{}]*\.dc-composer-menu[^{}]*\{[^}]*\}/g) ?? []).filter((r) =>
       /background:\s*var\(--site-menu-canvas\)/.test(r),
     );
-    expect(rule, "site-chat.css menu canvas rule").toBeTruthy();
-    expect(rule).toMatch(/\.aui-composer-trigger-popover/);
-    expect(rule).toMatch(/data-site-theme="1"/);
-    expect(rule).not.toMatch(/data-palette/);
+    expect(rules.length, "site-chat.css menu canvas rules").toBeGreaterThanOrEqual(2);
+    for (const rule of rules) {
+      expect(rule).toMatch(/\.aui-composer-trigger-popover/);
+    }
+    expect(rules.some((r) => r.includes("data-site-theme"))).toBe(true);
+    expect(rules.some((r) => r.includes("data-palette"))).toBe(true);
   });
 });
 
@@ -713,6 +715,45 @@ function declaredAccentForTheme(id: string, theme: "light" | "dark"): string | n
       .toLowerCase() ?? null
   );
 }
+
+function pinnedEmbedColumnTokens(
+  id: string,
+  theme: "light" | "dark",
+): { root: Record<string, string>; thread: Record<string, string>; footer: Record<string, string> } {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-theme-pin", "1");
+  document.documentElement.setAttribute("data-palette", id);
+  document.documentElement.classList.remove("light", "dark");
+  document.documentElement.classList.add(theme);
+  document.body.innerHTML = `<div class="dc-embed-shell" data-skin-canvas="1"><div class="${theme}"><div data-stock-product data-thread-skin="digichat" data-chrome-mode="embed"><div class="digichat-thread"><div class="digichat-thread__footer bg-surface"><div class="aui-composer-root"></div></div></div></div></div></div>`;
+  const shell = document.querySelector(".dc-embed-shell")!;
+  const stock = document.querySelector("[data-stock-product]")!;
+  const thread = document.querySelector(".digichat-thread")!;
+  const footer = document.querySelector(".digichat-thread__footer")!;
+  const maps = cascade(chatRules, [document.documentElement, document.body, shell, stock, thread, footer]);
+  return { root: maps[0], thread: maps[maps.length - 2], footer: maps[maps.length - 1] };
+}
+
+describe("datatap pinned embed column matches trial app", () => {
+  const SURFACE_KEYS = ["--bg", "--surface", "--composer-bg", "--card", "--muted", "--background"] as const;
+
+  it.each([
+    ["light"] as const,
+    ["dark"] as const,
+  ])("%s: thread/composer tokens match app mode", (theme) => {
+    const trial = paint(theme, "datatap", "app");
+    const trialThread = trial[trial.length - 1];
+    const { root, thread, footer } = pinnedEmbedColumnTokens("datatap", theme);
+    const declared = declaredBg("datatap", theme)!.toLowerCase();
+    expect((root["--bg"] ?? "").toLowerCase()).toBe(declared);
+    for (const key of SURFACE_KEYS) {
+      const trialVal = (trialThread[key] ?? "").toLowerCase();
+      expect((thread[key] ?? "").toLowerCase(), `thread ${key}`).toBe(trialVal);
+    }
+    expect(footer["--bg"]).toBe("transparent");
+    expect(footer["--surface"]).toBe("transparent");
+  });
+});
 
 describe("pinned embed document keeps palette --accent", () => {
   it.each([
