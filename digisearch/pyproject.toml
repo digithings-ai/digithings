@@ -85,7 +85,7 @@ azure = ["azure-search-documents>=11.4", "azure-core>=1.0"]
 pgvector = ["psycopg[binary]>=3.1"]
 lightrag = ["lightrag-hku>=1.4", "digisearch[pgvector]"]
 # Document-parser third-party deps. polars is in the base install; the rest are
-# parser-only (html→beautifulsoup4, docx→python-docx, pdf→pdfplumber,
+# parser-only (html→beautifulsoup4, docx→python-docx, pdf→pypdf,
 # plaintext→chardet). Each parser try-imports its dep at module scope (guarded by
 # try/except), so the parser module imports cleanly without it; installing
 # [ingestion] is what makes the corresponding parser functional.
@@ -94,7 +94,10 @@ lightrag = ["lightrag-hku>=1.4", "digisearch[pgvector]"]
 ingestion = [
     "beautifulsoup4>=4",
     "python-docx>=1.0",
-    "pdfplumber>=0.10",
+    # pypdf (BSD-3-Clause) replaced pdfplumber for text-only extraction: drops the
+    # dormant pypdfium2 binary plus pdfminer-six/pillow (digithings#149). The bound
+    # is the licence-verified release.
+    "pypdf>=7.1.1",
     "chardet>=5",
     "chonkie[semantic]>=1.0",
 ]

@@ -59,7 +59,7 @@ select = ["E4", "E7", "E9", "F", "I", "DTZ", "RUF100"]
 "scripts/merge_queue.py" = ["E402"]
 # Package __init__ files re-export public symbols; ruff flags them as unused.
 "**/__init__.py" = ["F401"]
-# Parsers perform availability checks (`import pdfplumber` then `if not pdfplumber`).
+# Parsers perform availability checks (`import pypdf` then `if not pypdf`).
 "digisearch/src/digisearch/ingestion/parsers/*.py" = ["F401"]
 # Tearsheet optionally uses plotly; guard is a try/import pattern ruff can't see through.
 "digiquant/src/digiquant/tearsheet.py" = ["F401"]

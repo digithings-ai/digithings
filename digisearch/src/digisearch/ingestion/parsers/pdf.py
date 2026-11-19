@@ -1,4 +1,4 @@
-"""PDF parser. Uses pdfplumber or pymupdf. Falls back to OCR if DIGISEARCH_OCR_ENABLED=true."""
+"""PDF parser. Uses pypdf or pymupdf. Falls back to OCR if DIGISEARCH_OCR_ENABLED=true."""
 
 from __future__ import annotations
 
@@ -20,10 +20,10 @@ _PDF_AVAILABLE = False
 _PDF_IMPL = None
 
 try:
-    import pdfplumber
+    import pypdf
 
     _PDF_AVAILABLE = True
-    _PDF_IMPL = "pdfplumber"
+    _PDF_IMPL = "pypdf"
 except ImportError:
     try:
         import pymupdf
@@ -31,7 +31,7 @@ except ImportError:
         _PDF_AVAILABLE = True
         _PDF_IMPL = "pymupdf"
     except ImportError:
-        logger.debug("neither pdfplumber nor pymupdf installed; PDF parsing unavailable")
+        logger.debug("neither pypdf nor pymupdf installed; PDF parsing unavailable")
 
 # OCR support: requires pytesseract + pdf2image. Enabled by DIGISEARCH_OCR_ENABLED=true.
 _OCR_ENABLED = os.environ.get("DIGISEARCH_OCR_ENABLED", "").lower() in ("1", "true", "yes")
@@ -50,11 +50,11 @@ if _OCR_ENABLED:
         )
 
 
-def _extract_pages_pdfplumber(raw: bytes) -> list[str]:
-    import pdfplumber
+def _extract_pages_pypdf(raw: bytes) -> list[str]:
+    import pypdf
 
-    with pdfplumber.open(io.BytesIO(raw)) as pdf:
-        return [p.extract_text() or "" for p in pdf.pages]
+    reader = pypdf.PdfReader(io.BytesIO(raw))
+    return [p.extract_text() or "" for p in reader.pages]
 
 
 def _extract_pages_pymupdf(raw: bytes) -> list[str]:
@@ -66,8 +66,8 @@ def _extract_pages_pymupdf(raw: bytes) -> list[str]:
 
 def _extract_pages(raw: bytes) -> list[str]:
     """Per-page text. Page boundaries are preserved here and become Document.segments."""
-    if _PDF_IMPL == "pdfplumber":
-        return _extract_pages_pdfplumber(raw)
+    if _PDF_IMPL == "pypdf":
+        return _extract_pages_pypdf(raw)
     if _PDF_IMPL == "pymupdf":
         return _extract_pages_pymupdf(raw)
     return []
@@ -87,7 +87,7 @@ class PDFParser(Parser):
     """Parse PDF.
 
     Strategy:
-    1. Try pdfplumber (preferred) or pymupdf to extract the text layer.
+    1. Try pypdf (preferred) or pymupdf to extract the text layer.
     2. If the text layer is empty *and* DIGISEARCH_OCR_ENABLED=true, fall back to
        pytesseract + pdf2image OCR (for scanned/image PDFs).
     3. Otherwise return a placeholder indicating no text was found.
@@ -97,7 +97,7 @@ class PDFParser(Parser):
 
     def parse(self, source: str | Path | bytes) -> Document:
         if not _PDF_AVAILABLE:
-            raise ImportError("Install pdfplumber or pymupdf for PDF parsing")
+            raise ImportError("Install pypdf or pymupdf for PDF parsing")
         if isinstance(source, bytes):
             raw = source
             src_str = "<bytes>"

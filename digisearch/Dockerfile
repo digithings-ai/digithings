@@ -45,7 +45,7 @@ COPY digisearch/src ./digisearch/src
 COPY digisearch/seeds ./digisearch/seeds
 WORKDIR /app/digisearch
 # [server] = FastAPI/uvicorn/mcp/typer/digikey/digibot + json logging (base is now light);
-# [ingestion] = parser deps incl. pdfplumber for PDF ingest; [azure]+[minilm] backend;
+# [ingestion] = parser deps incl. pypdf for PDF ingest; [azure]+[minilm] backend;
 # [minilm] = ONNX embeddings without Chroma; [web-search] =
 # ddgs fallback + digifetch fetch + readability/markdownify extract.
 # trafilatura stays on [web-extract], which this image does not install (digithings#134).
