@@ -318,8 +318,14 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
     expect(stops[4].text).toBe('Open items');
     expect(stops[5].text).toContain('4 awaiting you');
     expect(stops[6].label).toMatch(/^Theme/);
-    // Closed popovers add no stops; the eighth Tab wraps to the skip link.
-    expect(stops[7].text).toBe('Skip to content');
+    // Exactly seven shell stops: closed popovers add none, and the eighth
+    // Tab leaves the shell (headless Chromium parks focus on the body).
+    const tabbable = await page.evaluate(
+      () => document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])').length,
+    );
+    expect(tabbable).toBe(7);
+    expect(stops[7].label).toBeNull();
+    expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
     expect(page.net).toEqual([]);
     await page.context().close();
   }, 30000);
@@ -438,12 +444,17 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
 
   it('1 2 3 navigate carrying the theme', async () => {
     const page = await newPage();
+    const nav: string[] = [];
+    page.on('request', (r: { url: () => string }) => nav.push(r.url()));
     await page.goto(URL + '?theme=nord-dark');
+    // The target pages are later leaves (the load errors); the navigation
+    // request itself must carry the theme. Arm the waiter before the key.
+    const waiting = page.waitForRequest((r: { url: () => string }) => r.url().includes('lane.html'), { timeout: 5000 });
     await page.keyboard.press('2');
-    await page.waitForURL('**/lane.html**', { timeout: 5000 }).catch(() => {});
-    // The target pages are later leaves; the URL must still carry the theme.
-    expect(page.url()).toContain('lane.html');
-    expect(page.url()).toContain('theme=nord-dark');
+    await waiting;
+    const target = nav.find((u) => u.includes('lane.html'));
+    expect(target).toBeTruthy();
+    expect(target).toContain('theme=nord-dark');
     await page.context().close();
   }, 30000);
 
@@ -454,7 +465,7 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
       const r = (sel: string) => {
         const el = document.querySelector(sel)!;
         const b = el.getBoundingClientRect();
-        return { top: Math.round(b.top), h: Math.round(b.height), w: Math.round(b.width) };
+        return { top: Math.round(b.top), left: Math.round(b.left), h: Math.round(b.height), w: Math.round(b.width) };
       };
       return {
         brand: r('.brand'),
@@ -468,7 +479,9 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    // Row one: wordmark, badge, theme button share a top edge.
+    // Row one: wordmark leads at the gutter, then badge, then theme button.
+    expect(layout.brand.left).toBeLessThanOrEqual(16);
+    expect(layout.brand.left).toBeLessThan(layout.badge.left);
     expect(layout.brand.top).toBe(layout.badge.top);
     expect(layout.badge.top).toBe(layout.theme.top);
     // Row two: three 44px tabs spanning the bar.
