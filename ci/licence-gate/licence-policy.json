@@ -69,6 +69,13 @@
     "dompurify@3.4.17": "Apache-2.0",
     "tld@0.13.2": "MPL-1.1"
   },
+  "tier_b_ids": [
+    "LGPL-2.1-or-later",
+    "LGPL-3.0-only",
+    "LGPL-3.0-or-later",
+    "MPL-1.1",
+    "MPL-2.0"
+  ],
   "tier_b_acceptances": {
     "certifi@2026.10.23": {
       "ecosystem": "pypi",
@@ -119,6 +126,7 @@
     "pypdfium2@5.12.1": {
       "ecosystem": "pypi",
       "tier": "A-interim",
+      "licence": "Apache-2.0 OR BSD-3-Clause",
       "artifact_sha256": "e10cbf41b21233ec5e20adfc170cf60edd77abead86a97dc708fff55a8a886c7",
       "necessity_record": "ci/licence-gate/evidence/pypdfium2.md",
       "conditions": {

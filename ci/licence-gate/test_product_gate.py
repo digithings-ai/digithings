@@ -54,6 +54,7 @@ class PolicyFileTests(unittest.TestCase):
         self.assertEqual(set(policy["closure_notice_required"]), set(lg.CLOSURE_NOTICE_REQUIRED))
         self.assertEqual(set(policy["tier_c_restricted"]), set(lg.TIER_C_RESTRICTED))
         self.assertEqual(policy["elections"], lg.ELECTIONS)
+        self.assertEqual(set(policy["tier_b_ids"]), set(lg.TIER_B_IDS))
         self.assertEqual(policy["tier_b_acceptances"], lg.TIER_B_ACCEPTANCES)
         self.assertEqual(policy["interim_acceptances"], lg.INTERIM_ACCEPTANCES)
         self.assertEqual(policy["not_shipped"], lg.NOT_SHIPPED)

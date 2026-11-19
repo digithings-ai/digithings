@@ -168,6 +168,19 @@ TIER_C_RESTRICTED = frozenset(
         "AGPL-3.0-or-later",
     }
 )
+# N1: the reciprocal-weak ids a Tier B record may bind. A Tier B record must
+# name at least one of these, may AND only APPROVED or these ids, and never a
+# Tier C id, a LicenseRef or free text. Versioned in licence-policy.json.
+# No EPL id is encoded: POLICY §1 names the EPL family without an id.
+TIER_B_IDS = frozenset(
+    {
+        "LGPL-2.1-or-later",
+        "LGPL-3.0-only",
+        "LGPL-3.0-or-later",
+        "MPL-1.1",
+        "MPL-2.0",
+    }
+)
 # B1: OR-elections as data, keyed name@version, applied by the parser. The
 # elected id must be a side of the OR and must itself be allowed. Without an
 # election every side of an AND/OR must be allowed (the default, unchanged).
@@ -236,6 +249,9 @@ INTERIM_ACCEPTANCES = {
     "pypdfium2@5.12.1": {
         "ecosystem": "pypi",
         "tier": "A-interim",
+        # N1: measured from the pypdfium2 wheel METADATA and sdist REUSE.toml
+        # (evidence/pypdfium2.md): the Python bindings are Apache-2.0 OR BSD-3-Clause.
+        "licence": "Apache-2.0 OR BSD-3-Clause",
         "artifact_sha256": "e10cbf41b21233ec5e20adfc170cf60edd77abead86a97dc708fff55a8a886c7",
         "necessity_record": "ci/licence-gate/evidence/pypdfium2.md",
         "conditions": {
@@ -351,6 +367,7 @@ class TierPolicy:
     elections: dict
     tier_c: frozenset
     closure_notice: frozenset
+    tier_b_ids: frozenset
 
 
 _DEFAULT_TIER_POLICY = TierPolicy(
@@ -360,6 +377,7 @@ _DEFAULT_TIER_POLICY = TierPolicy(
     elections=ELECTIONS,
     tier_c=TIER_C_RESTRICTED,
     closure_notice=CLOSURE_NOTICE_REQUIRED,
+    tier_b_ids=TIER_B_IDS,
 )
 _injected_tier_policy: TierPolicy | None = None
 
@@ -380,7 +398,7 @@ def _tier_ids(value, field: str) -> frozenset:
     return frozenset(ids)
 
 
-def _tier_table(value, field: str, kind: str) -> dict:
+def _tier_table(value, field: str, kind: str, tier_b_ids: frozenset, tier_c: frozenset) -> dict:
     if not isinstance(value, dict):
         raise GateInputError("tier-policy-invalid", f"{field} is not an object")
     table: dict = {}
@@ -390,7 +408,7 @@ def _tier_table(value, field: str, kind: str) -> dict:
         name, version = key.split("@")
         if not name or not version:
             raise GateInputError("tier-policy-invalid", f"{field} key {key!r} is not name@version")
-        reason = validate_tier_record(record, kind)
+        reason = validate_tier_record(record, kind, tier_b_ids, tier_c)
         if reason is not None:
             raise GateInputError("tier-policy-invalid", f"{field}[{key}] {reason}")
         table[key] = record
@@ -413,13 +431,20 @@ def load_tier_policy(doc) -> TierPolicy:
             raise GateInputError("tier-policy-invalid", f"elections key {key!r} is not name@version")
         if not isinstance(elected, str) or not elected.strip():
             raise GateInputError("tier-policy-invalid", f"elections[{key!r}] is not a licence id")
+    # N1: the document's own id sets validate its records; the injected policy
+    # is not consulted, so a document is judged against itself.
+    tier_b_ids = _tier_ids(doc.get("tier_b_ids"), "tier_b_ids")
+    tier_c = _tier_ids(doc.get("tier_c_restricted"), "tier_c_restricted")
+    if tier_b_ids & tier_c:
+        raise GateInputError("tier-policy-invalid", "tier_b_ids overlaps tier_c_restricted")
     return TierPolicy(
-        tier_b=_tier_table(doc.get("tier_b_acceptances"), "tier_b_acceptances", "tier-b"),
-        interim=_tier_table(doc.get("interim_acceptances"), "interim_acceptances", "interim"),
-        not_shipped=_tier_table(doc.get("not_shipped"), "not_shipped", "not-shipped"),
+        tier_b=_tier_table(doc.get("tier_b_acceptances"), "tier_b_acceptances", "tier-b", tier_b_ids, tier_c),
+        interim=_tier_table(doc.get("interim_acceptances"), "interim_acceptances", "interim", tier_b_ids, tier_c),
+        not_shipped=_tier_table(doc.get("not_shipped"), "not_shipped", "not-shipped", tier_b_ids, tier_c),
         elections=dict(elections),
-        tier_c=_tier_ids(doc.get("tier_c_restricted"), "tier_c_restricted"),
+        tier_c=tier_c,
         closure_notice=_tier_ids(doc.get("closure_notice_required"), "closure_notice_required"),
+        tier_b_ids=tier_b_ids,
     )
 
 
@@ -856,9 +881,30 @@ def index_notices(doc) -> dict:
     return index
 
 
-def validate_tier_record(record, kind: str) -> str | None:
+_LICENCE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9.+-]*")
+
+
+def _licence_terms(licence: str, operators: frozenset) -> tuple[str, ...] | None:
+    """N1: a recorded licence is a flat chain of ids joined by one operator
+    kind. Parentheses, WITH, mixed operators and free text are not chains and
+    return None."""
+    tokens = licence.split()
+    if len(tokens) % 2 == 0:
+        return None
+    terms = tokens[0::2]
+    ops = set(tokens[1::2])
+    if not ops <= operators or len(ops) > 1 or not all(_LICENCE_ID.fullmatch(term) for term in terms):
+        return None
+    return tuple(terms)
+
+
+def validate_tier_record(record, kind: str, tier_b_ids=None, tier_c=None) -> str | None:
     """B1: structural validation of a data-bound disposition record. Returns
-    the first failure reason, or None when the record is well-formed."""
+    the first failure reason, or None when the record is well-formed.
+    ``tier_b_ids``/``tier_c`` default to the injected policy's sets."""
+    policy = tier_policy()
+    tier_b_ids = policy.tier_b_ids if tier_b_ids is None else tier_b_ids
+    tier_c = policy.tier_c if tier_c is None else tier_c
     if not isinstance(record, dict):
         return "tier-record-invalid"
     if not _is_sha256(record.get("artifact_sha256")):
@@ -879,9 +925,22 @@ def validate_tier_record(record, kind: str) -> str | None:
             return "tier-record-invalid"
     if kind == "tier-b":
         licence = record.get("licence")
-        if not isinstance(licence, str) or not licence:
+        if not isinstance(licence, str) or not licence.strip():
             return "tier-record-invalid"
+        terms = _licence_terms(licence, frozenset({"AND"}))
+        if terms is None or any(term.startswith("LicenseRef") or term in tier_c for term in terms):
+            return "tier-licence-invalid"
+        if not all(term in APPROVED or term in tier_b_ids for term in terms):
+            return "tier-licence-invalid"
+        if not any(term in tier_b_ids for term in terms):
+            return "tier-licence-invalid"
     if kind == "interim":
+        licence = record.get("licence")
+        if not isinstance(licence, str) or not licence.strip():
+            return "tier-record-invalid"
+        terms = _licence_terms(licence, frozenset({"AND", "OR"}))
+        if terms is None or not all(term in APPROVED for term in terms):
+            return "tier-licence-invalid"
         for field in ("caveat", "replacement"):
             value = record.get(field)
             if not isinstance(value, str) or not value.strip():
@@ -924,6 +983,12 @@ def resolve_tier(row: dict, notice_entry, lock_sha256s) -> Decision | None:
         invalid = validate_tier_record(record, kind)
         if invalid:
             return Decision(False, invalid)
+        # N1: the recorded licence must be the row's own expression. A Tier B
+        # row without an expression, or with a different one, never matches.
+        if kind == "tier-b" and (row.get("metadata_kind") != "expression" or row.get("text") != record["licence"]):
+            return Decision(False, "tier-licence-mismatch")
+        if kind == "interim" and row.get("metadata_kind") == "expression" and row.get("text") != record["licence"]:
+            return Decision(False, "tier-licence-mismatch")
         if kind == "not-shipped":
             notice_id = record.get("notice_id")
         else:
@@ -1379,6 +1444,8 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
                 {"image": name, "reason": "release-not-accepted", "detail": acceptance.reason}
             )
     allowed = sum(1 for _, decision, _ in packages if decision.accepted)
+    tier_b_accepted = sum(1 for _, decision, _ in packages if decision.accepted and decision.reason == "tier-b-accepted")
+    interim_accepted = sum(1 for _, decision, _ in packages if decision.accepted and decision.reason == "interim-accepted")
     blocking = sum(1 for _, _, notice in packages if notice.blocks)
     report = {
         "exit": 0,
@@ -1387,6 +1454,8 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
             "expression_allowed": allowed,
             "notice_blocking": blocking,
             "not_shipped": not_shipped,
+            "tier_b_accepted": tier_b_accepted,
+            "interim_accepted": interim_accepted,
         },
         "errors": errors,
         "findings": findings,
@@ -1422,6 +1491,8 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"exit={code} packages={report['counts']['packages']} "
         f"allowed={report['counts']['expression_allowed']} "
+        f"tier_b={report['counts']['tier_b_accepted']} "
+        f"interim={report['counts']['interim_accepted']} "
         f"errors={len(report['errors'])} findings={len(report['findings'])}"
     )
     return code

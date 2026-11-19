@@ -9,6 +9,7 @@ SPDX data is injected as dicts (or paths) and its version is asserted.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import unittest
 
@@ -990,6 +991,174 @@ class TierEncodingTests(unittest.TestCase):
         self.assertIsNone(lg.resolve_tier(row, entry, [record["artifact_sha256"]]))
 
 
+def _expression_row(name: str, version: str, text: str) -> dict:
+    return {
+        "metadata_kind": "expression",
+        "text": text,
+        "name": name,
+        "version": version,
+        "notice_status": "licence-file-present-no-notice",
+    }
+
+
+def _attribution_entry(name: str, version: str, sha: str) -> dict:
+    return {
+        "name": name,
+        "version": version,
+        "ecosystem": "pypi",
+        "kind": "attribution-license",
+        "artifact_sha256": sha,
+        "digest_verified": True,
+        "member_count": 5,
+        "names_digest": "b" * 64,
+        "source_file": f"{name}/LICENSE",
+        "source_file_sha256": "c" * 64,
+        "text_sha256": "d" * 64,
+    }
+
+
+def _gate_doc(row: dict, entry: dict, sha: str) -> dict:
+    key = f"{row['name']}@{row['version']}"
+    return {
+        "candidate_sha": "c" * 40,
+        "lock_sha256": "d" * 40,
+        "inventory": {"candidate_sha": "c" * 40, "lock_sha256": "d" * 40, "packages": [row]},
+        "notices": {"entries": [entry]},
+        "lock_artifacts": {key: [sha]},
+        "images": {
+            "discovered": ["x/Dockerfile"],
+            "contracts": {"x": {"role": "excluded", "path": "x/Dockerfile", "exclusion": "scope"}},
+        },
+    }
+
+
+class TierLicenceBindingTests(unittest.TestCase):
+    """N1: a Tier B or interim record binds the licence it was reviewed under.
+    The recorded licence is a closed id chain of allowed ids (never a Tier C
+    id, a LicenseRef or free text) and must equal the inventory row's
+    expression. A row can never ride a record that names a different licence."""
+
+    def tearDown(self) -> None:
+        lg._injected_tier_policy = None
+
+    def _record(self, key: str, table: dict | None = None) -> dict:
+        return json.loads(json.dumps((table or lg.TIER_B_ACCEPTANCES)[key]))
+
+    def _policy_doc(self, licence: str) -> dict:
+        record = self._record("certifi@2026.10.23")
+        record["licence"] = licence
+        return {
+            "elections": {},
+            "tier_b_ids": ["LGPL-2.1-or-later", "LGPL-3.0-only", "LGPL-3.0-or-later", "MPL-1.1", "MPL-2.0"],
+            "tier_b_acceptances": {"certifi@2026.10.23": record},
+            "interim_acceptances": {},
+            "not_shipped": {},
+            "tier_c_restricted": sorted(lg.TIER_C_RESTRICTED),
+            "closure_notice_required": sorted(lg.CLOSURE_NOTICE_REQUIRED),
+        }
+
+    def test_tier_b_licence_rejects_tier_c_licenseref_and_free_text(self) -> None:
+        for licence in (
+            "GPL-3.0-only",
+            "AGPL-3.0-or-later",
+            "MPL-2.0 AND GPL-2.0-only",
+            "LicenseRef-Proprietary",
+            "MPL-2.0 AND LicenseRef-Proprietary",
+            "see the LICENSE file",
+        ):
+            with self.subTest(licence=licence):
+                record = self._record("certifi@2026.10.23")
+                record["licence"] = licence
+                self.assertEqual(lg.validate_tier_record(record, "tier-b"), "tier-licence-invalid")
+
+    def test_tier_b_licence_names_a_tier_b_id_and_uses_and_only(self) -> None:
+        for licence in ("MIT", "MPL-2.0 OR GPL-2.0-only", "MPL-2.0 OR MIT", "MPL-2.0 AND Unknown-Licence"):
+            with self.subTest(licence=licence):
+                record = self._record("certifi@2026.10.23")
+                record["licence"] = licence
+                self.assertEqual(lg.validate_tier_record(record, "tier-b"), "tier-licence-invalid")
+
+    def test_valid_tier_b_licences_pass_validation(self) -> None:
+        for licence in ("MPL-2.0", "LGPL-3.0-only", "MIT AND MPL-2.0"):
+            with self.subTest(licence=licence):
+                record = self._record("certifi@2026.10.23")
+                record["licence"] = licence
+                self.assertIsNone(lg.validate_tier_record(record, "tier-b"))
+
+    def test_interim_licence_is_required_and_must_be_approved(self) -> None:
+        record = self._record("pypdfium2@5.12.1", lg.INTERIM_ACCEPTANCES)
+        # The bindings are Apache-2.0 OR BSD-3-Clause (evidence/pypdfium2.md).
+        self.assertEqual(record["licence"], "Apache-2.0 OR BSD-3-Clause")
+        self.assertIsNone(lg.validate_tier_record(record, "interim"))
+        record["licence"] = "MPL-2.0"
+        self.assertEqual(lg.validate_tier_record(record, "interim"), "tier-licence-invalid")
+        del record["licence"]
+        self.assertEqual(lg.validate_tier_record(record, "interim"), "tier-record-invalid")
+
+    def test_tier_b_record_licence_must_equal_the_row_expression(self) -> None:
+        # The record says MPL-2.0 but the inventory row for the same name@version says LGPL-3.0-only.
+        record = self._record("psycopg@3.3.4")
+        record["licence"] = "MPL-2.0"
+        lg._injected_tier_policy = dataclasses.replace(
+            lg.tier_policy(), tier_b={**lg.TIER_B_ACCEPTANCES, "psycopg@3.3.4": record}
+        )
+        row = _expression_row("psycopg", "3.3.4", "LGPL-3.0-only")
+        entry = _attribution_entry("psycopg", "3.3.4", record["artifact_sha256"])
+        decision = lg.resolve_tier(row, entry, [record["artifact_sha256"]])
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "tier-licence-mismatch")
+
+    def test_gpl_row_cannot_ride_a_tier_b_record(self) -> None:
+        # The bound psycopg record is LGPL-3.0-only; a GPL row of that name@version must not match it.
+        record = lg.TIER_B_ACCEPTANCES["psycopg@3.3.4"]
+        row = _expression_row("psycopg", "3.3.4", "GPL-3.0-only")
+        entry = _attribution_entry("psycopg", "3.3.4", record["artifact_sha256"])
+        decision = lg.resolve_tier(row, entry, [record["artifact_sha256"]])
+        self.assertFalse(decision.accepted)
+        self.assertEqual(decision.reason, "tier-licence-mismatch")
+        # Expression-level guards: restricted and LicenseRef ids never accept.
+        self.assertEqual(lg.evaluate_expression("GPL-3.0-only").reason, "tier-c-restricted")
+        self.assertEqual(lg.evaluate_expression("AGPL-3.0-only").reason, "tier-c-restricted")
+        self.assertFalse(lg.evaluate_expression("LicenseRef-Proprietary").accepted)
+
+    def test_tier_b_licence_mismatch_fails_the_gate(self) -> None:
+        record = lg.TIER_B_ACCEPTANCES["certifi@2026.10.23"]
+        row = _expression_row("certifi", "2026.10.23", "MPL-1.1")
+        entry = _attribution_entry("certifi", "2026.10.23", record["artifact_sha256"])
+        code, report = lg.run_gate(_gate_doc(row, entry, record["artifact_sha256"]))
+        self.assertEqual(code, 1, json.dumps(report, indent=2)[:2000])
+        self.assertIn("tier-licence-mismatch", {f.get("detail") for f in report["findings"]})
+
+    def test_valid_tier_b_acceptance_counts_in_the_tier_b_total(self) -> None:
+        record = lg.TIER_B_ACCEPTANCES["certifi@2026.10.23"]
+        row = _expression_row("certifi", "2026.10.23", "MPL-2.0")
+        entry = _attribution_entry("certifi", "2026.10.23", record["artifact_sha256"])
+        code, report = lg.run_gate(_gate_doc(row, entry, record["artifact_sha256"]))
+        self.assertEqual(code, 0, json.dumps(report, indent=2)[:2000])
+        self.assertEqual(report["counts"]["tier_b_accepted"], 1)
+        self.assertEqual(report["counts"]["interim_accepted"], 0)
+        self.assertEqual(report["counts"]["expression_allowed"], 1)
+
+    def test_policy_load_rejects_restricted_licenseref_and_free_text_tier_b_licences(self) -> None:
+        for licence in ("GPL-3.0-only", "LicenseRef-Proprietary", "see the LICENSE file"):
+            with self.subTest(licence=licence):
+                with self.assertRaises(lg.GateInputError) as raised:
+                    lg.load_tier_policy(self._policy_doc(licence))
+                self.assertEqual(raised.exception.reason, "tier-policy-invalid")
+
+    def test_policy_load_requires_tier_b_ids_disjoint_from_tier_c(self) -> None:
+        doc = self._policy_doc("MPL-2.0")
+        del doc["tier_b_ids"]
+        with self.assertRaises(lg.GateInputError) as raised:
+            lg.load_tier_policy(doc)
+        self.assertEqual(raised.exception.reason, "tier-policy-invalid")
+        doc = self._policy_doc("MPL-2.0")
+        doc["tier_b_ids"] = ["GPL-3.0-only", "MPL-2.0"]
+        with self.assertRaises(lg.GateInputError) as raised:
+            lg.load_tier_policy(doc)
+        self.assertEqual(raised.exception.reason, "tier-policy-invalid")
+
+
 class TierPolicyInjectionTests(unittest.TestCase):
     """B1: the committed policy file is the runtime source of truth, so the
     tier tables are read from it rather than hard-coded per row."""
@@ -1000,6 +1169,7 @@ class TierPolicyInjectionTests(unittest.TestCase):
     def _policy(self) -> dict:
         return {
             "elections": {"or-pkg@1.0.0": "MIT"},
+            "tier_b_ids": ["MPL-2.0"],
             "tier_b_acceptances": {
                 "or-pkg@1.0.0": {
                     "ecosystem": "pypi",
