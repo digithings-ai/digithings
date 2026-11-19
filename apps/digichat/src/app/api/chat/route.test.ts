@@ -4562,6 +4562,52 @@ describe("POST /api/chat limits", () => {
       expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
     });
 
+    it("refuses a no-trial chat on a template-only backend before taking the run lock", async () => {
+      // The shared container's backend has a template and no agentName, so a
+      // chat without a trial id can never name an agent. It must 404 in the
+      // early trial block — before the run lock and the admission step. The
+      // late `!agentName` backstop answers the same 404 but only after the
+      // lock is taken, pinning the visitor's session key at 409
+      // run_in_progress for the lock TTL (review finding #1).
+      setDigichatConfigForTests(
+        parseDigichatConfig({
+          version: 1,
+          deployment: {
+            slug: "trial",
+            chrome: { mode: "app" },
+            auth: "anonymous",
+            backend: {
+              type: "foundry",
+              projectEndpoint: "https://x/",
+              agentNameTemplate: "trial-{trialId}",
+            },
+          },
+        }),
+      );
+      process.env.DIGICHAT_CHROME_SKIN = "digichat";
+      vi.mocked(requireDigiChatAuth).mockResolvedValue(unauthorizedResponse);
+      vi.mocked(resolveChatTenantContext).mockClear();
+
+      const sessionReq = () =>
+        new Request("http://localhost/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json", "x-digichat-session": "trial-leak-probe" },
+          body: JSON.stringify({ messages: messages() }),
+        });
+
+      const first = await POST(sessionReq());
+      expect(first.status).toBe(404);
+      expect(await first.text()).toBe("trial not found");
+
+      // The refusal must not leak the run lock: the same visitor (same
+      // session header) gets the same 404, never 409 run_in_progress.
+      const second = await POST(sessionReq());
+      expect(second.status).toBe(404);
+      expect(await second.text()).toBe("trial not found");
+      expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
+      expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+    });
+
     it("5. serves an anonymous trial visitor through the single-install path", async () => {
       // One shared container: a single deployment, anonymous, no embed tenants.
       setDigichatConfigForTests(

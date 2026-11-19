@@ -326,7 +326,16 @@ export async function POST(req: Request) {
     trialAgentName = renderTrialAgentName(backend.agentNameTemplate, trialId);
     try {
       const known = await hasFoundryAgent(backend.projectEndpoint, trialAgentName);
-      if (!known) return trialNotFoundResponse();
+      if (!known) {
+        // Logged because a wrong projectEndpoint 404s every trial the same
+        // way; this line is what separates "no such agent" from config
+        // drift when the whole container refuses every trial.
+        console.warn(
+          "[trial] Foundry does not know this agent, refusing the trial:",
+          trialAgentName,
+        );
+        return trialNotFoundResponse();
+      }
     } catch (err) {
       // Fail closed: an unverifiable trial is not a trial. The lookup already
       // distinguishes "not found" from outages; an outage must not fall
@@ -337,6 +346,15 @@ export async function POST(req: Request) {
       );
       return trialNotFoundResponse();
     }
+  } else if (backend && isFoundryConfig(backend) && !backend.agentName) {
+    // A template-only Foundry backend (the 2.7.1 shared trial container)
+    // cannot name an agent without a trial id. Refuse it here, in the early
+    // block: the late `!agentName` backstop answers the same 404 but only
+    // after the run lock and the admission step have run, and that return
+    // path never releases the lock — pinning the visitor's session key at
+    // 409 run_in_progress for the lock TTL. Fails closed either way; this
+    // just refuses before taking resources instead of after.
+    return trialNotFoundResponse();
   }
 
   // Desk+ tier gate (#3662, the maintainer lock): when the embed config declares a
