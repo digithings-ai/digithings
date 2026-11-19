@@ -143,10 +143,12 @@ pip install -e digifetch/ --dry-run
 > so a combined run died at collection with `No module named 'tests.test_browser'`
 > and `make test-unit` aborted outright. Do not reintroduce that file.
 >
-> CI gate: `.github/workflows/test-digifetch.yml`,
-> wired into `ci.yml` behind the `digifetch` path filter in `scripts/ci_paths.yaml`.
-> It runs `ruff check` + `ruff format --check` + the full suite — deliberately not
-> `-m unit`, so a future test that forgets `pytestmark` still runs.
+> CI: `.github/workflows/` holds exactly one workflow, `public-ci.yml`, and it does not
+> run `digifetch/tests` — its unit job runs `pytest tests -m unit` (repo-root `tests/`
+> only), a named `tests/dq` list, and `digidev/tests`. There is no
+> `test-digifetch.yml` and no `ci.yml`; the 78 tests above are green locally but no
+> workflow in this repo executes them. (`scripts/ci_paths.yaml` still routes a
+> `digifetch` filter at the nonexistent `test-digifetch.yml` — tracked separately.)
 
 ---
 
