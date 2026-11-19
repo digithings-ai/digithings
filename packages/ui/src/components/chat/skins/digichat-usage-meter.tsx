@@ -8,6 +8,8 @@ export type UsageMeterValue = {
   used: number;
   /** Turns the gate currently allows: the free budget, or the unlocked one. */
   limit: number;
+  /** The unit, printed beside the bar as `used / limit label`. Absent: bar only. */
+  label?: string;
 };
 
 /**
@@ -67,9 +69,15 @@ export function DigichatUsageMeter({ usage }: { usage: UsageMeterValue }) {
   const used = Math.max(0, Math.min(limit, Math.floor(finite(usage.used))));
   const left = Math.max(0, limit - used);
   const tone = meterTone(limit > 0 ? used / limit : 0);
+  const label = usage.label?.trim() ?? "";
 
   return (
     <span className={`aui-context-meter-wrap aui-usage-meter-wrap ${tone}`.trim()}>
+      {label ? (
+        <span className="aui-composer-meta aui-usage-meter-text" data-testid="embed-usage-text">
+          {used} / {limit} {label}
+        </span>
+      ) : null}
       <span
         className={`aui-context-meter aui-usage-meter ${tone}`.trim()}
         role="img"

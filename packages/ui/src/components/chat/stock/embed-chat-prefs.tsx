@@ -204,6 +204,30 @@ export type CatalogToolRow = {
   tools?: Array<{ id: string; label?: string; group?: string }>;
 };
 
+/**
+ * What a hosted agent (a Foundry agent) can call, as the host read it from
+ * the agent's own definition. Display fields only: no connection ids, keys,
+ * headers or URLs beyond an MCP server's host.
+ */
+export type AgentSurface = {
+  /** The agent slot label, e.g. "Foundry agent". */
+  agent?: string;
+  /** The agent's model deployment, for the context meter's window. */
+  model?: string;
+  /** Non-MCP tools, one row each (`docs_search`, `web_search`, ...). */
+  tools: ReadonlyArray<{ kind: string; label: string; detail?: string }>;
+  /** MCP servers. `tools` is empty when the host could not name them. */
+  mcp: ReadonlyArray<{ label: string; host?: string; tools: readonly string[] }>;
+};
+
+/** Tool and MCP totals the toolbar prints for an agent surface. */
+export function countAgentSurface(surface: AgentSurface): { tools: number; servers: number } {
+  return {
+    tools: surface.tools.length + surface.mcp.reduce((sum, server) => sum + server.tools.length, 0),
+    servers: surface.mcp.length,
+  };
+}
+
 /** A look-only overlay on the prefs while the palette hovers a visual row. */
 export type EmbedChatPrefsPreview = Partial<Pick<EmbedChatPrefs, "view" | "density" | "scrollbars">>;
 
@@ -268,6 +292,18 @@ export type EmbedChatPrefsApi = {
    * rather than naming a backend that may be wrong.
    */
   providerLabel?: string;
+  /**
+   * The agent slot ("Foundry agent"), plain text, in place of the model chip
+   * when the model is not user-selectable. Host-owned label; absent means no
+   * slot.
+   */
+  agentLabel?: string;
+  /**
+   * The agent's tools and MCP servers, read from its live definition. When
+   * set, the toolbar counts and the read-only `/tools` and `/mcp` panes come
+   * from it; absent falls back to the config-derived `mcpServers`.
+   */
+  agentSurface?: AgentSurface;
   showModels: boolean;
   /**
    * Model id the turn sends, including a bring-your-own-key binding.
@@ -285,8 +321,10 @@ export type EmbedChatPrefsApi = {
    * draws this in place of the context meter: a turn budget is the number
    * that stops the visitor, and it exists even where the backend reports no
    * token usage. Absent means "no gate", so the context meter keeps the slot.
+   * `label` names the unit beside the bar (`2 / 3 free questions`); absent
+   * draws the bar alone.
    */
-  usage?: { used: number; limit: number };
+  usage?: { used: number; limit: number; label?: string };
   hasDigisearch: boolean;
   hasVault: boolean;
   hasSessions: boolean;

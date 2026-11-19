@@ -1,19 +1,20 @@
 "use client";
 
 import { Fragment, type ReactNode } from "react";
-import type { EmbedChatPrefsApi } from "../stock/embed-chat-prefs";
+import { countAgentSurface, type EmbedChatPrefsApi } from "../stock/embed-chat-prefs";
 import { connectedToolIsOn, countToolSurface } from "../stock/tool-surface";
 import { DigichatContextMeter } from "./digichat-context-meter";
 import { DigichatUsageMeter } from "./digichat-usage-meter";
 
 /**
- * Plain-text composer footer for the digichat skin. Shows the selected
- * model and the active backend on the left and the context fill on the
- * right. Clicking the model opens the full settings menu — that is the only
- * control here; the settings button and the per-control chips are gone.
+ * Plain-text composer footer for the digichat skin. One row of
+ * slash-separated facts on the left — agent or model, provider, tools, MCP,
+ * language, in that order — and one meter on the right. Clicking the model
+ * opens the full settings menu; the tools and MCP counts open their
+ * read-only lists.
  *
- * The backend chip is a backend indicator, so it appears only where BYOK is
- * on the table (`showByok`) and the host named the backend that serves the
+ * The backend chip is a backend indicator, so it is a button only where BYOK
+ * is on the table (`showByok`) and the host named the backend that serves the
  * chat (`providerLabel`). The label is the host's: this package holds no
  * provider vocabulary, and a host that cannot name the backend shows no
  * chip rather than a wrong one.
@@ -29,23 +30,30 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
   // served by Azure AI Foundry, not by the house model provider. It is a
   // button only where the tenant can switch it.
   const showProvider = providerLabel.length > 0;
+  // A hosted agent owns its model: the slot names the agent instead, as
+  // plain text, wherever the visitor cannot pick a model.
+  const agentLabel = prefs.agentLabel?.trim() ?? "";
+  const showAgent = !prefs.showModels && agentLabel.length > 0;
 
   // Connected MCP servers and the tools inside them: one ticket server with
-  // five tools reads "1 MCP / 5 tools", not "5 MCPs". The rows come from the
+  // five tools reads "5 tools / 1 MCP", not "5 MCPs". The rows come from the
   // same expansion `/tools` renders (`../stock/tool-surface`), so the count
   // and the list behind it cannot disagree. Per-tool toggles live in
-  // prefs.extra (tool id -> off); a row follows its own switch.
+  // prefs.extra (tool id -> off); a row follows its own switch. An agent
+  // surface (the agent's live definition) replaces the config-derived rows.
   const toolSwitch = {
     digisearch: prefs.hasDigisearch,
     vault: prefs.hasVault,
     webSearch: prefs.tenantAllowsWeb,
     extraToolOn: prefs.extraToolOn,
   };
-  const mcpCounts = countToolSurface(prefs.mcpServers, {
-    isOn: (id) => connectedToolIsOn(id, toolSwitch),
-    isToolOn: prefs.extraToolOn,
-  });
-  const mcpToolTotal = mcpCounts.tools;
+  const counts = prefs.agentSurface
+    ? countAgentSurface(prefs.agentSurface)
+    : countToolSurface(prefs.mcpServers, {
+        isOn: (id) => connectedToolIsOn(id, toolSwitch),
+        isToolOn: prefs.extraToolOn,
+      });
+  const toolTotal = counts.tools;
 
   // The row is a list of facts separated by slashes. Build the list and
   // join it, so a tenant that has no model (or no provider) never leaves a
@@ -63,6 +71,12 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
       >
         {modelLabel}
       </button>,
+    );
+  } else if (showAgent) {
+    items.push(
+      <span key="agent" className="aui-composer-meta" data-slot="aui_composer-agent">
+        {agentLabel}
+      </span>,
     );
   }
 
@@ -86,7 +100,21 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
     );
   }
 
-  if (mcpCounts.servers > 0) {
+  if (counts.tools > 0) {
+    items.push(
+      <button
+        key="tools"
+        type="button"
+        className="aui-composer-meta aui-composer-meta-action"
+        onClick={() => prefs.openTools()}
+        aria-label="Open tools"
+      >
+        {counts.tools} tool{counts.tools === 1 ? "" : "s"}
+      </button>,
+    );
+  }
+
+  if (counts.servers > 0) {
     items.push(
       <button
         key="mcp"
@@ -95,16 +123,7 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
         onClick={() => prefs.openMcp()}
         aria-label="Open MCP servers"
       >
-        {mcpCounts.servers} MCP{mcpCounts.servers === 1 ? "" : "s"}
-      </button>,
-      <button
-        key="tools"
-        type="button"
-        className="aui-composer-meta aui-composer-meta-action"
-        onClick={() => prefs.openTools()}
-        aria-label="Open tools"
-      >
-        {mcpCounts.tools} tool{mcpCounts.tools === 1 ? "" : "s"}
+        {counts.servers} MCP{counts.servers === 1 ? "" : "s"}
       </button>,
     );
   }
@@ -143,7 +162,10 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
       ) : prefs.showContextMeter ? (
         <DigichatContextMeter
           model={meterModel}
-          toolCount={mcpToolTotal + prefs.catalogTools.length}
+          toolCount={toolTotal + prefs.catalogTools.length}
+          // An agent reports usage only once a turn completes; until then
+          // there is nothing true to draw.
+          hideUntilReported={showAgent}
         />
       ) : null}
     </div>

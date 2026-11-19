@@ -9,21 +9,26 @@ afterEach(() => {
 });
 import {
   DEFAULT_EMBED_CHAT_PREFS,
+  type AgentSurface,
   type EmbedChatPrefsApi,
 } from "../stock/embed-chat-prefs";
 import { DigichatComposerToolbar } from "./digichat-composer-toolbar";
 
 // The context meter reads thread state through @assistant-ui/react. The
 // provider chip does not depend on it; the meter only has to render.
+const thread: { messages: unknown[] } = { messages: [] };
 vi.mock("@assistant-ui/react", async () => {
   const actual = await vi.importActual<typeof import("@assistant-ui/react")>(
     "@assistant-ui/react",
   );
   return {
     ...actual,
-    useAuiState: (selector: (state: unknown) => unknown) =>
-      selector({ thread: { messages: [] as unknown[] } }),
+    useAuiState: (selector: (state: unknown) => unknown) => selector({ thread }),
   };
+});
+
+afterEach(() => {
+  thread.messages = [];
 });
 
 function prefsApi(over: Partial<EmbedChatPrefsApi> = {}): EmbedChatPrefsApi {
@@ -301,5 +306,174 @@ describe("DigichatComposerToolbar tool count (#tool-contract)", () => {
     );
     expect(screen.getByLabelText("Open tools").textContent).toBe("7 tools");
     expect(screen.getByLabelText("Open MCP servers").textContent).toBe("2 MCPs");
+  });
+});
+
+describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
+  // The facts left of the spacer, as a reader sees them (the gap is CSS).
+  const row = (container: HTMLElement) => {
+    const inner = container.querySelector('[data-slot="aui_composer-toolbar-inner"]');
+    const parts: string[] = [];
+    for (const el of Array.from(inner?.children ?? [])) {
+      if (el.classList.contains("aui-composer-meta-spacer")) break;
+      parts.push(el.textContent?.trim() ?? "");
+    }
+    return parts.join(" ");
+  };
+
+  const website: AgentSurface = {
+    agent: "Foundry agent",
+    model: "gpt-5-mini",
+    tools: [
+      { kind: "docs_search", label: "Documentation search" },
+      { kind: "web_search", label: "Web search", detail: "datatap.stream" },
+    ],
+    mcp: [],
+  };
+  const chatOnly: AgentSurface = {
+    agent: "Foundry agent",
+    model: "gpt-5-mini",
+    tools: [{ kind: "web_search", label: "Web search", detail: "digithings.ai" }],
+    mcp: [],
+  };
+  const everything: AgentSurface = {
+    ...chatOnly,
+    mcp: [
+      {
+        label: "datatap",
+        host: "datatap-dev-mcp.azurewebsites.net",
+        tools: ["list_connections", "search_content", "get_item"],
+      },
+    ],
+  };
+
+  const foundry = (over: Partial<EmbedChatPrefsApi> = {}) =>
+    prefsApi({
+      showModels: false,
+      agentLabel: "Foundry agent",
+      providerLabel: "Azure OpenAI",
+      ...over,
+    });
+
+  it("reads agent / provider / tools / MCP / language, in that order", () => {
+    const { container } = render(
+      <DigichatComposerToolbar prefs={foundry({ agentSurface: everything })} />,
+    );
+    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 4 tools / 1 MCP / EN");
+  });
+
+  it("names the agent as plain text, never a control", () => {
+    render(<DigichatComposerToolbar prefs={foundry()} />);
+    const agent = screen.getByText("Foundry agent");
+    expect(agent.tagName).toBe("SPAN");
+    expect(screen.queryByLabelText("Open models")).toBeNull();
+    // The provider is a label too: DataTap has no BYOK.
+    expect(screen.getByText("Azure OpenAI").tagName).toBe("SPAN");
+    expect(screen.queryByLabelText("Open provider menu")).toBeNull();
+  });
+
+  it("keeps the model chip where the model is user-selectable", () => {
+    const { container } = render(
+      <DigichatComposerToolbar prefs={foundry({ showModels: true })} />,
+    );
+    expect(screen.getByLabelText("Open models")).toBeTruthy();
+    expect(row(container)).not.toContain("Foundry agent");
+  });
+
+  it("counts the website agent's tools and shows no MCP", () => {
+    const { container } = render(
+      <DigichatComposerToolbar prefs={foundry({ agentSurface: website })} />,
+    );
+    expect(screen.getByLabelText("Open tools").textContent).toBe("2 tools");
+    expect(screen.queryByLabelText("Open MCP servers")).toBeNull();
+    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 2 tools / EN");
+  });
+
+  it("reads 1 tool for the ChatOnly trial", () => {
+    const { container } = render(
+      <DigichatComposerToolbar prefs={foundry({ agentSurface: chatOnly })} />,
+    );
+    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 1 tool / EN");
+  });
+
+  it("counts an MCP it cannot name the tools of as 1 MCP and no tools", () => {
+    const { container } = render(
+      <DigichatComposerToolbar
+        prefs={foundry({
+          agentSurface: { ...chatOnly, mcp: [{ label: "datatap", tools: [] }] },
+        })}
+      />,
+    );
+    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 1 tool / 1 MCP / EN");
+  });
+
+  it("opens the read-only lists from the counts", () => {
+    const openTools = vi.fn();
+    const openMcp = vi.fn();
+    render(
+      <DigichatComposerToolbar
+        prefs={foundry({ agentSurface: everything, openTools, openMcp })}
+      />,
+    );
+    screen.getByLabelText("Open tools").click();
+    screen.getByLabelText("Open MCP servers").click();
+    expect(openTools).toHaveBeenCalledTimes(1);
+    expect(openMcp).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows agent, provider and language only when the surface did not load", () => {
+    const { container } = render(<DigichatComposerToolbar prefs={foundry()} />);
+    expect(row(container)).toBe("Foundry agent / Azure OpenAI / EN");
+    expect(container.textContent ?? "").not.toMatch(/error|unavailable/i);
+  });
+
+  it("prefers the agent surface over the config-derived rows", () => {
+    render(
+      <DigichatComposerToolbar
+        prefs={foundry({
+          agentSurface: chatOnly,
+          mcpServers: [{ id: "tickets", tools: [{ id: "a" }, { id: "b" }] }],
+        })}
+      />,
+    );
+    expect(screen.getByLabelText("Open tools").textContent).toBe("1 tool");
+    expect(screen.queryByLabelText("Open MCP servers")).toBeNull();
+  });
+
+  it("prints the turns counter for the website gate", () => {
+    render(
+      <DigichatComposerToolbar
+        prefs={foundry({
+          agentSurface: website,
+          showContextMeter: true,
+          meterModel: "gpt-5-mini",
+          usage: { used: 2, limit: 5, label: "free questions" },
+        })}
+      />,
+    );
+    expect(screen.getByTestId("embed-usage-text").textContent).toBe("2 / 5 free questions");
+    expect(screen.getByTestId("embed-usage-meter")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: /^Context / })).toBeNull();
+  });
+
+  it("hides the agent's context meter until a turn reports usage", () => {
+    const { container } = render(
+      <DigichatComposerToolbar
+        prefs={foundry({ agentSurface: chatOnly, showContextMeter: true, meterModel: "gpt-5-mini" })}
+      />,
+    );
+    expect(container.querySelector(".aui-context-meter")).toBeNull();
+  });
+
+  it("sizes the agent's context meter to its model once usage arrives", () => {
+    thread.messages = [
+      { metadata: { custom: { model: "gpt-5-mini-2025-08-07", usage: { inputTokens: 1200 } } } },
+    ];
+    render(
+      <DigichatComposerToolbar
+        prefs={foundry({ agentSurface: chatOnly, showContextMeter: true, meterModel: "gpt-5-mini" })}
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Context 1.2k / 400.0k tokens" })).toBeTruthy();
   });
 });
