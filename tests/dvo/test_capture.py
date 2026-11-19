@@ -188,7 +188,9 @@ def test_default_stop_file_under_data_dir(paths: VoicePaths) -> None:
     assert stop == Path(paths.data_dir) / DEFAULT_STOP_FILE_NAME
 
 
-def test_early_stop_via_stop_file_with_real_subprocess(tmp_path: Path, paths: VoicePaths) -> None:
+def test_early_stop_via_stop_file_with_real_subprocess(
+    tmp_path: Path, paths: VoicePaths, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """Fake recorder ignores mic; exits on SIGINT after writing the wav."""
     import threading
     import time
@@ -209,7 +211,13 @@ for arg in "$@"; do
   esac
 done
 [ -n "$out" ] || exit 2
+# Model the measured cold /bin/sh spawn (~247 ms): SIGINT arriving before the
+# trap below is installed would kill sh on its default disposition.
+sleep 0.3
 trap 'printf "RIFF0000WAVEfmt " > "$out"; exit 0' INT TERM
+# Announce readiness only once the trap is installed, so the harness never
+# signals a child that would still die on SIGINT's default disposition.
+[ -n "$DVO_FAKE_READY" ] && printf ready > "$DVO_FAKE_READY"
 # Stay alive until signal; safety for the test harness.
 i=0
 while [ "$i" -lt 200 ]; do
@@ -223,10 +231,17 @@ exit 0
     )
     script.chmod(0o755)
     stop = tmp_path / "dict.stop"
+    ready = tmp_path / "recorder.ready"
+    # The child inherits os.environ; this is where it writes its ready marker.
+    monkeypatch.setenv("DVO_FAKE_READY", str(ready))
     probe = FakeProbe(commands={"sox": str(script)})
 
     def _touch_later() -> None:
-        time.sleep(0.2)
+        # Wait for the child to install its SIGINT trap, never a fixed sleep:
+        # a cold /bin/sh spawn can outlast any constant and lose the race.
+        deadline = time.monotonic() + 10.0
+        while time.monotonic() < deadline and not ready.exists():
+            time.sleep(0.01)
         stop.write_text("stop\n", encoding="utf-8")
 
     threading.Thread(target=_touch_later, daemon=True).start()
