@@ -14,6 +14,9 @@ Workspace-only (`"private": true`, `0.0.0`, unpublished); `.` exports TS source 
 - `fetchDurableObject(connect, makeRequest, options?)` — fetch with one reconnect
   on eviction; fresh `DurableObjectFetcher` stub per attempt, request rebuilt each
   time (bodies are single-use); `options.attempts` defaults to 2.
+- `DurableObjectFetcher` — the Durable Object stub shape, narrowed to
+  `fetch(request) => Promise<Response>`; what `fetchDurableObject`'s `connect`
+  callback returns.
 - `DurableObjectUnavailableError` — typed retryable error; `lastError` holds the cause.
 - `durableObjectUnavailableResponse(detail)` — `503` + `Retry-After: 30`, JSON body
   `{ error: "durable_object_unavailable", detail }`; the cause never goes in the body.
