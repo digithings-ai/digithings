@@ -11,9 +11,19 @@ pytest.importorskip("typer")
 from digivault.cli import app
 from typer.testing import CliRunner
 
+from digivault import __version__
+
 pytestmark = pytest.mark.unit
 
 runner = CliRunner()
+
+
+def test_version_flag_prints_package_version() -> None:
+    """`--version` exits 0 and reads `digivault.__version__` (no second hard-coded string)."""
+    result = runner.invoke(app, ["--version"])
+
+    assert result.exit_code == 0, result.output
+    assert result.output.strip() == f"digivault {__version__}"
 
 
 def test_init_and_lint(tmp_path: Path) -> None:
