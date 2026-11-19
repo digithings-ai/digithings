@@ -12,9 +12,19 @@ from digiskills.cli import app
 from digiskills.ingest import DEFAULT_MAX_FILE_CHARS
 from typer.testing import CliRunner
 
+from digiskills import __version__
+
 pytestmark = pytest.mark.unit
 
 runner = CliRunner()
+
+
+def test_version_flag_prints_package_version() -> None:
+    """`--version` exits 0 and reads `digiskills.__version__` (no second hard-coded string)."""
+    result = runner.invoke(app, ["--version"])
+
+    assert result.exit_code == 0, result.output
+    assert result.output.strip() == f"digiskills {__version__}"
 
 
 def test_compile_writes_package(tmp_path: Path) -> None:
