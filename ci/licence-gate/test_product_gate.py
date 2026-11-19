@@ -14,6 +14,7 @@ import unittest
 from pathlib import Path
 
 import licence_gate as lg
+import run_licence_gate as rlg
 
 HERE = Path(__file__).resolve().parent
 TLD = "MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later"
@@ -144,6 +145,61 @@ class InventoryTests(unittest.TestCase):
         self.assertEqual(report["counts"]["notice_blocking"], 0)
         self.assertEqual(report["counts"]["expression_allowed"], 1)
         self.assertNotIn("notice-evidence", {f.get("reason") for f in report["findings"]})
+
+
+class PublishedExtraTests(unittest.TestCase):
+    """cuda-bindings stays out of the release image only while rerank and all do."""
+
+    def test_live_digisearch_image_excludes_rerank_and_all(self) -> None:
+        images = json.loads((HERE / "images.json").read_text())
+        contract = images["contracts"]["digisearch"]
+        self.assertEqual(contract["role"], "published-image")
+        self.assertIs(contract["release_image"], True)
+        self.assertFalse(set(contract["extras"]) & lg.FORBIDDEN_PUBLISHED_EXTRAS)
+        self.assertIs(contract["selects_rerank"], False)
+        self.assertIs(contract["selects_all"], False)
+        dockerfile = (repo_root() / contract["path"]).read_text()
+        self.assertFalse(rlg.dockerfile_selected_extras(dockerfile) & lg.FORBIDDEN_PUBLISHED_EXTRAS)
+        rlg.reject_forbidden_published_extras(dockerfile, contract["path"])
+        rows = rlg.export_rows(
+            repo_root(), contract["package"], contract["extras"], contract["export_args"]
+        )
+        names = {name for name, _version, _marker in rows}
+        self.assertIn("pypdfium2", names)
+        self.assertIn("certifi", names)
+        self.assertIn("tqdm", names)
+        self.assertIn("tld", names)
+        self.assertNotIn("cuda-bindings", names)
+        self.assertNotIn("torch", names)
+        self.assertNotIn("pandas", names)
+
+    def test_dockerfile_that_selects_a_forbidden_extra_is_rejected(self) -> None:
+        text = 'uv export --frozen --extra server --extra rerank\n-e ".[server,all]"\n'
+        with self.assertRaises(lg.GateInputError) as raised:
+            rlg.reject_forbidden_published_extras(text, "digisearch/Dockerfile")
+        self.assertEqual(raised.exception.reason, "forbidden-published-extra")
+        self.assertIn("all", raised.exception.detail)
+        self.assertIn("rerank", raised.exception.detail)
+
+    def test_accepted_dispositions_have_notice_entries(self) -> None:
+        notices = json.loads((HERE / "notices.json").read_text())
+        keys = {(entry["name"], entry["version"]) for entry in notices["entries"]}
+        for key in (
+            ("certifi", "2026.10.23"),
+            ("tqdm", "4.70.0"),
+            ("tld", "0.13.2"),
+            ("pandas", "3.0.5"),
+            ("pypdfium2", "5.12.1"),
+            ("caniuse-lite", "1.0.30001826"),
+        ):
+            self.assertIn(key, keys)
+        tld = next(
+            entry
+            for entry in notices["entries"]
+            if entry["name"] == "tld" and entry["version"] == "0.13.2"
+        )
+        self.assertIn("MPL-1.1", tld["excerpt"])
+        self.assertNotIn("cuda-bindings", {entry["name"] for entry in notices["entries"]})
 
 
 if __name__ == "__main__":

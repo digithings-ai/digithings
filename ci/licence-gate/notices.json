@@ -2,10 +2,10 @@
   "format": "notice-evidence-1",
   "generated_by": "release-qa lane 2026-11-18; GLM-5.3-Flash leaves pulled each package's shipped NOTICE or attribution text from its recorded inspected artifact, artifact sha256 verified against the lock digest; text_sha256 covers the full pulled text preserved in the lane records, excerpt is the display slice",
   "spdx_license_list_version": "8791eda",
-  "entry_count": 151,
+  "entry_count": 157,
   "kinds": {
     "notice-file": 1,
-    "attribution-license": 44,
+    "attribution-license": 50,
     "verified-absence": 106
   },
   "entries": [
@@ -752,6 +752,20 @@
       "excerpt": null
     },
     {
+      "name": "caniuse-lite",
+      "version": "1.0.30001826",
+      "ecosystem": "npm",
+      "kind": "attribution-license",
+      "artifact_sha256": "33e5942420b2d187ab1543bd251e12938b2e4087c724ae0ae08f002d244499d8",
+      "digest_verified": true,
+      "member_count": 842,
+      "names_digest": "9d1a8d682881903ac71b18f0d3e137378fef5fa8f315f5c65a60da240fa9a31f",
+      "source_file": "package/LICENSE",
+      "source_file_sha256": "fd3a263fe19ed8faa9068b43abaebafc02c77897b0c6fc09abc04bb592e5f16e",
+      "text_sha256": "1973bc48baa5ca234729e483bc40d73587922bca5e6c94b0b06c36bf4250b693",
+      "excerpt": "caniuse-lite 1.0.30001826\nLicence: CC-BY-4.0. Not Tier A.\nAuthor: Ben Briggs\nUpstream: https://github.com/browserslist/caniuse-lite\nA standalone runner trace was not built, so this package is noticed rather than labelled build-only."
+    },
+    {
       "name": "class-variance-authority",
       "version": "0.7.1",
       "ecosystem": "npm",
@@ -1226,6 +1240,20 @@
       "source_file_sha256": null,
       "text_sha256": null,
       "excerpt": null
+    },
+    {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "ecosystem": "pypi",
+      "kind": "attribution-license",
+      "artifact_sha256": "e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1",
+      "digest_verified": true,
+      "member_count": 12,
+      "names_digest": "63b1b4a04a20f0e2aa2b5f94e62cbea52133cfc7a03adb84edf2cf38a7457c3c",
+      "source_file": "certifi-2026.10.23.dist-info/licenses/LICENSE",
+      "source_file_sha256": "e93716da6b9c0d5a4a1df60fe695b370f0695603d21f6f83f053e42cfc10caf7",
+      "text_sha256": "71e58126155aad1d2fe47a32cf6457bd64c92b1f786b70330f866d251c67ecc4",
+      "excerpt": "certifi 2026.10.23\nLicence: MPL-2.0\nUpstream: https://github.com/certifi/python-certifi\nThis Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0.\nMozilla certdata: https://hg.mozilla.org/mozilla-central/file/tip/security/nss/lib/ckfw/builtins/certdata.txt"
     },
     {
       "name": "chonkie-core",
@@ -1830,6 +1858,20 @@
       "excerpt": null
     },
     {
+      "name": "pandas",
+      "version": "3.0.5",
+      "ecosystem": "pypi",
+      "kind": "attribution-license",
+      "artifact_sha256": "d373ce03ffd84010ed9839fa73672a9c8256990532e158440c0085db7d914b34",
+      "digest_verified": true,
+      "member_count": 1678,
+      "names_digest": "7d2a259c97eb86710bcc5a9f1f45408876e9f33e4eca84432d4830f54bffe629",
+      "source_file": "pandas-3.0.5.dist-info/LICENSE",
+      "source_file_sha256": "5c1052e921e62d36ccda50a61585e9c0444b80c62f39b57c4f3f0d5fb62f5071",
+      "text_sha256": "e050ac082779179fc8bb825d1bfebefaf04f3c2a6d5e406cb385949bbef06f63",
+      "excerpt": "pandas 3.0.5\nLicence: BSD-3-Clause\nUpstream: https://github.com/pandas-dev/pandas\nCopyright (c) 2008-2011, AQR Capital Management, LLC, Lambda Foundry, Inc. and PyData Development Team\nCopyright (c) 2011-2026, Open source contributors.\nCopyright (c) 2010-2019 Keith Goodman\nThe LICENSE file sha256 is the same in the cp312 manylinux aarch64 wheel and the cp312 macosx_11_0_arm64 wheel."
+    },
+    {
       "name": "pipmaster",
       "version": "1.1.13",
       "ecosystem": "pypi",
@@ -1870,6 +1912,20 @@
       "source_file_sha256": null,
       "text_sha256": null,
       "excerpt": null
+    },
+    {
+      "name": "pypdfium2",
+      "version": "5.12.1",
+      "ecosystem": "pypi",
+      "kind": "attribution-license",
+      "artifact_sha256": "e10cbf41b21233ec5e20adfc170cf60edd77abead86a97dc708fff55a8a886c7",
+      "digest_verified": true,
+      "member_count": 69,
+      "names_digest": "2140ddb54fc8e018a5335df1cd3034fc7608b8976fa7e2042efd6ae88b6100c4",
+      "source_file": "pypdfium2-5.12.1.dist-info/licenses/LICENSES/BSD-3-Clause.txt",
+      "source_file_sha256": "a6d11f0694c0137e9b02924b9d33a159f6c72f220fa4655bb2e1ea3654377d39",
+      "text_sha256": "9f1d8d1910b9feccbdda380bf2d995364b50daaa96bd30843956a4f2f1c674dd",
+      "excerpt": "pypdfium2 5.12.1\nTier: not Tier A. Wrapper metadata is BSD-3-Clause, Apache-2.0, and dependency licences, stored as a non-expression. Disposition remains replace.\nThis entry covers the digisearch ingestion extra until the pypdf pull request lands. The missing notice is a release blocker until then.\nUpstream: https://github.com/pypdfium2-team/pypdfium2\nBound wheel: pypdfium2-5.12.1-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl sha256 e10cbf41b21233ec5e20adfc170cf60edd77abead86a97dc708fff55a8a886c7.\nThe manylinux aarch64 wheel sha256 6eabf028ad8e7bc7811c9acf3a72718c180569b624b844d2c6cc974609784275 has the same licence-file bytes. Both RECORD checks were 68 checked, 0 missing, 0 mismatch.\nFreeType: freetype.txt is the FreeType Project License. The file does not contain the GPL text. Election: FTL. GPL is not elected.\nComponent licence files:\nApache-2.0.txt Apache-2.0 cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30\nBSD-3-Clause.txt BSD-3-Clause a6d11f0694c0137e9b02924b9d33a159f6c72f220fa4655bb2e1ea3654377d39\nCC-BY-4.0.txt CC-BY-4.0 419896aea50c15d6e40c5b4baf4bd346f78223b9a354c7357ad00262afdc08ec\nabseil.txt Apache-2.0 c79a7fea0e3cac04cd43f20e7b648e5a0ff8fa5344e644b0ee09ca1162b62747\nagg23.txt Anti-Grain c110d3ea2ad77467ce0dcff7d3337e6c8be8049a5103f4b9bd5fd911a77972e5\nfast_float.txt MIT e562f3f974ced7e69dd1db77b820b36bcf8f30377f1aa105723fba449c53c4e6\nfreetype.txt FTL f4b133e25df1f86ad3ffea453aa0e613f0474f34778dbbb3e437e7b2724937d8\nicu.txt Unicode e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af\nlcms.txt MIT 7312b68c5b25e9bf2b828706fb4e29588f22705112f411fd42e1f7d84c3d139a\nlibjpeg_turbo.ijg IJG 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6\nlibjpeg_turbo.md IJG 96f5b328adbb78eeaaec6980d73fd558cb1e4d62560ed615646bc3cf5e532430\nlibopenjpeg.txt BSD-style c5ab0890a737c2dfa7ba675036554f6d17741d98629b0c2a145354d00617e6b2\nlibpng.txt libpng bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526\nlibtiff.txt libtiff 92b72ba97e6c2749c2a94bc0ef646b47080217f1e772a482b33cf5a5f98a6506\nllvm-libc.txt Apache-2.0 ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47\npdfium-binaries.txt MIT ba26c1263131696b86c10496b5066b918a20b7161822a80c274d0080105f6c93\npdfium.txt BSD-style 961eacd9633fff6d051db7208b755e9210e30efac7adec3e6a6d52798f0ccf0e\nsimdutf.txt MIT fc8dbc04e03ad4efc08a647ffe7f995b811a95bc04c0e85a56d5277c6593fa5f\nzlib.txt zlib 33fd641c9f3b0e0be64bc78fea9e94807674cdd70c48477599226cb8956565fe"
     },
     {
       "name": "python-multipart",
@@ -1998,6 +2054,20 @@
       "excerpt": null
     },
     {
+      "name": "tld",
+      "version": "0.13.2",
+      "ecosystem": "pypi",
+      "kind": "attribution-license",
+      "artifact_sha256": "9b8fdbdb880e7ba65b216a4937f2c94c49a7226723783d5838fc958ac76f4e0c",
+      "digest_verified": true,
+      "member_count": 28,
+      "names_digest": "af2ab613c0fb7c5c1548f2ddb391c75dd1bf2c46f547da4fbc433a73d7c7aae9",
+      "source_file": "tld-0.13.2.dist-info/licenses/LICENSE_MPL_1.1.txt",
+      "source_file_sha256": "3ea07a3dffe4f0b5ef7a92a3f474198dfdf7daca596c8bdbbcf184ae20443a8c",
+      "text_sha256": "82ff1be78903e16cbd77c8fdc30744c99319ad620d465b52af2141713ce81d51",
+      "excerpt": "tld 0.13.2\nElection: MPL-1.1. GPL-2.0-only and LGPL-2.1-or-later are shipped in the wheel and are not elected.\nUpstream: https://github.com/barseghyanartur/tld\nCopyright (C) 2013-2021 Artur Barseghyan"
+    },
+    {
       "name": "tokenizers",
       "version": "0.23.1",
       "ecosystem": "pypi",
@@ -2052,6 +2122,20 @@
       "source_file_sha256": null,
       "text_sha256": null,
       "excerpt": null
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.0",
+      "ecosystem": "pypi",
+      "kind": "attribution-license",
+      "artifact_sha256": "7f585706bfddbdebf89daac705b2dfcc16890130727d3197ca62c732b4310953",
+      "digest_verified": true,
+      "member_count": 39,
+      "names_digest": "6cf364017b6c5458c4edcb0c1df0caba8a388f69551fa422f81d9b1ad3859c07",
+      "source_file": "tqdm-4.70.0.dist-info/licenses/LICENCE",
+      "source_file_sha256": "fcff87c3a47ce8028a8512aa182d4fcf0ad1c90544ee75cf9b343684cac194de",
+      "text_sha256": "d7f6b933cefd79be5941e417de7e2f2e2c665122c8b708a9993534aecdd579cf",
+      "excerpt": "tqdm 4.70.0\nLicence: MPL-2.0 AND MIT\nUpstream: https://github.com/tqdm/tqdm\nCopyright (c) 2013 noamraph"
     },
     {
       "name": "transformers",

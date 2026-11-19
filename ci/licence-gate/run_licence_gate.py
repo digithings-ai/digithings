@@ -20,6 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 from collections import Counter
@@ -174,9 +175,43 @@ def names_of(parsed: list[tuple[str, str | None, str | None]]) -> set[tuple[str,
     return {(name, version) for name, version, _ in parsed}
 
 
+_EXTRA_FLAG = re.compile(r"--extra\s+([A-Za-z0-9][A-Za-z0-9_-]*)")
+_BRACKET_EXTRAS = re.compile(r"\.\[([^\]]+)\]")
+
+
+def dockerfile_selected_extras(text: str) -> set[str]:
+    """Extras the image install lines actually select.
+
+    Covers ``uv export --extra <name>`` and a ``.[name,name]`` install list.
+    """
+    selected = set(_EXTRA_FLAG.findall(text))
+    for group in _BRACKET_EXTRAS.findall(text):
+        for part in group.split(","):
+            name = part.strip()
+            if name:
+                selected.add(name)
+    return selected
+
+
+def reject_forbidden_published_extras(text: str, path: str) -> None:
+    """Published images keep the rerank and all extras out.
+
+    cuda-bindings is accepted only while this holds. A Dockerfile that
+    selects either extra is not a release image, so the gate stops before
+    it resolves that closure.
+    """
+    forbidden = sorted(dockerfile_selected_extras(text) & lg.FORBIDDEN_PUBLISHED_EXTRAS)
+    if forbidden:
+        raise lg.GateInputError(
+            "forbidden-published-extra",
+            f"{path} selects {', '.join(forbidden)}",
+        )
+
+
 def fill_published(root: Path, contract: dict, index: dict[tuple[str, str], dict]) -> None:
     path = root / str(contract.get("path"))
     text = path.read_text()
+    reject_forbidden_published_extras(text, str(contract.get("path") or path))
     extras = contract.get("extras")
     if not isinstance(extras, list) or not extras:
         raise lg.GateInputError("missing-extras", str(contract.get("path")))
