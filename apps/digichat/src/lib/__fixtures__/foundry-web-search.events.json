@@ -1,0 +1,189 @@
+[
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fda0df2881969cce5db22e312e12",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fda0df2881969cce5db22e312e12",
+   "status": "completed",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fda239f0819681bd533dd51869ef",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fda239f0819681bd533dd51869ef",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "site:datatap.stream pricing",
+     "datatap pricing page",
+     "datatap.stream pricing"
+    ],
+    "query": "site:datatap.stream pricing",
+    "sources": [
+     {
+      "type": "url",
+      "url": "https://datatap.stream/"
+     },
+     {
+      "type": "url",
+      "url": "https://datatap.stream/build-vs-buy/"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fda6096c8196b3702c62368fb48a",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fda6096c8196b3702c62368fb48a",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "pricing site:datatap.stream",
+     "datatap pricing site:datatap.stream"
+    ],
+    "query": "pricing site:datatap.stream",
+    "sources": [
+     {
+      "type": "url",
+      "url": "https://datatap.stream/"
+     },
+     {
+      "type": "url",
+      "url": "https://datatap.stream/build-vs-buy/"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fdaabe1881969ebb6c8bd3614e69",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_0261e4e668eff061006b00fdaabe1881969ebb6c8bd3614e69",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "https://datatap.stream/pricing",
+     "datatap.stream pricing page"
+    ],
+    "query": "https://datatap.stream/pricing",
+    "sources": [
+     {
+      "type": "url",
+      "url": "https://datatap.stream/"
+     },
+     {
+      "type": "url",
+      "url": "https://datatap.stream/build-vs-buy/"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "message",
+   "content": [
+    {
+     "annotations": [
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]
