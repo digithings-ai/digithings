@@ -1,8 +1,10 @@
 /**
  * Studio config verbs (leaf S2): get, set, unset, validate, diff.
+ * Studio bundle verbs (leaf S3): export, import.
  *
- * No TTY and no stdin. Agents call this with a config path. JSON goes to
- * stdout. Exit 0 is ok, 1 is invalid, 2 is an IO failure.
+ * No TTY and no stdin. Agents call this with a config path (or, for import, a
+ * bundle path). JSON goes to stdout. Exit 0 is ok, 1 is invalid, 2 is an IO
+ * failure. Every failure is a JSON body with ok:false — never a stack trace.
  *
  * get and diff read the raw overlay. validate, set and unset check the
  * document after `extends` expansion. set and unset edit that raw file with
@@ -11,11 +13,61 @@
  * is already there, or a path that
  * is already absent, does not rewrite the file. A write is refused when the
  * expanded document would no longer parse.
+ *
+ * The bundle verbs are a thin shell over app/(devkit)/devkit/devkit-export.ts:
+ * this module reads and writes files and gzips the tar, and every transform
+ * (canonical document, secret refusal, tar bytes, schema validation) lives
+ * there.
+ *
+ * Bundle IO is fail-closed and bounded:
+ * - the compressed input file is capped at MAX_BUNDLE_INPUT_BYTES (8 MiB) and
+ *   the gunzip output at MAX_BUNDLE_TAR_BYTES (32 MiB, zlib maxOutputLength),
+ *   so a gzip bomb is refused before it can exhaust memory;
+ * - the tar reader caps entries at STUDIO_MAX_FILES (256) and total
+ *   uncompressed content at STUDIO_MAX_CONTENT_BYTES (16 MiB), and refuses
+ *   duplicate paths; the manifest listing is cross-checked against the tar
+ *   both ways (see devkit-export.ts);
+ * - export and import writes go through the same tmp + rename atomic path as
+ *   set/unset. A symlink (or any non-file) at the destination is refused, an
+ *   --out equal to the input path is refused, and an existing file is only
+ *   replaced with an explicit --force.
+ *
+ * Leak-refusal limits (accepted, fail-closed everywhere else): the scan covers
+ * raw, percent-encoded, base64 (standard and URL-safe) and hex (upper- and
+ * lower-case) copies of every registered secret, including block-scalar lines,
+ * spaced copies that straddle a YAML fold, and short values on exact token
+ * boundaries. These evasions ship: case-changed copies, reversed copies, a
+ * zero-width character inserted in the value, HTML-entity copies, form
+ * `+`-encoded spaces, a separator inserted mid-value, a secret split across two
+ * keys (undetectable by any substring scan), and any transformation not listed
+ * here. A 1-3 char registered value is not a real secret: it refuses only on an
+ * exact standalone token match elsewhere (so `token: '1'` refuses any bundle,
+ * because `version: 1` is always present) — an accepted false positive under the
+ * refuse decision, with the colliding line named in the error.
  */
 
-import { chmodSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  existsSync,
+  lstatSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  statSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
+import { gzipSync, gunzipSync } from "node:zlib";
+import { load as loadYaml } from "js-yaml";
 import { isMap, isSeq, parseDocument, type Document, type Node } from "yaml";
+import {
+  buildStudioBundle,
+  importStudioBundle,
+  referencedStudioSkins,
+  type StudioAsset,
+} from "../app/(devkit)/devkit/devkit-export";
 import { expandDigichatDocument } from "../lib/deploy-config/loader";
 import { parseDigichatConfig } from "../lib/deploy-config/schema";
 
@@ -27,11 +79,29 @@ export type StudioOutcome = {
 };
 
 const VERBS = new Set(["get", "set", "unset", "validate", "diff"]);
+const BUNDLE_VERBS = new Set(["export", "import"]);
+
+/** Compressed bundle input cap: a config + skins bundle is a few KiB gzipped. */
+const MAX_BUNDLE_INPUT_BYTES = 8 * 1024 * 1024;
+/** Decompressed tar cap, enforced by zlib before the whole buffer exists. */
+const MAX_BUNDLE_TAR_BYTES = 32 * 1024 * 1024;
+
+const USAGE = [
+  "usage: studio config <get|set|unset|validate|diff> [--config <path>] [--against <path>] [--json]",
+  "       studio export --config <path> [--out <bundle.tar.gz>] [--force] [--json]",
+  "       studio import --bundle <bundle.tar.gz> [--out <config.yaml>] [--force] [--json]",
+  "  --out defaults to <slug>.tar.gz in the working directory for export; import writes only with --out.",
+  "  --force replaces an existing output file; without it an existing file, a symlink, or --out equal to the input is refused.",
+  "exit codes: 0 ok, 1 invalid, 2 IO failure",
+].join("\n");
 
 type Flags = {
   configPath: string | null;
   against: string | null;
+  outPath: string | null;
+  bundlePath: string | null;
   json: boolean;
+  force: boolean;
   verb: string | null;
   positionals: string[];
   error: string | null;
@@ -49,7 +119,10 @@ export function parseStudioArgs(argv: string[], env: NodeJS.ProcessEnv): Flags {
   const flags: Flags = {
     configPath: env.DIGICHAT_CONFIG_PATH?.trim() || null,
     against: null,
+    outPath: null,
+    bundlePath: null,
     json: false,
+    force: false,
     verb: null,
     positionals: [],
     error: null,
@@ -62,14 +135,29 @@ export function parseStudioArgs(argv: string[], env: NodeJS.ProcessEnv): Flags {
       flags.json = true;
       continue;
     }
-    if (token === "--config" || token === "--against") {
+    if (token === "--force" || token === "--overwrite") {
+      flags.force = true;
+      continue;
+    }
+    if (token === "--help" || token === "-h") {
+      flags.verb = "help";
+      continue;
+    }
+    if (
+      token === "--config" ||
+      token === "--against" ||
+      token === "--out" ||
+      token === "--bundle"
+    ) {
       const value = rest[i + 1];
       if (!value || value.startsWith("--")) {
         flags.error = `${token} needs a path`;
         return flags;
       }
       if (token === "--config") flags.configPath = value;
-      else flags.against = value;
+      else if (token === "--against") flags.against = value;
+      else if (token === "--out") flags.outPath = value;
+      else flags.bundlePath = value;
       i += 1;
       continue;
     }
@@ -289,6 +377,83 @@ function persist(file: string, doc: Document): StudioOutcome | null {
   return writeAtomic(file, doc.toString());
 }
 
+/**
+ * Write guard for bundle outputs (export's .tar.gz, import's --out). Refuses:
+ * - an --out equal to the input path (resolve-equal, or realpath-equal when
+ *   both exist — a symlinked alias of the input is the same file);
+ * - a symlink or any non-file at the destination (lstat, never follow);
+ * - an existing file without an explicit --force.
+ * A refusal is exit 1 (an invalid request); an access error is exit 2.
+ */
+function guardWriteTarget(out: string, force: boolean, inputPath: string | null): StudioOutcome | null {
+  if (inputPath && out === inputPath) {
+    return fail(1, `refusing to write ${out}: --out equals the input path`, { path: out });
+  }
+  let existing;
+  try {
+    existing = lstatSync(out);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    if (code !== "ENOENT") return fail(2, `cannot access ${out}`, { path: out });
+    return null;
+  }
+  if (existing.isSymbolicLink()) {
+    return fail(1, `refusing to write through a symlink: ${out}`, { path: out });
+  }
+  if (!existing.isFile()) {
+    return fail(1, `refusing to overwrite a non-file destination: ${out}`, { path: out });
+  }
+  if (inputPath) {
+    try {
+      if (realpathSync(out) === realpathSync(inputPath)) {
+        return fail(1, `refusing to write ${out}: --out is the input path`, { path: out });
+      }
+    } catch {
+      // Either path vanished between the checks; the rename below decides.
+    }
+  }
+  if (!force) {
+    return fail(1, `refusing to overwrite ${out} — pass --force to replace it`, { path: out });
+  }
+  return null;
+}
+
+/**
+ * Guarded atomic bundle write: the same tmp-file + renameSync path as
+ * set/unset, so a reader never sees a half-written bundle and a planted
+ * symlink is replaced, never followed. Keeps the existing file's mode when
+ * replacing one; new files are 0644.
+ */
+function writeBundleOutput(
+  out: string,
+  data: Uint8Array | string,
+  force: boolean,
+  inputPath: string | null,
+): StudioOutcome | null {
+  const guarded = guardWriteTarget(out, force, inputPath);
+  if (guarded) return guarded;
+  let mode = 0o644;
+  try {
+    mode = statSync(out).mode & 0o777;
+  } catch {
+    // A new file: the default mode stands.
+  }
+  const tmp = join(dirname(out), `.${basename(out)}.${process.pid}.${Date.now()}.tmp`);
+  try {
+    writeFileSync(tmp, data);
+    chmodSync(tmp, mode);
+    renameSync(tmp, out);
+    return null;
+  } catch {
+    try {
+      unlinkSync(tmp);
+    } catch {
+      // The temp file was never created, or it was already renamed.
+    }
+    return fail(2, `cannot write ${out}`, { path: out });
+  }
+}
+
 function flatten(value: unknown, prefix: string, out: Map<string, unknown>): void {
   if (Array.isArray(value)) {
     value.forEach((item, index) => flatten(item, prefix ? `${prefix}.${index}` : String(index), out));
@@ -321,13 +486,181 @@ function diffDocs(left: Record<string, unknown>, right: Record<string, unknown>)
   return changes;
 }
 
-export function runStudioConfig(argv: string[], env: NodeJS.ProcessEnv = process.env): StudioOutcome {
+/**
+ * Where an `extends:` base may live, for an export that has to inline it.
+ * First the overlay's own directory (the local convention), then the digichat
+ * config dir and the working directory (`apps/digichat` runs the CLI).
+ */
+function baseCandidates(configPath: string): string[] {
+  const dirs = [dirname(resolve(configPath)), join(process.cwd(), "config"), process.cwd()];
+  return [...new Set(dirs)];
+}
+
+function readBaseReader(configPath: string): (name: string) => unknown {
+  const dirs = baseCandidates(configPath);
+  return (name) => {
+    // An extends name stays inside the config dirs: no traversal, no absolute
+    // roots, no backslashes, no Windows drive letters.
+    if (name.includes("..") || name.startsWith("/") || name.includes("\\") || /^[A-Za-z]:/.test(name)) {
+      throw new Error(`extends name '${name}' must stay inside the config directory`);
+    }
+    const file = name.endsWith(".yaml") || name.endsWith(".yml") ? name : `${name}.yaml`;
+    for (const dir of dirs) {
+      const candidate = join(dir, file);
+      if (!existsSync(candidate)) continue;
+      try {
+        return loadYaml(readFileSync(candidate, "utf8"));
+      } catch (err) {
+        throw new Error(`${candidate}: invalid YAML: ${(err as Error).message.split("\n")[0]}`);
+      }
+    }
+    throw new Error(`not found (looked in ${dirs.join(", ")})`);
+  };
+}
+
+/** Skin example directories, in the order they are probed. */
+function skinDirs(configPath: string): string[] {
+  const dirs = [
+    join(process.cwd(), "config/examples/skins"),
+    join(dirname(resolve(configPath)), "skins"),
+  ];
+  return [...new Set(dirs)];
+}
+
+/** Read the skin files the document references, as bundle assets. */
+function skinAssets(configPath: string, text: string): StudioAsset[] {
+  const dirs = skinDirs(configPath);
+  const assets: StudioAsset[] = [];
+  for (const skin of referencedStudioSkins(text)) {
+    const source = dirs.map((dir) => join(dir, `${skin}.yaml`)).find((file) => existsSync(file));
+    if (!source) continue;
+    assets.push({ path: `skins/${skin}.yaml`, content: readFileSync(source, "utf8") });
+  }
+  return assets;
+}
+
+function runStudioExport(flags: Flags): StudioOutcome {
+  if (!flags.configPath) {
+    return fail(1, "missing config path: pass --config or set DIGICHAT_CONFIG_PATH");
+  }
+  const file = resolve(flags.configPath);
+  let text: string;
+  try {
+    text = readFileSync(file, "utf8");
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return fail(2, code === "ENOENT" ? `config not found: ${file}` : `cannot read ${file}`, {
+      path: file,
+    });
+  }
+  const built = buildStudioBundle({
+    text,
+    source: file,
+    readBase: readBaseReader(file),
+    assets: skinAssets(file, text),
+  });
+  if (!built.ok) return fail(1, built.error);
+
+  const out = resolve(flags.outPath ?? `${built.bundle.slug}.tar.gz`);
+  const gzipped = gzipSync(Buffer.from(built.bundle.tar), { level: 9 });
+  const written = writeBundleOutput(out, gzipped, flags.force, file);
+  if (written) return written;
+  return ok({
+    verb: "export",
+    path: out,
+    slug: built.bundle.slug,
+    schema_version: built.bundle.manifest.schema_version,
+    files: built.bundle.manifest.files,
+    skins: built.bundle.skins,
+    secrets: built.bundle.secrets,
+    bytes: gzipped.length,
+    sha256: createHash("sha256").update(gzipped).digest("hex"),
+  });
+}
+
+function runStudioImport(flags: Flags): StudioOutcome {
+  if (!flags.bundlePath) return fail(1, "missing bundle: pass --bundle <bundle.tar.gz>");
+  const bundlePath = resolve(flags.bundlePath);
+  let raw: Buffer;
+  try {
+    // Cap the compressed input before reading it: a hostile multi-GB file is
+    // refused from its stat alone, never loaded into memory.
+    const size = statSync(bundlePath).size;
+    if (size > MAX_BUNDLE_INPUT_BYTES) {
+      return fail(
+        1,
+        `invalid bundle ${bundlePath}: input is ${size} bytes, over the ${MAX_BUNDLE_INPUT_BYTES}-byte compressed size limit`,
+        { path: bundlePath },
+      );
+    }
+    raw = readFileSync(bundlePath);
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException).code;
+    return fail(
+      2,
+      code === "ENOENT" ? `bundle not found: ${bundlePath}` : `cannot read ${bundlePath}`,
+      {
+        path: bundlePath,
+      },
+    );
+  }
+  let tar: Uint8Array;
+  try {
+    // maxOutputLength refuses a gzip bomb inside zlib, before the decompressed
+    // buffer grows past the cap.
+    tar = new Uint8Array(gunzipSync(raw, { maxOutputLength: MAX_BUNDLE_TAR_BYTES }));
+  } catch (err) {
+    const message = (err as Error).message;
+    if ((err as NodeJS.ErrnoException).code === "ERR_BUFFER_TOO_LARGE" || /maxOutputLength/i.test(message)) {
+      return fail(
+        1,
+        `invalid bundle ${bundlePath}: decompressed tar exceeds the ${MAX_BUNDLE_TAR_BYTES}-byte limit (gzip bomb refused)`,
+        { path: bundlePath },
+      );
+    }
+    return fail(1, `invalid bundle ${bundlePath}: not gzip: ${message}`, {
+      path: bundlePath,
+    });
+  }
+  const imported = importStudioBundle(tar, bundlePath);
+  if (!imported.ok) return fail(1, imported.error, { path: bundlePath });
+
+  const out = flags.outPath ? resolve(flags.outPath) : null;
+  if (out) {
+    const written = writeBundleOutput(out, imported.configYaml, flags.force, bundlePath);
+    if (written) return written;
+  }
+  return ok({
+    verb: "import",
+    bundle: bundlePath,
+    slug: imported.slug,
+    schema_version: imported.schemaVersion,
+    config: imported.configPath,
+    out,
+    files: imported.files.map((entry) => entry.path),
+  });
+}
+
+export function runStudioConfig(
+  argv: string[],
+  env: NodeJS.ProcessEnv = process.env,
+): StudioOutcome {
   const flags = parseStudioArgs(argv, env);
   if (flags.error) return fail(1, flags.error);
-  if (!flags.verb || !VERBS.has(flags.verb)) {
-    return fail(1, "usage: config <get|set|unset|validate|diff> [--config path] [--json]");
+  if (flags.verb === "help") return ok({ verb: "help", usage: USAGE });
+  if (!flags.verb || (!VERBS.has(flags.verb) && !BUNDLE_VERBS.has(flags.verb))) {
+    return fail(1, USAGE);
   }
-  if (!flags.configPath) return fail(1, "missing config path: pass --config or set DIGICHAT_CONFIG_PATH");
+  // The bundle verbs honour the exit contract on EVERY path: an unexpected
+  // throw becomes {ok:false} JSON with exit 1, never a stack trace.
+  try {
+    if (flags.verb === "export") return runStudioExport(flags);
+    if (flags.verb === "import") return runStudioImport(flags);
+  } catch (err) {
+    return fail(1, `unexpected failure: ${(err as Error).message}`);
+  }
+  if (!flags.configPath)
+    return fail(1, "missing config path: pass --config or set DIGICHAT_CONFIG_PATH");
   const file = resolve(flags.configPath);
   const loaded = readDocument(file);
   if ("error" in loaded) return loaded.error;
