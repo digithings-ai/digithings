@@ -116,8 +116,45 @@ def test_max_file_chars_flag_lifts_truncation(tmp_path: Path) -> None:
 
 
 def test_compile_help_shows_llm_extra() -> None:
-    '''`compile --help` keeps the literal `[llm]` extra name (rich must not eat it).'''
+    """`compile --help` keeps the literal `[llm]` extra name (rich must not eat it)."""
     result = runner.invoke(app, ["compile", "--help"])
 
     assert result.exit_code == 0, result.output
     assert "[llm]" in result.output
+def test_compile_missing_source_is_bounded_error(tmp_path: Path) -> None:
+    """Nonexistent source: exit 1 with one `error:` line, no traceback, no package."""
+    missing = tmp_path / "does-not-exist-72"
+    out = tmp_path / "out"
+
+    result = runner.invoke(
+        app,
+        ["compile", str(missing), "--name", "bad-path", "--out", str(out)],
+    )
+
+    assert result.exit_code == 1
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "error:" in result.output
+    assert "does-not-exist-72" in result.output
+    assert "Traceback" not in result.output
+    assert not out.exists()
+
+
+def test_compile_invalid_slug_is_bounded_error(tmp_path: Path) -> None:
+    """Invalid slug: exit 1 with one `error:` line naming the field, no pydantic dump."""
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "README.md").write_text("content\n")
+    out = tmp_path / "out"
+
+    result = runner.invoke(
+        app,
+        ["compile", str(src), "--name", "Bad_Slug!", "--out", str(out)],
+    )
+
+    assert result.exit_code == 1
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "error:" in result.output
+    assert "name" in result.output
+    assert "Traceback" not in result.output
+    assert "validation error" not in result.output
+    assert not out.exists()
