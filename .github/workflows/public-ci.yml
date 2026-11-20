@@ -55,16 +55,22 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # setup-uv always exports UV_CACHE_DIR, which overrides the runner's
+      # UV_CACHE_DIR. pull_request may use the shared volume. push to main
+      # and workflow_dispatch keep the job-local temp cache: uv sync --frozen
+      # installs an archive-v0 entry without re-hashing it, and a PR job can
+      # write that volume. enable-cache false skips the Actions cache stub.
       - uses: astral-sh/setup-uv@v5
+        if: github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
-          # persistent volume (runner options already mount local-ci-cache
-          # there). enable-cache false skips the Actions cache, whose saved
-          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
-          # runner has no such volume: the path is empty and dies with the VM.
           enable-cache: false
           cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
       - name: Show uv cache dir
         run: uv cache dir
       - name: Install lint tooling from lockfile
@@ -145,16 +151,22 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      # setup-uv always exports UV_CACHE_DIR, which overrides the runner's
+      # UV_CACHE_DIR. pull_request may use the shared volume. push to main
+      # and workflow_dispatch keep the job-local temp cache: uv sync --frozen
+      # installs an archive-v0 entry without re-hashing it, and a PR job can
+      # write that volume. enable-cache false skips the Actions cache stub.
       - uses: astral-sh/setup-uv@v5
+        if: github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
-          # persistent volume (runner options already mount local-ci-cache
-          # there). enable-cache false skips the Actions cache, whose saved
-          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
-          # runner has no such volume: the path is empty and dies with the VM.
           enable-cache: false
           cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
       - name: Show uv cache dir
         run: uv cache dir
       - name: Install from lockfile
@@ -213,16 +225,22 @@ jobs:
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
+      # setup-uv always exports UV_CACHE_DIR, which overrides the runner's
+      # UV_CACHE_DIR. pull_request may use the shared volume. push to main
+      # and workflow_dispatch keep the job-local temp cache: uv sync --frozen
+      # installs an archive-v0 entry without re-hashing it, and a PR job can
+      # write that volume. enable-cache false skips the Actions cache stub.
       - uses: astral-sh/setup-uv@v5
+        if: github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
-          # persistent volume (runner options already mount local-ci-cache
-          # there). enable-cache false skips the Actions cache, whose saved
-          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
-          # runner has no such volume: the path is empty and dies with the VM.
           enable-cache: false
           cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
       - name: Show uv cache dir
         run: uv cache dir
       - name: Install the public runtime without Chroma
@@ -325,16 +343,22 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # setup-uv always exports UV_CACHE_DIR, which overrides the runner's
+      # UV_CACHE_DIR. pull_request may use the shared volume. push to main
+      # and workflow_dispatch keep the job-local temp cache: uv sync --frozen
+      # installs an archive-v0 entry without re-hashing it, and a PR job can
+      # write that volume. enable-cache false skips the Actions cache stub.
       - uses: astral-sh/setup-uv@v5
+        if: github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
-          # persistent volume (runner options already mount local-ci-cache
-          # there). enable-cache false skips the Actions cache, whose saved
-          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
-          # runner has no such volume: the path is empty and dies with the VM.
           enable-cache: false
           cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
       - name: Show uv cache dir
         run: uv cache dir
       - name: Licence gate unit tests
