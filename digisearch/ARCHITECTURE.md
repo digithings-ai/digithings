@@ -1608,7 +1608,7 @@ attribute access via a `_LAZY = {name: module}` table:
   the `[server]` stack (`fastapi`, `uvicorn`, `mcp`, `typer`, `digikey`). The
   parser import chain is deliberately light: `pdf.py → core.models +
   ingestion.base` (no `[server]` stack). The parser's own third-party dep
-  (pdfplumber/pymupdf) is **try-imported at module scope** (guarded by
+  (pypdf/pymupdf) is **try-imported at module scope** (guarded by
   `try/except ImportError`), so the module imports cleanly even when the dep is
   absent and becomes *functional* only once `[ingestion]` is installed.
 - `__all__`, `__getattr__`, and `__dir__` are all defined; a `TYPE_CHECKING`
@@ -1628,7 +1628,7 @@ core needs. The HTTP/MCP/CLI service stack and the parser deps are extras:
 |-------|------|-----------|
 | _(base)_ | `polars`, `pydantic`, `pyyaml`, `httpx`, `digibase` | core models/config/client, parser import chain |
 | `[server]` | `fastapi`, `uvicorn[standard]`, `mcp`, `typer`, `digikey`, `python-json-logger` | `server.py`, `mcp_server.py`, `cli.py`, `digisearch.logging`, digikey auth middleware |
-| `[ingestion]` | `beautifulsoup4`, `python-docx`, `pdfplumber`, `chardet`, `chonkie[semantic]` | functional parsers (html/docx/pdf/plaintext) + Chonkie Semantic/Token chunkers; `polars` for the CSV parser is already in base |
+| `[ingestion]` | `beautifulsoup4`, `python-docx`, `pypdf`, `chardet`, `chonkie[semantic]` | functional parsers (html/docx/pdf/plaintext) + Chonkie Semantic/Token chunkers; `polars` for the CSV parser is already in base |
 | `[chroma]` | `chromadb` | Chroma backend |
 | `[azure]` | `azure-search-documents`, `azure-core` | Azure AI Search backend |
 | `[embedding]` | `openai`, `digillm>=0.1.0` (declared, not base) | OpenAI embedder; digillm client behind lazy-import guards on the web-research/websets path (`web/answer.py`, `web/structured.py`, `websets/verify.py`, `websets/enrich.py`) + `digillm.egress_record` (DIG-1141) |
@@ -1640,7 +1640,7 @@ core needs. The HTTP/MCP/CLI service stack and the parser deps are extras:
 
 The **running service** installs `digisearch[server,ingestion,azure,chroma,web-search]`
 (see [Docker](#10-docker-and-mcp-composition)) so it retains every dependency it
-relied on before the split (the service additionally now ships pdfplumber for
+relied on before the split (the service additionally now ships pypdf for
 PDF ingest, which the old `[azure,chroma]`-only image lacked, plus the
 `[web-search]` stack for `POST /v1/web_search`). The image COPY/installs the
 `digifetch` and `digibot` workspace siblings exactly like `digibase`/`digikey` (their

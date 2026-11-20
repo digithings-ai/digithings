@@ -413,7 +413,7 @@ class HttpFetcher:
 
         Streams the body so an oversized response is aborted *before* the whole
         payload is buffered. Returns raw bytes in a typed :class:`DownloadResult`
-        for hand-off to a site-specific parser (pdfplumber, etc.).
+        for hand-off to a site-specific parser (pypdf, etc.).
 
         Redirects are followed manually (bounded by :data:`MAX_REDIRECTS`) and
         each hop is re-validated by the SSRF guard before it is requested.
