@@ -1214,24 +1214,11 @@ export function EmbedComposerMenu({
   }, []);
 
   const toolsRows = useMemo((): MenuRow[] => {
-    // When the agent surface is present, it is the only name source: never
-    // fall back to config ids prefixed with `/`.
-    if (api.agentSurface) {
-      const surfaceRows = agentSurfaceToolRows(api.agentSurface);
-      if (surfaceRows.length) return surfaceRows;
-      return [
-        {
-          id: "tools-none",
-          label: "No tools",
-          value: "This agent",
-          activate: () => {
-            if (kind === "tools") onClose();
-            else {
-              setView("main");
-            }
-          },
-        },
-      ];
+    // An agent chat has one name source: the backend rows. No rows means an
+    // empty panel. The install config list, including its `/` prefix, is a
+    // second name source and is not used here.
+    if (api.agentSurface || api.toolControl === "agent") {
+      return api.agentSurface ? agentSurfaceToolRows(api.agentSurface) : [];
     }
     if (!toolRows.length) {
       return [

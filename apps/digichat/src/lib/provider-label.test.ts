@@ -85,4 +85,9 @@ describe("configured labels (DataTap chat surface)", () => {
     expect(agentSlotLabel("foundry", "datatap-docs", "digichat-dev")).toBe("digichat-dev");
     expect(agentSlotLabel("foundry", "", "digichat-dev")).toBe("");
   });
+
+  it("prints the backend value unchanged, including a name with a space and a capital", () => {
+    expect(backendLabel(null, "foundry", "Azure OpenAI")).toBe("foundry");
+    expect(agentSlotLabel("foundry", "Datatap Docs", "DigiChat Dev")).toBe("DigiChat Dev");
+  });
 });

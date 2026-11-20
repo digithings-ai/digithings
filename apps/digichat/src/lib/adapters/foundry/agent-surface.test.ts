@@ -177,7 +177,7 @@ describe("summarizeFoundryAgent", () => {
     ).toEqual(["get_item"]);
   });
 
-  it("keeps an unknown tool type by name and drops markup or non-object entries", () => {
+  it("keeps an unknown tool type by its own text and drops non-object entries", () => {
     const surface = summarizeFoundryAgent(
       agent([
         { type: "bing_grounding", bing_grounding: { connection_id: CONNECTION } },
@@ -197,7 +197,54 @@ describe("summarizeFoundryAgent", () => {
     expectNoLeak(surface);
   });
 
-  it("keeps real names with spaces and unicode; drops markup and URL-shaped names", () => {
+  it("copies a backend name through unchanged, including a space, a capital and unicode", () => {
+    const surface = summarizeFoundryAgent({
+      object: "agent",
+      name: "DigiChat Dev",
+      versions: {
+        latest: {
+          definition: {
+            model: "GPT 5 Mini",
+            instructions: "SECRET-INSTRUCTIONS do not leak",
+            tools: [
+              {
+                type: "Azure AI Search",
+                azure_ai_search: {
+                  indexes: [{ project_connection_id: CONNECTION, index_name: INDEX }],
+                },
+              },
+              {
+                type: "mcp",
+                server_label: "DataTap MCP",
+                server_url: "https://datatap-dev-mcp.azurewebsites.net/secret-path",
+                headers: { "x-api-key": "SECRET-KEY" },
+                project_connection_id: CONNECTION,
+                allowed_tools: ["list jobs", "导出"],
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(surface).toEqual({
+      agent: "DigiChat Dev",
+      model: "GPT 5 Mini",
+      tools: [{ kind: "Azure AI Search", label: "Azure AI Search" }],
+      mcp: [
+        {
+          label: "DataTap MCP",
+          host: "datatap-dev-mcp.azurewebsites.net",
+          tools: ["list jobs", "导出"],
+        },
+      ],
+    });
+    const wire = JSON.stringify(surface);
+    for (const secret of [CONNECTION, INDEX, "SECRET", "secret-path", "https://", "x-api-key"]) {
+      expect(wire).not.toContain(secret);
+    }
+  });
+
+  it("keeps a name that is not a plain id, and still drops the server URL", () => {
     const surface = summarizeFoundryAgent(
       agent(
         [
@@ -214,26 +261,22 @@ describe("summarizeFoundryAgent", () => {
             allowed_tools: ["x"],
           },
         ],
-        { model: "gpt 5 mini" },
+        { model: "gpt 5 <b>" },
       ),
     );
-    expect(surface?.model).toBe("gpt 5 mini");
+    expect(surface?.model).toBe("gpt 5 <b>");
     expect(surface?.mcp).toEqual([
       {
         label: "DataTap MCP",
         host: "datatap-dev-mcp.azurewebsites.net",
-        tools: ["ok_tool", "a b", "recherché"],
+        tools: ["ok_tool", "a b", "recherché", "https://evil.example/tool"],
       },
+      { label: "<script>", tools: ["x"] },
     ]);
-    expectNoLeak(surface);
-  });
-
-  it("drops a model or name that carries markup", () => {
-    const surface = summarizeFoundryAgent(
-      agent([{ type: "web_search" }], { model: "gpt 5 <b>" }),
-    );
-    expect(surface?.model).toBeUndefined();
-    expect(surface?.tools).toEqual([{ kind: "web_search", label: "web_search" }]);
+    const wire = JSON.stringify(surface);
+    expect(wire).not.toContain("javascript:");
+    expect(wire).not.toContain(CONNECTION);
+    expect(wire).not.toContain("SECRET");
   });
 
   it("answers null for a body with no definition", () => {

@@ -74,12 +74,12 @@ describe("EmbedComposerMenu house backend id", () => {
 });
 
 describe("EmbedComposerMenu agent-surface tools panel", () => {
-  it("does not fall back to config tool ids when the agent surface is present", () => {
-    // The agent surface is the only name source for /tools once it exists.
-    // A later `toolRows.flatMap` must not run for that case.
-    expect(source).toMatch(
-      /if\s*\(\s*api\.agentSurface\s*\)\s*\{[\s\S]*?agentSurfaceToolRows\(\s*api\.agentSurface\s*\)/,
+  it("does not fall back to config tool ids when the chat is an agent", () => {
+    // Backend rows, or nothing. The `/`-prefixed config list is a later branch.
+    const branch = source.match(
+      /if\s*\(\s*api\.agentSurface\s*\|\|\s*api\.toolControl\s*===\s*"agent"\s*\)\s*\{[\s\S]*?return api\.agentSurface \? agentSurfaceToolRows\(\s*api\.agentSurface\s*\) : \[\];\s*\}/,
     );
-    expect(source).toMatch(/value:\s*"This agent"/);
+    expect(branch).not.toBeNull();
+    expect(branch?.[0]).not.toMatch(/slashName/);
   });
 });

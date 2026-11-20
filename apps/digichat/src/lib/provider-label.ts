@@ -62,5 +62,6 @@ export function agentSlotLabel(
 ): string | undefined {
   if (backendType !== "foundry") return undefined;
   if (hidesSlot(configured)) return "";
-  return agentName?.trim() || undefined;
+  if (typeof agentName !== "string" || agentName.trim() === "") return undefined;
+  return agentName;
 }
