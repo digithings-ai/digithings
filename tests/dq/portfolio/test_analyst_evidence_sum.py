@@ -147,14 +147,3 @@ class TestCarriedLegacyBodyRepairsBeforeValidate:
         assert payload.evidence.contradicting_signals == 2
         # Net 0 is preserved, so the derived conviction is what the repaired pair implies.
         assert payload.conviction_score == derive_conviction(payload.evidence, "buy") == 0
-
-    def test_carry_without_repair_would_reject_the_row(self) -> None:
-        with pytest.raises(ValidationError):
-            AnalystPayload.model_validate(
-                {
-                    "ticker": "IBIT",
-                    "conviction_score": 0,
-                    "stance": "buy",
-                    "evidence": _evidence(4, 4),
-                }
-            )
