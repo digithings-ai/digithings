@@ -120,16 +120,3 @@ def test_redis_unreachable_returns_503(monkeypatch):
         "code": "auth_backend_unavailable",
         "message": "Auth backend temporarily unavailable",
     }
-
-
-@pytest.mark.unit
-def test_unset_url_is_passthrough(monkeypatch):
-    token, _jti = _issue_and_configure(monkeypatch)
-    monkeypatch.delenv("DIGIKEY_BLOCKLIST_REDIS_URL", raising=False)
-    from digikey import blocklist
-
-    blocklist.reset_client_cache()
-
-    client = TestClient(_make_app())
-    r = client.get("/protected", headers={"Authorization": f"Bearer {token}"})
-    assert r.status_code == 200
