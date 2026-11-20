@@ -78,7 +78,11 @@ embedding = ["openai>=1.0", "digillm>=0.1.0"]
 embedding-multilingual = ["onnxruntime>=1.17", "tokenizers>=0.21", "huggingface_hub>=0.20", "numpy>=1.24"]
 # BGE cross-encoder path (Reranker provider=bge). Kept separate from [embedding]
 # so OpenAI-only consumers are not forced to pull sentence-transformers (#2441).
-rerank = ["sentence-transformers>=3.0"]
+# cuda-bindings floor (#245): torch drags it in on Linux; 13.4.1 declares
+# Apache-2.0 (PyPI license_expression) where 13.3.1 was the proprietary
+# LicenseRef-NVIDIA-SOFTWARE-LICENSE. Still optional-extra-only: rerank/all
+# stay forbidden published extras, so no default image or install ships it.
+rerank = ["sentence-transformers>=3.0", "cuda-bindings>=13.4.1"]
 azure = ["azure-search-documents>=11.4", "azure-core>=1.0"]
 # Optional RetrievalBackend implementations (#402). pgvector uses an existing
 # Postgres instance (DIGISEARCH_DATABASE_URL); lightrag is the graph upgrade path.
