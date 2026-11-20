@@ -1461,9 +1461,8 @@ function EmbedChat({
       tenantAllowsWeb,
       showByok,
       // The backend that serves this chat: the own-key provider the
-      // session carries, else the tenant's own label, else the house
-      // backend. This is the label the composer chip shows, so it follows
-      // the active provider.
+      // session carries, else `foundry` / the house backend. An empty
+      // tenant label hides the chip; it does not rename the backend.
       providerLabel: backendLabel(
         byokIsSet ? byokProvider : null,
         stockClient.backendType,

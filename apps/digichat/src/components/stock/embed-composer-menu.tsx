@@ -1214,8 +1214,25 @@ export function EmbedComposerMenu({
   }, []);
 
   const toolsRows = useMemo((): MenuRow[] => {
-    const surfaceRows = api.agentSurface ? agentSurfaceToolRows(api.agentSurface) : [];
-    if (surfaceRows.length) return surfaceRows;
+    // When the agent surface is present, it is the only name source: never
+    // fall back to config ids prefixed with `/`.
+    if (api.agentSurface) {
+      const surfaceRows = agentSurfaceToolRows(api.agentSurface);
+      if (surfaceRows.length) return surfaceRows;
+      return [
+        {
+          id: "tools-none",
+          label: "No tools",
+          value: "This agent",
+          activate: () => {
+            if (kind === "tools") onClose();
+            else {
+              setView("main");
+            }
+          },
+        },
+      ];
+    }
     if (!toolRows.length) {
       return [
         {

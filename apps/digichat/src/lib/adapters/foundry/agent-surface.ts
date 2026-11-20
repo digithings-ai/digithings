@@ -9,29 +9,48 @@
  * display summary the browser gets. The browser never holds a Foundry token.
  *
  * The summary is an allowlist, built field by field. Every name is the
- * backend string unchanged: the agent's name, its model, a tool's `type`,
- * an MCP server's `server_label` and its tool names, and a web-search
- * domain as the definition spells it. Nothing here capitalises, maps or
- * rewrites a name. A name that is not a plain id is dropped, never replaced
- * with a stand-in. Connection ids, index names, headers, server URLs and
- * the agent's instructions have no branch here, so none of them can reach
+ * backend string unchanged: the agent's own name, its model, a tool's
+ * `type`, an MCP server's `server_label` and its tool names, and a
+ * web-search domain as the definition spells it. Nothing here capitalises,
+ * maps or rewrites a name. Spaces, mixed case and unicode in a real name
+ * stay. Connection ids, index names, headers, instructions and bare URLs
+ * have no branch here (or are rejected as names), so none of them reach
  * the response. An MCP server URL is reduced to its host.
  */
 import { readFileSync } from "node:fs";
 import type { AgentSurface } from "@digithings-ai/ui/chat/stock";
 import { defaultFoundryAgentClient } from "./agent-lookup";
 
-const TOOL_TYPE_RE = /^[a-z0-9_]{1,48}$/;
-const MODEL_RE = /^[A-Za-z0-9._:-]{1,64}$/;
+/**
+ * A display name from the agent definition: any printable text the backend
+ * already chose. Rejects control characters, angle brackets (markup), and
+ * URL-shaped strings (ids/keys/URLs stay out; host comes from `urlHost`).
+ */
+const DISPLAY_NAME_RE = /^[^\x00-\x1F\x7F<>]{1,128}$/;
 /** Foundry agent names: letters, digits and hyphens, at most 63. */
 const AGENT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
-const SERVER_LABEL_RE = /^[A-Za-z0-9_-]{1,64}$/;
-const TOOL_NAME_RE = /^[A-Za-z0-9_.-]{1,128}$/;
 const DOMAIN_RE = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$/;
 /** Bounds on what one definition can put on the wire. */
 const MAX_TOOLS = 64;
 const MAX_MCP_TOOLS = 256;
 const MAX_DOMAINS = 16;
+const MAX_TOOL_TYPE = 48;
+const MAX_SERVER_LABEL = 64;
+
+/** True when a string is a URL or scheme, not a display name. */
+function looksLikeUrl(value: string): boolean {
+  const trimmed = value.trim();
+  return trimmed.includes("://") || /^[a-z][a-z0-9+.-]*:/i.test(trimmed);
+}
+
+/** A backend display name: keep real names, drop ids/keys/URLs and markup. */
+function displayName(value: unknown, max: number): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const name = value.trim();
+  if (!name || name.length > max) return undefined;
+  if (!DISPLAY_NAME_RE.test(name) || looksLikeUrl(name)) return undefined;
+  return name;
+}
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -50,7 +69,10 @@ function latestDefinition(agent: unknown): Record<string, unknown> | null {
 /** `allowed_tools` is a name list, or a filter object carrying `tool_names`. */
 function allowedToolNames(value: unknown): string[] {
   const names = Array.isArray(value) ? strings(value) : strings(record(value)?.tool_names);
-  return names.filter((name) => TOOL_NAME_RE.test(name)).slice(0, MAX_MCP_TOOLS);
+  return names
+    .map((name) => displayName(name, 128))
+    .filter((name): name is string => name !== undefined)
+    .slice(0, MAX_MCP_TOOLS);
 }
 
 /** An MCP server URL, reduced to its host. Anything that does not parse is dropped. */
@@ -83,24 +105,22 @@ export type SummarizeInput = {
 export function summarizeFoundryAgent(agent: unknown, input: SummarizeInput = {}): AgentSurface | null {
   const definition = latestDefinition(agent);
   if (!definition) return null;
-  const model =
-    typeof definition.model === "string" && MODEL_RE.test(definition.model)
-      ? definition.model
-      : undefined;
+  const model = displayName(definition.model, 64);
   const tools: Array<{ kind: string; label: string; detail?: string }> = [];
   const mcp: Array<{ label: string; host?: string; tools: string[] }> = [];
   const rawTools = Array.isArray(definition.tools) ? definition.tools.slice(0, MAX_TOOLS) : [];
   for (const entry of rawTools) {
     const tool = record(entry);
-    const type = typeof tool?.type === "string" ? tool.type : "";
-    if (!tool || !TOOL_TYPE_RE.test(type)) continue;
+    const type = displayName(tool?.type, MAX_TOOL_TYPE);
+    if (!tool || !type) continue;
     if (type === "mcp") {
       // No name from the backend means no row: a stand-in label would be a name we invented.
-      if (typeof tool.server_label !== "string" || !SERVER_LABEL_RE.test(tool.server_label)) continue;
-      const label = tool.server_label;
+      const label = displayName(tool.server_label, MAX_SERVER_LABEL);
+      if (!label) continue;
       const own = allowedToolNames(tool.allowed_tools);
       const manifest = (input.manifestMcpTools?.[label] ?? [])
-        .filter((name) => TOOL_NAME_RE.test(name))
+        .map((name) => displayName(name, 128))
+        .filter((name): name is string => name !== undefined)
         .slice(0, MAX_MCP_TOOLS);
       const host = urlHost(tool.server_url);
       mcp.push({ label, ...(host ? { host } : {}), tools: own.length ? own : [...manifest] });

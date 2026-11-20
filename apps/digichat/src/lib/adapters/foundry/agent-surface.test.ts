@@ -177,11 +177,12 @@ describe("summarizeFoundryAgent", () => {
     ).toEqual(["get_item"]);
   });
 
-  it("keeps an unknown tool type by name and drops malformed entries", () => {
+  it("keeps an unknown tool type by name and drops markup or non-object entries", () => {
     const surface = summarizeFoundryAgent(
       agent([
         { type: "bing_grounding", bing_grounding: { connection_id: CONNECTION } },
         { type: "Not A Type!" },
+        { type: "Web Search" },
         "not an object",
         null,
         { type: "web_search", filters: { allowed_domains: ["ok.example", "https://bad", "x y"] } },
@@ -189,27 +190,50 @@ describe("summarizeFoundryAgent", () => {
     );
     expect(surface?.tools).toEqual([
       { kind: "bing_grounding", label: "bing_grounding" },
+      { kind: "Not A Type!", label: "Not A Type!" },
+      { kind: "Web Search", label: "Web Search" },
       { kind: "web_search", label: "web_search", detail: "ok.example" },
     ]);
     expectNoLeak(surface);
   });
 
-  it("drops a model, server label or tool name that is not a plain id", () => {
+  it("keeps real names with spaces and unicode; drops markup and URL-shaped names", () => {
     const surface = summarizeFoundryAgent(
       agent(
         [
           {
             type: "mcp",
+            server_label: "DataTap MCP",
+            server_url: "https://datatap-dev-mcp.azurewebsites.net/",
+            allowed_tools: ["ok_tool", "a b", "recherché", "https://evil.example/tool"],
+          },
+          {
+            type: "mcp",
             server_label: "<script>",
             server_url: "javascript:alert(1)",
-            allowed_tools: ["ok_tool", "../../etc", "a b"],
+            allowed_tools: ["x"],
           },
         ],
-        { model: "gpt 5 <b>" },
+        { model: "gpt 5 mini" },
       ),
     );
+    expect(surface?.model).toBe("gpt 5 mini");
+    expect(surface?.mcp).toEqual([
+      {
+        label: "DataTap MCP",
+        host: "datatap-dev-mcp.azurewebsites.net",
+        tools: ["ok_tool", "a b", "recherché"],
+      },
+    ]);
+    expectNoLeak(surface);
+  });
+
+  it("drops a model or name that carries markup", () => {
+    const surface = summarizeFoundryAgent(
+      agent([{ type: "web_search" }], { model: "gpt 5 <b>" }),
+    );
     expect(surface?.model).toBeUndefined();
-    expect(surface?.mcp).toEqual([]);
+    expect(surface?.tools).toEqual([{ kind: "web_search", label: "web_search" }]);
   });
 
   it("answers null for a body with no definition", () => {

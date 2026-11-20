@@ -150,7 +150,8 @@ export function toStockChatPrefsConfig(
     // These surfaces have no BYOK state of their own — the provider menu
     // they render cannot activate an own key — so the chat runs on its
     // configured backend: `foundry` for a Foundry deployment, else the house
-    // one. A white-label deployment hides the badge with `providerLabel: ""`.
+    // one. An empty `providerLabel` hides the badge; a non-empty one does
+    // not rename the backend string.
     providerLabel: backendLabel(null, clientConfig.backendType, clientConfig.chrome.providerLabel),
     agentLabel: agentSlotLabel(clientConfig.backendType, clientConfig.chrome.agentLabel),
     allowUserServers: clientConfig.mcp.allowUserServers,
