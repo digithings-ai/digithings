@@ -214,7 +214,7 @@ export type AgentSurface = {
   agent?: string;
   /** The agent's model deployment, for the context meter's window. */
   model?: string;
-  /** Non-MCP tools, one row each (`docs_search`, `web_search`, ...). */
+  /** Non-MCP tools. `kind` and `label` are the Foundry `type`, unchanged. */
   tools: ReadonlyArray<{ kind: string; label: string; detail?: string }>;
   /** MCP servers. `tools` is empty when the host could not name them. */
   mcp: ReadonlyArray<{ label: string; host?: string; tools: readonly string[] }>;

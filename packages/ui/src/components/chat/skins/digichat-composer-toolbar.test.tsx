@@ -325,15 +325,15 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     agent: "digichat-dev",
     model: "gpt-5-mini",
     tools: [
-      { kind: "docs_search", label: "Documentation search" },
-      { kind: "web_search", label: "Web search", detail: "datatap.stream" },
+      { kind: "azure_ai_search", label: "azure_ai_search" },
+      { kind: "web_search", label: "web_search", detail: "datatap.stream" },
     ],
     mcp: [],
   };
   const chatOnly: AgentSurface = {
     agent: "digichat-dev",
     model: "gpt-5-mini",
-    tools: [{ kind: "web_search", label: "Web search", detail: "digithings.ai" }],
+    tools: [{ kind: "web_search", label: "web_search", detail: "digithings.ai" }],
     mcp: [],
   };
   const everything: AgentSurface = {

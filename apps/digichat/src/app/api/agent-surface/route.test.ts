@@ -36,7 +36,7 @@ const REGISTRY = JSON.stringify({
 const SURFACE = {
   agent: "digichat-dev",
   model: "gpt-5-mini",
-  tools: [{ kind: "docs_search", label: "Documentation search" }],
+  tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
   mcp: [],
 };
 

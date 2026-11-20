@@ -6,13 +6,13 @@ import { agentSurfaceMcpRows, agentSurfaceToolRows } from "./embed-composer-menu
 const WEBSITE: AgentSurface = {
   agent: "digichat-dev",
   model: "gpt-5-mini",
-  tools: [{ kind: "docs_search", label: "Documentation search" }],
+  tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
   mcp: [],
 };
 
 const EVERYTHING: AgentSurface = {
   model: "gpt-5-mini",
-  tools: [{ kind: "web_search", label: "Web search", detail: "datatap.stream" }],
+  tools: [{ kind: "web_search", label: "web_search", detail: "datatap.stream" }],
   mcp: [
     {
       label: "datatap",
@@ -28,15 +28,15 @@ const shape = (rows: ReturnType<typeof agentSurfaceToolRows>) =>
 describe("agent surface menu rows", () => {
   it("lists the website agent's one tool with its one line", () => {
     expect(shape(agentSurfaceToolRows(WEBSITE))).toEqual([
-      { label: "Documentation search", value: "The documentation index" },
+      { label: "azure_ai_search", value: "" },
     ]);
     expect(agentSurfaceMcpRows(WEBSITE)).toEqual([]);
   });
 
   it("lists an Everything trial's tools, then each MCP server with its tool tree", () => {
     expect(shape(agentSurfaceToolRows(EVERYTHING))).toEqual([
-      { label: "Web search", value: "Limited to datatap.stream" },
-      { label: "/datatap", value: "2 tools" },
+      { label: "web_search", value: "datatap.stream" },
+      { label: "datatap", value: "2 tools" },
       { label: "list_connections", value: "", branch: "mid" },
       { label: "search_content", value: "", branch: "last" },
     ]);
@@ -52,7 +52,7 @@ describe("agent surface menu rows", () => {
       tools: [],
       mcp: [{ label: "datatap", tools: [] }],
     });
-    expect(shape(rows)).toEqual([{ label: "/datatap", value: "MCP" }]);
+    expect(shape(rows)).toEqual([{ label: "datatap", value: "" }]);
   });
 
   it("is display only: no row toggles, so none renders as a checkbox", () => {
@@ -73,12 +73,12 @@ describe("parseAgentSurface", () => {
       parseAgentSurface({
         agent: "digichat-dev",
         endpoint: "https://x.services.ai.azure.com",
-        tools: [{ kind: "docs_search", label: "Documentation search", connection: "c" }, { kind: 1 }],
+        tools: [{ kind: "azure_ai_search", label: "azure_ai_search", connection: "c" }, { kind: 1 }],
         mcp: [{ label: "datatap", url: "https://mcp", tools: ["a", 2] }, { host: "h" }],
       }),
     ).toEqual({
       agent: "digichat-dev",
-      tools: [{ kind: "docs_search", label: "Documentation search" }],
+      tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
       mcp: [{ label: "datatap", tools: ["a"] }],
     });
   });

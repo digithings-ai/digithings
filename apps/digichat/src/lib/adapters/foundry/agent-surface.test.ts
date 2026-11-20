@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AGENT_SURFACE_TTL_MS,
-  FOUNDRY_TOOL_KINDS,
   createAgentSurfaceReader,
   devAgentFixture,
   summarizeFoundryAgent,
@@ -80,19 +79,45 @@ const expectNoLeak = (value: unknown) => {
   for (const secret of NEVER) expect(wire).not.toContain(secret);
 };
 
-describe("FOUNDRY_TOOL_KINDS", () => {
-  it("maps each Foundry tool type to the kind and label the toolbar shows", () => {
-    expect(FOUNDRY_TOOL_KINDS.azure_ai_search).toEqual({
-      kind: "docs_search",
-      label: "Documentation search",
-    });
-    expect(FOUNDRY_TOOL_KINDS.web_search).toEqual({ kind: "web_search", label: "Web search" });
-    expect(FOUNDRY_TOOL_KINDS.web_search_preview).toEqual({
-      kind: "web_search",
-      label: "Web search",
-    });
-    expect(FOUNDRY_TOOL_KINDS.code_interpreter).toEqual({ kind: "code", label: "Code" });
-    expect(FOUNDRY_TOOL_KINDS.file_search).toEqual({ kind: "file_search", label: "File search" });
+describe("verbatim backend names", () => {
+  it("copies each name through unchanged, on every field the UI prints", () => {
+    const body = agent(
+      [
+        { type: "azure_ai_search" },
+        { type: "web_search", filters: { allowed_domains: ["datatap.stream"] } },
+        { type: "web_search_preview" },
+        { type: "code_interpreter" },
+        { type: "file_search" },
+        { type: "mcp", server_label: "datatap", allowed_tools: ["list_connections", "search_content"] },
+      ],
+    );
+    const surface = summarizeFoundryAgent(body);
+    const names = [
+      surface?.agent,
+      surface?.model,
+      ...(surface?.tools ?? []).flatMap((tool) => [tool.kind, tool.label]),
+      surface?.tools.find((tool) => tool.kind === "web_search")?.detail,
+      surface?.mcp[0]?.label,
+      ...(surface?.mcp[0]?.tools ?? []),
+    ];
+    expect(names).toEqual([
+      "digichat-dev",
+      "gpt-5-mini",
+      "azure_ai_search",
+      "azure_ai_search",
+      "web_search",
+      "web_search",
+      "web_search_preview",
+      "web_search_preview",
+      "code_interpreter",
+      "code_interpreter",
+      "file_search",
+      "file_search",
+      "datatap.stream",
+      "datatap",
+      "list_connections",
+      "search_content",
+    ]);
   });
 });
 
@@ -102,7 +127,7 @@ describe("summarizeFoundryAgent", () => {
     expect(surface).toEqual({
       agent: "digichat-dev",
       model: "gpt-5-mini",
-      tools: [{ kind: "docs_search", label: "Documentation search" }],
+      tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
       mcp: [],
     });
     expectNoLeak(surface);
@@ -112,7 +137,7 @@ describe("summarizeFoundryAgent", () => {
     expect(summarizeFoundryAgent(CHAT_ONLY)).toEqual({
       agent: "digichat-dev",
       model: "gpt-5-mini",
-      tools: [{ kind: "web_search", label: "Web search", detail: "digithings.ai" }],
+      tools: [{ kind: "web_search", label: "web_search", detail: "digithings.ai" }],
       mcp: [],
     });
   });
@@ -123,7 +148,7 @@ describe("summarizeFoundryAgent", () => {
       { label: "datatap", host: "datatap-dev-mcp.azurewebsites.net", tools: [] },
     ]);
     expect(surface?.tools).toEqual([
-      { kind: "web_search", label: "Web search", detail: "datatap.stream" },
+      { kind: "web_search", label: "web_search", detail: "datatap.stream" },
     ]);
     expectNoLeak(surface);
   });
@@ -164,7 +189,7 @@ describe("summarizeFoundryAgent", () => {
     );
     expect(surface?.tools).toEqual([
       { kind: "bing_grounding", label: "bing_grounding" },
-      { kind: "web_search", label: "Web search", detail: "ok.example" },
+      { kind: "web_search", label: "web_search", detail: "ok.example" },
     ]);
     expectNoLeak(surface);
   });
@@ -184,7 +209,7 @@ describe("summarizeFoundryAgent", () => {
       ),
     );
     expect(surface?.model).toBeUndefined();
-    expect(surface?.mcp).toEqual([{ label: "mcp", tools: ["ok_tool"] }]);
+    expect(surface?.mcp).toEqual([]);
   });
 
   it("answers null for a body with no definition", () => {
@@ -218,7 +243,7 @@ describe("createAgentSurfaceReader", () => {
       name === "digichat-dev" ? WEBSITE : CHAT_ONLY,
     );
     const read = createAgentSurfaceReader({ getAgent });
-    expect((await read(target))?.tools[0]?.kind).toBe("docs_search");
+    expect((await read(target))?.tools[0]?.kind).toBe("azure_ai_search");
     expect((await read({ ...target, agentName: "trial-x" }))?.tools[0]?.kind).toBe("web_search");
   });
 

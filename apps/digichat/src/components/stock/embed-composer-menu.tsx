@@ -388,13 +388,9 @@ function slashName(id: string): string {
   return id.startsWith("/") ? id : `/${id}`;
 }
 
-/** One line per agent tool kind; the agent's own definition names nothing better. */
+/** The backend's own detail (a domain list), or nothing. No prose around it. */
 function agentToolLine(tool: AgentSurface["tools"][number]): string {
-  if (tool.kind === "web_search") return tool.detail ? `Limited to ${tool.detail}` : "The open web";
-  if (tool.kind === "docs_search") return "The documentation index";
-  if (tool.kind === "code") return "Runs code in a sandbox";
-  if (tool.kind === "file_search") return "Searches attached files";
-  return tool.detail ?? "On";
+  return tool.detail ?? "";
 }
 
 /** An MCP server's tool names as a tree under its row. Display only. */
@@ -431,10 +427,10 @@ export function agentSurfaceToolRows(surface: AgentSurface): MenuRow[] {
   for (const server of surface.mcp) {
     rows.push({
       id: `agent-tools::${server.label}`,
-      label: slashName(server.label),
+      label: server.label,
       value: server.tools.length
         ? `${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}`
-        : "MCP",
+        : "",
       token: server.label,
       activate: () => {},
     });

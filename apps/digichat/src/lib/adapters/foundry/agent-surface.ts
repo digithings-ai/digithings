@@ -8,24 +8,18 @@
  * `versions.latest.definition.tools`, and this module turns that into the
  * display summary the browser gets. The browser never holds a Foundry token.
  *
- * The summary is an allowlist, built field by field: a tool kind and label,
- * a web-search domain list, an MCP server's label, host and tool names. The
- * definition also carries connection ids, index names, headers, server URLs
- * and the agent's instructions; none of them has a branch here, so none of
- * them can reach the response.
+ * The summary is an allowlist, built field by field. Every name is the
+ * backend string unchanged: the agent's name, its model, a tool's `type`,
+ * an MCP server's `server_label` and its tool names, and a web-search
+ * domain as the definition spells it. Nothing here capitalises, maps or
+ * rewrites a name. A name that is not a plain id is dropped, never replaced
+ * with a stand-in. Connection ids, index names, headers, server URLs and
+ * the agent's instructions have no branch here, so none of them can reach
+ * the response. An MCP server URL is reduced to its host.
  */
 import { readFileSync } from "node:fs";
 import type { AgentSurface } from "@digithings-ai/ui/chat/stock";
 import { defaultFoundryAgentClient } from "./agent-lookup";
-
-/** Foundry tool types → the kind and label the toolbar and `/tools` show. */
-export const FOUNDRY_TOOL_KINDS: Readonly<Record<string, { kind: string; label: string }>> = {
-  azure_ai_search: { kind: "docs_search", label: "Documentation search" },
-  web_search: { kind: "web_search", label: "Web search" },
-  web_search_preview: { kind: "web_search", label: "Web search" },
-  code_interpreter: { kind: "code", label: "Code" },
-  file_search: { kind: "file_search", label: "File search" },
-};
 
 const TOOL_TYPE_RE = /^[a-z0-9_]{1,48}$/;
 const MODEL_RE = /^[A-Za-z0-9._:-]{1,64}$/;
@@ -33,7 +27,7 @@ const MODEL_RE = /^[A-Za-z0-9._:-]{1,64}$/;
 const AGENT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
 const SERVER_LABEL_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const TOOL_NAME_RE = /^[A-Za-z0-9_.-]{1,128}$/;
-const DOMAIN_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
+const DOMAIN_RE = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$/;
 /** Bounds on what one definition can put on the wire. */
 const MAX_TOOLS = 64;
 const MAX_MCP_TOOLS = 256;
@@ -101,10 +95,9 @@ export function summarizeFoundryAgent(agent: unknown, input: SummarizeInput = {}
     const type = typeof tool?.type === "string" ? tool.type : "";
     if (!tool || !TOOL_TYPE_RE.test(type)) continue;
     if (type === "mcp") {
-      const label =
-        typeof tool.server_label === "string" && SERVER_LABEL_RE.test(tool.server_label)
-          ? tool.server_label
-          : "mcp";
+      // No name from the backend means no row: a stand-in label would be a name we invented.
+      if (typeof tool.server_label !== "string" || !SERVER_LABEL_RE.test(tool.server_label)) continue;
+      const label = tool.server_label;
       const own = allowedToolNames(tool.allowed_tools);
       const manifest = (input.manifestMcpTools?.[label] ?? [])
         .filter((name) => TOOL_NAME_RE.test(name))
@@ -113,16 +106,13 @@ export function summarizeFoundryAgent(agent: unknown, input: SummarizeInput = {}
       mcp.push({ label, ...(host ? { host } : {}), tools: own.length ? own : [...manifest] });
       continue;
     }
-    const known = FOUNDRY_TOOL_KINDS[type] ?? { kind: type, label: type };
     let detail: string | undefined;
-    if (known.kind === "web_search") {
-      const domains = strings(record(tool.filters)?.allowed_domains)
-        .map((domain) => domain.trim().toLowerCase())
-        .filter((domain) => DOMAIN_RE.test(domain))
-        .slice(0, MAX_DOMAINS);
-      if (domains.length) detail = domains.join(", ");
-    }
-    tools.push({ kind: known.kind, label: known.label, ...(detail ? { detail } : {}) });
+    const domains = strings(record(tool.filters)?.allowed_domains)
+      .map((domain) => domain.trim())
+      .filter((domain) => DOMAIN_RE.test(domain))
+      .slice(0, MAX_DOMAINS);
+    if (domains.length) detail = domains.join(", ");
+    tools.push({ kind: type, label: type, ...(detail ? { detail } : {}) });
   }
   const ownName = record(agent)?.name;
   const name = [ownName, input.agentName].find(
