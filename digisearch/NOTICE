@@ -14,18 +14,11 @@ on 2026-11-20 (Python 3.12.16 on Debian 13 "trixie", slim variant):
 This base image contains Debian packages licensed under the GNU General
 Public License (GPL) and the GNU Lesser General Public License (LGPL):
 77 of the 87 OS-layer packages are GPL/LGPL-licensed in whole or in part
-(including packages where GPL/LGPL is one option of a dual license). The
-package inventory and the per-package license list are recorded in the
-lane report accompanying digithings issue #243:
-
-    /Users/chrisstefan/Code/.digidev-workspace/private/lanes/licence-243-debian-base-20261120/report.md
-    /Users/chrisstefan/Code/.digidev-workspace/private/lanes/licence-243-debian-base-20261120/packages.tsv
+(including packages where GPL/LGPL is one option of a dual license).
 
 Corresponding source for every GPL/LGPL source package, at the exact
-version shipped in this image, is routed via snapshot.debian.org .dsc
-URLs in:
-
-    /Users/chrisstefan/Code/.digidev-workspace/private/lanes/licence-243-debian-base-20261120/source-route.md
+version shipped in this image, is listed as snapshot.debian.org .dsc
+URLs in digisearch/debian-source-route.md, shipped next to this NOTICE.
 
 WRITTEN OFFER FOR SOURCE CODE
 
@@ -37,7 +30,7 @@ contained in the base image identified above, for no charge beyond the
 reasonable cost of the medium and shipping. The source will be provided
 at the exact versions shipped, as Debian source packages (.dsc plus the
 orig tarballs and Debian diffs they reference), retrievable from the
-snapshot.debian.org URLs listed in the source route above.
+snapshot.debian.org URLs in digisearch/debian-source-route.md.
 
 To exercise this offer, contact:
 
