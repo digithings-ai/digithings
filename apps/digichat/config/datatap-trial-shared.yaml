@@ -11,11 +11,10 @@ version: 1
 #
 # White-label DataTap look: `palette: datatap` (rust #b5562b on the digichat
 # light shell), no digichat footer (`attribution: false`), no attachments.
-# The composer status bar reads `Foundry agent / Azure OpenAI / N tools /
-# EN`: both labels are config (`agentLabel`, `providerLabel`), the tool and
-# MCP counts come from the trial's live Foundry agent (/api/agent-surface),
-# and the right slot is the context fill once a turn reports usage
-# (`gate.showContextMeter`).
+# The composer status bar reads `trial-{id} / foundry / N tools / EN`: the
+# agent name, tool and MCP counts come from the trial's live Foundry agent
+# (/api/agent-surface), the provider is the backend type, and the right slot
+# is the context fill once a turn reports usage (`gate.showContextMeter`).
 schema_version: 2
 deployment:
   slug: datatap-trial
@@ -40,8 +39,6 @@ deployment:
       color: "#b5562b"
       foreground: "#ffffff"
     attribution: false
-    agentLabel: Foundry agent
-    providerLabel: Azure OpenAI
   persistence: none
   auth: anonymous
   features:

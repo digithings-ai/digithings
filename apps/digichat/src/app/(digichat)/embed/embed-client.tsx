@@ -1469,7 +1469,11 @@ function EmbedChat({
         stockClient.backendType,
         stockClient.chrome.providerLabel,
       ),
-      agentLabel: agentSlotLabel(stockClient.backendType, stockClient.chrome.agentLabel),
+      agentLabel: agentSlotLabel(
+        stockClient.backendType,
+        stockClient.chrome.agentLabel,
+        agentSurface?.agent,
+      ),
       ...(agentSurface ? { agentSurface } : {}),
       showModels,
       showContextMeter: contextMeterEnabled(tenantCfg.showContextMeter, tenantCfg.slug),

@@ -23,7 +23,6 @@ const REGISTRY = JSON.stringify({
     backend: { type: "foundry", projectEndpoint: WEBSITE_PROJECT, agentName: "digichat-dev" },
     gateMode: "trial_form",
     attribution: false,
-    providerLabel: "Azure OpenAI",
     token: "website-token",
   },
   "digigraph.example.com": {
@@ -35,7 +34,7 @@ const REGISTRY = JSON.stringify({
 });
 
 const SURFACE = {
-  agent: "Foundry agent",
+  agent: "digichat-dev",
   model: "gpt-5-mini",
   tools: [{ kind: "docs_search", label: "Documentation search" }],
   mcp: [],
@@ -70,7 +69,6 @@ describe("GET /api/agent-surface", () => {
     expect(readAgentSurface).toHaveBeenCalledWith({
       projectEndpoint: WEBSITE_PROJECT,
       agentName: "digichat-dev",
-      agentLabel: "Foundry agent",
       manifestMcpTools: {},
     });
   });
@@ -83,7 +81,6 @@ describe("GET /api/agent-surface", () => {
     expect(readAgentSurface).toHaveBeenCalledWith({
       projectEndpoint: TRIALS_PROJECT,
       agentName: `trial-${TRIAL_ID}`,
-      agentLabel: "Foundry agent",
       manifestMcpTools: {},
     });
   });
@@ -123,12 +120,14 @@ describe("GET /api/agent-surface", () => {
     expect(body).toBe("");
   });
 
-  it("never echoes the endpoint, agent name or token", async () => {
+  // The agent name is the status bar's agent slot, so it is on the wire by
+  // design; the project endpoint and the embed token never are.
+  it("never echoes the endpoint or token", async () => {
     const res = await GET(
       embedRequest({ "x-embed-host": "https://dev.datatap.stream", "x-embed-token": "website-token" }),
     );
     const wire = await res.text();
-    for (const secret of ["website-token", "digichat-dev", WEBSITE_PROJECT, "services.ai.azure.com"]) {
+    for (const secret of ["website-token", WEBSITE_PROJECT, "services.ai.azure.com"]) {
       expect(wire).not.toContain(secret);
     }
   });

@@ -27,7 +27,7 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
   const meterModel = prefs.meterModel?.trim() || sessionModel;
   const providerLabel = prefs.providerLabel?.trim() ?? "";
   // The backend is named whenever the host named one — a Foundry tenant is
-  // served by Azure AI Foundry, not by the house model provider. It is a
+  // served by its `foundry` backend, not by the house model provider. It is a
   // button only where the tenant can switch it.
   const showProvider = providerLabel.length > 0;
   // A hosted agent owns its model: the slot names the agent instead, as

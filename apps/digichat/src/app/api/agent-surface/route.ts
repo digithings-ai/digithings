@@ -2,7 +2,6 @@ import { embedHostOf, resolveVerifiedEmbedTenant } from "@/lib/embed-chat-tenant
 import { inviteRequiredButMissing } from "@/lib/embed-invite-only";
 import { getDigichatConfig, getPrimaryDeployment } from "@/lib/deploy-config/loader";
 import { isTrialId, renderTrialAgentName } from "@/lib/trial-agent";
-import { agentSlotLabel } from "@/lib/provider-label";
 import {
   readAgentSurface,
   type AgentSurfaceTarget,
@@ -38,7 +37,6 @@ function resolveTarget(req: Request): AgentSurfaceTarget | null {
     return {
       projectEndpoint: backend.projectEndpoint,
       agentName: renderTrialAgentName(backend.agentNameTemplate, trialId),
-      agentLabel: agentSlotLabel("foundry", deployment.chrome.agentLabel),
       manifestMcpTools: manifestMcpTools(deployment.mcp?.servers),
     };
   }
@@ -49,7 +47,6 @@ function resolveTarget(req: Request): AgentSurfaceTarget | null {
   return {
     projectEndpoint: backend.projectEndpoint,
     agentName: backend.agentName,
-    agentLabel: agentSlotLabel("foundry", tenant.agentLabel),
     manifestMcpTools: manifestMcpTools(tenant.mcp?.servers),
   };
 }

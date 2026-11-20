@@ -90,7 +90,7 @@ function prefsApi(over: Partial<EmbedChatPrefsApi> = {}): EmbedChatPrefsApi {
 describe("DigichatComposerToolbar provider chip (#4597)", () => {
   it("names the backend without a button when the BYOK preference is off", () => {
     // A tenant that cannot switch providers still says which backend serves
-    // it — a Foundry tenant is Azure AI Foundry, not the house provider. The
+    // it — a Foundry tenant is served by `foundry`, not the house provider. The
     // name is a label: there is no provider menu to open.
     const { container } = render(
       <DigichatComposerToolbar
@@ -322,7 +322,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
   };
 
   const website: AgentSurface = {
-    agent: "Foundry agent",
+    agent: "digichat-dev",
     model: "gpt-5-mini",
     tools: [
       { kind: "docs_search", label: "Documentation search" },
@@ -331,7 +331,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     mcp: [],
   };
   const chatOnly: AgentSurface = {
-    agent: "Foundry agent",
+    agent: "digichat-dev",
     model: "gpt-5-mini",
     tools: [{ kind: "web_search", label: "Web search", detail: "digithings.ai" }],
     mcp: [],
@@ -350,8 +350,8 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
   const foundry = (over: Partial<EmbedChatPrefsApi> = {}) =>
     prefsApi({
       showModels: false,
-      agentLabel: "Foundry agent",
-      providerLabel: "Azure OpenAI",
+      agentLabel: "digichat-dev",
+      providerLabel: "foundry",
       ...over,
     });
 
@@ -359,16 +359,16 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     const { container } = render(
       <DigichatComposerToolbar prefs={foundry({ agentSurface: everything })} />,
     );
-    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 4 tools / 1 MCP / EN");
+    expect(row(container)).toBe("digichat-dev / foundry / 4 tools / 1 MCP / EN");
   });
 
   it("names the agent as plain text, never a control", () => {
     render(<DigichatComposerToolbar prefs={foundry()} />);
-    const agent = screen.getByText("Foundry agent");
+    const agent = screen.getByText("digichat-dev");
     expect(agent.tagName).toBe("SPAN");
     expect(screen.queryByLabelText("Open models")).toBeNull();
     // The provider is a label too: DataTap has no BYOK.
-    expect(screen.getByText("Azure OpenAI").tagName).toBe("SPAN");
+    expect(screen.getByText("foundry").tagName).toBe("SPAN");
     expect(screen.queryByLabelText("Open provider menu")).toBeNull();
   });
 
@@ -377,7 +377,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
       <DigichatComposerToolbar prefs={foundry({ showModels: true })} />,
     );
     expect(screen.getByLabelText("Open models")).toBeTruthy();
-    expect(row(container)).not.toContain("Foundry agent");
+    expect(row(container)).not.toContain("digichat-dev");
   });
 
   it("counts the website agent's tools and shows no MCP", () => {
@@ -386,14 +386,14 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     );
     expect(screen.getByLabelText("Open tools").textContent).toBe("2 tools");
     expect(screen.queryByLabelText("Open MCP servers")).toBeNull();
-    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 2 tools / EN");
+    expect(row(container)).toBe("digichat-dev / foundry / 2 tools / EN");
   });
 
   it("reads 1 tool for the ChatOnly trial", () => {
     const { container } = render(
       <DigichatComposerToolbar prefs={foundry({ agentSurface: chatOnly })} />,
     );
-    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 1 tool / EN");
+    expect(row(container)).toBe("digichat-dev / foundry / 1 tool / EN");
   });
 
   it("counts an MCP it cannot name the tools of as 1 MCP and no tools", () => {
@@ -404,7 +404,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
         })}
       />,
     );
-    expect(row(container)).toBe("Foundry agent / Azure OpenAI / 1 tool / 1 MCP / EN");
+    expect(row(container)).toBe("digichat-dev / foundry / 1 tool / 1 MCP / EN");
   });
 
   it("opens the read-only lists from the counts", () => {
@@ -421,9 +421,12 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     expect(openMcp).toHaveBeenCalledTimes(1);
   });
 
-  it("shows agent, provider and language only when the surface did not load", () => {
-    const { container } = render(<DigichatComposerToolbar prefs={foundry()} />);
-    expect(row(container)).toBe("Foundry agent / Azure OpenAI / EN");
+  it("shows provider and language only when the surface did not load", () => {
+    // The host names the agent from the surface, so no surface is no agent.
+    const { container } = render(
+      <DigichatComposerToolbar prefs={foundry({ agentLabel: undefined })} />,
+    );
+    expect(row(container)).toBe("foundry / EN");
     expect(container.textContent ?? "").not.toMatch(/error|unavailable/i);
   });
 

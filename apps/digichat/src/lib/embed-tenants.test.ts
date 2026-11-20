@@ -1095,13 +1095,13 @@ describe("parseEmbedTenants", () => {
           backend: { type: "digigraph" },
           gateMode: "ungated",
           token: "t",
-          providerLabel: "Azure OpenAI",
-          agentLabel: "Foundry agent",
+          providerLabel: "azure-openai",
+          agentLabel: "datatap-docs",
         },
       }),
     );
-    expect(registry.get("dev.datatap.stream")?.providerLabel).toBe("Azure OpenAI");
-    expect(registry.get("dev.datatap.stream")?.agentLabel).toBe("Foundry agent");
+    expect(registry.get("dev.datatap.stream")?.providerLabel).toBe("azure-openai");
+    expect(registry.get("dev.datatap.stream")?.agentLabel).toBe("datatap-docs");
     for (const key of ["providerLabel", "agentLabel"]) {
       expect(() =>
         parseEmbedTenants(

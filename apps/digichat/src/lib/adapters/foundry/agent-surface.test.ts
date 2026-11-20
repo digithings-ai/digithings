@@ -20,11 +20,11 @@ const INDEX = "document_chunks_hnsw_tnt_example";
 
 const agent = (tools: unknown[], extra: Record<string, unknown> = {}) => ({
   object: "agent",
-  id: "agent-id",
-  name: "agent-id",
+  id: "agent-internal-id",
+  name: "digichat-dev",
   versions: {
     latest: {
-      id: "agent-id:5",
+      id: "agent-internal-id:5",
       definition: {
         kind: "prompt",
         model: "gpt-5-mini",
@@ -71,7 +71,7 @@ const NEVER = [
   "https://",
   "principal-guid",
   "client-guid",
-  "agent-id",
+  "agent-internal-id",
   "require_approval",
 ];
 
@@ -98,9 +98,9 @@ describe("FOUNDRY_TOOL_KINDS", () => {
 
 describe("summarizeFoundryAgent", () => {
   it("reads the website agent as one documentation search, and nothing it is wired to", () => {
-    const surface = summarizeFoundryAgent(WEBSITE, { agentLabel: "Foundry agent" });
+    const surface = summarizeFoundryAgent(WEBSITE);
     expect(surface).toEqual({
-      agent: "Foundry agent",
+      agent: "digichat-dev",
       model: "gpt-5-mini",
       tools: [{ kind: "docs_search", label: "Documentation search" }],
       mcp: [],
@@ -110,6 +110,7 @@ describe("summarizeFoundryAgent", () => {
 
   it("reads the ChatOnly trial as one web search, with its allowed domains", () => {
     expect(summarizeFoundryAgent(CHAT_ONLY)).toEqual({
+      agent: "digichat-dev",
       model: "gpt-5-mini",
       tools: [{ kind: "web_search", label: "Web search", detail: "digithings.ai" }],
       mcp: [],
@@ -196,7 +197,6 @@ describe("createAgentSurfaceReader", () => {
   const target = {
     projectEndpoint: "https://example.services.ai.azure.com/api/projects/p",
     agentName: "digichat-dev",
-    agentLabel: "Foundry agent",
   };
 
   it("caches a read per agent for five minutes", async () => {

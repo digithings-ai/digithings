@@ -29,6 +29,8 @@ export const FOUNDRY_TOOL_KINDS: Readonly<Record<string, { kind: string; label: 
 
 const TOOL_TYPE_RE = /^[a-z0-9_]{1,48}$/;
 const MODEL_RE = /^[A-Za-z0-9._:-]{1,64}$/;
+/** Foundry agent names: letters, digits and hyphens, at most 63. */
+const AGENT_NAME_RE = /^[A-Za-z0-9][A-Za-z0-9-]{0,62}$/;
 const SERVER_LABEL_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const TOOL_NAME_RE = /^[A-Za-z0-9_.-]{1,128}$/;
 const DOMAIN_RE = /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/;
@@ -70,8 +72,8 @@ function urlHost(value: unknown): string | undefined {
 }
 
 export type SummarizeInput = {
-  /** The agent slot label the host configured ("Foundry agent"). */
-  agentLabel?: string;
+  /** The agent name the chat resolved, used when the body carries none. */
+  agentName?: string;
   /**
    * Tool names per MCP server label from the deployment manifest
    * (`mcp.servers[].allowedTools`), used when the agent's own MCP entry has
@@ -122,9 +124,12 @@ export function summarizeFoundryAgent(agent: unknown, input: SummarizeInput = {}
     }
     tools.push({ kind: known.kind, label: known.label, ...(detail ? { detail } : {}) });
   }
-  const agentLabel = input.agentLabel?.trim();
+  const ownName = record(agent)?.name;
+  const name = [ownName, input.agentName].find(
+    (value): value is string => typeof value === "string" && AGENT_NAME_RE.test(value),
+  );
   return {
-    ...(agentLabel ? { agent: agentLabel } : {}),
+    ...(name ? { agent: name } : {}),
     ...(model ? { model } : {}),
     tools,
     mcp,
@@ -134,7 +139,7 @@ export function summarizeFoundryAgent(agent: unknown, input: SummarizeInput = {}
 /** Reads one agent object from a project. Throws on any failure. */
 export type FoundryAgentGetter = (projectEndpoint: string, agentName: string) => Promise<unknown>;
 
-export type AgentSurfaceTarget = SummarizeInput & {
+export type AgentSurfaceTarget = Omit<SummarizeInput, "agentName"> & {
   projectEndpoint: string;
   agentName: string;
 };

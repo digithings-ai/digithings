@@ -1168,10 +1168,10 @@ describe("Foundry per-trial agent routing (DigiChat 2.7.1)", () => {
       foreground: "#ffffff",
     });
     expect(cfg.deployment?.chrome.mode).toBe("app");
-    // The DataTap status bar: both labels are config, the meter is opted in,
-    // and no digichat credit renders.
-    expect(cfg.deployment?.chrome.agentLabel).toBe("Foundry agent");
-    expect(cfg.deployment?.chrome.providerLabel).toBe("Azure OpenAI");
+    // The DataTap status bar names the backend, so the trial configures no
+    // labels of its own; the meter is opted in and no digichat credit renders.
+    expect(cfg.deployment?.chrome.agentLabel).toBeUndefined();
+    expect(cfg.deployment?.chrome.providerLabel).toBeUndefined();
     expect(cfg.deployment?.chrome.attribution).toBe(false);
     expect(cfg.deployment?.gate.showContextMeter).toBe(true);
     // A single-purpose trial container: no host registry, so host resolution

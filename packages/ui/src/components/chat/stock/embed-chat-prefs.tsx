@@ -210,7 +210,7 @@ export type CatalogToolRow = {
  * headers or URLs beyond an MCP server's host.
  */
 export type AgentSurface = {
-  /** The agent slot label, e.g. "Foundry agent". */
+  /** The agent's own name, e.g. "digichat-dev". */
   agent?: string;
   /** The agent's model deployment, for the context meter's window. */
   model?: string;

@@ -4,7 +4,7 @@ import { parseAgentSurface } from "@/hooks/use-agent-surface";
 import { agentSurfaceMcpRows, agentSurfaceToolRows } from "./embed-composer-menu";
 
 const WEBSITE: AgentSurface = {
-  agent: "Foundry agent",
+  agent: "digichat-dev",
   model: "gpt-5-mini",
   tools: [{ kind: "docs_search", label: "Documentation search" }],
   mcp: [],
@@ -71,13 +71,13 @@ describe("parseAgentSurface", () => {
   it("drops anything the toolbar does not render", () => {
     expect(
       parseAgentSurface({
-        agent: "Foundry agent",
+        agent: "digichat-dev",
         endpoint: "https://x.services.ai.azure.com",
         tools: [{ kind: "docs_search", label: "Documentation search", connection: "c" }, { kind: 1 }],
         mcp: [{ label: "datatap", url: "https://mcp", tools: ["a", 2] }, { host: "h" }],
       }),
     ).toEqual({
-      agent: "Foundry agent",
+      agent: "digichat-dev",
       tools: [{ kind: "docs_search", label: "Documentation search" }],
       mcp: [{ label: "datatap", tools: ["a"] }],
     });
