@@ -1,15 +1,22 @@
 // L0: the 64-mode palette table and its contrast floor.
 // Run with plain node:  node digidev/dashboard/theme/contrast.test.mjs
 //
-// The build is exercised only through its command line, so these tests check
-// what ships (the generated table, the page, tokens.css) rather than internals.
-// Ratios here are computed by this file, independently of the build.
+// The build is exercised through its command line, so these tests check what
+// ships (the generated table, the page, tokens.css) rather than internals;
+// only the pure source-path resolver is imported. Ratios here are computed by
+// this file, independently of the build.
+//
+// Sources resolve via DIGIDEV_PALETTE_REGISTRY / DIGIDEV_DESIGN_TOKENS or
+// repo-root-relative paths (see palettes.build.mjs). When a source is absent
+// the source-dependent tests skip with a named reason — CI without the
+// sibling digiquant-web checkout stays green.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveSources } from './palettes.build.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DASH = path.dirname(HERE);
@@ -19,10 +26,19 @@ const TOKENS = path.join(HERE, 'tokens.css');
 const PAGE = path.join(DASH, 'docs', 'l0-palette.html');
 const SCRATCH = path.join(DASH, '.agent-tmp');
 
-const REGISTRY =
-  '/Users/chrisstefan/Code/digiquant-web/packages/ui/src/theme/palette-registry.ts';
-const KIT_TOKENS =
-  '/Users/chrisstefan/Code/digithings/packages/design/tokens.css';
+// Same resolution rule as the build: environment first, then repo-root-
+// relative paths; no machine-specific default. Null means the source is
+// absent, and the source-dependent tests below skip with a named reason.
+const SOURCES = resolveSources();
+const REGISTRY = SOURCES.registry;
+const MISSING_SOURCES = [
+  SOURCES.registry ? null : 'palette registry',
+  SOURCES.tokens ? null : 'design tokens',
+].filter(Boolean);
+const SKIP =
+  MISSING_SOURCES.length > 0
+    ? `palette sources absent: ${MISSING_SOURCES.join(', ')} (set DIGIDEV_PALETTE_REGISTRY / DIGIDEV_DESIGN_TOKENS)`
+    : false;
 
 // Set when this file is spawned by its own portability guard below, so the
 // guard does not recurse into itself.
@@ -165,13 +181,13 @@ if (!IS_CHILD) {
       0,
       `suite must exit 0 when sources are absent\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`,
     );
-    assert.match(r.stdout, /SKIP/, 'absent sources must produce a named skip');
+    assert.match(r.stdout, /skipped [1-9]/, 'absent sources must skip tests, not run or fail them');
     assert.match(r.stdout, /palette sources absent/, 'the skip must name its reason');
   });
 }
 
 // --- 1. the table ---------------------------------------------------------
-test('the build emits 64 modes across 33 palettes', () => {
+test('the build emits 64 modes across 33 palettes', { skip: SKIP }, () => {
   ensureBuilt();
   const data = table();
   assert.equal(data.themes.length, 64, 'mode count');
@@ -183,7 +199,7 @@ test('the build emits 64 modes across 33 palettes', () => {
   );
 });
 
-test('theme names match design-spec 8.1', () => {
+test('theme names match design-spec 8.1', { skip: SKIP }, () => {
   ensureBuilt();
   const data = table();
   const names = [...new Set(data.themes.map((m) => m.palette))];
@@ -200,7 +216,7 @@ test('theme names match design-spec 8.1', () => {
   }
 });
 
-test('the build prints a pre/post contrast report for every mode', () => {
+test('the build prints a pre/post contrast report for every mode', { skip: SKIP }, () => {
   const r = ensureBuilt();
   for (const id of EXPECTED_IDS) {
     const line = r.stdout.split('\n').find((l) => l.startsWith(id + ' '));
@@ -210,7 +226,7 @@ test('the build prints a pre/post contrast report for every mode', () => {
 });
 
 // --- 2. the floor ---------------------------------------------------------
-test('every text pair reaches 4.6:1', () => {
+test('every text pair reaches 4.6:1', { skip: SKIP }, () => {
   ensureBuilt();
   const failures = [];
   for (const m of table().themes) {
@@ -231,7 +247,7 @@ test('every text pair reaches 4.6:1', () => {
   assert.deepEqual(failures, [], `text below the 4.6 floor:\n${failures.join('\n')}`);
 });
 
-test('every fill and control edge reaches 3.1:1', () => {
+test('every fill and control edge reaches 3.1:1', { skip: SKIP }, () => {
   ensureBuilt();
   const failures = [];
   for (const m of table().themes) {
@@ -247,7 +263,7 @@ test('every fill and control edge reaches 3.1:1', () => {
   assert.deepEqual(failures, [], `fills below the 3.1 floor:\n${failures.join('\n')}`);
 });
 
-test('default-dark needs no nudge, and the shipped rows match Appendix A', () => {
+test('default-dark needs no nudge, and the shipped rows match Appendix A', { skip: SKIP }, () => {
   ensureBuilt();
   const dark = byId().get('default-dark');
   assert.deepEqual(dark.adjusted, [], 'default-dark must ship untouched');
@@ -279,7 +295,7 @@ test('default-dark needs no nudge, and the shipped rows match Appendix A', () =>
 });
 
 // --- 3. determinism -------------------------------------------------------
-test('the generated JSON and the page are byte-identical on a rerun', () => {
+test('the generated JSON and the page are byte-identical on a rerun', { skip: SKIP }, () => {
   ensureBuilt();
   const json = fs.readFileSync(GENERATED);
   const page = fs.readFileSync(PAGE);
@@ -289,7 +305,7 @@ test('the generated JSON and the page are byte-identical on a rerun', () => {
 });
 
 // --- 4. the page and tokens.css ------------------------------------------
-test('the palette page is static and shows all 64 modes', () => {
+test('the palette page is static and shows all 64 modes', { skip: SKIP }, () => {
   ensureBuilt();
   const html = fs.readFileSync(PAGE, 'utf8');
   assert.ok(!/https?:\/\//i.test(html), 'the page must not contain a URL');
@@ -300,7 +316,7 @@ test('the palette page is static and shows all 64 modes', () => {
   }
 });
 
-test('tokens.css carries the 15 properties at default-dark values', () => {
+test('tokens.css carries the 15 properties at default-dark values', { skip: SKIP }, () => {
   ensureBuilt();
   assert.ok(fs.existsSync(TOKENS), `missing ${TOKENS}`);
   const css = fs.readFileSync(TOKENS, 'utf8');
@@ -316,7 +332,7 @@ test('tokens.css carries the 15 properties at default-dark values', () => {
 });
 
 // --- 5. mutation: a 3:1 ink is nudged ------------------------------------
-test('a mutated palette with ink at 3:1 is nudged until it passes', () => {
+test('a mutated palette with ink at 3:1 is nudged until it passes', { skip: SKIP }, () => {
   assert.ok(fs.existsSync(REGISTRY), `missing palette source ${REGISTRY}`);
   fs.mkdirSync(SCRATCH, { recursive: true });
   const source = fs.readFileSync(REGISTRY, 'utf8');
@@ -358,7 +374,7 @@ test('a mutated palette with ink at 3:1 is nudged until it passes', () => {
 });
 
 // --- 6. mutation: a changed palette count is refused ----------------------
-test('a changed palette count is refused with a clear message', () => {
+test('a changed palette count is refused with a clear message', { skip: SKIP }, () => {
   assert.ok(fs.existsSync(REGISTRY), `missing palette source ${REGISTRY}`);
   fs.mkdirSync(SCRATCH, { recursive: true });
   const source = fs.readFileSync(REGISTRY, 'utf8');
