@@ -120,20 +120,17 @@ class NecessityEvidenceTests(unittest.TestCase):
         self.assertEqual(raised.exception.reason, "necessity-record-missing")
 
     def test_interim_acceptance_in_a_closure_is_reported_as_pending(self) -> None:
-        # L2: green-but-unsettled. The replacement plan is visible in the report.
+        # L2: after #239 the interim table is empty, so a closure with no
+        # interim package reports nothing pending.
+        self.assertEqual(lg.INTERIM_ACCEPTANCES, {})
         contracts = {
             "img": {
                 "role": "published-image",
-                "closure": [{"name": "pypdfium2", "version": "5.12.1"}],
-            },
-            "other": {
-                "role": "excluded",
-                "closure": [{"name": "pypdfium2", "version": "5.12.1"}],
+                "closure": [{"name": "pypdf", "version": "7.1.1"}],
             },
         }
         pending = rlg.pending_replacements(contracts)
-        self.assertEqual([item["package"] for item in pending], ["pypdfium2@5.12.1"])
-        self.assertIn("pypdf", pending[0]["replacement"])
+        self.assertEqual(pending, [])
 
 
 class InventoryTests(unittest.TestCase):
@@ -248,7 +245,7 @@ class PublishedExtraTests(unittest.TestCase):
             repo_root(), contract["package"], sorted(selected), contract["export_args"]
         )
         names = {name for name, _version, _marker in rows}
-        self.assertIn("pypdfium2", names)
+        self.assertIn("pypdf", names)
         self.assertIn("certifi", names)
         self.assertIn("tqdm", names)
         # #134 landed on develop: trafilatura moved to web-extract, so the
@@ -323,12 +320,12 @@ class PublishedExtraTests(unittest.TestCase):
         text = "# --extra rerank\nuv export --frozen --extra server\n"
         self.assertEqual(rlg.dockerfile_selected_extras(text), {"server"})
 
-    def test_pypdfium2_inventory_notice_status_records_the_licence_file(self) -> None:
+    def test_pypdf_inventory_row_is_bsd3_expression(self) -> None:
         inventory = json.loads((HERE / "inventory.json").read_text())
-        row = next(item for item in inventory["packages"] if item["name"] == "pypdfium2")
-        self.assertEqual(row["version"], "5.12.1")
-        self.assertEqual(row["metadata_kind"], "non-expression")
-        self.assertEqual(row["text"], "")
+        row = next(item for item in inventory["packages"] if item["name"] == "pypdf")
+        self.assertEqual(row["version"], "7.1.1")
+        self.assertEqual(row["metadata_kind"], "expression")
+        self.assertEqual(row["text"], "BSD-3-Clause")
         self.assertEqual(row["notice_status"], "licence-file-present-no-notice")
 
     def test_accepted_dispositions_have_notice_entries(self) -> None:
@@ -339,7 +336,6 @@ class PublishedExtraTests(unittest.TestCase):
             ("tqdm", "4.70.0"),
             ("tld", "0.13.2"),
             ("pandas", "3.0.5"),
-            ("pypdfium2", "5.12.1"),
             ("caniuse-lite", "1.0.30001826"),
         ):
             self.assertIn(key, keys)

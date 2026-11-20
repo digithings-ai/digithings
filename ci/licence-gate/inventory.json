@@ -1,7 +1,7 @@
 {
   "binding": "candidate_sha is the git blob oid of uv.lock. lock_sha256 is the sha256 of the uv.lock bytes. The runner compares both to the checkout.",
-  "candidate_sha": "081fa250cbb2491c29d2e9c2a73c8803e6638390",
-  "lock_sha256": "91124c286a85957db2b0c9f114ca2371033ade5ba48131769ca101ce56aec654",
+  "candidate_sha": "0b1fe4678774b809f7817fa975a9674bf7f0fd13",
+  "lock_sha256": "5270a9f9d79602d8724f4207285cd51a92d93a25c132aeea6bdda590adf97e8e",
   "packages": [
     {
       "name": "@adobe/css-tools",
@@ -4612,6 +4612,38 @@
       "notice_status": "licence-file-present-no-notice"
     },
     {
+      "name": "aiohappyeyeballs",
+      "version": "2.7.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "PSF-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "aiohttp",
+      "version": "3.14.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 AND MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "aiosignal",
+      "version": "1.4.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "aiosqlite",
+      "version": "0.22.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "ajv",
       "version": "6.15.0",
       "ecosystem": "npm",
@@ -4634,6 +4666,38 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "alembic",
+      "version": "1.18.5",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "alpaca-py",
+      "version": "0.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "annotated-doc",
+      "version": "0.0.5",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "annotated-types",
+      "version": "0.8.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "ansi-colors",
@@ -4714,6 +4778,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "anyio",
+      "version": "4.14.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "anynum",
@@ -4844,6 +4916,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "ascii-colors",
+      "version": "0.12.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "asgiref",
+      "version": "3.12.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "assertion-error",
       "version": "2.0.1",
       "ecosystem": "npm",
@@ -4884,6 +4972,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "ast-serialize",
+      "version": "0.6.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "ast-types",
       "version": "0.16.3",
       "ecosystem": "npm",
@@ -4916,6 +5012,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "attrs",
+      "version": "26.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "auto-bind",
       "version": "5.0.1",
       "ecosystem": "npm",
@@ -4937,6 +5041,30 @@
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "azure-core",
+      "version": "1.41.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "azure-search-documents",
+      "version": "12.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "babel",
+      "version": "2.18.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
       "notice_status": "licence-file-present-no-notice"
     },
     {
@@ -4980,6 +5108,14 @@
       "notice_status": "licence-file-present-no-notice"
     },
     {
+      "name": "bcrypt",
+      "version": "5.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "bcryptjs",
       "version": "3.0.3",
       "ecosystem": "npm",
@@ -4996,6 +5132,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "beautifulsoup4",
+      "version": "4.15.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "bidi-js",
       "version": "1.1.0",
       "ecosystem": "npm",
@@ -5010,6 +5154,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "boto3",
+      "version": "1.43.90",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
+    },
+    {
+      "name": "botocore",
+      "version": "1.43.90",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
     },
     {
       "name": "brace-expansion",
@@ -5066,6 +5226,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "build",
+      "version": "1.5.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "bun-ffi-structs",
@@ -5148,6 +5316,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "certifi",
+      "version": "2026.10.23",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MPL-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "cffi",
+      "version": "2.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT-0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "chai",
       "version": "6.2.2",
       "ecosystem": "npm",
@@ -5220,12 +5404,60 @@
       "notice_status": "unknown"
     },
     {
+      "name": "chardet",
+      "version": "7.4.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "0BSD",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "charset-normalizer",
+      "version": "3.4.9",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "chokidar",
       "version": "4.0.3",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "chonkie",
+      "version": "1.7.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "chonkie-core",
+      "version": "0.10.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT OR Apache-2.0",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "choreographer",
+      "version": "1.3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "chromadb",
+      "version": "1.5.9",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "class-variance-authority",
@@ -5282,6 +5514,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "click",
+      "version": "8.4.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "client-only",
@@ -5346,6 +5586,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "colorlog",
+      "version": "6.12.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "comma-separated-tokens",
@@ -5420,12 +5676,28 @@
       "notice_status": "unknown"
     },
     {
+      "name": "configparser",
+      "version": "7.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "consola",
       "version": "3.4.2",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "contourpy",
+      "version": "1.3.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "convert-source-map",
@@ -5460,12 +5732,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "courlan",
+      "version": "1.4.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "coverage",
+      "version": "7.15.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "cross-spawn",
       "version": "7.0.6",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "cryptography",
+      "version": "49.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 OR BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "css-tree",
@@ -5484,12 +5780,52 @@
       "notice_status": "unknown"
     },
     {
+      "name": "cssselect",
+      "version": "1.5.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "csstype",
       "version": "3.2.3",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "cuda-bindings",
+      "version": "13.3.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "custom",
+      "text": "LicenseRef-NVIDIA-SOFTWARE-LICENSE",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "cuda-pathfinder",
+      "version": "1.8.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "curl-cffi",
+      "version": "0.15.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "cycler",
+      "version": "0.12.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "cytoscape",
@@ -5852,12 +6188,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "datasets",
+      "version": "5.0.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "dateparser",
+      "version": "1.4.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "dayjs",
       "version": "1.11.23",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "ddgs",
+      "version": "9.16.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "debounce-fn",
@@ -5980,6 +6340,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "deprecation",
+      "version": "2.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "dequal",
       "version": "2.0.3",
       "ecosystem": "npm",
@@ -6026,6 +6394,22 @@
       "metadata_kind": "expression",
       "text": "BSD-3-Clause",
       "notice_status": "unknown"
+    },
+    {
+      "name": "dill",
+      "version": "0.4.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "distro",
+      "version": "1.9.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "doctrine",
@@ -6098,6 +6482,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "durationpy",
+      "version": "0.10",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "ecdsa-sig-formatter",
@@ -6532,6 +6924,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "exchange-calendars",
+      "version": "4.13.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "execa",
       "version": "5.1.1",
       "ecosystem": "npm",
@@ -6562,6 +6962,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "fakeredis",
+      "version": "2.37.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "fancy-canvas",
@@ -6636,6 +7044,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "fastapi",
+      "version": "0.141.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "fastdom",
       "version": "1.0.12",
       "ecosystem": "npm",
@@ -6684,6 +7100,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "filelock",
+      "version": "3.32.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "fill-range",
       "version": "7.1.1",
       "ecosystem": "npm",
@@ -6725,6 +7149,14 @@
     },
     {
       "name": "flatbuffers",
+      "version": "25.12.19",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "flatbuffers",
       "version": "25.9.23",
       "ecosystem": "npm",
       "metadata_kind": "expression",
@@ -6738,6 +7170,14 @@
       "metadata_kind": "expression",
       "text": "ISC",
       "notice_status": "unknown"
+    },
+    {
+      "name": "fonttools",
+      "version": "4.63.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "for-each",
@@ -6764,6 +7204,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "frozenlist",
+      "version": "1.8.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "fs-extra",
       "version": "11.4.1",
       "ecosystem": "npm",
@@ -6778,6 +7226,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "function-bind",
@@ -6964,6 +7420,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "google-api-core",
+      "version": "2.36.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "google-auth",
+      "version": "2.57.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "google-auth-library",
       "version": "11.3.4",
       "ecosystem": "npm",
@@ -6972,9 +7444,25 @@
       "notice_status": "licence-file-present-no-notice"
     },
     {
+      "name": "google-genai",
+      "version": "2.22.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "google-logging-utils",
       "version": "2.2.0",
       "ecosystem": "npm",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "googleapis-common-protos",
+      "version": "1.75.0",
+      "ecosystem": "pypi",
       "metadata_kind": "expression",
       "text": "Apache-2.0",
       "notice_status": "licence-file-present-no-notice"
@@ -6994,6 +7482,38 @@
       "metadata_kind": "expression",
       "text": "BlueOak-1.0.0",
       "notice_status": "unknown"
+    },
+    {
+      "name": "greenlet",
+      "version": "3.5.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT AND PSF-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "grpcio",
+      "version": "1.83.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "h11",
+      "version": "0.16.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "h2",
+      "version": "4.4.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "hachure-fill",
@@ -7172,6 +7692,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "hf-xet",
+      "version": "1.5.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "hpack",
+      "version": "4.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "html-encoding-sniffer",
       "version": "6.0.0",
       "ecosystem": "npm",
@@ -7188,12 +7724,28 @@
       "notice_status": "unknown"
     },
     {
+      "name": "htmldate",
+      "version": "1.10.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "http-proxy-agent",
       "version": "9.1.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "httpcore",
+      "version": "1.0.9",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "https-proxy-agent",
@@ -7212,6 +7764,38 @@
       "notice_status": "unknown"
     },
     {
+      "name": "httptools",
+      "version": "0.8.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "httpx",
+      "version": "0.28.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "httpx-sse",
+      "version": "0.4.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "huggingface-hub",
+      "version": "1.25.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "human-signals",
       "version": "2.1.0",
       "ecosystem": "npm",
@@ -7228,12 +7812,28 @@
       "notice_status": "licence-file-present-no-notice"
     },
     {
+      "name": "hyperframe",
+      "version": "6.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "iconv-lite",
       "version": "0.6.3",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "idna",
+      "version": "3.18",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "ignore",
@@ -7268,6 +7868,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "importlib-resources",
+      "version": "7.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "imurmurhash",
       "version": "0.1.4",
       "ecosystem": "npm",
@@ -7290,6 +7898,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "iniconfig",
+      "version": "2.3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "ink",
@@ -7772,6 +8388,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "isodate",
+      "version": "0.7.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "isomorphic.js",
       "version": "0.2.5",
       "ecosystem": "npm",
@@ -7788,12 +8412,44 @@
       "notice_status": "unknown"
     },
     {
+      "name": "jinja2",
+      "version": "3.1.6",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "jiter",
+      "version": "0.16.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "jiti",
       "version": "2.7.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "jmespath",
+      "version": "1.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "joblib",
+      "version": "1.5.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "jose",
@@ -7858,6 +8514,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "json-repair",
+      "version": "0.63.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "json-schema",
@@ -7932,6 +8596,38 @@
       "notice_status": "unknown"
     },
     {
+      "name": "jsonpatch",
+      "version": "1.33",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "jsonpointer",
+      "version": "3.1.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "jsonschema",
+      "version": "4.26.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "jsonschema-specifications",
+      "version": "2025.9.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "jsonwebtoken",
       "version": "9.0.3",
       "ecosystem": "npm",
@@ -7946,6 +8642,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "justext",
+      "version": "3.0.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "jwa",
@@ -7964,6 +8668,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "kaleido",
+      "version": "1.3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "katex",
       "version": "0.16.47",
       "ecosystem": "npm",
@@ -7980,6 +8692,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "kiwisolver",
+      "version": "1.5.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "kleur",
       "version": "3.0.3",
       "ecosystem": "npm",
@@ -7994,6 +8714,94 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "korean-lunar-calendar",
+      "version": "0.4.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "kubernetes",
+      "version": "36.0.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langchain-core",
+      "version": "1.5.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "langchain-protocol",
+      "version": "0.0.18",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langgraph",
+      "version": "1.2.10",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langgraph-checkpoint",
+      "version": "4.1.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langgraph-checkpoint-postgres",
+      "version": "3.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langgraph-checkpoint-sqlite",
+      "version": "3.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langgraph-prebuilt",
+      "version": "1.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langgraph-sdk",
+      "version": "0.4.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "langsmith",
+      "version": "0.10.12",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
     },
     {
       "name": "language-subtag-registry",
@@ -8050,6 +8858,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "librt",
+      "version": "0.13.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "lightrag-hku",
+      "version": "1.5.7",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "lightweight-charts",
@@ -8180,6 +9004,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "logistro",
+      "version": "2.0.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "longest-streak",
       "version": "3.1.0",
       "ecosystem": "npm",
@@ -8220,6 +9052,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "lxml",
+      "version": "6.1.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "lxml-html-clean",
+      "version": "0.4.5",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "lz-string",
       "version": "1.5.0",
       "ecosystem": "npm",
@@ -8244,6 +9092,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "mako",
+      "version": "1.3.12",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "markdansi",
       "version": "0.3.3",
       "ecosystem": "npm",
@@ -8252,12 +9108,28 @@
       "notice_status": "unknown"
     },
     {
+      "name": "markdown-it-py",
+      "version": "4.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "markdown-table",
       "version": "3.1.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "markdownify",
+      "version": "1.2.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "marked",
@@ -8284,12 +9156,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "markupsafe",
+      "version": "3.0.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "math-intrinsics",
       "version": "1.1.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "matplotlib",
+      "version": "3.11.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "prose",
+      "text": "",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "mcp",
+      "version": "1.29.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "mdast-util-find-and-replace",
@@ -8426,6 +9322,14 @@
       "metadata_kind": "expression",
       "text": "CC0-1.0",
       "notice_status": "unknown"
+    },
+    {
+      "name": "mdurl",
+      "version": "0.1.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "merge-stream",
@@ -8764,6 +9668,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "mmh3",
+      "version": "5.2.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "model2vec",
+      "version": "0.9.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
       "name": "motion",
       "version": "12.43.0",
       "ecosystem": "npm",
@@ -8788,12 +9708,76 @@
       "notice_status": "unknown"
     },
     {
+      "name": "mpmath",
+      "version": "1.3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "ms",
       "version": "2.1.3",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "msgpack",
+      "version": "1.2.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "msgspec",
+      "version": "0.21.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "multidict",
+      "version": "6.7.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "multiprocess",
+      "version": "0.70.19",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "multitasking",
+      "version": "0.0.13",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "mypy",
+      "version": "2.3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "mypy-extensions",
+      "version": "1.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "mz",
@@ -8844,12 +9828,28 @@
       "notice_status": "unknown"
     },
     {
+      "name": "narwhals",
+      "version": "2.24.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "natural-compare",
       "version": "1.4.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "networkx",
+      "version": "3.6.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "next",
@@ -8916,12 +9916,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "numpy",
+      "version": "2.5.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "nvidia-nvtx",
+      "version": "13.0.85",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "oauth4webapi",
       "version": "3.8.8",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "oauthlib",
+      "version": "3.3.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "object-assign",
@@ -9028,6 +10052,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "onnxruntime",
+      "version": "1.28.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "open",
       "version": "11.0.4",
       "ecosystem": "npm",
@@ -9045,11 +10077,123 @@
     },
     {
       "name": "openai",
+      "version": "2.50.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "openai",
       "version": "7.55.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "Apache-2.0",
       "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-api",
+      "version": "1.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp",
+      "version": "1.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp-proto-common",
+      "version": "1.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp-proto-grpc",
+      "version": "1.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-exporter-otlp-proto-http",
+      "version": "1.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-instrumentation",
+      "version": "0.65b0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-instrumentation-asgi",
+      "version": "0.65b0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-instrumentation-fastapi",
+      "version": "0.65b0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-instrumentation-httpx",
+      "version": "0.65b0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-proto",
+      "version": "1.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-sdk",
+      "version": "1.44.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-semantic-conventions",
+      "version": "0.65b0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "opentelemetry-util-http",
+      "version": "0.65b0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "artifact-opened-no-licence-file"
     },
     {
       "name": "optionator",
@@ -9060,12 +10204,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "optuna",
+      "version": "4.9.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "ora",
       "version": "8.2.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "ormsgpack",
+      "version": "1.12.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 OR MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "overrides",
+      "version": "7.7.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "own-keys",
@@ -9170,6 +10338,22 @@
       "metadata_kind": "expression",
       "text": "Apache-2.0",
       "notice_status": "unknown"
+    },
+    {
+      "name": "packaging",
+      "version": "26.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 OR BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pandas",
+      "version": "3.0.5",
+      "ecosystem": "pypi",
+      "metadata_kind": "prose",
+      "text": "",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "parent-module",
@@ -9292,6 +10476,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "patsy",
+      "version": "1.0.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause AND PSF-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "picocolors",
       "version": "1.1.1",
       "ecosystem": "npm",
@@ -9314,6 +10506,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "pillow",
+      "version": "13.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT-CMU",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pipmaster",
+      "version": "1.1.13",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "pirates",
@@ -9348,6 +10556,38 @@
       "notice_status": "unknown"
     },
     {
+      "name": "platformdirs",
+      "version": "4.11.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "playwright",
+      "version": "1.61.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
+    },
+    {
+      "name": "plotly",
+      "version": "6.9.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pluggy",
+      "version": "1.6.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "points-on-curve",
       "version": "0.2.0",
       "ecosystem": "npm",
@@ -9362,6 +10602,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "polars",
+      "version": "1.44.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "polars-runtime-32",
+      "version": "1.44.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "possible-typed-array-names",
@@ -9420,6 +10676,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "postgrest",
+      "version": "2.31.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
       "name": "powershell-utils",
       "version": "0.2.1",
       "ecosystem": "npm",
@@ -9476,6 +10740,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "primp",
+      "version": "2.0.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "prometheus-client",
+      "version": "0.26.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 AND BSD-2-Clause",
+      "notice_status": "notice-file-present"
+    },
+    {
       "name": "prompts",
       "version": "2.4.2",
       "ecosystem": "npm",
@@ -9492,12 +10772,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "propcache",
+      "version": "0.5.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
+    },
+    {
       "name": "property-information",
       "version": "7.2.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "proto-plus",
+      "version": "1.28.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "protobuf",
+      "version": "7.35.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "proxy-agent-negotiate",
@@ -9508,12 +10812,236 @@
       "notice_status": "unknown"
     },
     {
+      "name": "psycopg",
+      "version": "3.3.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "LGPL-3.0-only",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "psycopg-binary",
+      "version": "3.3.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "LGPL-3.0-only",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "punycode",
       "version": "2.3.1",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "pyarrow",
+      "version": "25.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
+    },
+    {
+      "name": "pyasn1",
+      "version": "0.6.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pyasn1-modules",
+      "version": "0.4.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pybase64",
+      "version": "1.4.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pycparser",
+      "version": "3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pydantic",
+      "version": "2.13.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pydantic-core",
+      "version": "2.46.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pydantic-settings",
+      "version": "2.14.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pyee",
+      "version": "13.0.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pygments",
+      "version": "2.20.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pyjwt",
+      "version": "2.15.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pyluach",
+      "version": "2.3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "pyparsing",
+      "version": "3.3.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pypdf",
+      "version": "7.1.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pypika",
+      "version": "0.51.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pypinyin",
+      "version": "0.55.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pyproject-hooks",
+      "version": "1.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pytest",
+      "version": "9.1.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pytest-cov",
+      "version": "7.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "python-dateutil",
+      "version": "2.9.0.post0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 AND BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "python-docx",
+      "version": "1.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "python-dotenv",
+      "version": "1.2.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "python-json-logger",
+      "version": "4.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "python-multipart",
+      "version": "0.0.32",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pytz",
+      "version": "2026.3.post1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "queue-microtask",
@@ -9636,12 +11164,28 @@
       "notice_status": "unknown"
     },
     {
+      "name": "readability-lxml",
+      "version": "0.8.4.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "readdirp",
       "version": "4.1.2",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "realtime",
+      "version": "2.31.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
     },
     {
       "name": "recast",
@@ -9660,12 +11204,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "redis",
+      "version": "8.0.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "referencing",
+      "version": "0.37.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "reflect.getprototypeof",
       "version": "1.0.10",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "regex",
+      "version": "2026.9.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 AND CNRI-Python",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "regexp.prototype.flags",
@@ -9722,6 +11290,30 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
+    },
+    {
+      "name": "requests-oauthlib",
+      "version": "2.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "ISC",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "requests-toolbelt",
+      "version": "1.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "require-from-string",
@@ -9796,6 +11388,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "rich",
+      "version": "15.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "robust-predicates",
       "version": "3.0.3",
       "ecosystem": "npm",
@@ -9836,6 +11436,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "rpds-py",
+      "version": "2026.6.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "ruff",
+      "version": "0.16.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "run-applescript",
       "version": "7.1.0",
       "ecosystem": "npm",
@@ -9858,6 +11474,14 @@
       "metadata_kind": "expression",
       "text": "BSD-3-Clause",
       "notice_status": "unknown"
+    },
+    {
+      "name": "s3transfer",
+      "version": "0.19.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
     },
     {
       "name": "safe-array-concat",
@@ -9908,6 +11532,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "safetensors",
+      "version": "0.8.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "saxes",
       "version": "6.0.0",
       "ecosystem": "npm",
@@ -9930,6 +11562,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "scikit-learn",
+      "version": "1.9.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "scipy",
+      "version": "1.18.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "secure-json-parse",
@@ -9964,6 +11612,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "sentence-transformers",
+      "version": "6.0.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
+    },
+    {
       "name": "set-function-length",
       "version": "1.2.2",
       "ecosystem": "npm",
@@ -9986,6 +11642,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "setuptools",
+      "version": "84.0.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "notice-file-present"
     },
     {
       "name": "shadcn",
@@ -10026,6 +11690,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "shellingham",
+      "version": "1.5.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "ISC",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "side-channel",
@@ -10092,12 +11764,28 @@
       "notice_status": "unknown"
     },
     {
+      "name": "simplejson",
+      "version": "4.1.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT OR AFL-2.1",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "sisteransi",
       "version": "1.0.5",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "six",
+      "version": "1.17.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "slice-ansi",
@@ -10116,12 +11804,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "sniffio",
+      "version": "1.3.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT OR Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "socks",
       "version": "2.8.10",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "sortedcontainers",
+      "version": "2.4.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "soupsieve",
+      "version": "2.9.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "source-map",
@@ -10172,6 +11884,30 @@
       "notice_status": "unknown"
     },
     {
+      "name": "sqlalchemy",
+      "version": "2.0.51",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "sse-starlette",
+      "version": "3.4.6",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "sseclient-py",
+      "version": "1.9.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "stable-hash",
       "version": "0.0.5",
       "ecosystem": "npm",
@@ -10194,6 +11930,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "starlette",
+      "version": "1.3.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "statsmodels",
+      "version": "0.14.6",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "std-env",
@@ -10226,6 +11978,22 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "storage3",
+      "version": "2.31.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "strenum",
+      "version": "0.4.15",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "strictdom",
@@ -10420,6 +12188,30 @@
       "notice_status": "unknown"
     },
     {
+      "name": "supabase",
+      "version": "2.31.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "supabase-auth",
+      "version": "2.31.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "supabase-functions",
+      "version": "2.31.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
       "name": "supports-color",
       "version": "10.2.2",
       "ecosystem": "npm",
@@ -10468,6 +12260,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "sympy",
+      "version": "1.14.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "systeminformation",
       "version": "5.33.19",
       "ecosystem": "npm",
@@ -10482,6 +12282,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "tabulate",
+      "version": "0.10.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "tagged-tag",
@@ -10516,6 +12324,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "tenacity",
+      "version": "9.1.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "terminal-size",
       "version": "4.0.1",
       "ecosystem": "npm",
@@ -10540,12 +12356,28 @@
       "notice_status": "unknown"
     },
     {
+      "name": "threadpoolctl",
+      "version": "3.6.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "throttleit",
       "version": "2.1.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "tiktoken",
+      "version": "0.14.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "tiny-invariant",
@@ -10604,6 +12436,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "tld",
+      "version": "0.13.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "tldts",
       "version": "7.4.28",
       "ecosystem": "npm",
@@ -10628,6 +12468,38 @@
       "notice_status": "unknown"
     },
     {
+      "name": "tokenizers",
+      "version": "0.23.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "tokie",
+      "version": "0.1.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT OR Apache-2.0",
+      "notice_status": "artifact-opened-no-licence-file"
+    },
+    {
+      "name": "toolz",
+      "version": "1.1.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "torch",
+      "version": "2.14.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "tough-cookie",
       "version": "6.1.0",
       "ecosystem": "npm",
@@ -10636,12 +12508,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "tqdm",
+      "version": "4.70.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT AND MPL-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "tr46",
       "version": "6.0.0",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "trafilatura",
+      "version": "2.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "transformers",
+      "version": "5.16.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "tree-kill",
@@ -10658,6 +12554,14 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "triton",
+      "version": "3.8.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "trough",
@@ -10828,6 +12732,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "typer",
+      "version": "0.27.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "typescript",
       "version": "5.9.3",
       "ecosystem": "npm",
@@ -10842,6 +12754,38 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "typing-extensions",
+      "version": "4.16.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "PSF-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "typing-inspection",
+      "version": "0.4.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "tzdata",
+      "version": "2026.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "tzlocal",
+      "version": "5.4.4",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "ufo",
@@ -10988,6 +12932,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "urllib3",
+      "version": "2.7.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "use-callback-ref",
       "version": "1.3.3",
       "ecosystem": "npm",
@@ -11058,6 +13010,30 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
+    },
+    {
+      "name": "uuid-utils",
+      "version": "0.17.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "uvicorn",
+      "version": "0.52.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "uvloop",
+      "version": "0.22.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "validate-npm-package-name",
@@ -11132,6 +13108,22 @@
       "notice_status": "unknown"
     },
     {
+      "name": "watchfiles",
+      "version": "1.2.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "wcwidth",
+      "version": "0.8.3",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "MIT",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "web-namespaces",
       "version": "2.0.1",
       "ecosystem": "npm",
@@ -11162,6 +13154,22 @@
       "metadata_kind": "expression",
       "text": "BSD-2-Clause",
       "notice_status": "unknown"
+    },
+    {
+      "name": "websocket-client",
+      "version": "1.9.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
+      "name": "websockets",
+      "version": "15.0.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "whatwg-mimetype",
@@ -11268,6 +13276,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "wrapt",
+      "version": "2.3.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "ws",
       "version": "7.5.13",
       "ecosystem": "npm",
@@ -11308,6 +13324,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "xlsxwriter",
+      "version": "3.2.9",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "xml-name-validator",
       "version": "5.0.0",
       "ecosystem": "npm",
@@ -11332,12 +13356,36 @@
       "notice_status": "unknown"
     },
     {
+      "name": "xxhash",
+      "version": "3.8.1",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-2-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "yallist",
       "version": "3.1.1",
       "ecosystem": "npm",
       "metadata_kind": "expression",
       "text": "ISC",
       "notice_status": "unknown"
+    },
+    {
+      "name": "yarl",
+      "version": "1.24.5",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "notice-file-present"
+    },
+    {
+      "name": "yfinance",
+      "version": "1.5.2",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
+      "notice_status": "licence-file-present-no-notice"
     },
     {
       "name": "yjs",
@@ -11412,6 +13460,14 @@
       "notice_status": "unknown"
     },
     {
+      "name": "zstandard",
+      "version": "0.25.0",
+      "ecosystem": "pypi",
+      "metadata_kind": "expression",
+      "text": "BSD-3-Clause",
+      "notice_status": "licence-file-present-no-notice"
+    },
+    {
       "name": "zustand",
       "version": "5.1.0",
       "ecosystem": "npm",
@@ -11426,2078 +13482,6 @@
       "metadata_kind": "expression",
       "text": "MIT",
       "notice_status": "unknown"
-    },
-    {
-      "name": "aiohappyeyeballs",
-      "version": "2.7.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "PSF-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "aiohttp",
-      "version": "3.14.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 AND MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "aiosignal",
-      "version": "1.4.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "aiosqlite",
-      "version": "0.22.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "alembic",
-      "version": "1.18.5",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "alpaca-py",
-      "version": "0.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "annotated-doc",
-      "version": "0.0.5",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "annotated-types",
-      "version": "0.8.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "anyio",
-      "version": "4.14.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "ascii-colors",
-      "version": "0.12.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "asgiref",
-      "version": "3.12.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "ast-serialize",
-      "version": "0.6.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "attrs",
-      "version": "26.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "azure-core",
-      "version": "1.41.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "azure-search-documents",
-      "version": "12.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "babel",
-      "version": "2.18.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "bcrypt",
-      "version": "5.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "beautifulsoup4",
-      "version": "4.15.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "boto3",
-      "version": "1.43.90",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "botocore",
-      "version": "1.43.90",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "build",
-      "version": "1.5.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "cffi",
-      "version": "2.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT-0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "chardet",
-      "version": "7.4.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "0BSD",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "charset-normalizer",
-      "version": "3.4.9",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "chonkie",
-      "version": "1.7.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "chonkie-core",
-      "version": "0.10.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT OR Apache-2.0",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "choreographer",
-      "version": "1.3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "chromadb",
-      "version": "1.5.9",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "click",
-      "version": "8.4.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "colorama",
-      "version": "0.4.6",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "colorlog",
-      "version": "6.12.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "configparser",
-      "version": "7.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "contourpy",
-      "version": "1.3.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "courlan",
-      "version": "1.4.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "coverage",
-      "version": "7.15.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "cryptography",
-      "version": "49.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 OR BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "cssselect",
-      "version": "1.5.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "cuda-bindings",
-      "version": "13.3.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "custom",
-      "text": "LicenseRef-NVIDIA-SOFTWARE-LICENSE",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "cuda-pathfinder",
-      "version": "1.8.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "curl-cffi",
-      "version": "0.15.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "cycler",
-      "version": "0.12.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "datasets",
-      "version": "5.0.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "dateparser",
-      "version": "1.4.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "ddgs",
-      "version": "9.16.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "deprecation",
-      "version": "2.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "dill",
-      "version": "0.4.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "distro",
-      "version": "1.9.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "durationpy",
-      "version": "0.10",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "exchange-calendars",
-      "version": "4.13.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "fakeredis",
-      "version": "2.37.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "fastapi",
-      "version": "0.141.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "filelock",
-      "version": "3.32.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "flatbuffers",
-      "version": "25.12.19",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "fonttools",
-      "version": "4.63.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "frozenlist",
-      "version": "1.8.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "fsspec",
-      "version": "2026.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "google-api-core",
-      "version": "2.36.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "google-auth",
-      "version": "2.57.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "google-genai",
-      "version": "2.22.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "googleapis-common-protos",
-      "version": "1.75.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "greenlet",
-      "version": "3.5.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT AND PSF-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "grpcio",
-      "version": "1.83.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "h11",
-      "version": "0.16.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "h2",
-      "version": "4.4.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "hf-xet",
-      "version": "1.5.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "hpack",
-      "version": "4.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "htmldate",
-      "version": "1.10.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "httpcore",
-      "version": "1.0.9",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "httptools",
-      "version": "0.8.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "httpx",
-      "version": "0.28.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "httpx-sse",
-      "version": "0.4.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "huggingface-hub",
-      "version": "1.25.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "hyperframe",
-      "version": "6.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "idna",
-      "version": "3.18",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "importlib-resources",
-      "version": "7.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "iniconfig",
-      "version": "2.3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "isodate",
-      "version": "0.7.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "jinja2",
-      "version": "3.1.6",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "jiter",
-      "version": "0.16.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "jmespath",
-      "version": "1.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "joblib",
-      "version": "1.5.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "json-repair",
-      "version": "0.63.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "jsonpatch",
-      "version": "1.33",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "jsonpointer",
-      "version": "3.1.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "jsonschema",
-      "version": "4.26.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "jsonschema-specifications",
-      "version": "2025.9.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "justext",
-      "version": "3.0.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "kaleido",
-      "version": "1.3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "kiwisolver",
-      "version": "1.5.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "korean-lunar-calendar",
-      "version": "0.4.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "kubernetes",
-      "version": "36.0.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langchain-core",
-      "version": "1.5.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "langchain-protocol",
-      "version": "0.0.18",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langgraph",
-      "version": "1.2.10",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langgraph-checkpoint",
-      "version": "4.1.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langgraph-checkpoint-postgres",
-      "version": "3.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langgraph-checkpoint-sqlite",
-      "version": "3.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langgraph-prebuilt",
-      "version": "1.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langgraph-sdk",
-      "version": "0.4.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "langsmith",
-      "version": "0.10.12",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "librt",
-      "version": "0.13.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "lightrag-hku",
-      "version": "1.5.7",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "logistro",
-      "version": "2.0.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "lxml",
-      "version": "6.1.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "lxml-html-clean",
-      "version": "0.4.5",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "mako",
-      "version": "1.3.12",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "markdown-it-py",
-      "version": "4.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "markdownify",
-      "version": "1.2.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "markupsafe",
-      "version": "3.0.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "matplotlib",
-      "version": "3.11.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "mcp",
-      "version": "1.29.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "mdurl",
-      "version": "0.1.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "mmh3",
-      "version": "5.2.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "model2vec",
-      "version": "0.9.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "mpmath",
-      "version": "1.3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "msgpack",
-      "version": "1.2.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "msgspec",
-      "version": "0.21.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "multidict",
-      "version": "6.7.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "multiprocess",
-      "version": "0.70.19",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "multitasking",
-      "version": "0.0.13",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "mypy",
-      "version": "2.3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "mypy-extensions",
-      "version": "1.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "narwhals",
-      "version": "2.24.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "networkx",
-      "version": "3.6.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "numpy",
-      "version": "2.5.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "nvidia-nvtx",
-      "version": "13.0.85",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "oauthlib",
-      "version": "3.3.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "onnxruntime",
-      "version": "1.28.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "openai",
-      "version": "2.50.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-api",
-      "version": "1.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-exporter-otlp",
-      "version": "1.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-exporter-otlp-proto-common",
-      "version": "1.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-exporter-otlp-proto-grpc",
-      "version": "1.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-exporter-otlp-proto-http",
-      "version": "1.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-instrumentation",
-      "version": "0.65b0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-instrumentation-asgi",
-      "version": "0.65b0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-instrumentation-fastapi",
-      "version": "0.65b0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-instrumentation-httpx",
-      "version": "0.65b0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-proto",
-      "version": "1.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-sdk",
-      "version": "1.44.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-semantic-conventions",
-      "version": "0.65b0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "opentelemetry-util-http",
-      "version": "0.65b0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "optuna",
-      "version": "4.9.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "ormsgpack",
-      "version": "1.12.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 OR MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "overrides",
-      "version": "7.7.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "packaging",
-      "version": "26.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 OR BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pandas",
-      "version": "3.0.5",
-      "ecosystem": "pypi",
-      "metadata_kind": "prose",
-      "text": "",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "patsy",
-      "version": "1.0.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause AND PSF-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pdfminer-six",
-      "version": "20260107",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pdfplumber",
-      "version": "0.11.10",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pillow",
-      "version": "13.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT-CMU",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pipmaster",
-      "version": "1.1.13",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "platformdirs",
-      "version": "4.11.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "playwright",
-      "version": "1.61.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "plotly",
-      "version": "6.9.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pluggy",
-      "version": "1.6.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "polars",
-      "version": "1.44.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "polars-runtime-32",
-      "version": "1.44.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "postgrest",
-      "version": "2.31.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "primp",
-      "version": "2.0.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "prometheus-client",
-      "version": "0.26.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 AND BSD-2-Clause",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "propcache",
-      "version": "0.5.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "proto-plus",
-      "version": "1.28.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "protobuf",
-      "version": "7.35.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pyarrow",
-      "version": "25.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "pyasn1",
-      "version": "0.6.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pyasn1-modules",
-      "version": "0.4.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pybase64",
-      "version": "1.4.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pycparser",
-      "version": "3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pydantic",
-      "version": "2.13.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pydantic-core",
-      "version": "2.46.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pydantic-settings",
-      "version": "2.14.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pyee",
-      "version": "13.0.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pygments",
-      "version": "2.20.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pyjwt",
-      "version": "2.15.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pyluach",
-      "version": "2.3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "pyparsing",
-      "version": "3.3.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pypdfium2",
-      "version": "5.12.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "non-expression",
-      "text": "",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pypika",
-      "version": "0.51.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pypinyin",
-      "version": "0.55.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pyproject-hooks",
-      "version": "1.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pytest",
-      "version": "9.1.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pytest-cov",
-      "version": "7.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "python-dateutil",
-      "version": "2.9.0.post0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 AND BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "python-docx",
-      "version": "1.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "python-dotenv",
-      "version": "1.2.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "python-json-logger",
-      "version": "4.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "python-multipart",
-      "version": "0.0.32",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pytz",
-      "version": "2026.3.post1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "pyyaml",
-      "version": "6.0.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "readability-lxml",
-      "version": "0.8.4.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "realtime",
-      "version": "2.31.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "redis",
-      "version": "8.0.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "referencing",
-      "version": "0.37.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "regex",
-      "version": "2026.9.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 AND CNRI-Python",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "requests",
-      "version": "2.34.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "requests-oauthlib",
-      "version": "2.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "ISC",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "requests-toolbelt",
-      "version": "1.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "rich",
-      "version": "15.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "rpds-py",
-      "version": "2026.6.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "ruff",
-      "version": "0.16.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "s3transfer",
-      "version": "0.19.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "safetensors",
-      "version": "0.8.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "scikit-learn",
-      "version": "1.9.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "scipy",
-      "version": "1.18.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "sentence-transformers",
-      "version": "6.0.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "setuptools",
-      "version": "84.0.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "shellingham",
-      "version": "1.5.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "ISC",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "simplejson",
-      "version": "4.1.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT OR AFL-2.1",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "six",
-      "version": "1.17.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "sniffio",
-      "version": "1.3.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT OR Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "sortedcontainers",
-      "version": "2.4.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "soupsieve",
-      "version": "2.9.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "sqlalchemy",
-      "version": "2.0.51",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "sse-starlette",
-      "version": "3.4.6",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "sseclient-py",
-      "version": "1.9.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "starlette",
-      "version": "1.3.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "statsmodels",
-      "version": "0.14.6",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "storage3",
-      "version": "2.31.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "strenum",
-      "version": "0.4.15",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "supabase",
-      "version": "2.31.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "supabase-auth",
-      "version": "2.31.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "supabase-functions",
-      "version": "2.31.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "sympy",
-      "version": "1.14.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tabulate",
-      "version": "0.10.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tenacity",
-      "version": "9.1.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "threadpoolctl",
-      "version": "3.6.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tiktoken",
-      "version": "0.14.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tld",
-      "version": "0.13.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MPL-1.1 OR GPL-2.0-only OR LGPL-2.1-or-later",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tokenizers",
-      "version": "0.23.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "tokie",
-      "version": "0.1.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT OR Apache-2.0",
-      "notice_status": "artifact-opened-no-licence-file"
-    },
-    {
-      "name": "toolz",
-      "version": "1.1.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "torch",
-      "version": "2.14.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0 AND Apache-2.0 WITH LLVM-exception AND BSD-2-Clause AND BSD-3-Clause AND BSL-1.0 AND MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "trafilatura",
-      "version": "2.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "transformers",
-      "version": "5.16.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "triton",
-      "version": "3.8.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "typer",
-      "version": "0.27.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "typing-extensions",
-      "version": "4.16.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "PSF-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "typing-inspection",
-      "version": "0.4.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tzdata",
-      "version": "2026.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tzlocal",
-      "version": "5.4.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "urllib3",
-      "version": "2.7.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "uuid-utils",
-      "version": "0.17.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "uvicorn",
-      "version": "0.52.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "uvloop",
-      "version": "0.22.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "watchfiles",
-      "version": "1.2.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "wcwidth",
-      "version": "0.8.3",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "websocket-client",
-      "version": "1.9.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "websockets",
-      "version": "15.0.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "wrapt",
-      "version": "2.3.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "xlsxwriter",
-      "version": "3.2.9",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "xxhash",
-      "version": "3.8.1",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-2-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "yarl",
-      "version": "1.24.5",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "notice-file-present"
-    },
-    {
-      "name": "yfinance",
-      "version": "1.5.2",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "Apache-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "zstandard",
-      "version": "0.25.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "BSD-3-Clause",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "certifi",
-      "version": "2026.10.23",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MPL-2.0",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "psycopg",
-      "version": "3.3.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "LGPL-3.0-only",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "psycopg-binary",
-      "version": "3.3.4",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "LGPL-3.0-only",
-      "notice_status": "licence-file-present-no-notice"
-    },
-    {
-      "name": "tqdm",
-      "version": "4.70.0",
-      "ecosystem": "pypi",
-      "metadata_kind": "expression",
-      "text": "MIT AND MPL-2.0",
-      "notice_status": "licence-file-present-no-notice"
     }
   ]
 }
