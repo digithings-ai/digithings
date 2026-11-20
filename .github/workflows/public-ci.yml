@@ -58,7 +58,15 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           version: "0.12.24"
-          enable-cache: true
+          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
+          # persistent volume (runner options already mount local-ci-cache
+          # there). enable-cache false skips the Actions cache, whose saved
+          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
+          # runner has no such volume: the path is empty and dies with the VM.
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - name: Show uv cache dir
+        run: uv cache dir
       - name: Install lint tooling from lockfile
         run: uv sync --frozen --all-packages
       - name: Ruff
@@ -140,7 +148,15 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           version: "0.12.24"
-          enable-cache: true
+          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
+          # persistent volume (runner options already mount local-ci-cache
+          # there). enable-cache false skips the Actions cache, whose saved
+          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
+          # runner has no such volume: the path is empty and dies with the VM.
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - name: Show uv cache dir
+        run: uv cache dir
       - name: Install from lockfile
         env:
           # Fail a stalled PyPI connection in ~1m instead of hanging the job.
@@ -200,7 +216,15 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           version: "0.12.24"
-          enable-cache: true
+          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
+          # persistent volume (runner options already mount local-ci-cache
+          # there). enable-cache false skips the Actions cache, whose saved
+          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
+          # runner has no such volume: the path is empty and dies with the VM.
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - name: Show uv cache dir
+        run: uv cache dir
       - name: Install the public runtime without Chroma
         # `all` re-adds Chroma through digisearch[chroma], so exclude both the
         # named extra and the meta-extra. This is the supported public install.
@@ -304,7 +328,15 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with:
           version: "0.12.24"
-          enable-cache: true
+          # setup-uv always exports UV_CACHE_DIR. Point it at the runner's
+          # persistent volume (runner options already mount local-ci-cache
+          # there). enable-cache false skips the Actions cache, whose saved
+          # entry was a 395 KB stub and never held the wheels. A GitHub-hosted
+          # runner has no such volume: the path is empty and dies with the VM.
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - name: Show uv cache dir
+        run: uv cache dir
       - name: Licence gate unit tests
         run: python3 -m unittest discover -s ci/licence-gate -p 'test_*.py'
       - name: Published-image licence gate
