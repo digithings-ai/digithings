@@ -922,28 +922,23 @@ class TierEncodingTests(unittest.TestCase):
         self.assertEqual(lg.validate_tier_record(record, "tier-b"), "tier-record-invalid")
 
     def test_interim_acceptance_is_bound_and_caveated(self) -> None:
-        # L2: the pypdfium2 fallback is data-bound, discloses the icu caveat
-        # and names the pending replacement.
-        record = lg.INTERIM_ACCEPTANCES["pypdfium2@5.12.1"]
-        row = {
-            "metadata_kind": "non-expression",
-            "text": "",
-            "name": "pypdfium2",
-            "version": "5.12.1",
-            "notice_status": "licence-file-present-no-notice",
+        # L2: #239 retired the pypdfium2 interim. Shape validation still
+        # requires caveat+replacement when an interim record is presented.
+        self.assertEqual(lg.INTERIM_ACCEPTANCES, {})
+        record = {
+            "ecosystem": "pypi",
+            "tier": "A-interim",
+            "licence": "Apache-2.0 OR BSD-3-Clause",
+            "artifact_sha256": "a" * 64,
+            "necessity_record": "ci/licence-gate/evidence/pypdfium2.md",
+            "conditions": {"unmodified": True, "dynamic_link": True, "notice_id": "x@1"},
+            "caveat": "GPL Autoconf carve-out example",
+            "replacement": "swap to pypdf",
         }
-        entry = self._entry("pypdfium2", "5.12.1", record["artifact_sha256"])
-        decision = lg.resolve_tier(row, entry, [record["artifact_sha256"]])
-        self.assertTrue(decision.accepted)
-        self.assertEqual(decision.reason, "interim-accepted")
-        self.assertIn("GPL", record["caveat"])
-        self.assertIn("Autoconf", record["caveat"])
-        self.assertIn("pypdf", record["replacement"])
+        self.assertIsNone(lg.validate_tier_record(record, "interim"))
         broken = dict(record)
         broken["caveat"] = ""
         self.assertEqual(lg.validate_tier_record(broken, "interim"), "tier-record-invalid")
-        missing = lg.resolve_tier(row, None, [record["artifact_sha256"]])
-        self.assertEqual(missing.reason, "tier-notice-missing")
 
     def test_not_shipped_row_passes_inventory_but_not_a_published_closure(self) -> None:
         record = lg.NOT_SHIPPED["tld@0.13.2"]
@@ -1086,9 +1081,17 @@ class TierLicenceBindingTests(unittest.TestCase):
                 self.assertIsNone(lg.validate_tier_record(record, "tier-b"))
 
     def test_interim_licence_is_required_and_must_be_approved(self) -> None:
-        record = self._record("pypdfium2@5.12.1", lg.INTERIM_ACCEPTANCES)
-        # The bindings are Apache-2.0 OR BSD-3-Clause (evidence/pypdfium2.md).
-        self.assertEqual(record["licence"], "Apache-2.0 OR BSD-3-Clause")
+        # Synthetic interim: table is empty after #239, but validation still applies.
+        record = {
+            "ecosystem": "pypi",
+            "tier": "A-interim",
+            "licence": "Apache-2.0 OR BSD-3-Clause",
+            "artifact_sha256": "a" * 64,
+            "necessity_record": "ci/licence-gate/evidence/pypdfium2.md",
+            "conditions": {"unmodified": True, "dynamic_link": True, "notice_id": "x@1"},
+            "caveat": "example caveat",
+            "replacement": "swap to pypdf",
+        }
         self.assertIsNone(lg.validate_tier_record(record, "interim"))
         record["licence"] = "MPL-2.0"
         self.assertEqual(lg.validate_tier_record(record, "interim"), "tier-licence-invalid")
