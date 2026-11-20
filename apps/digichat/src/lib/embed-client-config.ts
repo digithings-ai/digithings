@@ -43,6 +43,8 @@ export type EmbedTenantClientConfig = {
   theme: "dark" | "light";
   /** assistant-ui Thread layout. See thread-skins.ts */
   skin?: ThreadSkin;
+  /** Design-kit palette id for the pinned embed document; mirrors embed tenant `palette`. */
+  palette?: string;
   accent: { color: string; foreground: string } | null;
   /** Tenant heading/body faces (src/lib/tenant-fonts.ts); null when unset. */
   fonts: TenantFonts | null;
@@ -190,6 +192,7 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     gateMode: cfg.gateMode,
     theme: cfg.theme,
     skin: cfg.skin ?? defaultThreadSkinForTenant({ slug: cfg.slug }),
+    ...(cfg.palette ? { palette: cfg.palette } : {}),
     accent: cfg.accent ?? null,
     fonts: cfg.fonts ?? null,
     colors: cfg.colors ?? null,

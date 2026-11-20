@@ -323,8 +323,20 @@ describe("embed /theme pick (2.6.6)", () => {
     expect(
       resolveEmbedPalette({ pick: null, parent: null, url: "dracula", site: "nord" }),
     ).toBe("dracula");
+    expect(
+      resolveEmbedPalette({ pick: null, parent: null, url: null, tenant: "datatap", site: "nord" }),
+    ).toBe("datatap");
+    expect(
+      resolveEmbedPalette({
+        pick: null,
+        parent: null,
+        url: "dracula",
+        tenant: "datatap",
+        site: "nord",
+      }),
+    ).toBe("dracula");
     expect(resolveEmbedPalette({ pick: null, parent: null, site: "nord" })).toBe("nord");
-    // A parent message that names no palette clears back to the default look.
+    // Parent theme-only sync keeps URL/tenant palette; parent palette still wins.
     expect(
       resolveEmbedPalette({
         pick: null,
@@ -333,7 +345,39 @@ describe("embed /theme pick (2.6.6)", () => {
         url: "dracula",
         site: "nord",
       }),
-    ).toBe("default");
+    ).toBe("dracula");
+    expect(
+      resolveEmbedPalette({
+        pick: null,
+        parent: null,
+        parentSeen: true,
+        url: null,
+        tenant: "datatap",
+        site: "nord",
+      }),
+    ).toBe("datatap");
+  });
+
+  it("keeps tenant palette after parent theme-only sync (hydration parity)", () => {
+    const palette = resolveEmbedPalette({
+      pick: null,
+      parent: null,
+      parentSeen: true,
+      url: null,
+      tenant: "datatap",
+    });
+    expect(palette).toBe("datatap");
+    const attrs = new Map<string, string>();
+    const doc = {
+      documentElement: {
+        setAttribute: (k: string, v: string) => void attrs.set(k, v),
+        removeAttribute: (k: string) => void attrs.delete(k),
+        getAttribute: (k: string) => attrs.get(k) ?? null,
+      },
+      querySelector: () => null,
+    } as unknown as Document;
+    applyEmbedPalette(palette, "light", doc);
+    expect(attrs.get("data-palette")).toBe("datatap");
   });
 
   it("paints the palette and keeps theme-color in step", () => {

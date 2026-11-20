@@ -43,11 +43,20 @@ describe("normalizeEmbedHost", () => {
 });
 
 describe("parseEmbedTenants", () => {
-  it("refuses a palette: an embed owns its theme, so the key could never paint", () => {
+  it("parses a registry palette id on an embed tenant", () => {
     const base = JSON.parse(VALID) as Record<string, Record<string, unknown>>;
     const [host] = Object.keys(base);
-    base[host].palette = "dracula";
-    expect(() => parseEmbedTenants(JSON.stringify(base))).toThrow(/palette is not supported on embeds/);
+    base[host].palette = "datatap";
+    expect(parseEmbedTenants(JSON.stringify(base)).get(host)?.palette).toBe("datatap");
+  });
+
+  it("accepts palette default and rejects an unknown id", () => {
+    const base = JSON.parse(VALID) as Record<string, Record<string, unknown>>;
+    const [host] = Object.keys(base);
+    base[host].palette = "default";
+    expect(parseEmbedTenants(JSON.stringify(base)).get(host)?.palette).toBe("default");
+    base[host].palette = "not-a-palette";
+    expect(() => parseEmbedTenants(JSON.stringify(base))).toThrow(/palette must be "default" or one of:/);
   });
 
   it("accepts tenant colors and refuses a bad hex (tenant-colors.ts)", () => {

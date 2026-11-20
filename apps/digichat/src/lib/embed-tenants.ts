@@ -61,6 +61,7 @@ import {
   threadSkinChoices,
   type ThreadSkin,
 } from "@digithings-ai/ui/chat/skins";
+import { isPaletteId, PALETTE_IDS, type PaletteId } from "@digithings-ai/ui/theme";
 
 const PAGE_CONTEXT_MODES: readonly PageContextMode[] = ["off", "silent", "visible"];
 const LANGUAGE_CODES = new Set(LANGUAGES.map((l) => l.code));
@@ -179,6 +180,12 @@ export type EmbedTenantConfig = {
   defaultLanguage?: string;
   /** Which vendored assistant-ui Thread to mount. */
   skin?: ThreadSkin;
+  /**
+   * Default design-kit palette for pinned embed documents (`packages/ui/design/palettes.css`).
+   * `default` or omit: skin tokens only. Visitor `/theme`, parent `postMessage`, and `?palette=`
+   * still win over this default.
+   */
+  palette?: PaletteId | "default";
   accent?: { color: string; foreground: string };
   /** Heading and body faces, as font variables only (src/lib/tenant-fonts.ts). */
   fonts?: TenantFonts;
@@ -813,11 +820,21 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
   if (v.scroll !== undefined && scrollMode !== "follow" && scrollMode !== "free") {
     throw new Error(`${ctx}: scroll.mode must be "follow" or "free"`);
   }
-  // An embed pins its own document theme (embed-route-shell), so a tenant
-  // palette could never paint. Refuse it rather than accept a no-op key; the
-  // deploy YAML's chrome.palette works for mode: app.
+  let palette: EmbedTenantConfig["palette"];
   if (v.palette !== undefined) {
-    throw new Error(`${ctx}: palette is not supported on embeds (the embed owns its theme)`);
+    if (typeof v.palette !== "string") {
+      throw new Error(`${ctx}: palette must be a string`);
+    }
+    const id = v.palette.trim().toLowerCase();
+    if (id === "default") {
+      palette = "default";
+    } else if (isPaletteId(id)) {
+      palette = id;
+    } else {
+      throw new Error(
+        `${ctx}: palette must be "default" or one of: ${[...PALETTE_IDS, "default"].join(", ")}`,
+      );
+    }
   }
   if (
     v.searchEngine !== undefined &&
@@ -1064,6 +1081,7 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
         slug: v.slug,
         aliases: v.aliases as string[] | undefined,
       }),
+    ...(palette ? { palette } : {}),
     accent,
     ...(fonts ? { fonts } : {}),
     ...(colors ? { colors } : {}),
