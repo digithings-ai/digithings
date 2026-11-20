@@ -1,0 +1,264 @@
+{
+  "licenseListVersion": "8791eda",
+  "releaseDate": "2026-10-28T00:00:00Z",
+  "exceptions": [
+    {
+      "licenseExceptionId": "389-exception"
+    },
+    {
+      "licenseExceptionId": "Asterisk-exception"
+    },
+    {
+      "licenseExceptionId": "Asterisk-linking-protocols-exception"
+    },
+    {
+      "licenseExceptionId": "Autoconf-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "Autoconf-exception-3.0"
+    },
+    {
+      "licenseExceptionId": "Autoconf-exception-generic"
+    },
+    {
+      "licenseExceptionId": "Autoconf-exception-generic-3.0"
+    },
+    {
+      "licenseExceptionId": "Autoconf-exception-macro"
+    },
+    {
+      "licenseExceptionId": "Bison-exception-1.24"
+    },
+    {
+      "licenseExceptionId": "Bison-exception-2.2"
+    },
+    {
+      "licenseExceptionId": "Bootloader-exception"
+    },
+    {
+      "licenseExceptionId": "CGAL-linking-exception"
+    },
+    {
+      "licenseExceptionId": "Classpath-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "Classpath-exception-2.0-short"
+    },
+    {
+      "licenseExceptionId": "CLISP-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "cryptsetup-OpenSSL-exception"
+    },
+    {
+      "licenseExceptionId": "Digia-Qt-LGPL-exception-1.1"
+    },
+    {
+      "licenseExceptionId": "DigiRule-FOSS-exception"
+    },
+    {
+      "licenseExceptionId": "eCos-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "erlang-otp-linking-exception"
+    },
+    {
+      "licenseExceptionId": "Fawkes-Runtime-exception"
+    },
+    {
+      "licenseExceptionId": "FLTK-exception"
+    },
+    {
+      "licenseExceptionId": "fmt-exception"
+    },
+    {
+      "licenseExceptionId": "Font-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "freertos-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "GCC-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "GCC-exception-2.0-note"
+    },
+    {
+      "licenseExceptionId": "GCC-exception-3.1"
+    },
+    {
+      "licenseExceptionId": "Gmsh-exception"
+    },
+    {
+      "licenseExceptionId": "GNAT-exception"
+    },
+    {
+      "licenseExceptionId": "GNOME-examples-exception"
+    },
+    {
+      "licenseExceptionId": "GNU-compiler-exception"
+    },
+    {
+      "licenseExceptionId": "gnu-javamail-exception"
+    },
+    {
+      "licenseExceptionId": "Google-Patent-WebM"
+    },
+    {
+      "licenseExceptionId": "GPL-3.0-389-ds-base-exception"
+    },
+    {
+      "licenseExceptionId": "GPL-3.0-interface-exception"
+    },
+    {
+      "licenseExceptionId": "GPL-3.0-linking-exception"
+    },
+    {
+      "licenseExceptionId": "GPL-3.0-linking-source-exception"
+    },
+    {
+      "licenseExceptionId": "GPL-CC-1.0"
+    },
+    {
+      "licenseExceptionId": "GStreamer-exception-2005"
+    },
+    {
+      "licenseExceptionId": "GStreamer-exception-2008"
+    },
+    {
+      "licenseExceptionId": "harbour-exception"
+    },
+    {
+      "licenseExceptionId": "i2p-gpl-java-exception"
+    },
+    {
+      "licenseExceptionId": "Independent-modules-exception"
+    },
+    {
+      "licenseExceptionId": "KiCad-libraries-exception"
+    },
+    {
+      "licenseExceptionId": "kvirc-openssl-exception"
+    },
+    {
+      "licenseExceptionId": "LGPL-3.0-linking-exception"
+    },
+    {
+      "licenseExceptionId": "libpri-OpenH323-exception"
+    },
+    {
+      "licenseExceptionId": "Libtool-exception"
+    },
+    {
+      "licenseExceptionId": "Linux-syscall-note"
+    },
+    {
+      "licenseExceptionId": "LLGPL"
+    },
+    {
+      "licenseExceptionId": "LLVM-exception"
+    },
+    {
+      "licenseExceptionId": "LZMA-exception"
+    },
+    {
+      "licenseExceptionId": "mif-exception"
+    },
+    {
+      "licenseExceptionId": "mxml-exception"
+    },
+    {
+      "licenseExceptionId": "Nokia-Qt-exception-1.1"
+    },
+    {
+      "licenseExceptionId": "OCaml-LGPL-linking-exception"
+    },
+    {
+      "licenseExceptionId": "OCCT-exception-1.0"
+    },
+    {
+      "licenseExceptionId": "OpenJDK-assembly-exception-1.0"
+    },
+    {
+      "licenseExceptionId": "openvpn-openssl-exception"
+    },
+    {
+      "licenseExceptionId": "PCRE2-exception"
+    },
+    {
+      "licenseExceptionId": "polyparse-exception"
+    },
+    {
+      "licenseExceptionId": "PS-or-PDF-font-exception-20170817"
+    },
+    {
+      "licenseExceptionId": "QPL-1.0-INRIA-2004-exception"
+    },
+    {
+      "licenseExceptionId": "Qt-GPL-exception-1.0"
+    },
+    {
+      "licenseExceptionId": "Qt-LGPL-exception-1.1"
+    },
+    {
+      "licenseExceptionId": "Qwt-exception-1.0"
+    },
+    {
+      "licenseExceptionId": "romic-exception"
+    },
+    {
+      "licenseExceptionId": "RRDtool-FLOSS-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "rsync-linking-exception"
+    },
+    {
+      "licenseExceptionId": "SANE-exception"
+    },
+    {
+      "licenseExceptionId": "SHL-2.0"
+    },
+    {
+      "licenseExceptionId": "SHL-2.1"
+    },
+    {
+      "licenseExceptionId": "Simple-Library-Usage-exception"
+    },
+    {
+      "licenseExceptionId": "Spelling-Provider-LGPL-exception"
+    },
+    {
+      "licenseExceptionId": "sqlitestudio-OpenSSL-exception"
+    },
+    {
+      "licenseExceptionId": "stunnel-exception"
+    },
+    {
+      "licenseExceptionId": "SWI-exception"
+    },
+    {
+      "licenseExceptionId": "Swift-exception"
+    },
+    {
+      "licenseExceptionId": "Texinfo-exception"
+    },
+    {
+      "licenseExceptionId": "u-boot-exception-2.0"
+    },
+    {
+      "licenseExceptionId": "UBDL-exception"
+    },
+    {
+      "licenseExceptionId": "Universal-FOSS-exception-1.0"
+    },
+    {
+      "licenseExceptionId": "vsftpd-openssl-exception"
+    },
+    {
+      "licenseExceptionId": "WxWindows-exception-3.1"
+    },
+    {
+      "licenseExceptionId": "x11vnc-openssl-exception"
+    }
+  ]
+}

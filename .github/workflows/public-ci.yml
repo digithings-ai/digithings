@@ -294,12 +294,30 @@ jobs:
         working-directory: packages/durable-object-reconnect
         run: npx vitest run
 
+  licence:
+    needs: scope
+    if: needs.scope.outputs.public == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.24"
+          enable-cache: true
+      - name: Licence gate unit tests
+        run: python3 -m unittest discover -s ci/licence-gate -p 'test_*.py'
+      - name: Published-image licence gate
+        # Lockfile plus vendored SPDX data. No secrets. The exit is the gate
+        # exit: 0 clean, 1 findings, 2 cannot evaluate.
+        run: python3 ci/licence-gate/run_licence_gate.py
+
   # Single required context for forge branch protection (and a stable name if
   # GitHub ever re-enables Actions). Aggregates the public jobs, including
   # `tui` (#167). Monorepo checkouts skip the jobs via `scope`, so gate
   # succeeds when they are skipped as well as when they succeed.
   gate:
-    needs: [scope, lint, secrets, unit, no-chroma, tui]
+    needs: [scope, lint, secrets, unit, no-chroma, tui, licence]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -313,7 +331,8 @@ jobs:
             "secrets:${{ needs.secrets.result }}" \
             "unit:${{ needs.unit.result }}" \
             "no-chroma:${{ needs.no-chroma.result }}" \
-            "tui:${{ needs.tui.result }}"
+            "tui:${{ needs.tui.result }}" \
+            "licence:${{ needs.licence.result }}"
           do
             name="${pair%%:*}"
             result="${pair##*:}"
