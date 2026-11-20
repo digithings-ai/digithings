@@ -20,6 +20,20 @@ Corresponding source for every GPL/LGPL source package, at the exact
 version shipped in this image, is listed as snapshot.debian.org .dsc
 URLs in digisearch/debian-source-route.md, shipped next to this NOTICE.
 
+THIRD-PARTY COMPONENTS ADDED BY digisearch/Dockerfile
+
+    curl (Debian package)   curl licence (MIT/X-style); Debian copyright also
+                            lists OLDAP-2.8 and ISC for parts
+    ca-certificates         MPL-2.0 (Mozilla certificate data) and GPL-2+
+                            (Debian scripts)
+    pip, with vendored      MIT; vendored packages carry MIT, BSD, Apache-2.0,
+    packages                PSF-2.0, ISC and MPL-2.0 (certifi) licences
+    uv 0.12.24              MIT OR Apache-2.0
+
+Licence texts ship in the image with each component: Debian packages under
+/usr/share/doc/<package>/copyright, Python packages in their .dist-info
+directories.
+
 WRITTEN OFFER FOR SOURCE CODE
 
 For a period of at least three (3) years from the date this image is first

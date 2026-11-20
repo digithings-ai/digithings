@@ -43,6 +43,8 @@ COPY digillm/pyproject.toml digillm/ARCHITECTURE.md ./digillm/
 COPY digisearch/pyproject.toml digisearch/ARCHITECTURE.md ./digisearch/
 COPY digisearch/src ./digisearch/src
 COPY digisearch/seeds ./digisearch/seeds
+# Licence notice and Debian source route travel with the image (GPL/LGPL written offer).
+COPY digisearch/NOTICE digisearch/debian-source-route.md digisearch/debian-packages.tsv ./digisearch/
 WORKDIR /app/digisearch
 # [server] = FastAPI/uvicorn/mcp/typer/digikey/digibot + json logging (base is now light);
 # [ingestion] = parser deps incl. pypdf for PDF ingest; [azure]+[minilm] backend;

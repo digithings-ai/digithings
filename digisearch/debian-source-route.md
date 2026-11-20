@@ -3,7 +3,7 @@
 Base: `python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b`
 (Python 3.12.16-slim-trixie, Debian 13 trixie). develop SHA `35c57abbee9f3a42c2a1c8de1cd3dcd6334bd8b8`.
 
-Every GPL/LGPL-flagged binary package in `packages.tsv` maps to one of the 54
+Every GPL/LGPL-flagged binary package in `debian-packages.tsv` (this directory; columns: binary package, binary version, source package, source version) maps to one of the 54
 source packages below. Each URL is the exact `.dsc` for the shipped **source
 version**, taken from the version's snapshot.debian.org package page (earliest
 `/archive/debian/` snapshot listed). The `.dsc` lists and hashes every orig

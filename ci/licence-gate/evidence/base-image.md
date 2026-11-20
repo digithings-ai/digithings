@@ -14,7 +14,7 @@ Source: Scrubbed summary of the necessity leaf `.agent-tmp/necessity/base-image/
 ## Licence facts (verified against Debian trixie copyright files)
 
 - **12 GPL packages**: bash 5.2.37-2, coreutils 9.7-3, dpkg 1.22.22, apt 3.0.4, tar 1.35+dfsg-3.1, sed 4.9-2+deb13u1, grep 3.11-4, gzip 1.13-1+deb13u1, findutils 4.10.0-3, diffutils 1:3.10-4, debianutils 5.23.2, readline 8.2-6 (GPL-3+ except dpkg/apt/debianutils at GPL-2+).
-- **1 LGPL**: glibc 2.41-12+deb13u5, LGPL-2.1+ with GPL-2+ utilities and link exceptions.
+- **1 LGPL**: glibc 2.41-12+deb13u4, LGPL-2.1+ with GPL-2+ utilities and link exceptions.
 - ca-certificates — MPL-2.0 (mozilla certdata.txt) plus GPL-2+ debian scripts; xz-utils/liblzma 5.8.1 — liblzma 0BSD, tools GPL-2+.
 - Permissive: dash 0.5.12-12 (BSD-3-Clause), ncurses (MIT/X11), openssl 3.5.7 (Apache-2.0), pcre2 (BSD-3-Clause), zlib, sqlite3 (public domain), tzdata (public domain).
 - libffi 3.4.8 — Expat, with some files tri-licensed MPL-1.1 OR GPL-2+ OR LGPL-2.1+ (an election is available). netbase licence not fetched (commonly GPL-2+), UNVERIFIED.
