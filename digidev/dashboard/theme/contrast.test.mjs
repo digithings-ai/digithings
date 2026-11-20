@@ -24,6 +24,10 @@ const REGISTRY =
 const KIT_TOKENS =
   '/Users/chrisstefan/Code/digithings/packages/design/tokens.css';
 
+// Set when this file is spawned by its own portability guard below, so the
+// guard does not recurse into itself.
+const IS_CHILD = process.env.DIGIDEV_CONTRAST_TEST_CHILD === '1';
+
 // design-spec 8.1, in the order Appendix A lists them.
 const PALETTES = [
   'default', 'aura', 'ayu', 'catppuccin', 'catppuccin-frappe',
@@ -123,6 +127,48 @@ const ensureBuilt = () => {
   if (!built) built = buildOrFail();
   return built;
 };
+
+// --- 0. portability guards --------------------------------------------------
+// Registered in the parent process only; the child spawned by the second
+// guard carries DIGIDEV_CONTRAST_TEST_CHILD and skips them to avoid recursion.
+if (!IS_CHILD) {
+  test('theme builders carry no private machine paths', () => {
+    // Markers are assembled so this file itself stays clean of the literals.
+    const markers = ['/' + 'Users' + '/', 'chris' + 'stefan'];
+    for (const file of [BUILD, path.join(HERE, 'contrast.test.mjs')]) {
+      const text = fs.readFileSync(file, 'utf8');
+      for (const marker of markers) {
+        assert.ok(
+          !text.includes(marker),
+          `${path.basename(file)} must not embed the private marker ${JSON.stringify(marker)}`,
+        );
+      }
+    }
+  });
+
+  test('the suite skips cleanly when palette sources are absent', () => {
+    const absentRegistry = path.join(SCRATCH, 'absent-registry.ts');
+    const absentTokens = path.join(SCRATCH, 'absent-tokens.css');
+    assert.ok(!fs.existsSync(absentRegistry) && !fs.existsSync(absentTokens));
+    const r = spawnSync(process.execPath, [path.join(HERE, 'contrast.test.mjs')], {
+      encoding: 'utf8',
+      cwd: DASH,
+      env: {
+        ...process.env,
+        DIGIDEV_PALETTE_REGISTRY: absentRegistry,
+        DIGIDEV_DESIGN_TOKENS: absentTokens,
+        DIGIDEV_CONTRAST_TEST_CHILD: '1',
+      },
+    });
+    assert.equal(
+      r.status,
+      0,
+      `suite must exit 0 when sources are absent\nstdout:\n${r.stdout}\nstderr:\n${r.stderr}`,
+    );
+    assert.match(r.stdout, /SKIP/, 'absent sources must produce a named skip');
+    assert.match(r.stdout, /palette sources absent/, 'the skip must name its reason');
+  });
+}
 
 // --- 1. the table ---------------------------------------------------------
 test('the build emits 64 modes across 33 palettes', () => {
