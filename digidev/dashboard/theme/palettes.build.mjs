@@ -3,9 +3,16 @@
 //
 //   node digidev/dashboard/theme/palettes.build.mjs
 //
-// Sources (read-only, never edited here):
-//   digiquant-web/packages/ui/src/theme/palette-registry.ts  32 palettes, 10 tokens
-//   digithings/packages/design/tokens.css                    `default` theme + status family
+// Sources (read-only, never edited here), resolved in this order:
+//   1. --registry / --tokens flags
+//   2. DIGIDEV_PALETTE_REGISTRY / DIGIDEV_DESIGN_TOKENS environment variables
+//   3. paths relative to the digithings repo root found from this file:
+//        <root>/../digiquant-web/packages/ui/src/theme/palette-registry.ts
+//          32 palettes, 10 tokens (sibling checkout)
+//        <root>/packages/ui/design/tokens.css
+//          `default` theme + status family
+// When a source cannot be resolved the build refuses with the path it tried;
+// nothing machine-specific is baked in.
 //
 // Flags: --registry <file>  --tokens <file>  --out <file>  --html <file>
 //
@@ -18,12 +25,44 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_REGISTRY =
-  '/Users/chrisstefan/Code/digiquant-web/packages/ui/src/theme/palette-registry.ts';
-const DEFAULT_TOKENS =
-  '/Users/chrisstefan/Code/digithings/packages/design/tokens.css';
 const DEFAULT_OUT = path.join(HERE, 'themes.generated.json');
 const DEFAULT_HTML = path.join(path.dirname(HERE), 'docs', 'l0-palette.html');
+
+// The digithings repo root is the nearest ancestor of this file that contains
+// digidev/dashboard/theme — true for the main clone and for any worktree.
+function findRepoRoot() {
+  let dir = HERE;
+  for (;;) {
+    if (fs.existsSync(path.join(dir, 'digidev', 'dashboard', 'theme'))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) return null;
+    dir = up;
+  }
+}
+const REPO_ROOT = findRepoRoot();
+
+// Resolve the two palette sources: environment first, then repo-root-relative
+// paths (the registry lives in the sibling digiquant-web checkout). A source
+// that does not exist resolves to null; callers refuse or skip with the
+// candidate path named. There is no machine-specific default.
+export function resolveSources() {
+  const pick = (envValue, relative) => {
+    if (envValue) return envValue;
+    return REPO_ROOT ? path.join(REPO_ROOT, ...relative) : null;
+  };
+  const registryPath = pick(process.env.DIGIDEV_PALETTE_REGISTRY, [
+    '..', 'digiquant-web', 'packages', 'ui', 'src', 'theme', 'palette-registry.ts',
+  ]);
+  const tokensPath = pick(process.env.DIGIDEV_DESIGN_TOKENS, [
+    'packages', 'ui', 'design', 'tokens.css',
+  ]);
+  return {
+    registry: registryPath && fs.existsSync(registryPath) ? registryPath : null,
+    tokens: tokensPath && fs.existsSync(tokensPath) ? tokensPath : null,
+    registryPath,
+    tokensPath,
+  };
+}
 
 // Recorded alongside design-spec Appendix A (33 palettes = default + these 32).
 export const RECORDED_REGISTRY_PALETTES = 32;
@@ -470,10 +509,25 @@ const argOf = (name, fallback) => {
 };
 
 function main() {
-  const registryPath = argOf('--registry', DEFAULT_REGISTRY);
-  const tokensPath = argOf('--tokens', DEFAULT_TOKENS);
+  const sources = resolveSources();
+  const registryPath = argOf('--registry', sources.registry ?? sources.registryPath);
+  const tokensPath = argOf('--tokens', sources.tokens ?? sources.tokensPath);
   const outPath = argOf('--out', DEFAULT_OUT);
   const htmlPath = argOf('--html', DEFAULT_HTML);
+
+  const missing = [];
+  if (!registryPath || !fs.existsSync(registryPath)) {
+    missing.push(`registry: ${registryPath || 'no path resolved'}`);
+  }
+  if (!tokensPath || !fs.existsSync(tokensPath)) {
+    missing.push(`tokens: ${tokensPath || 'no path resolved'}`);
+  }
+  if (missing.length) {
+    refuse(
+      `refusing to build: palette sources missing (${missing.join('; ')}). ` +
+        'Set DIGIDEV_PALETTE_REGISTRY / DIGIDEV_DESIGN_TOKENS, or pass --registry / --tokens',
+    );
+  }
 
   const registrySource = fs.readFileSync(registryPath, 'utf8');
   const tokensSource = fs.readFileSync(tokensPath, 'utf8');
@@ -493,12 +547,18 @@ function main() {
   process.stdout.write(`wrote ${outPath}\nwrote ${htmlPath}\n`);
 }
 
-try {
-  main();
-} catch (error) {
-  if (error instanceof Refusal) {
-    process.stderr.write(error.message + '\nNothing was written.\n');
-    process.exit(1);
+// Run only when invoked directly: importing this module (the contrast tests
+// import resolveSources) must not trigger a build.
+const invokedDirectly =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+if (invokedDirectly) {
+  try {
+    main();
+  } catch (error) {
+    if (error instanceof Refusal) {
+      process.stderr.write(error.message + '\nNothing was written.\n');
+      process.exit(1);
+    }
+    throw error;
   }
-  throw error;
 }
