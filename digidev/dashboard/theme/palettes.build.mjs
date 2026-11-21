@@ -23,6 +23,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_OUT = path.join(HERE, 'themes.generated.json');
@@ -39,16 +40,54 @@ function findRepoRoot() {
     dir = up;
   }
 }
-const REPO_ROOT = findRepoRoot();
+
+// Candidate digithings roots, in resolution order. The worktree root (from
+// findRepoRoot) is first; then the main checkout behind it, discovered via
+// `git rev-parse --git-common-dir` (its parent), so a sibling digiquant-web
+// checkout beside the main clone is found from inside a worktree.
+function gitOutput(args) {
+  try {
+    const r = spawnSync('git', args, { cwd: HERE, encoding: 'utf8' });
+    if (r.status !== 0) return null;
+    const out = (r.stdout || '').trim();
+    return out || null;
+  } catch {
+    return null;
+  }
+}
+
+function candidateRoots() {
+  const roots = [];
+  const add = (r) => {
+    if (r && !roots.includes(r)) roots.push(r);
+  };
+  add(findRepoRoot());
+  const commonDir = gitOutput(['rev-parse', '--git-common-dir']);
+  if (commonDir) {
+    const abs = path.resolve(HERE, commonDir);
+    add(path.dirname(abs));
+  }
+  const toplevel = gitOutput(['rev-parse', '--show-toplevel']);
+  if (toplevel) add(path.resolve(toplevel));
+  return roots;
+}
+const REPO_ROOTS = candidateRoots();
+const REPO_ROOT = REPO_ROOTS[0] ?? null;
 
 // Resolve the two palette sources: environment first, then repo-root-relative
 // paths (the registry lives in the sibling digiquant-web checkout). A source
 // that does not exist resolves to null; callers refuse or skip with the
 // candidate path named. There is no machine-specific default.
 export function resolveSources() {
-  const pick = (envValue, relative) => {
+  const pick = (envValue, relative, rootRelative = false) => {
     if (envValue) return envValue;
-    return REPO_ROOT ? path.join(REPO_ROOT, ...relative) : null;
+    for (const root of REPO_ROOTS) {
+      const candidate = path.join(root, ...relative);
+      if (fs.existsSync(candidate)) return candidate;
+    }
+    // Fall back to the first root's candidate path so callers can name it.
+    const base = REPO_ROOTS[0] ?? null;
+    return base ? path.join(base, ...relative) : null;
   };
   const registryPath = pick(process.env.DIGIDEV_PALETTE_REGISTRY, [
     '..', 'digiquant-web', 'packages', 'ui', 'src', 'theme', 'palette-registry.ts',
