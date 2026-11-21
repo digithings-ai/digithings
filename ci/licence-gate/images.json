@@ -16,7 +16,7 @@
       "role": "runner-download",
       "path": ".github/workflows/public-ci.yml#unit",
       "covers": [],
-      "command_fragments": ["if uv sync --frozen --all-packages --all-extras; then"]
+      "command_fragments": ["uv sync --frozen --all-packages --all-extras"]
     },
     "public_ci_no_chroma": {
       "role": "runner-download",
