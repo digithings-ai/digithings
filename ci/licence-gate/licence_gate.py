@@ -242,38 +242,10 @@ TIER_B_ACCEPTANCES = {
         },
     },
 }
-# B1/L2: the ratified pypdfium2 fallback — interim Tier A, data-bound, with
-# the icu.txt caveat disclosed in the bound NOTICE entry. REPLACE pending
-# (pdfplumber -> pypdf, own small PR); the acceptance expires when it lands.
+# B1/L2: pypdfium2 interim expired when digithings#239 landed (merge 88e045266a,
+# head 3e172d94): digisearch[ingestion] uses pypdf; pypdfium2 is out of the
+# published closure. Keep the table empty until a new interim is ratified.
 INTERIM_ACCEPTANCES = {
-    "pypdfium2@5.12.1": {
-        "ecosystem": "pypi",
-        "tier": "A-interim",
-        # N1: measured from the pypdfium2 wheel METADATA and sdist REUSE.toml
-        # (evidence/pypdfium2.md): the Python bindings are Apache-2.0 OR BSD-3-Clause.
-        "licence": "Apache-2.0 OR BSD-3-Clause",
-        "artifact_sha256": "e10cbf41b21233ec5e20adfc170cf60edd77abead86a97dc708fff55a8a886c7",
-        "necessity_record": "ci/licence-gate/evidence/pypdfium2.md",
-        "conditions": {
-            "unmodified": True,
-            "dynamic_link": True,
-            "notice_id": "pypdfium2@5.12.1",
-        },
-        "caveat": (
-            "Shipped BUILD_LICENSES/icu.txt (sha256 "
-            "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af) is headed "
-            "UNICODE LICENSE V3 but also contains GPL-2.0-or-later / GPL-3.0-or-later grant "
-            "boilerplate with the Autoconf special exception for the ICU build scripts "
-            "aclocal.m4 (pkg.m4) and config.guess. Those build scripts are NOT shipped in the "
-            "69-member wheel; copyleft TEXT ships in the licence data, no GPL-covered CODE "
-            "ships. Disclosed in the bound NOTICE entry (L2)."
-        ),
-        "replacement": (
-            "pdfplumber -> pypdf (own small PR). Removes pypdfium2 + pdfminer-six + pillow "
-            "from the shipped closure. REPLACE pending; this interim acceptance expires "
-            "when the replacement lands."
-        ),
-    },
 }
 # §4/§5: measured-absent / build-only dispositions. They suppress the
 # inventory-level finding for a row that is outside every published closure,
