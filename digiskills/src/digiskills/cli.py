@@ -54,7 +54,7 @@ def compile_cmd(
         None, "--description", help="Author-provided description hint"
     ),
     llm: bool = typer.Option(
-        False, "--llm", help="Use DigiLLMSynthesizer for real prose (requires digiskills[llm])"
+        False, "--llm", help="Use DigiLLMSynthesizer for real prose (requires digiskills\\[llm])"
     ),
     model: str | None = typer.Option(
         None,

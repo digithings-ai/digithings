@@ -113,3 +113,11 @@ def test_max_file_chars_flag_lifts_truncation(tmp_path: Path) -> None:
     assert result.exit_code == 0, result.output
     assert "truncated" not in result.output
     assert _big_reference(out).count("x") == oversized
+
+
+def test_compile_help_shows_llm_extra() -> None:
+    '''`compile --help` keeps the literal `[llm]` extra name (rich must not eat it).'''
+    result = runner.invoke(app, ["compile", "--help"])
+
+    assert result.exit_code == 0, result.output
+    assert "[llm]" in result.output
