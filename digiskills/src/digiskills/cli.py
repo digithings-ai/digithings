@@ -118,6 +118,9 @@ def compile_cmd(
     except FileNotFoundError as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
+    except (RuntimeError, ModuleNotFoundError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
     except ValidationError as exc:
         # One bounded line instead of pydantic's multi-line dump. Value-error
         # messages (the slug rule) already name the field; other types get the

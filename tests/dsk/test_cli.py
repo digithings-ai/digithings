@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from pathlib import Path
 
 import pytest
@@ -159,4 +160,55 @@ def test_compile_invalid_slug_is_bounded_error(tmp_path: Path) -> None:
     assert "name" in result.output
     assert "Traceback" not in result.output
     assert "validation error" not in result.output
+    assert not out.exists()
+
+
+def test_compile_llm_runtime_error_is_bounded_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`--llm` raising RuntimeError (e.g. no API key): exit 1, one `error:` line, no traceback."""
+    digillm = pytest.importorskip("digillm")
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "README.md").write_text("content\n")
+    out = tmp_path / "out"
+
+    def raise_runtime(*args: object, **kwargs: object) -> object:
+        raise RuntimeError("No LLM API key configured: set LITELLM_PROXY_API_KEY")
+
+    monkeypatch.setattr(digillm, "completion", raise_runtime)
+
+    result = runner.invoke(
+        app,
+        ["compile", str(src), "--name", "acme-sdk", "--out", str(out), "--llm"],
+    )
+
+    assert result.exit_code == 1
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "error:" in result.output
+    assert "No LLM API key configured" in result.output
+    assert "Traceback" not in result.output
+    assert not out.exists()
+
+
+def test_compile_llm_missing_digillm_is_bounded_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`--llm` with digillm unavailable: exit 1, one `error:` line, no traceback."""
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "README.md").write_text("content\n")
+    out = tmp_path / "out"
+
+    monkeypatch.setitem(sys.modules, "digillm", None)
+
+    result = runner.invoke(
+        app,
+        ["compile", str(src), "--name", "acme-sdk", "--out", str(out), "--llm"],
+    )
+
+    assert result.exit_code == 1
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+    assert "error:" in result.output
+    assert "Traceback" not in result.output
     assert not out.exists()
