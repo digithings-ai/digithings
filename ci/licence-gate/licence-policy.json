@@ -151,14 +151,14 @@
       "notice_id": "caniuse-lite@1.0.30001826",
       "rationale": "Measured absent from the digichat standalone runner tree, the static export and the digisearch closure; build-time browserslist data (next/browserslist). If ever shipped: a CC-BY-4.0 attribution line (re-disposition required)."
     },
-    "cuda-bindings@13.3.1": {
+    "cuda-bindings@13.5.0": {
       "ecosystem": "pypi",
       "class": "not-shipped",
-      "tier_if_shipped": "C",
-      "artifact_sha256": "e32d08f71ebcdf00f0f41eab2eb37e8da94c8ed411cc9f7f7a019ce6b34abe3a",
+      "tier_if_shipped": "A",
+      "artifact_sha256": "a46a8cc84112d769d0f57bf3ae3fedc115cf09348f14da85a1a8200968b6f262",
       "necessity_record": "ci/licence-gate/evidence/cuda-bindings.md",
       "notice_id": null,
-      "rationale": "Only rerank/all (forbidden published extras) -> sentence-transformers -> torch(CUDA) -> cuda-bindings. Tier C (LicenseRef-NVIDIA): never redistribute; GPU is an optional user-installed extra. CPU default holds by construction."
+      "rationale": "Only rerank/all (forbidden published extras) -> sentence-transformers -> torch(CUDA) -> cuda-bindings. Apache-2.0 since the 13.4.1 floor (#245; PyPI license_expression, wheel bundles the Apache-2.0 LICENSE), but still never shipped: GPU is an optional user-installed extra. CPU default holds by construction."
     },
     "matplotlib@3.11.1": {
       "ecosystem": "pypi",

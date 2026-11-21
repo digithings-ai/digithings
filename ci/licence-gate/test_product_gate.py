@@ -345,7 +345,11 @@ class PublishedExtraTests(unittest.TestCase):
             if entry["name"] == "tld" and entry["version"] == "0.13.2"
         )
         self.assertIn("MPL-1.1", tld["excerpt"])
-        self.assertNotIn("cuda-bindings", {entry["name"] for entry in notices["entries"]})
+        # #245: cuda-bindings is Apache-2.0 since the >=13.4.1 floor (lock
+        # resolves 13.5.0), so its Apache row needs sha-bound notice evidence
+        # like cuda-pathfinder's. Before the floor it was proprietary
+        # LicenseRef-NVIDIA and carried no entry.
+        self.assertIn("cuda-bindings", {entry["name"] for entry in notices["entries"]})
 
 
 if __name__ == "__main__":

@@ -1,7 +1,7 @@
 {
   "binding": "candidate_sha is the git blob oid of uv.lock. lock_sha256 is the sha256 of the uv.lock bytes. The runner compares both to the checkout.",
-  "candidate_sha": "0b1fe4678774b809f7817fa975a9674bf7f0fd13",
-  "lock_sha256": "5270a9f9d79602d8724f4207285cd51a92d93a25c132aeea6bdda590adf97e8e",
+  "candidate_sha": "c20482640bbe2f5f926a5200dd1fb096a34fdb78",
+  "lock_sha256": "76b052546531079c2bbe0798ae5856d907a0816a2eaaa3b0096ccdf3f3e6bc93",
   "packages": [
     {
       "name": "@adobe/css-tools",
@@ -5797,10 +5797,10 @@
     },
     {
       "name": "cuda-bindings",
-      "version": "13.3.1",
+      "version": "13.5.0",
       "ecosystem": "pypi",
-      "metadata_kind": "custom",
-      "text": "LicenseRef-NVIDIA-SOFTWARE-LICENSE",
+      "metadata_kind": "expression",
+      "text": "Apache-2.0",
       "notice_status": "licence-file-present-no-notice"
     },
     {

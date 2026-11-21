@@ -24,3 +24,6 @@ dea336062146a8c3893645b28cde2febe581c828:apps/digiquant-app/.next/dev/server/ser
 # returns, which is the safe direction: re-review it rather than let the file mute a new secret.
 # Re-pinned after the author-only rebase: the line bytes match 4697b0059f.
 641ee545c8632058c8fc012682155d310be94a14:ci/licence-gate/notices.json:generic-api-key:2208
+
+# 2026-11-21 Bundle L rebase: same libkeyutils licence-prose FP; line moved 2208→1928 after inventoy churn.
+7db68487d842228d5dd9af6a1bb58d58e6e1dc96:ci/licence-gate/notices.json:generic-api-key:1928

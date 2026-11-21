@@ -1,4 +1,36 @@
-# cuda-bindings 13.3.1 — licence disposition evidence
+# cuda-bindings — licence disposition evidence
+
+## Update 2026-11-20 (#245): floor raised to >=13.4.1, lock resolves 13.5.0 (Apache-2.0)
+
+- `digisearch[rerank]` now declares `cuda-bindings>=13.4.1` alongside
+  `sentence-transformers>=3.0`; `uv lock` (no `--upgrade`) resolved
+  cuda-bindings 13.3.1 -> 13.5.0. No other lock package changed version.
+- PyPI metadata for 13.5.0 (`https://pypi.org/pypi/cuda-bindings/13.5.0/json`,
+  fetched 2026-11-20): `license_expression = "Apache-2.0"` (legacy `license`
+  field empty). 13.4.1 carries the same expression; 13.4.0 does not exist on
+  PyPI. The 13.3.1 disposition below recorded the proprietary
+  LicenseRef-NVIDIA-SOFTWARE-LICENSE.
+- Artifact check: the cp312 manylinux x86_64 wheel
+  (`cuda_bindings-13.5.0-cp312-cp312-manylinux_2_24_x86_64.manylinux_2_28_x86_64.whl`,
+  sha256 `a46a8cc84112d769d0f57bf3ae3fedc115cf09348f14da85a1a8200968b6f262`,
+  matches the lock pin) bundles `cuda_bindings-13.5.0.dist-info/licenses/LICENSE`:
+  the full Apache License 2.0 text, "Copyright (c) 2024-2026 NVIDIA CORPORATION
+  & AFFILIATES". No NOTICE file: notice_status stays
+  `licence-file-present-no-notice`, and the Apache row is evidenced by a
+  sha-bound `attribution-license` entry in notices.json (same treatment as
+  cuda-pathfinder; the wheel was downloaded and its digest verified against
+  the lock pin before the entry was written).
+- Disposition unchanged in structure: still optional-extra-only, still never
+  shipped. rerank/all remain forbidden published extras; the not-shipped
+  record is re-bound to cuda-bindings@13.5.0 + the wheel sha above
+  (tier_if_shipped now A, was C). The CPU default closure is untouched
+  (measured: identical digisearch published export before/after, 100 pins).
+- 13.5.0's cuda-pathfinder dependency (>=1.4.2, lock keeps 1.8.1, Apache-2.0)
+  is now unconditional — the 13.3.1 platform marker on that edge is gone.
+  The torch->cuda-bindings edge keeps its
+  `python_full_version < '3.15' and sys_platform == 'linux'` marker.
+
+## Historical leaf record (13.3.1, digithings#149, leaf run 2026-11-18/19)
 
 Source: Scrubbed summary of the necessity leaf `.agent-tmp/necessity/cuda-bindings/result.md` (digithings#149; leaf run 2026-11-18/19).
 
