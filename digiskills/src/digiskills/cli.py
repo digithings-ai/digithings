@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import typer
+from pydantic import ValidationError
 
 from digiskills import __version__
 from digiskills.compiler import compile_skill
@@ -75,44 +76,59 @@ def compile_cmd(
     ),
 ) -> None:
     """Compile a local path into an installable Agent Skill package."""
-    skill_source = SkillSource(
-        kind=SourceKind.LOCAL_PATH,
-        name=name,
-        description_hint=description,
-        local_path=Path(source),
-    )
-
-    synthesizer = None
-    if llm:
-        from digiskills.synthesize import DigiLLMSynthesizer
-
-        synthesizer = DigiLLMSynthesizer(model=model)
-
-    # Only build an explicit corpus builder when a cap is overridden — otherwise
-    # let compile_skill pick the default LocalPathCorpusBuilder. Each unset cap
-    # falls back to the builder's own default.
-    corpus_builder = None
-    if max_files is not None or max_file_chars is not None or max_total_chars is not None:
-        overrides = {
-            "max_files": max_files,
-            "max_file_chars": max_file_chars,
-            "max_total_chars": max_total_chars,
-        }
-        corpus_builder = LocalPathCorpusBuilder(
-            **{k: v for k, v in overrides.items() if v is not None}
+    try:
+        skill_source = SkillSource(
+            kind=SourceKind.LOCAL_PATH,
+            name=name,
+            description_hint=description,
+            local_path=Path(source),
         )
 
-    result = compile_skill(skill_source, corpus_builder=corpus_builder, synthesizer=synthesizer)
-    for warning in result.warnings:
-        typer.echo(f"warning: {warning}", err=True)
+        synthesizer = None
+        if llm:
+            from digiskills.synthesize import DigiLLMSynthesizer
 
-    package_dir = write_skill_package(result.package, out)
-    typer.echo(f"wrote {package_dir} ({result.document_count} document(s) ingested)")
+            synthesizer = DigiLLMSynthesizer(model=model)
 
-    if zip_output:
-        zip_path = Path(out) / f"{name}.zip"
-        write_skill_zip(result.package, zip_path)
-        typer.echo(f"wrote {zip_path}")
+        # Only build an explicit corpus builder when a cap is overridden — otherwise
+        # let compile_skill pick the default LocalPathCorpusBuilder. Each unset cap
+        # falls back to the builder's own default.
+        corpus_builder = None
+        if max_files is not None or max_file_chars is not None or max_total_chars is not None:
+            overrides = {
+                "max_files": max_files,
+                "max_file_chars": max_file_chars,
+                "max_total_chars": max_total_chars,
+            }
+            corpus_builder = LocalPathCorpusBuilder(
+                **{k: v for k, v in overrides.items() if v is not None}
+            )
+
+        result = compile_skill(skill_source, corpus_builder=corpus_builder, synthesizer=synthesizer)
+        for warning in result.warnings:
+            typer.echo(f"warning: {warning}", err=True)
+
+        package_dir = write_skill_package(result.package, out)
+        typer.echo(f"wrote {package_dir} ({result.document_count} document(s) ingested)")
+
+        if zip_output:
+            zip_path = Path(out) / f"{name}.zip"
+            write_skill_zip(result.package, zip_path)
+            typer.echo(f"wrote {zip_path}")
+    except FileNotFoundError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    except ValidationError as exc:
+        # One bounded line instead of pydantic's multi-line dump. Value-error
+        # messages (the slug rule) already name the field; other types get the
+        # field path prepended so the line stays actionable.
+        first = exc.errors()[0]
+        msg = first["msg"].removeprefix("Value error, ")
+        if first["type"] != "value_error":
+            field = ".".join(str(part) for part in first["loc"])
+            msg = f"{field}: {msg}"
+        typer.echo(f"error: {msg}", err=True)
+        raise typer.Exit(1) from exc
 
 
 if __name__ == "__main__":  # pragma: no cover
