@@ -1,22 +1,30 @@
-# Public CI for the open-source repository (#6751, D-G4).
+# Public CI — FULL (GitHub: PRs into main + develop→main sync PR)
 #
-# This file is the whole of this repository's CI. The public R0 core used to be
-# exported from a private monorepo, and this same file ran there against the
-# full tree; that export is retired and the split repositories (R1-R7, see
-# docs/REPO_MAP.md) each carry their own lanes. There is no upstream copy of
-# this workflow to stay in step with, and nothing here is skipped on the
-# grounds that "the monorepo runs its own CI".
+# Chris 2026-11-21 card 03:35 / plan private/lanes/digithings/ci-split-plan.md
+#
+# This workflow is the heavy suite. Forgejo develop does **not** run it: when
+# `.forgejo/workflows/` exists, Forgejo ignores `.github/workflows`. Local
+# develop PRs use `.forgejo/workflows/public-ci-light.yml` instead.
+#
+# Triggers: pull_request targeting `main` (includes the sync/promotion PR),
+# push to `main`, and workflow_dispatch. Not on develop.
+#
+# Old job → location map (nothing deleted):
+#   scope, lint, secrets, unit (full), no-chroma, tui, licence, gate → here
+#   unit-affected, gate-light, example-credential-in-lint → public-ci-light.yml
 #
 # Fork-safe by construction: the trigger is `pull_request`, never
 # `pull_request_target`, so a fork's code runs with a read-only token and no
 # secrets. The private-terms step needs the R0_PRIVATE_TERMS secret and skips
 # itself when the secret is not there (fork PRs).
+
 name: Public CI
 
 on:
   push:
     branches: [main]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:

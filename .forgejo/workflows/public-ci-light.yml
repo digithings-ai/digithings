@@ -1,0 +1,194 @@
+# Public CI — LIGHT (Forgejo develop only)
+#
+# Chris 2026-11-21 card 03:35 / plan private/lanes/digithings/ci-split-plan.md
+#
+# Forgejo reads `.forgejo/workflows/` and ignores `.github/workflows` when this
+# directory exists. This file is the whole local develop gate: cheap jobs only.
+#
+# Old job → new location (nothing deleted):
+#   scope      → here (scope)
+#   lint       → here (lint; includes cheap example-credential script)
+#   unit       → here as unit-affected (path-mapped; fail-closed). Full unit →
+#                `.github/workflows/public-ci.yml` on GitHub (main + sync PR)
+#   secrets    → GitHub public-ci.yml (full)
+#   no-chroma  → GitHub public-ci.yml (full)
+#   tui        → GitHub public-ci.yml (full)
+#   licence    → GitHub public-ci.yml (full)
+#   gate       → here as gate-light (aggregates light jobs only). Full gate →
+#                GitHub public-ci.yml
+#
+# Required on Forgejo develop (Admin): `Public CI / gate-light` only.
+# DigiDev: reviewer_forgejo.py preflight must read that context.
+# Runner capacity / cgroups: Admin (cap 2 jobs) — not set in this file.
+name: Public CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+concurrency:
+  group: public-ci-light-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  scope:
+    name: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      public: ${{ steps.scope.outputs.public }}
+      docs_only: ${{ steps.paths.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: scope
+        run: |
+          if [ -f scripts/split/manifest.py ]; then
+            echo "Export tree checkout: public CI is skipped here."
+            echo "public=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "public=true" >> "$GITHUB_OUTPUT"
+          fi
+      - id: paths
+        if: steps.scope.outputs.public == 'true'
+        run: |
+          set -euo pipefail
+          BASE="origin/${GITHUB_BASE_REF:-develop}"
+          if ! git rev-parse --verify "$BASE" >/dev/null 2>&1; then
+            git fetch --no-tags origin "${GITHUB_BASE_REF:-develop}:refs/remotes/origin/${GITHUB_BASE_REF:-develop}" || true
+          fi
+          if ! git rev-parse --verify "$BASE" >/dev/null 2>&1; then
+            BASE="${{ github.event.pull_request.base.sha }}"
+          fi
+          python3 scripts/ci/unit_affected.py --base "$BASE"
+          MODE=$(python3 scripts/ci/unit_affected.py --base "$BASE" | sed -n 's/^unit_affected: mode=\([^ ]*\).*/\1/p')
+          if [ "$MODE" = "docs" ]; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  lint:
+    name: lint
+    needs: scope
+    if: needs.scope.outputs.public == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.24"
+          enable-cache: true
+      - name: Install lint tooling from lockfile
+        run: uv sync --frozen --all-packages
+      - name: Ruff
+        run: |
+          uv run --frozen --no-sync ruff check \
+            digibase/src digibot/src digigraph/src digiquant/src \
+            digisearch/src digitrace/src digidev tests
+      - name: Example-credential guard (cheap; stays local)
+        run: python3 scripts/check_example_credentials.py
+      - name: Private terms
+        env:
+          R0_PRIVATE_TERMS: ${{ secrets.R0_PRIVATE_TERMS }}
+        run: |
+          if [ -z "$R0_PRIVATE_TERMS" ]; then
+            echo "R0_PRIVATE_TERMS is not available (fork PR): skipped."
+            exit 0
+          fi
+          python3 scripts/check_r0_private_terms.py
+
+  unit-affected:
+    name: unit-affected
+    needs: scope
+    if: needs.scope.outputs.public == 'true' && needs.scope.outputs.docs_only != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.12.24"
+          enable-cache: true
+      - name: Install from lockfile
+        env:
+          UV_HTTP_TIMEOUT: "60"
+        run: |
+          for attempt in 1 2 3; do
+            if uv sync --frozen --all-packages --all-extras; then
+              exit 0
+            fi
+            echo "uv sync attempt ${attempt}/3 failed; retrying in 10s" >&2
+            sleep 10
+          done
+          echo "uv sync failed after 3 attempts" >&2
+          exit 1
+      - name: Map affected unit paths (fail-closed)
+        id: map
+        run: |
+          set -euo pipefail
+          BASE="origin/${GITHUB_BASE_REF:-develop}"
+          if ! git rev-parse --verify "$BASE" >/dev/null 2>&1; then
+            git fetch --no-tags origin develop:refs/remotes/origin/develop || true
+          fi
+          python3 scripts/ci/unit_affected.py --base "$BASE"
+      - name: Git identity for hook tests
+        run: |
+          git config --global user.name "digithings CI"
+          git config --global user.email "ci@digithings.ai"
+      - name: Affected unit tests
+        run: |
+          set -euo pipefail
+          # shellcheck disable=SC2086
+          paths="${{ steps.map.outputs.pytest_paths }}"
+          if [ -z "$paths" ]; then
+            echo "unit-affected: empty pytest_paths after map; nothing to run"
+            exit 0
+          fi
+          # licence-gate paths use unittest when the only selector is ci/licence-gate
+          case " $paths " in
+            *" ci/licence-gate "*)
+              python3 -m unittest discover -s ci/licence-gate -p 'test_*.py'
+              paths=$(echo "$paths" | tr ' ' '\n' | grep -v '^ci/licence-gate$' | tr '\n' ' ')
+              ;;
+          esac
+          if [ -n "${paths// }" ]; then
+            uv run --frozen --no-sync pytest $paths -m unit --tb=short -o addopts="" -q
+          fi
+
+  gate-light:
+    name: gate-light
+    needs: [scope, lint, unit-affected]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require light jobs success or skip
+        run: |
+          set -euo pipefail
+          for pair in \
+            "scope:${{ needs.scope.result }}" \
+            "lint:${{ needs.lint.result }}" \
+            "unit-affected:${{ needs.unit-affected.result }}"
+          do
+            name="${pair%%:*}"
+            result="${pair##*:}"
+            echo "$name=$result"
+            case "$result" in
+              success|skipped) ;;
+              *)
+                echo "gate-light failed: $name is $result" >&2
+                exit 1
+                ;;
+            esac
+          done
+          echo "gate-light ok"
