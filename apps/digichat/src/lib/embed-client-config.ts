@@ -43,6 +43,8 @@ export type EmbedTenantClientConfig = {
   theme: "dark" | "light";
   /** assistant-ui Thread layout. See thread-skins.ts */
   skin?: ThreadSkin;
+  /** Design-kit palette id for the pinned embed document; mirrors embed tenant `palette`. */
+  palette?: string;
   accent: { color: string; foreground: string } | null;
   /** Tenant heading/body faces (src/lib/tenant-fonts.ts); null when unset. */
   fonts: TenantFonts | null;
@@ -85,10 +87,14 @@ export type EmbedTenantClientConfig = {
   llmAccess?: EmbedLlmAccess;
   showLanguageSelector?: boolean;
   /**
-   * Gates the composer context meter for house slugs. The live house
-   * publishes no models, so this release shows no bar there.
+   * Gates the composer context meter. Omitted: on for the house slugs only.
+   * The live house publishes no models, so this release shows no bar there.
    */
   showContextMeter?: boolean;
+  /** Composer provider chip label. Omitted keeps the backend's own name; "" hides it. */
+  providerLabel?: string;
+  /** Composer agent slot label (Foundry). Omitted keeps the default; "" hides it. */
+  agentLabel?: string;
   /** Tenant allows opt-in web search UI (#3420). Default false. */
   webSearch?: boolean;
   /** Chain-of-thought view mode (reasoning + tool calls). Omit = deploy default. */
@@ -190,6 +196,7 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     gateMode: cfg.gateMode,
     theme: cfg.theme,
     skin: cfg.skin ?? defaultThreadSkinForTenant({ slug: cfg.slug }),
+    ...(cfg.palette ? { palette: cfg.palette } : {}),
     accent: cfg.accent ?? null,
     fonts: cfg.fonts ?? null,
     colors: cfg.colors ?? null,
@@ -217,6 +224,8 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     // above (the unresolved/gated fallback) stays false.
     showLanguageSelector: cfg.showLanguageSelector ?? true,
     ...(typeof cfg.showContextMeter === "boolean" ? { showContextMeter: cfg.showContextMeter } : {}),
+    ...(typeof cfg.providerLabel === "string" ? { providerLabel: cfg.providerLabel } : {}),
+    ...(typeof cfg.agentLabel === "string" ? { agentLabel: cfg.agentLabel } : {}),
     // Tenant-gated default-on (#3420, #3859): omit/false stays corpus-only;
     // an enabled tenant pairs with the default-on user pref before digichat
     // sends X-Digi-Enable-Web-Search.

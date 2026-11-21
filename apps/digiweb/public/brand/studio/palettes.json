@@ -85,13 +85,13 @@
  },
  "datatap": {
   "dark": {
-   "bg": "#0A0E0C",
-   "ink": "#ECEEF0",
+   "bg": "#14161a",
+   "ink": "#f6f4f1",
    "accent": "#b5562b"
   },
   "light": {
-   "bg": "#FBFBF9",
-   "ink": "#14181B",
+   "bg": "#ffffff",
+   "ink": "#14161a",
    "accent": "#b5562b"
   }
  },

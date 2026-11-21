@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PALETTE_IDS } from "@digithings-ai/ui/theme";
+import { PALETTE_IDS, PALETTES } from "@digithings-ai/ui/theme";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -399,15 +399,15 @@ describe("chat thread column sits on the page canvas", () => {
     expect(footer["--surface"]).toBe("transparent");
   });
 
-  it("the site-chat rule clears the footer background with no palette gate", () => {
+  it("site-chat clears the footer background for app/tenantb and palette embed", () => {
     const css = stripComments(
       readFileSync(path.join(ROOT, "apps/digichat/src/styles/site-chat.css"), "utf8"),
     );
-    const rule = css.match(/[^{}]*\.digichat-thread__footer[^{}]*\{[^}]*\}/g) ?? [];
-    const canvas = rule.find((r) => /background:\s*transparent/.test(r));
-    expect(canvas, "site-chat.css footer canvas rule").toBeTruthy();
-    expect(canvas).not.toMatch(/data-palette/);
-    expect(canvas).toMatch(/data-site-theme="1"/);
+    const rules = css.match(/[^{}]*\.digichat-thread__footer[^{}]*\{[^}]*\}/g) ?? [];
+    const canvasRules = rules.filter((r) => /background:\s*transparent/.test(r));
+    expect(canvasRules.length, "site-chat.css footer canvas rules").toBeGreaterThanOrEqual(2);
+    expect(canvasRules.some((r) => r.includes("data-site-theme"))).toBe(true);
+    expect(canvasRules.some((r) => r.includes("data-palette"))).toBe(true);
   });
 });
 
@@ -477,17 +477,19 @@ describe("chat menus keep the palette canvas inside the clear footer", () => {
     expect(menu["--term-bg"]?.toLowerCase()).toBe(thread["--bg"].toLowerCase());
   });
 
-  it("site-chat.css paints the menus with the thread's canvas on every site chat", () => {
+  it("site-chat.css paints the menus with the thread's canvas on site chat and palette embed", () => {
     const css = stripComments(
       readFileSync(path.join(ROOT, "apps/digichat/src/styles/site-chat.css"), "utf8"),
     );
-    const rule = (css.match(/[^{}]*\.dc-composer-menu[^{}]*\{[^}]*\}/g) ?? []).find((r) =>
+    const rules = (css.match(/[^{}]*\.dc-composer-menu[^{}]*\{[^}]*\}/g) ?? []).filter((r) =>
       /background:\s*var\(--site-menu-canvas\)/.test(r),
     );
-    expect(rule, "site-chat.css menu canvas rule").toBeTruthy();
-    expect(rule).toMatch(/\.aui-composer-trigger-popover/);
-    expect(rule).toMatch(/data-site-theme="1"/);
-    expect(rule).not.toMatch(/data-palette/);
+    expect(rules.length, "site-chat.css menu canvas rules").toBeGreaterThanOrEqual(2);
+    for (const rule of rules) {
+      expect(rule).toMatch(/\.aui-composer-trigger-popover/);
+    }
+    expect(rules.some((r) => r.includes("data-site-theme"))).toBe(true);
+    expect(rules.some((r) => r.includes("data-palette"))).toBe(true);
   });
 });
 
@@ -681,5 +683,150 @@ describe("dark embed wrapper keeps the palette accent", () => {
 
   it("no palette: the wrapper keeps the shadcn dark accent", () => {
     expect(embedWrapperAccent(null)).toBe("oklch(0.274 0.006 286.033)");
+  });
+});
+
+/** Pinned iframe embed: no data-site-theme, chrome-mode embed (not app). */
+function pinnedEmbedRootAccent(
+  id: string,
+  theme: "light" | "dark",
+  skin = "digichat",
+): string {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-theme-pin", "1");
+  document.documentElement.removeAttribute("data-site-theme");
+  document.documentElement.classList.remove("light", "dark");
+  document.documentElement.classList.add(theme);
+  document.documentElement.setAttribute("data-palette", id);
+  document.body.innerHTML = `<div class="dc-embed-shell bg-background" data-skin-canvas="1"><div class="${theme} bg-background"><div data-stock-product data-thread-skin="${skin}" data-chrome-mode="embed"></div></div></div>`;
+  const maps = cascade(chatRules, [document.documentElement]);
+  return (maps[0]["--accent"] ?? "").toLowerCase();
+}
+
+function declaredAccentForTheme(id: string, theme: "light" | "dark"): string | null {
+  const palettes = readFileSync(path.join(ROOT, "packages/ui/design/palettes.css"), "utf8");
+  const block = palettes.match(
+    new RegExp(`:root\\[data-palette="${id}"\\]\\[data-theme="${theme}"\\][^{]*\\{([^}]*)\\}`),
+  );
+  return (
+    block?.[1]
+      .match(/--accent:\s*([^;]+)/)?.[1]
+      .trim()
+      .toLowerCase() ?? null
+  );
+}
+
+function pinnedEmbedColumnTokens(
+  id: string,
+  theme: "light" | "dark",
+): { root: Record<string, string>; thread: Record<string, string>; footer: Record<string, string> } {
+  document.documentElement.setAttribute("data-theme", theme);
+  document.documentElement.setAttribute("data-theme-pin", "1");
+  document.documentElement.setAttribute("data-palette", id);
+  document.documentElement.classList.remove("light", "dark");
+  document.documentElement.classList.add(theme);
+  document.body.innerHTML = `<div class="dc-embed-shell" data-skin-canvas="1"><div class="${theme}"><div data-stock-product data-thread-skin="digichat" data-chrome-mode="embed"><div class="digichat-thread"><div class="digichat-thread__footer bg-surface"><div class="aui-composer-root"></div></div></div></div></div></div>`;
+  const shell = document.querySelector(".dc-embed-shell")!;
+  const stock = document.querySelector("[data-stock-product]")!;
+  const thread = document.querySelector(".digichat-thread")!;
+  const footer = document.querySelector(".digichat-thread__footer")!;
+  const maps = cascade(chatRules, [document.documentElement, document.body, shell, stock, thread, footer]);
+  return { root: maps[0], thread: maps[maps.length - 2], footer: maps[maps.length - 1] };
+}
+
+describe("datatap pinned embed column matches trial app", () => {
+  const SURFACE_KEYS = ["--bg", "--surface", "--composer-bg", "--card", "--muted", "--background"] as const;
+
+  it.each([
+    ["light"] as const,
+    ["dark"] as const,
+  ])("%s: thread/composer tokens match app mode", (theme) => {
+    const trial = paint(theme, "datatap", "app");
+    const trialThread = trial[trial.length - 1];
+    const { root, thread, footer } = pinnedEmbedColumnTokens("datatap", theme);
+    const declared = declaredBg("datatap", theme)!.toLowerCase();
+    expect((root["--bg"] ?? "").toLowerCase()).toBe(declared);
+    for (const key of SURFACE_KEYS) {
+      const trialVal = (trialThread[key] ?? "").toLowerCase();
+      expect((thread[key] ?? "").toLowerCase(), `thread ${key}`).toBe(trialVal);
+    }
+    expect(footer["--bg"]).toBe("transparent");
+    expect(footer["--surface"]).toBe("transparent");
+  });
+});
+
+describe("pinned embed document keeps palette --accent", () => {
+  it.each([
+    ["datatap", "light"] as const,
+    ["datatap", "dark"] as const,
+  ])("%s %s: :root --accent matches palettes.css", (id, theme) => {
+    const declared = declaredAccentForTheme(id, theme);
+    expect(declared, `${id} ${theme} has no --accent`).toBe("#b5562b");
+    expect(pinnedEmbedRootAccent(id, theme)).toBe(declared);
+  });
+});
+
+describe("digichat pinned embed shell canvas", () => {
+  function embedShellCanvas(id: string | null, theme: "light" | "dark"): string {
+    document.documentElement.setAttribute("data-theme", theme);
+    document.documentElement.setAttribute("data-theme-pin", "1");
+    if (id) document.documentElement.setAttribute("data-palette", id);
+    else document.documentElement.removeAttribute("data-palette");
+    const style = document.createElement("style");
+    style.textContent =
+      ':root{--embed-canvas:#f1f0eb}:root[data-theme="dark"]{--embed-canvas:#121417}:root[data-theme="light"]{--embed-canvas:#f1f0eb}:root[data-palette]{--embed-canvas:var(--bg)}';
+    document.head.appendChild(style);
+    const maps = cascade(chatRules, [document.documentElement]);
+    style.remove();
+    return (maps[0]["--embed-canvas"] ?? "").toLowerCase();
+  }
+
+  it("datatap light and dark: --embed-canvas resolves to the palette --bg", () => {
+    expect(embedShellCanvas("datatap", "light")).toBe(declaredBg("datatap", "light")!.toLowerCase());
+    expect(embedShellCanvas("datatap", "dark")).toBe(declaredBg("datatap", "dark")!.toLowerCase());
+  });
+
+  it("embed-route-shell keeps the palette canvas rule for digichat", () => {
+    const src = readFileSync(
+      path.join(ROOT, "apps/digichat/src/app/(digichat)/embed-route-shell.tsx"),
+      "utf8",
+    );
+    expect(src).toContain(":root[data-palette]{--embed-canvas:var(--bg)}");
+  });
+});
+
+/** datatap.stream editorial light tokens (app/shell.module.css). */
+const DATATAP_WEBSITE_LIGHT = {
+  bg: "#ffffff",
+  ink: "#14161a",
+  inkSoft: "#5a6068",
+  inkMute: "#8a9099",
+  hair: "#e3e5e8",
+  surface: "#f6f4f1",
+  accent: "#b5562b",
+  onAccent: "#ffffff",
+} as const;
+
+describe("datatap light palette matches datatap.stream website tokens", () => {
+  it("registry resolved hexes match the editorial site", () => {
+    const light = PALETTES.datatap.light;
+    for (const [key, hex] of Object.entries(DATATAP_WEBSITE_LIGHT)) {
+      expect(light[key as keyof typeof light].toLowerCase(), key).toBe(hex.toLowerCase());
+    }
+  });
+
+  it("palettes.css declares the same light tokens on :root", () => {
+    document.documentElement.setAttribute("data-palette", "datatap");
+    document.documentElement.setAttribute("data-theme", "light");
+    const maps = cascade(chatRules, [document.documentElement]);
+    const root = maps[0];
+    expect(root["--bg"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.bg);
+    expect(root["--ink"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.ink);
+    expect(root["--ink-soft"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.inkSoft);
+    expect(root["--ink-mute"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.inkMute);
+    expect(root["--hair"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.hair);
+    expect(root["--surface"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.surface);
+    expect(root["--accent"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.accent);
+    expect(root["--on-accent"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.onAccent);
   });
 });

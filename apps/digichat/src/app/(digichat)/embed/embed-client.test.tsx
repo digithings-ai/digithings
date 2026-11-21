@@ -84,8 +84,10 @@ function codeOnly(source: string): string {
 function providerLabelExpression(code: string): string {
   // The label is named once in the file. A second mention - a second
   // property, an assignment, a computed key - is a second naming of it,
-  // wherever it is written.
-  const mentions = (code.match(/providerLabel/g) ?? []).length;
+  // wherever it is written. Reading the tenant's configured label
+  // (`chrome.providerLabel`) is an input to that naming, not a second one.
+  const mentions = (code.replace(/\bchrome\.providerLabel\b/g, "").match(/providerLabel/g) ?? [])
+    .length;
   const sites = [...code.matchAll(/providerLabel\s*:/g)];
   if (mentions !== 1 || sites.length !== 1) {
     throw new Error(
@@ -241,13 +243,14 @@ async function preparedHeaders(): Promise<Headers> {
 // ---------------------------------------------------------------------------
 
 describe("the embed composer provider chip", () => {
-  it("derives the label from the BYOK state and the serving backend, not from a literal", () => {
+  it("derives the label from the BYOK state, the serving backend and the tenant config, not from a literal", () => {
     const wiring = normalised(providerLabelExpression(codeOnly(embedClientSrc)));
     // The whole wiring, pinned: the shared helper owns the naming, the
     // own-key provider comes first and is not inverted, the backend that
-    // serves the chat comes second, and no literal names a backend.
+    // serves the chat comes second, the tenant's configured label third, and
+    // no literal names a backend.
     expect(wiring).toBe(
-      "backendLabel(byokIsSet ? byokProvider : null, stockClient.backendType)",
+      "backendLabel(byokIsSet ? byokProvider : null, stockClient.backendType, stockClient.chrome.providerLabel)",
     );
   });
 

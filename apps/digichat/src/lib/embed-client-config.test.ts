@@ -60,6 +60,23 @@ describe("resolveEmbedClientConfigFromParams", () => {
     expect(cfg.accent).toEqual({ color: "#b5562b", foreground: "#fff7f2" });
   });
 
+  it("projects palette from the embed tenant registry", () => {
+    withRegistry();
+    const reg = JSON.parse(REGISTRY) as Record<string, Record<string, unknown>>;
+    reg["dev.tenanta.stream"].palette = "datatap";
+    vi.stubEnv("DIGICHAT_EMBED_TENANTS", JSON.stringify(reg));
+    resetEmbedTenantRegistryForTests();
+    const cfg = resolveEmbedClientConfigFromParams(
+      "tenanta-dev-secret",
+      "https://dev.tenanta.stream",
+    );
+    expect(cfg.palette).toBe("datatap");
+    expect(
+      toEmbedClientConfig(parseEmbedTenants(JSON.stringify(reg)).get("dev.tenanta.stream")!)
+        .palette,
+    ).toBe("datatap");
+  });
+
   it("agrees field-for-field with the config the API route serves for the same tenant", () => {
     withRegistry();
     const registry = parseEmbedTenants(REGISTRY);

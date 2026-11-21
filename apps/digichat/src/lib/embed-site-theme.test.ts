@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { createContext, runInContext } from "node:vm";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   SITE_RAILS_SCRIPT,
@@ -67,9 +68,56 @@ describe("embed site theme pin", () => {
     expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
   });
 
+  it("paints a pinned iframe from a tenant default when the URL has no palette", () => {
+    window.history.replaceState(null, "", "/embed?theme=light&host=localhost");
+    document.documentElement.setAttribute("data-theme-pin", "1");
+    run(embedPalettePinScript("datatap"));
+    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+  });
+
+  it("lets ?palette= beat a tenant default", () => {
+    window.history.replaceState(null, "", "/embed?theme=light&palette=dracula");
+    document.documentElement.setAttribute("data-theme-pin", "1");
+    run(embedPalettePinScript("datatap"));
+    expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
+  });
+
   it("marks rails only for the top-level document", () => {
     run(SITE_RAILS_SCRIPT);
     expect(document.documentElement.getAttribute("data-site-rails")).toBe("1");
+  });
+
+  it("pins an iframe when run as a global script, where `top` is read-only", () => {
+    // `new Function` makes a function scope, so a `var top` there shadows
+    // fine. The document inlines the script as global code, where `top` is
+    // the browser's unforgeable `window.top`; model that global here.
+    const iframeAttrs = (script: string, search: string) => {
+      const attrs: Record<string, string> = {};
+      const el = {
+        setAttribute: (k: string, v: string) => (attrs[k] = v),
+        removeAttribute: (k: string) => delete attrs[k],
+        getAttribute: (k: string) => attrs[k] ?? null,
+        classList: { add: () => {}, remove: () => {} },
+      };
+      const ctx = createContext({
+        document: { documentElement: el, querySelector: () => ({ setAttribute: () => {} }) },
+        location: { search },
+        URLSearchParams,
+        __parent: {},
+      });
+      runInContext(
+        "Object.defineProperty(globalThis,'top',{get(){return globalThis.__parent},configurable:false});" +
+          "globalThis.window=globalThis;",
+        ctx,
+      );
+      runInContext(script, ctx);
+      return attrs;
+    };
+    const pinned = iframeAttrs(themePinScript("light"), "?token=t&host=localhost");
+    expect(pinned["data-theme"]).toBe("light");
+    expect(pinned["data-theme-pin"]).toBe("1");
+    expect(pinned["data-site-theme"]).toBeUndefined();
+    expect(iframeAttrs(SITE_RAILS_SCRIPT, "")["data-site-rails"]).toBe("0");
   });
 
   it("does not interpolate request data into the script source", () => {

@@ -217,22 +217,23 @@ export function resolveEmbedTheme(sources: {
 }
 
 /**
- * The palette an embed paints. Until a parent message arrives, `parent: null`
- * means "no message yet" (`parentSeen` false) and the URL or the site
- * document can still paint. A message that arrived without a palette
- * (`parentSeen`) clears back to the default look.
+ * The palette an embed paints. A parent message with an explicit palette wins;
+ * theme-only parent sync does not clear URL, tenant, or site palette defaults.
  */
 export function resolveEmbedPalette(sources: {
   pick: EmbedUserTheme | null;
   parent: PaletteName | null;
   parentSeen?: boolean;
   url?: PaletteName | null;
+  /** Registry default when the iframe is pinned and the URL names no palette. */
+  tenant?: PaletteName | null;
   site?: PaletteName | null;
 }): PaletteName {
   if (sources.pick) return sources.pick.palette;
   if (sources.parent) return sources.parent;
-  if (sources.parentSeen) return "default";
+  // Parent theme sync without a palette must not clear a tenant or URL palette.
   if (sources.url) return sources.url;
+  if (sources.tenant) return sources.tenant;
   if (sources.site) return sources.site;
   return "default";
 }

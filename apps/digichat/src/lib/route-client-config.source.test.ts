@@ -88,14 +88,20 @@ const staticSurfaces = [
  * one home (provider-label.ts); these are the sites that carry or wire the
  * label: the config surface (schema + projection, which let a white-label
  * deployment set or hide it), the shared helper (house default for the
- * surfaces that have no session of their own), and the embed surface, which
- * names the backend that serves its own chat.
+ * surfaces that have no session of their own), the embed surface, which
+ * names the backend that serves its own chat, and the embed tenant config
+ * (registry entry, its client projection and the two deployment bridges),
+ * which lets a tenant such as DataTap set the label without a release.
  */
 const labelHomes = [
   "app/(digichat)/embed/embed-client.tsx",
   "lib/route-client-config.ts",
   "lib/deploy-config/schema.ts",
   "lib/deploy-config/client-projection.ts",
+  "lib/deploy-config/embed-bridge.ts",
+  "lib/deploy-config/loader.ts",
+  "lib/embed-client-config.ts",
+  "lib/embed-tenants.ts",
 ];
 
 /** Every app source file, test files excluded. */
@@ -110,23 +116,21 @@ function sourceFiles(dir: string): string[] {
 }
 
 describe("the static composer provider chip", () => {
-  it("derives the label from the shared house-backend constant, not from a literal", () => {
+  it("derives the label from the shared backend helper, not from a literal", () => {
     const code = codeOnly(
       readFileSync(join(here, "route-client-config.ts"), "utf8"),
     );
     // One wiring for the static surfaces: the deployment may name the label
-    // (empty hides the chip); the house constant is the default, never a
-    // literal copy of today's value.
+    // (empty hides the chip); otherwise the helper names the configured
+    // backend, never a literal copy of today's value.
     const sites = [...code.matchAll(/providerLabel\s*[:=]/g)];
     expect(sites).toHaveLength(1);
     expect(code).toMatch(
-      /providerLabel\s*:\s*clientConfig\.chrome\.providerLabel\s*\?\?\s*HOUSE_BACKEND_ID\b/,
+      /providerLabel\s*:\s*backendLabel\(\s*null\s*,\s*clientConfig\.backendType\s*,\s*clientConfig\.chrome\.providerLabel\s*\)/,
     );
-    // The constant is named twice: in the import and in the wiring. A copy
-    // of it - declared, destructured or shadowed - would name it a third
-    // time, and a second write of the label would name it a fourth.
-    expect((code.match(/\bHOUSE_BACKEND_ID\b/g) ?? []).length).toBe(2);
-    expect(code.match(houseBackendImport)).toHaveLength(1);
+    // The house id lives behind the helper: naming it here would be a copy.
+    expect(code).not.toMatch(/\bHOUSE_BACKEND_ID\b/);
+    expect(code.match(houseBackendImport)).toBeNull();
   });
 
   it("leaves the static surfaces without a label of their own", () => {

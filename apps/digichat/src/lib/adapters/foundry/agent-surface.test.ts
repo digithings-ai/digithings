@@ -1,0 +1,360 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  AGENT_SURFACE_TTL_MS,
+  createAgentSurfaceReader,
+  devAgentFixture,
+  summarizeFoundryAgent,
+} from "./agent-surface";
+
+// Agent bodies in the shape `GET agents/{name}?api-version=v1` returns. The
+// first two mirror the live dev agents (2026-11-19); the third is the
+// definition Apollo provisions for an Everything trial.
+const CONNECTION =
+  "/subscriptions/00000000-0000-0000-0000-000000000000/resourceGroups/rg/providers/" +
+  "Microsoft.CognitiveServices/accounts/acct/projects/proj/connections/acct-aisearch";
+const INDEX = "document_chunks_hnsw_tnt_example";
+
+const agent = (tools: unknown[], extra: Record<string, unknown> = {}) => ({
+  object: "agent",
+  id: "agent-internal-id",
+  name: "digichat-dev",
+  versions: {
+    latest: {
+      id: "agent-internal-id:5",
+      definition: {
+        kind: "prompt",
+        model: "gpt-5-mini",
+        instructions: "SECRET-INSTRUCTIONS do not leak",
+        tools,
+        ...extra,
+      },
+      instance_identity: { principal_id: "principal-guid", client_id: "client-guid" },
+    },
+  },
+});
+
+const WEBSITE = agent([
+  {
+    type: "azure_ai_search",
+    azure_ai_search: {
+      indexes: [{ project_connection_id: CONNECTION, index_name: INDEX, query_type: "simple" }],
+    },
+  },
+]);
+const CHAT_ONLY = agent([{ type: "web_search", filters: { allowed_domains: ["digithings.ai"] } }]);
+const EVERYTHING = agent([
+  {
+    type: "mcp",
+    server_label: "datatap",
+    server_url: "https://datatap-dev-mcp.azurewebsites.net/",
+    require_approval: "never",
+    project_connection_id: "trial-b8a589749b7d462fac20d17242be2db7-mcp",
+    headers: { "x-api-key": "SECRET-KEY" },
+    authorization: "Bearer SECRET-TOKEN",
+  },
+  { type: "web_search", filters: { allowed_domains: ["datatap.stream"] } },
+]);
+
+/** Every value an agent body carries that the browser must never see. */
+const NEVER = [
+  "subscriptions",
+  "connections",
+  CONNECTION,
+  INDEX,
+  "project_connection_id",
+  "trial-b8a589749b7d462fac20d17242be2db7-mcp",
+  "SECRET",
+  "https://",
+  "principal-guid",
+  "client-guid",
+  "agent-internal-id",
+  "require_approval",
+];
+
+const expectNoLeak = (value: unknown) => {
+  const wire = JSON.stringify(value);
+  for (const secret of NEVER) expect(wire).not.toContain(secret);
+};
+
+describe("verbatim backend names", () => {
+  it("copies each name through unchanged, on every field the UI prints", () => {
+    const body = agent(
+      [
+        { type: "azure_ai_search" },
+        { type: "web_search", filters: { allowed_domains: ["datatap.stream"] } },
+        { type: "web_search_preview" },
+        { type: "code_interpreter" },
+        { type: "file_search" },
+        { type: "mcp", server_label: "datatap", allowed_tools: ["list_connections", "search_content"] },
+      ],
+    );
+    const surface = summarizeFoundryAgent(body);
+    const names = [
+      surface?.agent,
+      surface?.model,
+      ...(surface?.tools ?? []).flatMap((tool) => [tool.kind, tool.label]),
+      surface?.tools.find((tool) => tool.kind === "web_search")?.detail,
+      surface?.mcp[0]?.label,
+      ...(surface?.mcp[0]?.tools ?? []),
+    ];
+    expect(names).toEqual([
+      "digichat-dev",
+      "gpt-5-mini",
+      "azure_ai_search",
+      "azure_ai_search",
+      "web_search",
+      "web_search",
+      "web_search_preview",
+      "web_search_preview",
+      "code_interpreter",
+      "code_interpreter",
+      "file_search",
+      "file_search",
+      "datatap.stream",
+      "datatap",
+      "list_connections",
+      "search_content",
+    ]);
+  });
+});
+
+describe("summarizeFoundryAgent", () => {
+  it("reads the website agent as one documentation search, and nothing it is wired to", () => {
+    const surface = summarizeFoundryAgent(WEBSITE);
+    expect(surface).toEqual({
+      agent: "digichat-dev",
+      model: "gpt-5-mini",
+      tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
+      mcp: [],
+    });
+    expectNoLeak(surface);
+  });
+
+  it("reads the ChatOnly trial as one web search, with its allowed domains", () => {
+    expect(summarizeFoundryAgent(CHAT_ONLY)).toEqual({
+      agent: "digichat-dev",
+      model: "gpt-5-mini",
+      tools: [{ kind: "web_search", label: "web_search", detail: "digithings.ai" }],
+      mcp: [],
+    });
+  });
+
+  it("reads an Everything trial's MCP as its label and host, never its URL or connection", () => {
+    const surface = summarizeFoundryAgent(EVERYTHING);
+    expect(surface?.mcp).toEqual([
+      { label: "datatap", host: "datatap-dev-mcp.azurewebsites.net", tools: [] },
+    ]);
+    expect(surface?.tools).toEqual([
+      { kind: "web_search", label: "web_search", detail: "datatap.stream" },
+    ]);
+    expectNoLeak(surface);
+  });
+
+  it("names MCP tools from the agent's allowed_tools, in either shape", () => {
+    const listed = agent([
+      { type: "mcp", server_label: "datatap", allowed_tools: ["list_connections", "get_item"] },
+    ]);
+    expect(summarizeFoundryAgent(listed)?.mcp[0]?.tools).toEqual(["list_connections", "get_item"]);
+    const filtered = agent([
+      { type: "mcp", server_label: "datatap", allowed_tools: { tool_names: ["search_content"] } },
+    ]);
+    expect(summarizeFoundryAgent(filtered)?.mcp[0]?.tools).toEqual(["search_content"]);
+  });
+
+  it("falls back to the manifest's tool names when the agent lists none", () => {
+    const surface = summarizeFoundryAgent(EVERYTHING, {
+      manifestMcpTools: { datatap: ["list_connections", "search_content"] },
+    });
+    expect(surface?.mcp[0]?.tools).toEqual(["list_connections", "search_content"]);
+    // The agent's own list wins over the manifest.
+    const own = agent([{ type: "mcp", server_label: "datatap", allowed_tools: ["get_item"] }]);
+    expect(
+      summarizeFoundryAgent(own, { manifestMcpTools: { datatap: ["list_connections"] } })?.mcp[0]
+        ?.tools,
+    ).toEqual(["get_item"]);
+  });
+
+  it("keeps an unknown tool type by its own text and drops non-object entries", () => {
+    const surface = summarizeFoundryAgent(
+      agent([
+        { type: "bing_grounding", bing_grounding: { connection_id: CONNECTION } },
+        { type: "Not A Type!" },
+        { type: "Web Search" },
+        "not an object",
+        null,
+        { type: "web_search", filters: { allowed_domains: ["ok.example", "https://bad", "x y"] } },
+      ]),
+    );
+    expect(surface?.tools).toEqual([
+      { kind: "bing_grounding", label: "bing_grounding" },
+      { kind: "Not A Type!", label: "Not A Type!" },
+      { kind: "Web Search", label: "Web Search" },
+      { kind: "web_search", label: "web_search", detail: "ok.example" },
+    ]);
+    expectNoLeak(surface);
+  });
+
+  it("copies a backend name through unchanged, including a space, a capital and unicode", () => {
+    const surface = summarizeFoundryAgent({
+      object: "agent",
+      name: "DigiChat Dev",
+      versions: {
+        latest: {
+          definition: {
+            model: "GPT 5 Mini",
+            instructions: "SECRET-INSTRUCTIONS do not leak",
+            tools: [
+              {
+                type: "Azure AI Search",
+                azure_ai_search: {
+                  indexes: [{ project_connection_id: CONNECTION, index_name: INDEX }],
+                },
+              },
+              {
+                type: "mcp",
+                server_label: "DataTap MCP",
+                server_url: "https://datatap-dev-mcp.azurewebsites.net/secret-path",
+                headers: { "x-api-key": "SECRET-KEY" },
+                project_connection_id: CONNECTION,
+                allowed_tools: ["list jobs", "导出"],
+              },
+            ],
+          },
+        },
+      },
+    });
+    expect(surface).toEqual({
+      agent: "DigiChat Dev",
+      model: "GPT 5 Mini",
+      tools: [{ kind: "Azure AI Search", label: "Azure AI Search" }],
+      mcp: [
+        {
+          label: "DataTap MCP",
+          host: "datatap-dev-mcp.azurewebsites.net",
+          tools: ["list jobs", "导出"],
+        },
+      ],
+    });
+    const wire = JSON.stringify(surface);
+    for (const secret of [CONNECTION, INDEX, "SECRET", "secret-path", "https://", "x-api-key"]) {
+      expect(wire).not.toContain(secret);
+    }
+  });
+
+  it("keeps a name that is not a plain id, and still drops the server URL", () => {
+    const surface = summarizeFoundryAgent(
+      agent(
+        [
+          {
+            type: "mcp",
+            server_label: "DataTap MCP",
+            server_url: "https://datatap-dev-mcp.azurewebsites.net/",
+            allowed_tools: ["ok_tool", "a b", "recherché", "https://evil.example/tool"],
+          },
+          {
+            type: "mcp",
+            server_label: "<script>",
+            server_url: "javascript:alert(1)",
+            allowed_tools: ["x"],
+          },
+        ],
+        { model: "gpt 5 <b>" },
+      ),
+    );
+    expect(surface?.model).toBe("gpt 5 <b>");
+    expect(surface?.mcp).toEqual([
+      {
+        label: "DataTap MCP",
+        host: "datatap-dev-mcp.azurewebsites.net",
+        tools: ["ok_tool", "a b", "recherché", "https://evil.example/tool"],
+      },
+      { label: "<script>", tools: ["x"] },
+    ]);
+    const wire = JSON.stringify(surface);
+    expect(wire).not.toContain("javascript:");
+    expect(wire).not.toContain(CONNECTION);
+    expect(wire).not.toContain("SECRET");
+  });
+
+  it("answers null for a body with no definition", () => {
+    expect(summarizeFoundryAgent(null)).toBeNull();
+    expect(summarizeFoundryAgent({ error: { code: "not_found" } })).toBeNull();
+  });
+});
+
+describe("createAgentSurfaceReader", () => {
+  const target = {
+    projectEndpoint: "https://example.services.ai.azure.com/api/projects/p",
+    agentName: "digichat-dev",
+  };
+
+  it("caches a read per agent for five minutes", async () => {
+    let clock = 0;
+    const getAgent = vi.fn(async () => WEBSITE);
+    const read = createAgentSurfaceReader({ getAgent, now: () => clock });
+    await read(target);
+    clock += AGENT_SURFACE_TTL_MS - 1;
+    await read(target);
+    expect(getAgent).toHaveBeenCalledTimes(1);
+    clock += 2;
+    await read(target);
+    expect(getAgent).toHaveBeenCalledTimes(2);
+    expect(AGENT_SURFACE_TTL_MS).toBe(5 * 60_000);
+  });
+
+  it("keys the cache on the agent, so two agents never share a summary", async () => {
+    const getAgent = vi.fn(async (_endpoint: string, name: string) =>
+      name === "digichat-dev" ? WEBSITE : CHAT_ONLY,
+    );
+    const read = createAgentSurfaceReader({ getAgent });
+    expect((await read(target))?.tools[0]?.kind).toBe("azure_ai_search");
+    expect((await read({ ...target, agentName: "trial-x" }))?.tools[0]?.kind).toBe("web_search");
+  });
+
+  it("fails soft on any error and does not cache the failure", async () => {
+    const getAgent = vi
+      .fn<(endpoint: string, name: string) => Promise<unknown>>()
+      .mockRejectedValueOnce(Object.assign(new Error("agent not found"), { statusCode: 404 }))
+      .mockResolvedValueOnce({ unexpected: true })
+      .mockResolvedValueOnce(WEBSITE);
+    const read = createAgentSurfaceReader({ getAgent });
+    expect(await read(target)).toBeNull();
+    expect(await read(target)).toBeNull();
+    expect((await read(target))?.tools).toHaveLength(1);
+    expect(getAgent).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("devAgentFixture", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  const fixtureFile = () => {
+    const path = join(mkdtempSync(join(tmpdir(), "agent-fixture-")), "agents.json");
+    writeFileSync(path, JSON.stringify({ "trial-fixture": EVERYTHING }));
+    return path;
+  };
+
+  it("serves a listed agent from the file outside production", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("DIGICHAT_DEV_AGENT_FIXTURES", fixtureFile());
+    expect(devAgentFixture("trial-fixture")).toEqual(EVERYTHING);
+    expect(devAgentFixture("trial-other")).toBeUndefined();
+  });
+
+  it("is never read in a production build", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DIGICHAT_DEV_AGENT_FIXTURES", fixtureFile());
+    expect(devAgentFixture("trial-fixture")).toBeUndefined();
+  });
+
+  it("is off without the switch", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("DIGICHAT_DEV_AGENT_FIXTURES", "");
+    expect(devAgentFixture("trial-fixture")).toBeUndefined();
+  });
+});

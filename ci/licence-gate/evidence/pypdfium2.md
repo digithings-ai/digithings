@@ -52,3 +52,7 @@ Source: Scrubbed summary of the necessity leaf `.agent-tmp/necessity/pypdfium2/r
 - No extraction comparison of pypdf against pdfplumber on real PDFs; no corpus or test runs.
 - No image build or pull to observe wheel selection at install time (inferred from lock wheel tags plus the closure export; the notices RECORD check independently binds the same manylinux wheel).
 - Excluded consumers were not audited. Whether some other package keeps `cryptography` in the closure after pdfminer-six removal was not verified — the replacement PR should re-check.
+
+## Status (2026-11-20)
+
+**REPLACE landed** via digithings#239 (merge `88e045266a`, head `3e172d94`). pypdfium2 is out of the digisearch closure; interim acceptance removed.

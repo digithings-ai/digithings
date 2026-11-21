@@ -82,6 +82,8 @@ export function clientConfigFromEmbedTenant(
       theme: embed.theme,
       skin: embed.skin ?? defaultThreadSkinForTenant({ slug: embed.slug }),
       title: embed.title,
+      ...(typeof embed.providerLabel === "string" ? { providerLabel: embed.providerLabel } : {}),
+      ...(typeof embed.agentLabel === "string" ? { agentLabel: embed.agentLabel } : {}),
       welcome: embed.welcome ?? base.chrome.welcome,
       welcomeBody: embed.welcomeBody ?? [],
       suggestions: embed.suggestions ?? base.chrome.suggestions,

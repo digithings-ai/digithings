@@ -130,8 +130,8 @@
   width: 100%;
 }
 
-:root[data-theme="light"] .digichat-thread,
-.light .digichat-thread {
+:root:not([data-palette])[data-theme="light"] .digichat-thread,
+:root:not([data-palette]) .light .digichat-thread {
   --bg: #f4f3ee;
   --surface: #f1f0eb;
   --surface-2: #e8e6df;
@@ -1031,14 +1031,14 @@
    one (the tooltip-content background comes from chatbot.css).
    Site chat (/chat app, top-level /chat/tenantb) is excluded: it keeps
    packages/ui/design/tokens.css, and a portal there should use that same source. */
-html:has([data-thread-skin="digichat"]):not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])) {
+html:has([data-thread-skin="digichat"]):not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])):not([data-palette]) {
   --bg: #0a0e0c;
   --ink: #eceef0;
   --hair: rgba(255, 255, 255, 0.09);
 }
 
-html[data-theme="light"]:has([data-thread-skin="digichat"]):not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])),
-html.light:has([data-thread-skin="digichat"]):not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])) {
+html[data-theme="light"]:has([data-thread-skin="digichat"]):not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])):not([data-palette]),
+html.light:has([data-thread-skin="digichat"]):not([data-site-theme="1"]):not(:has([data-chrome-mode="app"])):not([data-palette]) {
   --bg: #f4f3ee;
   --ink: #1a1c1e;
   --hair: rgba(12, 12, 10, 0.12);

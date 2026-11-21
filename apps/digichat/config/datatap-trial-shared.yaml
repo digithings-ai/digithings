@@ -10,8 +10,11 @@ version: 1
 # overlay, so this document declares only the single-purpose deployment.
 #
 # White-label DataTap look: `palette: datatap` (rust #b5562b on the digichat
-# light shell), no digichat footer (`attribution: false`), no attachments,
-# and the composer provider badge hidden (`providerLabel: ""`).
+# light shell), no digichat footer (`attribution: false`), no attachments.
+# The composer status bar reads `trial-{id} / foundry / N tools / EN`: the
+# agent name, tool and MCP counts come from the trial's live Foundry agent
+# (/api/agent-surface), the provider is the backend type, and the right slot
+# is the context fill once a turn reports usage (`gate.showContextMeter`).
 schema_version: 2
 deployment:
   slug: datatap-trial
@@ -34,9 +37,8 @@ deployment:
       - What is a tenant-scoped API key?
     accent:
       color: "#b5562b"
-      foreground: "#fff7f2"
+      foreground: "#ffffff"
     attribution: false
-    providerLabel: ""
   persistence: none
   auth: anonymous
   features:
@@ -52,3 +54,4 @@ deployment:
     activityDetail: full
     showByok: false
     showLanguageSelector: false
+    showContextMeter: true

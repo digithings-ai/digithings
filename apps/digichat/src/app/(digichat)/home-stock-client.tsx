@@ -28,7 +28,8 @@ import {
 } from "@digithings-ai/ui/chat/stock";
 import { p } from "@/lib/base-path";
 import type { DigichatClientConfig } from "@/lib/deploy-config";
-import { toStockChatPrefsConfig } from "@/lib/route-client-config";
+import { toStockChatPrefsConfig, withTrialAgentSurface } from "@/lib/route-client-config";
+import { useAgentSurface } from "@/hooks/use-agent-surface";
 import {
   setPendingForceTool,
   setPendingTurnMode,
@@ -96,6 +97,16 @@ const PREFS_DEPS = {
 };
 
 
+
+/**
+ * Prefs config for this shell. A `/t/{trialId}` page reads its Foundry
+ * agent's tools once per mount and opts into the deployment's context meter.
+ */
+function useShellPrefsConfig(clientConfig: DigichatClientConfig, trialId?: string) {
+  const agentSurface = useAgentSurface(trialId ? { kind: "trial", trialId } : null);
+  const base = toStockChatPrefsConfig(clientConfig);
+  return trialId ? withTrialAgentSurface(base, clientConfig, agentSurface) : base;
+}
 
 function useShellThreadRuntime(
   clientConfig: DigichatClientConfig,
@@ -229,8 +240,9 @@ function HomeStockClientSingle({
   // "no session" state rather than silently listing nothing.
   const [artifactsOpen, setArtifactsOpen] = useState(false);
   const openArtifacts = useCallback(() => setArtifactsOpen(true), []);
+  const prefsConfig = useShellPrefsConfig(clientConfig, trialId);
   const prefs = useStockChatPrefs({
-    config: toStockChatPrefsConfig(clientConfig),
+    config: prefsConfig,
     deps: { ...PREFS_DEPS, onOpenArtifacts: openArtifacts },
     sessionKey,
     hasSessions: false,
@@ -308,8 +320,9 @@ function HomeStockClientMemory({
   const openArtifacts = useCallback(() => {
     setArtifactsConversation(runtimeRef.current?.threads.getState().mainThreadId ?? null);
   }, []);
+  const prefsConfig = useShellPrefsConfig(clientConfig, trialId);
   const prefs = useStockChatPrefs({
-    config: toStockChatPrefsConfig(clientConfig),
+    config: prefsConfig,
     deps: { ...PREFS_DEPS, onOpenArtifacts: openArtifacts },
     sessionKey,
     hasSessions: true,

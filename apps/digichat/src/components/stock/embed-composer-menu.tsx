@@ -37,6 +37,7 @@ import {
   committedChatPrefs,
   slashRowPreview,
   useEmbedChatPrefs,
+  type AgentSurface,
   type EmbedChatPrefsPreview,
 } from "@digithings-ai/ui/chat/stock";
 import {
@@ -385,6 +386,71 @@ const MENU_ROW_CLASS =
 
 function slashName(id: string): string {
   return id.startsWith("/") ? id : `/${id}`;
+}
+
+/** The backend's own detail (a domain list), or nothing. No prose around it. */
+function agentToolLine(tool: AgentSurface["tools"][number]): string {
+  return tool.detail ?? "";
+}
+
+/** An MCP server's tool names as a tree under its row. Display only. */
+function agentMcpToolRows(
+  server: AgentSurface["mcp"][number],
+  view: "tools" | "mcp",
+): MenuRow[] {
+  return server.tools.map(
+    (name, i): MenuRow => ({
+      id: `agent-${view}::${server.label}::${name}`,
+      label: name,
+      branch: i === server.tools.length - 1 ? "last" : "mid",
+      value: "",
+      token: name,
+      activate: () => {},
+    }),
+  );
+}
+
+/**
+ * `/tools` for an agent surface: each tool with its one line, then each MCP
+ * server with its tool names. Nothing here toggles; the agent owns them.
+ */
+export function agentSurfaceToolRows(surface: AgentSurface): MenuRow[] {
+  const rows: MenuRow[] = surface.tools.map(
+    (tool, i): MenuRow => ({
+      id: `agent-tools::${tool.kind}::${i}`,
+      label: tool.label,
+      value: agentToolLine(tool),
+      token: tool.label,
+      activate: () => {},
+    }),
+  );
+  for (const server of surface.mcp) {
+    rows.push({
+      id: `agent-tools::${server.label}`,
+      label: server.label,
+      value: server.tools.length
+        ? `${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}`
+        : "",
+      token: server.label,
+      activate: () => {},
+    });
+    rows.push(...agentMcpToolRows(server, "tools"));
+  }
+  return rows;
+}
+
+/** `/mcp` for an agent surface: server label, URL host, tool names. No add or remove. */
+export function agentSurfaceMcpRows(surface: AgentSurface): MenuRow[] {
+  return surface.mcp.flatMap((server): MenuRow[] => [
+    {
+      id: `agent-mcp::${server.label}`,
+      label: server.label,
+      value: server.host ?? "",
+      token: server.label,
+      activate: () => {},
+    },
+    ...agentMcpToolRows(server, "mcp"),
+  ]);
 }
 
 function initialView(kind: ComposerMenuKind): MenuView {
@@ -1148,6 +1214,12 @@ export function EmbedComposerMenu({
   }, []);
 
   const toolsRows = useMemo((): MenuRow[] => {
+    // An agent chat has one name source: the backend rows. No rows means an
+    // empty panel. The install config list, including its `/` prefix, is a
+    // second name source and is not used here.
+    if (api.agentSurface || api.toolControl === "agent") {
+      return api.agentSurface ? agentSurfaceToolRows(api.agentSurface) : [];
+    }
     if (!toolRows.length) {
       return [
         {
@@ -1244,6 +1316,12 @@ export function EmbedComposerMenu({
   const mcpRows = useMemo((): MenuRow[] => {
     const readOnly = api.toolControl === "agent" || api.toolControl === "locked";
     const agent = api.toolControl === "agent";
+    if (api.agentSurface) {
+      const surfaceRows = agentSurfaceMcpRows(api.agentSurface);
+      return surfaceRows.length
+        ? surfaceRows
+        : [{ id: "mcp-none", label: "No MCP servers", value: "This agent", activate: () => {} }];
+    }
     if (agent && mcpConfigs.length === 0) {
       return toolRows.map((t) => ({
         id: t.id,

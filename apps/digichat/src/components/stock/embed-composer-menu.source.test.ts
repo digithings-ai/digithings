@@ -72,3 +72,14 @@ describe("EmbedComposerMenu house backend id", () => {
     expect(source.match(houseBackendImport) ?? []).toHaveLength(1);
   });
 });
+
+describe("EmbedComposerMenu agent-surface tools panel", () => {
+  it("does not fall back to config tool ids when the chat is an agent", () => {
+    // Backend rows, or nothing. The `/`-prefixed config list is a later branch.
+    const branch = source.match(
+      /if\s*\(\s*api\.agentSurface\s*\|\|\s*api\.toolControl\s*===\s*"agent"\s*\)\s*\{[\s\S]*?return api\.agentSurface \? agentSurfaceToolRows\(\s*api\.agentSurface\s*\) : \[\];\s*\}/,
+    );
+    expect(branch).not.toBeNull();
+    expect(branch?.[0]).not.toMatch(/slashName/);
+  });
+});

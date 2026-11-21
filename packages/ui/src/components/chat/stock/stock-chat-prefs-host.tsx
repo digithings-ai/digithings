@@ -24,6 +24,7 @@ import {
   useStoredScrollAfterMount,
   disabledCatalogIds,
   extraOffFromCatalog,
+  type AgentSurface,
   type CatalogToolRow,
   type EmbedChatPrefs,
   type EmbedChatPrefsApi,
@@ -69,6 +70,14 @@ export type StockChatPrefsConfig = {
    * the provider vocabulary; absent means unknown.
    */
   providerLabel?: string;
+  /** The agent slot label for a hosted agent. Absent means no slot. */
+  agentLabel?: string;
+  /** The agent's live tools and MCP servers (see `EmbedChatPrefsApi`). */
+  agentSurface?: AgentSurface;
+  /** Render gate for the context meter. */
+  showContextMeter?: boolean;
+  /** Model id the context meter sizes to when the session names none. */
+  meterModel?: string;
   allowUserServers?: boolean;
   allowAddForm?: boolean;
   /** Foundry is `agent`, a host lock is `locked`, otherwise tools toggle. */
@@ -296,6 +305,12 @@ export function useStockChatPrefs({
       tenantAllowsWeb,
       showByok,
       providerLabel: config.providerLabel,
+      ...(config.agentLabel !== undefined ? { agentLabel: config.agentLabel } : {}),
+      ...(config.agentSurface ? { agentSurface: config.agentSurface } : {}),
+      ...(config.showContextMeter !== undefined
+        ? { showContextMeter: config.showContextMeter }
+        : {}),
+      ...(config.meterModel ? { meterModel: config.meterModel } : {}),
       showModels,
       hasDigisearch: catalog.some((e) => e.id === "digisearch"),
       hasVault: catalog.some((e) => e.id === "digivault"),
@@ -410,6 +425,10 @@ export function useStockChatPrefs({
       config.allowUserServers,
       config.allowAddForm,
       config.providerLabel,
+      config.agentLabel,
+      config.agentSurface,
+      config.showContextMeter,
+      config.meterModel,
       config.servers,
       config.view,
       config.thinking,

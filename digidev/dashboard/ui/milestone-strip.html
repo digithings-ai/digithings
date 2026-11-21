@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-theme="default-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>digidev · milestone strip</title>
+<meta name="color-scheme" content="light dark">
+<!-- digidev dashboard · leaf L5 milestone strip. Single file, zero requests,
+     no storage. Renders the 2026-11-19 snapshot. Two articles, days left,
+     meter, one numbers line, and the source line. Stacks under 760px. -->
+<style>
+:root{--bg:#0A0E0C;--surface:#121417;--surface-2:#171A1E;--hair:#202422;--edge:#707373;--ink:#ECEEF0;--soft:#9AA0A6;--mute:#7D8389;--accent:#3DD6C4;--accent-text:#3DD6C4;--on-accent:#000000;--ok:#1EC98A;--warn:#E0B341;--info:#5AD4F0;--danger:#E94959;color-scheme:dark;
+--s2:4px;--s3:8px;--s4:12px;--s5:16px;
+--fs-0:.75rem;--fs-2:.875rem;--fs-3:1rem;--fs-4:1.25rem;--fs-5:2rem;
+--lh-0:1rem;--lh-2:1.25rem;--lh-3:1.5rem;--lh-4:1.75rem;--lh-5:2.25rem;
+--font:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-2)/var(--lh-2) var(--font);overflow-x:clip}
+h1,h2,p{margin:0}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+main{padding:var(--s5);display:grid;gap:var(--s4)}
+.page-title{color:var(--ink);font-size:var(--fs-3);line-height:var(--lh-3);font-weight:700}
+.note{color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0);max-width:60ch}
+.meter-block{display:grid;gap:var(--s2);min-width:0}
+.meter{position:relative;box-sizing:border-box;height:8px;background:var(--surface-2);border:1px solid var(--hair)}
+.meter > i{position:absolute;top:0;bottom:0;left:0;background:var(--accent)}
+.meter > b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.meter.empty{background:repeating-linear-gradient(135deg,transparent 0 4px,var(--hair) 4px 5px)}
+.nums{margin:0;color:var(--ink);font-size:var(--fs-0);line-height:var(--lh-0);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.ms-strip{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border:1px solid var(--hair);min-width:0}
+.mile{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:var(--s5);row-gap:var(--s2);align-items:center;padding:var(--s3) var(--s5);min-width:0}
+.mile + .mile{border-left:1px solid var(--hair)}
+.big{grid-column:1;grid-row:1 / span 2;color:var(--ink);font-size:var(--fs-5);line-height:var(--lh-5);font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.big small{display:block;color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0);font-weight:400}
+.hd{grid-column:2;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--s5);min-width:0}
+.mile h2{color:var(--ink);font-size:var(--fs-2);line-height:var(--lh-2);font-weight:700}
+.due{color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0)}
+.mile .meter-block{grid-column:2}
+.src{grid-column:1 / -1;margin:0;padding:var(--s2) var(--s5);border-top:1px solid var(--hair);color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0)}
+@media (max-width: 760px){
+main{padding:var(--s4)}
+.ms-strip{grid-template-columns:minmax(0,1fr)}
+.mile + .mile{border-left:0;border-top:1px solid var(--hair)}
+.big{font-size:var(--fs-4);line-height:var(--lh-4)}
+}
+@media (forced-colors:active){
+.meter > i{background:Highlight}
+}
+</style>
+<script>
+// Theme from ?theme= only (default-dark / default-light). No storage.
+(function(){
+  var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
+  var DARK={bg:'#0A0E0C',surface:'#121417','surface-2':'#171A1E',hair:'#202422',edge:'#707373',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#3DD6C4','accent-text':'#3DD6C4','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
+  var q=new URLSearchParams(location.search).get('theme');
+  var id=(q==='default-light'||q==='default-dark')?q
+    :(matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark');
+  var t=id==='default-light'?LIGHT:DARK;
+  var s=document.documentElement.style;
+  Object.keys(t).forEach(function(k){s.setProperty('--'+k,t[k]);});
+  s.colorScheme=id.endsWith('light')?'light':'dark';
+  document.documentElement.dataset.theme=id;
+})();
+</script>
+</head>
+<body>
+<main id="main">
+  <header>
+    <h1 class="page-title">Milestones</h1>
+    <p class="note">Snapshot at 19 Nov 2026 06:00. Counts are written beside each bar.</p>
+  </header>
+  <section class="ms-strip" aria-label="Milestones"><article class="mile" data-milestone="EOY-2026 RC1"><p class="big num"><span class="count">29</span><small>days left</small></p><div class="hd"><h2>EOY-2026 RC1</h2><span class="due">due Fri 18 Dec 2026</span></div><div class="meter-block"><div class="meter" role="meter" aria-valuemin="0" aria-valuenow="41" aria-valuemax="105" aria-label="EOY-2026 RC1: 41 of 105 issues closed"><i style="width:39.047619%"></i><b style="left:15%" aria-hidden="true"></b></div><p class="nums num">41 / 105 closed (39%) · 64 open · 15% of time used</p></div></article><article class="mile" data-milestone="EOY-2026 Release"><p class="big num"><span class="count">42</span><small>days left</small></p><div class="hd"><h2>EOY-2026 Release</h2><span class="due">due Thu 31 Dec 2026</span></div><div class="meter-block"><div class="meter empty" role="meter" aria-valuemin="0" aria-valuenow="0" aria-valuemax="0" aria-label="EOY-2026 Release: 0 of 0 issues closed"><b style="left:10.9375%" aria-hidden="true"></b></div><p class="nums num">No issues assigned yet</p></div></article><p class="src">Source: local Forgejo. Not live.</p></section>
+</main>
+</body>
+</html>

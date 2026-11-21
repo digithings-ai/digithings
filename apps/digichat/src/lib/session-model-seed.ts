@@ -2,11 +2,11 @@ import { contextWindowFor } from "@digithings-ai/ui/chat/context-meter";
 
 /**
  * Product hosts for digithings.ai. `contextMeterEnabled` is the toolbar
- * render gate: on for slugs `digithings` and `digithings-ai` unless the
- * flag is explicitly false, and off for every other slug. The live house
- * tenant publishes no models, so this release shows no house bar.
- * Digigraph reporting the model it served is a 2.6.8 follow-up and is
- * not implemented here.
+ * render gate: an explicit flag wins on any slug (DataTap opts in with
+ * `showContextMeter: true`), and an omitted flag is on for slugs
+ * `digithings` and `digithings-ai` only. The live house tenant publishes no
+ * models, so this release shows no house bar. Digigraph reporting the model
+ * it served is a 2.6.8 follow-up and is not implemented here.
  */
 const HOUSE_CONTEXT_METER_SLUGS = new Set(["digithings", "digithings-ai"]);
 
@@ -15,7 +15,7 @@ export function contextMeterEnabled(
   showContextMeter: boolean | undefined,
   slug: string | undefined,
 ): boolean {
-  if (showContextMeter === false) return false;
+  if (typeof showContextMeter === "boolean") return showContextMeter;
   return slug !== undefined && HOUSE_CONTEXT_METER_SLUGS.has(slug);
 }
 
