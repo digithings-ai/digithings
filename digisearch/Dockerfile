@@ -2,7 +2,7 @@
 # Build from repo root: docker compose build digisearch (context: .)
 # See digisearch/ARCHITECTURE.md. HTTP API + MCP tooling for digigraph.
 
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -43,6 +43,8 @@ COPY digillm/pyproject.toml digillm/ARCHITECTURE.md ./digillm/
 COPY digisearch/pyproject.toml digisearch/ARCHITECTURE.md ./digisearch/
 COPY digisearch/src ./digisearch/src
 COPY digisearch/seeds ./digisearch/seeds
+# Licence notice and Debian source route travel with the image (GPL/LGPL written offer).
+COPY digisearch/NOTICE digisearch/debian-source-route.md digisearch/debian-packages.tsv ./digisearch/
 WORKDIR /app/digisearch
 # [server] = FastAPI/uvicorn/mcp/typer/digikey/digibot + json logging (base is now light);
 # [ingestion] = parser deps incl. pypdf for PDF ingest; [azure]+[minilm] backend;

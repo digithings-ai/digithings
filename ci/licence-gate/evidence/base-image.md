@@ -9,12 +9,12 @@ Source: Scrubbed summary of the necessity leaf `.agent-tmp/necessity/base-image/
 - The published digisearch image is a **single-stage build**: everything installed stays in the published image. It is `FROM python:3.12-slim` plus `apt-get install curl`, pip and uv, so these components are redistributed when the image is pushed.
 - Proposed position: they are separate programs aggregated with our code on the image filesystem, not linked into or combined with it. Under GPLv2 §2 (last paragraph) and GPLv3 §5, mere aggregation does not bring other works under the GPL. **This is untested for container images specifically and is pending counsel confirmation before RC1.**
 - The Python gate covers the uv-export closure. The OS layer must be inventoried by an image SBOM (syft or trivy) generated from the **built image, keyed by image digest**, with the release record binding base-image digest + SBOM digest + Python closure. That also makes non-extra installs visible as SBOM-vs-inventory findings.
-- Current defect: `FROM python:3.12-slim` is a **floating tag with no digest pin**. It resolves to Debian 13 trixie with CPython 3.12.16 built from source; the base Dockerfile installs ca-certificates, netbase and tzdata. Recommend pinning by digest and re-pinning only as a deliberate, SBOM-diffed change.
+- Base pin (digithings#249): `FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b` (Python 3.12.16-slim-trixie index digest; amd64 `05a994d2…`, arm64 `c61cffc3…`). Recorded in `digisearch/Dockerfile`, `digisearch/NOTICE`, and `digisearch/debian-source-route.md`. Re-pin only as a deliberate, SBOM-diffed change. The Dockerfile still installs curl, ca-certificates, netbase and tzdata on top of that base.
 
 ## Licence facts (verified against Debian trixie copyright files)
 
 - **12 GPL packages**: bash 5.2.37-2, coreutils 9.7-3, dpkg 1.22.22, apt 3.0.4, tar 1.35+dfsg-3.1, sed 4.9-2+deb13u1, grep 3.11-4, gzip 1.13-1+deb13u1, findutils 4.10.0-3, diffutils 1:3.10-4, debianutils 5.23.2, readline 8.2-6 (GPL-3+ except dpkg/apt/debianutils at GPL-2+).
-- **1 LGPL**: glibc 2.41-12+deb13u5, LGPL-2.1+ with GPL-2+ utilities and link exceptions.
+- **1 LGPL**: glibc 2.41-12+deb13u4, LGPL-2.1+ with GPL-2+ utilities and link exceptions.
 - ca-certificates — MPL-2.0 (mozilla certdata.txt) plus GPL-2+ debian scripts; xz-utils/liblzma 5.8.1 — liblzma 0BSD, tools GPL-2+.
 - Permissive: dash 0.5.12-12 (BSD-3-Clause), ncurses (MIT/X11), openssl 3.5.7 (Apache-2.0), pcre2 (BSD-3-Clause), zlib, sqlite3 (public domain), tzdata (public domain).
 - libffi 3.4.8 — Expat, with some files tri-licensed MPL-1.1 OR GPL-2+ OR LGPL-2.1+ (an election is available). netbase licence not fetched (commonly GPL-2+), UNVERIFIED.
@@ -44,7 +44,7 @@ Apache-2.0 vendored components carry NOTICE obligations and the vendored certifi
 
 ## What this does not cover
 
-- **No image was built or pulled**, so there is no SBOM, no base-image digest and no measured per-build OS package set. All versions above are the current Debian trixie archive, not an image manifest.
+- The base-image digest is recorded (`python:3.12-slim@sha256:5e2bdb1b…`, digithings#249). OS package versions in this note and in `digisearch/debian-packages.tsv` come from `dpkg-query` inside that digest (syft/trivy were not available); a CycloneDX SBOM of the full digisearch *build* is still not attached here.
 - The NVIDIA EULA text was read only through the preface; its full terms were not analysed. uv's statically linked Rust crate tree was not audited.
 - The Python closure was not re-derived and the gate was not run for this leaf; cuda-runtime's lock URL was not probed for the same alias 404.
 - All legal positions are proposals for counsel, not advice.

@@ -1,0 +1,57 @@
+NOTICE — digisearch container base image (OS layer)
+====================================================
+
+The digisearch image (built from digisearch/Dockerfile) is based on:
+
+    python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b
+
+That digest is the Docker Hub multi-arch index for python:3.12-slim resolved
+on 2026-11-20 (Python 3.12.16 on Debian 13 "trixie", slim variant):
+
+    linux/amd64  sha256:05a994d2344eb364cc186910f4fc8786a38215f39f00d0acc25bff33a08f4177
+    linux/arm64  sha256:c61cffc3bacb94ed026ff8b45d5114b7693dd0420baca0a1ace0e3d0ce9035fd
+
+This base image contains Debian packages licensed under the GNU General
+Public License (GPL) and the GNU Lesser General Public License (LGPL):
+77 of the 87 OS-layer packages are GPL/LGPL-licensed in whole or in part
+(including packages where GPL/LGPL is one option of a dual license).
+
+Corresponding source for every GPL/LGPL source package, at the exact
+version shipped in this image, is listed as snapshot.debian.org .dsc
+URLs in digisearch/debian-source-route.md, shipped next to this NOTICE.
+
+THIRD-PARTY COMPONENTS ADDED BY digisearch/Dockerfile
+
+    curl (Debian package)   curl licence (MIT/X-style); Debian copyright also
+                            lists OLDAP-2.8 and ISC for parts
+    ca-certificates         MPL-2.0 (Mozilla certificate data) and GPL-2+
+                            (Debian scripts)
+    pip, with vendored      MIT; vendored packages carry MIT, BSD, Apache-2.0,
+    packages                PSF-2.0, ISC and MPL-2.0 (certifi) licences
+    uv 0.12.24              MIT OR Apache-2.0
+
+Licence texts ship in the image with each component: Debian packages under
+/usr/share/doc/<package>/copyright, Python packages in their .dist-info
+directories.
+
+WRITTEN OFFER FOR SOURCE CODE
+
+For a period of at least three (3) years from the date this image is first
+distributed, digithings will give any third party in possession of this
+image (or of this NOTICE) a complete, machine-readable copy of the
+corresponding source code of the GPL/LGPL-licensed Debian packages
+contained in the base image identified above, for no charge beyond the
+reasonable cost of the medium and shipping. The source will be provided
+at the exact versions shipped, as Debian source packages (.dsc plus the
+orig tarballs and Debian diffs they reference), retrievable from the
+snapshot.debian.org URLs in digisearch/debian-source-route.md.
+
+To exercise this offer, contact:
+
+    contact@digithings.ai
+
+This offer is valid for any recipient of the image, not only direct
+customers. It covers the OS layer of the base image; Python itself is
+PSF-licensed, and the digisearch application code is licensed separately.
+
+Refs: digithings #243, #135, #149.
