@@ -1,12 +1,12 @@
 {
   "format": "notice-evidence-1",
-  "generated_by": "release-qa lane 2026-11-18; GLM-5.3-Flash leaves pulled each package's shipped NOTICE or attribution text from its recorded inspected artifact, artifact sha256 verified against the lock digest; text_sha256 covers the full pulled text preserved in the lane records, excerpt is the display slice; 2026-11-19 tier-encoding correction (digithings#149 review B1/H2/L2): chonkie-core, model2vec, primp and tokie re-evidenced with the verbatim licence text their wheels do not ship, bound to the linux cp312 artifact the lock pins; pypdfium2 icu.txt entry carries the Autoconf-exception carve-out; 2026-11-21 Bundle L: cuda-bindings 13.5.0 Apache-2.0 notice retained on post-#253 inventoy",
+  "generated_by": "release-qa lane 2026-11-18; GLM-5.3-Flash leaves pulled each package's shipped NOTICE or attribution text from its recorded inspected artifact, artifact sha256 verified against the lock digest; text_sha256 covers the full pulled text preserved in the lane records, excerpt is the display slice; 2026-11-19 tier-encoding correction (digithings#149 review B1/H2/L2): chonkie-core, model2vec, primp and tokie re-evidenced with the verbatim licence text their wheels do not ship, bound to the linux cp312 artifact the lock pins; pypdfium2 icu.txt entry carries the Autoconf-exception carve-out; 2026-11-21 Bundle L: cuda-bindings 13.5.0 Apache-2.0 notice retained on post-#253 inventoy; 2026-11-21 Bundle L leaf#135: requests@2.34.2 + prometheus-client@0.26.0 sha-bound notice-file (+ BSD attribution for prometheus-client)",
   "spdx_license_list_version": "8791eda",
-  "entry_count": 162,
+  "entry_count": 164,
   "kinds": {
     "attribution-license": 57,
     "verified-absence": 104,
-    "notice-file": 1
+    "notice-file": 3
   },
   "entries": [
     {
@@ -1886,6 +1886,20 @@
       "excerpt": "primp 2.0.1 \u2014 MIT. The wheel ships no licence file, so the release NOTICE carries the licence and copyright line.\n\nMIT License\n\nCopyright (c) 2024 deedy5\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
     },
     {
+      "name": "prometheus-client",
+      "version": "0.26.0",
+      "ecosystem": "pypi",
+      "kind": "notice-file",
+      "artifact_sha256": "fa93d06737aa02bacd05794768508bb97d2fbee28cb3bca04eaae92f0ca953d6",
+      "digest_verified": true,
+      "member_count": 37,
+      "names_digest": "0aee104a243326567d9f1f748363e8c82b40287112bf07973e84c762a883623a",
+      "source_file": "prometheus_client-0.26.0.dist-info/licenses/NOTICE",
+      "source_file_sha256": "4efa1874aeaa60f365f5797e617f1ff933e15e508eaf751e9848ed4413d7a7ae",
+      "text_sha256": "4efa1874aeaa60f365f5797e617f1ff933e15e508eaf751e9848ed4413d7a7ae",
+      "excerpt": "Prometheus instrumentation library for Python applications\nCopyright 2015 The Prometheus Authors"
+    },
+    {
       "name": "proto-plus",
       "version": "1.28.4",
       "ecosystem": "pypi",
@@ -1996,6 +2010,20 @@
       "source_file_sha256": "3d220c06594b826bbabf110312f60f385f99e57e529fa4b9e536f79091f8b4c7",
       "text_sha256": "fc104d3c63f2447b86b603c5c8ddc3cb8e3018f3811b804eff39673bea80e0ce",
       "excerpt": "copyright (c) 1998-2001 by Secret Labs AB and licensed under CNRI's Python 1.6"
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "ecosystem": "pypi",
+      "kind": "notice-file",
+      "artifact_sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+      "digest_verified": true,
+      "member_count": 26,
+      "names_digest": "b6387755527a9410a5829ecd8201e5569797326d688d6d5b6aae5d53b306bbd8",
+      "source_file": "requests-2.34.2.dist-info/licenses/NOTICE",
+      "source_file_sha256": "f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc",
+      "text_sha256": "f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc",
+      "excerpt": "Requests"
     },
     {
       "name": "requests-toolbelt",
