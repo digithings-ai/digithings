@@ -1019,7 +1019,7 @@ describe("parseEmbedTenants", () => {
     ).toThrow(/showLanguageSelector must be a boolean/);
   });
 
-  it("accepts showContextMeter on the house slugs and rejects it elsewhere", () => {
+  it("accepts showContextMeter on any slug and rejects a non-boolean", () => {
     const on = parseEmbedTenants(
       JSON.stringify({
         "digithings.ai": {
@@ -1046,22 +1046,19 @@ describe("parseEmbedTenants", () => {
       }),
     );
     expect(off.get("www.digithings.ai")?.showContextMeter).toBe(false);
-    expect(() =>
-      parseEmbedTenants(
-        JSON.stringify({
-          "example.com": {
-            slug: "example",
-            backend: { type: "digigraph" },
-          token: "test-token-not-secret",
-            gateMode: "ungated",
-            token: "t",
-            showContextMeter: true,
-          },
-        }),
-      ),
-    ).toThrow(
-      /showContextMeter is only valid for slugs digithings and digithings-ai, not "example"/,
+    // Any tenant may opt in explicitly: DataTap is not a house slug.
+    const datatap = parseEmbedTenants(
+      JSON.stringify({
+        "dev.datatap.stream": {
+          slug: "datatap-dev",
+          backend: { type: "digigraph" },
+          gateMode: "ungated",
+          token: "t",
+          showContextMeter: true,
+        },
+      }),
     );
+    expect(datatap.get("dev.datatap.stream")?.showContextMeter).toBe(true);
     expect(() =>
       parseEmbedTenants(
         JSON.stringify({
@@ -1088,6 +1085,38 @@ describe("parseEmbedTenants", () => {
       }),
     );
     expect(unset.get("example.com")?.showContextMeter).toBeUndefined();
+  });
+
+  it("reads the composer providerLabel and agentLabel as strings", () => {
+    const registry = parseEmbedTenants(
+      JSON.stringify({
+        "dev.datatap.stream": {
+          slug: "datatap-dev",
+          backend: { type: "digigraph" },
+          gateMode: "ungated",
+          token: "t",
+          providerLabel: "azure-openai",
+          agentLabel: "datatap-docs",
+        },
+      }),
+    );
+    expect(registry.get("dev.datatap.stream")?.providerLabel).toBe("azure-openai");
+    expect(registry.get("dev.datatap.stream")?.agentLabel).toBe("datatap-docs");
+    for (const key of ["providerLabel", "agentLabel"]) {
+      expect(() =>
+        parseEmbedTenants(
+          JSON.stringify({
+            "dev.datatap.stream": {
+              slug: "datatap-dev",
+              backend: { type: "digigraph" },
+              gateMode: "ungated",
+              token: "t",
+              [key]: 1,
+            },
+          }),
+        ),
+      ).toThrow(new RegExp(`${key} must be a string`));
+    }
   });
 
   it("leaves showLanguageSelector undefined when unset", () => {

@@ -276,6 +276,12 @@ export const ChromeSchema = z
      * deployments, e.g. the DataTap trial container).
      */
     providerLabel: z.string().optional(),
+    /**
+     * The composer agent slot of a Foundry deployment, in place of the model
+     * chip. Omitted keeps the default wording ("Foundry agent"); an empty
+     * string hides the slot.
+     */
+    agentLabel: z.string().optional(),
     welcome: z.preprocess(coerceWelcomeCopy, WelcomeCopySchema.optional()),
     /** Suggestion pool for the empty thread. Omitted: the house pool. */
     suggestions: z.array(z.string()).optional(),
@@ -876,8 +882,8 @@ export const GateSchema = z
     showByok: z.boolean().optional(),
     showLanguageSelector: z.boolean().optional(),
     /**
-     * Gates the composer context meter. Only the house slugs may set it.
-     * The live house publishes no models, so this release shows no bar.
+     * Gates the composer context meter. Omitted, it is on for the house slugs
+     * only; any deployment may set it (the DataTap trial opts in).
      */
     showContextMeter: z.boolean().optional(),
     lockSessionControls: z.boolean().optional(),

@@ -69,6 +69,8 @@ export {
   extraOffFromCatalog,
   committedChatPrefs,
   slashRowPreview,
+  countAgentSurface,
+  type AgentSurface,
   type EmbedChatPrefs,
   type EmbedChatPrefsApi,
   type EmbedChatPrefsPreview,

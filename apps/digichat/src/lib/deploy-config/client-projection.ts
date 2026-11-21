@@ -89,6 +89,8 @@ export type DigichatClientChrome = {
   title?: string;
   /** Omitted keeps the house backend label; empty string hides the badge. */
   providerLabel?: string;
+  /** Foundry agent slot. Omitted keeps the default wording; empty string hides it. */
+  agentLabel?: string;
   /** Headline. Legacy YAML `welcome: "…"` still lands here. */
   welcome?: string;
   /** Subparagraphs under the headline. Empty when YAML only set a string. */
@@ -298,6 +300,7 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
       skin: dep.chrome.skin ?? DEFAULT_THREAD_SKIN,
       title: dep.chrome.title,
       providerLabel: dep.chrome.providerLabel,
+      ...(dep.chrome.agentLabel !== undefined ? { agentLabel: dep.chrome.agentLabel } : {}),
       welcome: welcomeTitle(dep.chrome.welcome),
       welcomeBody: welcomeBodyLines(dep.chrome.welcome),
       suggestions: dep.chrome.suggestions,

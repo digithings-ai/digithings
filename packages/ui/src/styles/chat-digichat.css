@@ -569,6 +569,12 @@
   background: var(--ink);
 }
 
+/* `2 / 3 free questions` beside the bar, in the toolbar's own voice. */
+:is(.aui-theme-stage, [data-thread-skin="digichat"]) .aui-usage-meter-text {
+  margin-right: 0.45rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The fill scale both bars share: amber past half spent, orange past four
    fifths, red past nine tenths. Scoped to the lit cells so an unlit grid
    stays quiet, and to the bar itself so the legend swatches keep the

@@ -102,4 +102,18 @@ describe("DigichatUsageMeter", () => {
     );
     expect(container.firstElementChild).toBeNull();
   });
+
+  it("prints the count beside the bar when the host names the unit", () => {
+    const { container } = render(
+      <DigichatUsageMeter usage={{ used: 2, limit: 5, label: "free questions" }} />,
+    );
+    expect(container.querySelector(".aui-usage-meter-text")?.textContent).toBe(
+      "2 / 5 free questions",
+    );
+  });
+
+  it("draws the bar alone without a unit", () => {
+    const { container } = render(<DigichatUsageMeter usage={{ used: 2, limit: 5 }} />);
+    expect(container.querySelector(".aui-usage-meter-text")).toBeNull();
+  });
 });

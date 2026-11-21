@@ -23,7 +23,9 @@ import type { StockChatPrefsConfig } from "@digithings-ai/ui/chat/stock";
 import { isEmbedHexColor } from "./embed-accent-style";
 import { isPaletteId } from "@digithings-ai/ui/theme";
 import { parseEmbedThemeParam } from "./embed-theme-messages";
-import { HOUSE_BACKEND_ID } from "./provider-label";
+import { agentSlotLabel, backendLabel } from "./provider-label";
+import { contextMeterEnabled } from "./session-model-seed";
+import type { AgentSurface } from "@digithings-ai/ui/chat/stock";
 import { toolControlFor } from "./tool-control";
 
 /**
@@ -146,10 +148,12 @@ export function toStockChatPrefsConfig(
     tenantAllowsWeb: clientConfig.gate.webSearch === true,
     showByok: clientConfig.gate.showByok === true,
     // These surfaces have no BYOK state of their own — the provider menu
-    // they render cannot activate an own key — so the chat always runs on
-    // the house backend. The embed surface names its own backend instead.
-    // A white-label deployment hides the badge with `providerLabel: ""`.
-    providerLabel: clientConfig.chrome.providerLabel ?? HOUSE_BACKEND_ID,
+    // they render cannot activate an own key — so the chat runs on its
+    // configured backend: `foundry` for a Foundry deployment, else the house
+    // one. An empty `providerLabel` hides the badge; a non-empty one does
+    // not rename the backend string.
+    providerLabel: backendLabel(null, clientConfig.backendType, clientConfig.chrome.providerLabel),
+    agentLabel: agentSlotLabel(clientConfig.backendType, clientConfig.chrome.agentLabel),
     allowUserServers: clientConfig.mcp.allowUserServers,
     allowAddForm: clientConfig.mcp.allowAddForm,
     toolControl: toolControlFor({
@@ -157,5 +161,29 @@ export function toStockChatPrefsConfig(
       lockSessionControls: clientConfig.gate.lockSessionControls === true,
       allowUserToggle: clientConfig.tools.allowUserToggle,
     }),
+  };
+}
+
+/**
+ * The `/t/{trialId}` overlay on the stock prefs config: the agent's live
+ * tools and MCP servers, the context meter the deployment opted into, and
+ * the agent's model to size it. Only a trial page gets it, so the house app
+ * keeps the toolbar it had.
+ */
+export function withTrialAgentSurface(
+  config: StockChatPrefsConfig,
+  clientConfig: DigichatClientConfig,
+  agentSurface: AgentSurface | null,
+): StockChatPrefsConfig {
+  return {
+    ...config,
+    showContextMeter: contextMeterEnabled(clientConfig.gate.showContextMeter, clientConfig.slug),
+    agentLabel: agentSlotLabel(
+      clientConfig.backendType,
+      clientConfig.chrome.agentLabel,
+      agentSurface?.agent,
+    ),
+    ...(agentSurface ? { agentSurface } : {}),
+    ...(agentSurface?.model ? { meterModel: agentSurface.model } : {}),
   };
 }

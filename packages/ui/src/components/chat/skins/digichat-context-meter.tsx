@@ -55,6 +55,9 @@ export const CONTEXT_WINDOWS: Record<string, number> = {
   "o3": 200_000,
   "o3-mini": 200_000,
   "o4-mini": 200_000,
+  "gpt-5": 400_000,
+  "gpt-5-mini": 400_000,
+  "gpt-5-nano": 400_000,
 };
 
 /**
@@ -95,10 +98,13 @@ const textOf = (message: unknown): string => {
 export function DigichatContextMeter({
   model,
   toolCount = 0,
+  hideUntilReported = false,
 }: {
   model: string;
   /** Connected MCP + catalog tool count, used for the schema estimate. */
   toolCount?: number;
+  /** Draw nothing until a turn reports usage, instead of an empty grid. */
+  hideUntilReported?: boolean;
 }) {
   // Select primitives, never a fresh object: useAuiState compares with
   // Object.is, and a new `{input, userChars}` every render loops forever.
@@ -155,6 +161,7 @@ export function DigichatContextMeter({
   const window = contextWindowFor(activeModel);
   // No bar without a known window: the fill is a fraction of it.
   if (window === undefined) return null;
+  if (hideUntilReported && reportedInput === undefined) return null;
 
   // No fabricated fill: until a turn reports usage the grid stays empty.
   const input = reportedInput ?? 0;
