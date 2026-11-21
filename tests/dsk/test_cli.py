@@ -121,6 +121,8 @@ def test_compile_help_shows_llm_extra() -> None:
 
     assert result.exit_code == 0, result.output
     assert "[llm]" in result.output
+
+
 def test_compile_missing_source_is_bounded_error(tmp_path: Path) -> None:
     """Nonexistent source: exit 1 with one `error:` line, no traceback, no package."""
     missing = tmp_path / "does-not-exist-72"

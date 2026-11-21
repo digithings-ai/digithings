@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from pydantic import ValidationError
 import typer
+from pydantic import ValidationError
 
 from digiskills import __version__
 from digiskills.compiler import compile_skill
@@ -104,9 +104,7 @@ def compile_cmd(
                 **{k: v for k, v in overrides.items() if v is not None}
             )
 
-        result = compile_skill(
-            skill_source, corpus_builder=corpus_builder, synthesizer=synthesizer
-        )
+        result = compile_skill(skill_source, corpus_builder=corpus_builder, synthesizer=synthesizer)
         for warning in result.warnings:
             typer.echo(f"warning: {warning}", err=True)
 
