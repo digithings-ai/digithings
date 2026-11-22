@@ -91,7 +91,8 @@ def load_members(path: Path) -> Members:
     return Members(wheels=wheels, npm=npm, files=files)
 
 
-def _tracked_files(repo_root: Path) -> set[str]:
+def _tracked_files(repo_root: Path) -> set[str] | None:
+    """Return tracked paths, or None when git cannot supply the listing."""
     try:
         out = subprocess.run(
             ["git", "-C", str(repo_root), "ls-files"],
@@ -100,7 +101,7 @@ def _tracked_files(repo_root: Path) -> set[str]:
             check=True,
         ).stdout
     except (subprocess.CalledProcessError, FileNotFoundError):
-        return set()
+        return None
     return {line for line in out.splitlines() if line}
 
 
@@ -184,7 +185,11 @@ def check_members(repo_root: Path, members: Members) -> list[str]:
             errors.append(f"npm_version_mismatch:{n.workspace}")
 
     # Files. An unknown role is an invalid declaration even when the path exists.
+    # A missing git listing is not an empty tree: that would let a declaration
+    # with no file members look consistent when tracking cannot be proved.
     tracked = _tracked_files(repo_root)
+    if tracked is None:
+        errors.append("git_unavailable")
     for f in members.files:
         if f.role not in _FILE_ROLES:
             errors.append(f"invalid_role:{f.id}:{f.role}")
@@ -192,6 +197,8 @@ def check_members(repo_root: Path, members: Members) -> list[str]:
         full = repo_root / src
         if not full.exists():
             errors.append(f"missing_file:{src}")
+            continue
+        if tracked is None:
             continue
         is_tracked = src in tracked or any(
             t == src or t.startswith(src.rstrip("/") + "/") for t in tracked

@@ -144,3 +144,11 @@ def test_file_role_must_be_one_of_the_schema_roles(tmp_path):
     cfg_path.write_text(json.dumps(cfg))
     errs = check_members(tmp_path, load_members(cfg_path))
     assert "invalid_role:app-source:notes" in errs
+
+
+@pytest.mark.unit
+def test_missing_git_is_not_a_clean_check(tmp_path):
+    cfg_path = tmp_path / "members.json"
+    cfg_path.write_text(json.dumps({"wheels": [], "npm": [], "files": []}))
+    errs = check_members(tmp_path, load_members(cfg_path))
+    assert errs == ["git_unavailable"]
