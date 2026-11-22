@@ -39,6 +39,9 @@ class NpmMember:
     reason: str
 
 
+_FILE_ROLES = frozenset({"app-source", "config", "library-seeds"})
+
+
 @dataclass(frozen=True)
 class FileMember:
     id: str
@@ -180,9 +183,11 @@ def check_members(repo_root: Path, members: Members) -> list[str]:
         if str(data.get("version")) != n.version:
             errors.append(f"npm_version_mismatch:{n.workspace}")
 
-    # Files
+    # Files. An unknown role is an invalid declaration even when the path exists.
     tracked = _tracked_files(repo_root)
     for f in members.files:
+        if f.role not in _FILE_ROLES:
+            errors.append(f"invalid_role:{f.id}:{f.role}")
         src = f.source
         full = repo_root / src
         if not full.exists():

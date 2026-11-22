@@ -127,3 +127,20 @@ def test_extra_not_declared_rejected(tmp_path):
     members = load_members(cfg_path)
     errs = check_members(tmp_path, members)
     assert "unknown_extra:digibase:nope" in errs
+
+
+@pytest.mark.unit
+def test_file_role_must_be_one_of_the_schema_roles(tmp_path):
+    (tmp_path / "apps" / "digichat").mkdir(parents=True)
+    (tmp_path / "apps" / "digichat" / "keep.txt").write_text("ok")
+    cfg = {
+        "wheels": [],
+        "npm": [],
+        "files": [
+            {"id": "app-source", "role": "notes", "source": "apps/digichat"},
+        ],
+    }
+    cfg_path = tmp_path / "members.json"
+    cfg_path.write_text(json.dumps(cfg))
+    errs = check_members(tmp_path, load_members(cfg_path))
+    assert "invalid_role:app-source:notes" in errs
