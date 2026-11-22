@@ -1,0 +1,26 @@
+{
+  "wheels": [
+    {"name": "digibase", "version": "0.1.0", "extras": [], "path": "digibase"},
+    {"name": "digikey", "version": "0.1.0", "extras": [], "path": "digikey"},
+    {"name": "digitrace", "version": "0.1.0", "extras": ["tracing"], "path": "digitrace"},
+    {"name": "digillm", "version": "0.1.0", "extras": [], "path": "digillm"},
+    {"name": "digigraph", "version": "0.1.0", "extras": ["mcp"], "path": "digigraph"},
+    {"name": "digifetch", "version": "0.1.0", "extras": [], "path": "digifetch"},
+    {"name": "digibot", "version": "0.1.0", "extras": [], "path": "digibot"},
+    {"name": "digisearch", "version": "0.1.0", "extras": ["server", "ingestion", "chroma", "web-search", "embedding-multilingual"], "path": "digisearch"},
+    {"name": "digivault", "version": "0.1.0", "extras": ["service"], "path": "digivault"}
+  ],
+  "npm": [
+    {"name": "@digithings-ai/ui", "version": "0.3.0", "workspace": "packages/ui", "reason": "public package"},
+    {"name": "@digithings-ai/catalog", "version": "0.1.1", "workspace": "packages/catalog", "reason": "public package"},
+    {"name": "@digithings-ai/perf-math", "version": "0.1.0", "workspace": "packages/perf-math", "reason": "closure of workspace dependency of @digithings-ai/ui"},
+    {"name": "@digiquant-io/contract", "version": "0.1.0", "workspace": "packages/contract", "reason": "public package"}
+  ],
+  "files": [
+    {"id": "app-source", "role": "app-source", "source": "apps/digichat"},
+    {"id": "tsconfig", "role": "config", "source": "tsconfig.base.json"},
+    {"id": "byok-providers", "role": "config", "source": "config/byok-providers.json"},
+    {"id": "searxng-settings", "role": "config", "source": "config/searxng/settings.yml"},
+    {"id": "library-seeds", "role": "library-seeds", "source": "digisearch/seeds"}
+  ]
+}
