@@ -311,7 +311,7 @@ ergonomics; production deployments set the exact digichat origin.
 
 ## Revocation
 
-JWT revocation before natural expiry is a roadmap item (tracked under the [digikey revocation epic](https://github.com/digithings-ai/digithings/issues/6)). Today, revocation requires rotating the signing key or waiting for token expiry. Design any deployment with token TTLs short enough that this is acceptable.
+JWT revocation before natural expiry is implemented in `digikey` via a Redis-backed `jti` blocklist ([ADR 0007](docs/adr/0007-digikey-revocation.md)). When `DIGIKEY_BLOCKLIST_REDIS_URL` is set, `POST /v1/admin/keys/{key_id}/revoke` blocklists live JWTs and consumers enforce the blocklist fail-closed. The Compose stack sets `DIGIKEY_REQUIRE_BLOCKLIST=1` and gates digikey on `digikey-blocklist-redis` being healthy, so startup refuses to run with revocation disabled when the blocklist URL is unset; if Redis is unreachable at request time, protected services fail closed with HTTP 503 `auth_backend_unavailable`. Without Redis configured, revocation only blocks new token exchanges — already-issued JWTs stay valid until `exp` — so production deployments must keep the blocklist enabled and token TTLs short.
 
 ## Reporting vulnerabilities
 
