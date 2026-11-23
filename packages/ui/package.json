@@ -71,6 +71,8 @@
     "./styles/finance-composites.css": "./src/styles/finance-composites.css",
     "./styles/finance-tearsheet.css": "./src/styles/finance-tearsheet.css",
     "./styles/finance-tearsheet-overlay.css": "./src/styles/finance-tearsheet-overlay.css",
+    "./styles/tearsheet-document-tokens.css": "./src/styles/tearsheet-document-tokens.css",
+    "./styles/tearsheet-document.css": "./src/styles/tearsheet-document.css",
     "./styles/data-layout.css": "./src/styles/data-layout.css",
     "./styles/card-rail.css": "./src/styles/card-rail.css",
     "./styles/repo-activity.css": "./src/styles/repo-activity.css",

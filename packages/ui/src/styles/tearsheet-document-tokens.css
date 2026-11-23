@@ -1,0 +1,70 @@
+/* ==========================================================================
+   @digithings-ai/ui — tearsheet-document TOKENS (provisional, swappable)
+
+   The ONE file that owns every visual value of the tearsheet-document
+   grammar (.td-*): colors, fonts, the spacing scale, the type scale and the
+   A4 page geometry. Component CSS (tearsheet-document.css) and component
+   code NEVER hardcode a visual value — they consume these custom
+   properties, so a future token direction swaps this file whole and the
+   document re-skins without touching a single component.
+
+   PROVISIONAL DIRECTION (2026-11-23, Chris): pure black/white grounds,
+   opencode.ai-inspired dense type with generous whitespace, mono numerals.
+   No accent colors are invented here — direction on paper is carried by
+   the sign, so --up / --down / --accent all pin to ink until DigiWeb's
+   approved token direction lands. #B55E2A is NOT a token here.
+
+   The semantic aliases (--bg, --ink, --hair, --font-mono …) exist because
+   the adopted finance-tearsheet primitives (KpiStrip, TradeLogTable, the
+   pure-SVG charts) consume the same names; scoping them on .td-doc lets a
+   document pin its own print palette without fighting the app's tokens.
+   ========================================================================== */
+
+.td-doc {
+  /* ---- grounds: pure black / white ---- */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --ink: #000000;
+  --ink-soft: #3f3f3f;
+  --ink-mute: #6e6e6e;
+  --hair: #dcdcdc;
+  --hair-2: #c6c6c6;
+
+  /* ---- semantic aliases consumed by the adopted family primitives ----
+     Provisional: no invented accents; P&L direction is sign-carried. */
+  --accent: #000000;
+  --up: #000000;
+  --down: #000000;
+  --warn: #3f3f3f;
+
+  /* ---- categorical series strokes (grayscale ladder; swappable) ---- */
+  --td-series-1: #000000;
+  --td-series-2: #4a4a4a;
+  --td-series-3: #7a7a7a;
+  --td-series-4: #a8a8a8;
+
+  /* ---- type ---- */
+  --font-sans: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-display: var(--font-mono);
+
+  /* ---- type scale (pt: print-native) ---- */
+  --td-fs-micro: 6pt;      /* running header / footer */
+  --td-fs-label: 6.2pt;   /* section + panel labels */
+  --td-fs-body: 7.2pt;    /* table cells, body copy */
+  --td-fs-value: 11.5pt;  /* KPI values */
+  --td-fs-title: 15pt;    /* page titles */
+  --td-lh-tight: 1.05;
+  --td-track-wide: 0.08em;
+
+  /* ---- spacing scale (mm: print-native) ---- */
+  --td-s1: 0.8mm;
+  --td-s2: 1.4mm;
+  --td-s3: 2.2mm;
+  --td-s4: 2.6mm;
+  --td-s5: 3.4mm;
+
+  /* ---- page geometry: A4 210×297mm, @page margin 12mm 14mm ---- */
+  --td-page-w: 182mm;
+  --td-page-h: 273mm;
+}
