@@ -268,17 +268,20 @@ test('default-dark needs no nudge, and the shipped rows match Appendix A', { ski
   const dark = byId().get('default-dark');
   assert.deepEqual(dark.adjusted, [], 'default-dark must ship untouched');
 
+  // Pure grounds (direction 2026-11-23 §2): dark #000, light #fff, hairline
+  // alphas composited to hex by the build. The base palette carries no accent
+  // (§2c), so --accent and --accent-text resolve to ink.
   expectRow('default-dark', {
-    bg: '#0A0E0C', surface: '#121417', surface2: '#171A1E', hair: '#202422',
-    edge: '#707373', ink: '#ECEEF0', soft: '#9AA0A6', mute: '#7D8389',
-    accent: '#3DD6C4', accentText: '#3DD6C4', onAccent: '#000000',
+    bg: '#000000', surface: '#101214', surface2: '#16181C', hair: '#1f1f1f',
+    edge: '#6a6b6c', ink: '#ECEEF0', soft: '#9AA0A6', mute: '#7D8389',
+    accent: '#ECEEF0', accentText: '#ECEEF0', onAccent: '#000000',
     ok: '#1EC98A', warn: '#E0B341', info: '#5AD4F0', danger: '#E94959',
   });
   expectRow('default-light', {
-    bg: '#FBFBF9', surface: '#FFFFFF', surface2: '#F4F4F1', hair: '#e3e3e2',
-    edge: '#8d8f8f', ink: '#14181B', soft: '#5C636A', mute: '#666C73',
-    accent: '#0C7C71', accentText: '#0C7C71', onAccent: '#FFFFFF',
-    ok: '#177954', warn: '#8F6220', info: '#1a7488', danger: '#C32232',
+    bg: '#FFFFFF', surface: '#F5F5F7', surface2: '#EDEDF0', hair: '#e6e6e6',
+    edge: '#898b8c', ink: '#14181B', soft: '#5C636A', mute: '#666C73',
+    accent: '#14181B', accentText: '#14181B', onAccent: '#FFFFFF',
+    ok: '#177954', warn: '#895e1f', info: '#1a7488', danger: '#C32232',
   });
   expectRow('solarized-light', {
     bg: '#fdf6e3', surface: '#f1ecdb', surface2: '#ebe7d7', hair: '#caccc1',
