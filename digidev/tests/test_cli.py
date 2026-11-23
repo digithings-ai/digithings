@@ -525,11 +525,15 @@ class TestVerify:
         assert "changed" in result.stdout
         assert "problem(s)" in result.stderr
 
-    def test_a_repo_with_nothing_in_the_store_fails_without_a_traceback(self, cli, home):
+    def test_a_repo_with_nothing_in_the_store_is_informational(self, cli, home):
         repo = make_repo(home)
         result = cli("verify", "--repo", repo, "--json")
-        assert result.returncode == 1
-        assert parsed(result)["ok"] is False
+        assert result.returncode == 0
+        data = parsed(result)
+        assert data["ok"] is True
+        assert data["problems"] == 0
+        assert any(item["check"] == "store" and item["state"] == "skipped"
+                   and str(repo) in item["detail"] for item in data["findings"])
         no_traceback(result)
 
     def test_mutation_proves_the_gate_can_fail(self, cli, home, tmp_path):
@@ -539,6 +543,15 @@ class TestVerify:
         mutation = [item for item in data["findings"] if item["check"] == "gate-mutation"]
         assert mutation, "no mutation finding; the option did not run"
         assert mutation[0]["state"] in ("ok", "skipped")
+
+    def test_a_broken_installed_gate_is_a_bounded_error(self, cli, home, tmp_path):
+        repo = make_repo(home)
+        gate = tmp_path / "gate.py"
+        gate.write_text("{not python\n", encoding="utf-8")
+        result = cli("verify", "--repo", repo, "--mutation", env={"DIGIDEV_GATE": str(gate)})
+        assert result.returncode == 1
+        assert "digidev: error: installed gate" in result.stderr
+        no_traceback(result)
 
 
 # --- the stream contract -----------------------------------------------------
