@@ -11,6 +11,8 @@ Thanks for contributing to digithings.
 
 Python 3.12 and [uv](https://docs.astral.sh/uv/) are the supported toolchain. `pyproject.toml` requires Python `>=3.12`. Install the interpreter with `uv python install 3.12`.
 
+Supported developer platforms are macOS and Linux. Windows works through WSL2 on a best-effort basis and is not tested.
+
 The repo has no `.nvmrc`, `.node-version`, or `.tool-versions`. The workspace root `package.json` has no `engines` field. `digidev/package.json` requires Node `>=18`. `apps/digichat/cli/package.json` requires Node `>=20`. Node 20 or newer satisfies both.
 
 Public CI is `.github/workflows/public-ci.yml`. Every job runs on `ubuntu-latest`. The workflow declares no strategy matrix. Jobs that install uv use `astral-sh/setup-uv@v5` with uv `0.12.24`.

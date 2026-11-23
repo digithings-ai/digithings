@@ -122,7 +122,10 @@ digigraph:
 # component glob (digillm/**, digifetch/**) already covers its own suite (#1788).
 digillm:
   - digillm/**
-  - .github/workflows/test-digillm.yml
+  # No workflow entry: test-digillm.yml does not exist in this repository
+  # (public-ci.yml is the only lane), so listing it pointed the filter at a
+  # dead file. That lane does not run digillm/tests either — its pytest steps
+  # name tests/, a tests/dq list, digidev/tests and digifetch/tests (#212).
 
 digifetch:
   - digifetch/**

@@ -42,11 +42,21 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("digivault/", ("tests/dv",)),
     ("digivoice/", ("tests/dvo",)),
     ("digidev/", ("digidev/tests",)),
+    ("digillm/", ("digillm/tests",)),
     ("digifetch/", ("digifetch/tests",)),
     ("digitrace/", ("tests",)),  # no dedicated short prefix; keep honest via tests/
     ("scripts/ci/", ("tests/scripts",)),
     ("scripts/", ("tests/scripts",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
+    # No Python unit suites here: the JS apps and packages are covered by the
+    # web lane's own CI, and the stack config is exercised by tests/config on
+    # the GitHub full workflow. Mapping them to no selectors keeps a config- or
+    # frontend-only pull request out of unit-affected while every path NOT
+    # listed anywhere in this map still fails closed (2026-11-23).
+    ("apps/", ()),
+    ("packages/", ()),
+    ("config/", ()),
+    ("docker-compose.yml", ()),
 )
 
 # Paths that never require unit-affected (lint/scope only on light CI).
@@ -153,13 +163,31 @@ def classify(files: list[str]) -> tuple[str, list[str], list[str]]:
     return "affected", ordered, []
 
 
+# Trees that ship tests without @pytest.mark.unit. `pytest <path> -m unit`
+# selects nothing there and exits 5, so the light workflow runs these paths
+# without the marker (2026-11-23: every digidev change failed unit-affected).
+MARKERLESS: tuple[str, ...] = ("digidev/tests",)
+
+
+def split_marked(paths: list[str]) -> tuple[list[str], list[str]]:
+    """(paths that need -m unit, paths that must run without it)."""
+    marked: list[str] = []
+    plain: list[str] = []
+    for path in paths:
+        (plain if path in MARKERLESS else marked).append(path)
+    return marked, plain
+
+
 def write_output(mode: str, paths: list[str]) -> None:
     out = os.environ.get("GITHUB_OUTPUT")
     if not out:
         return
+    marked, plain = split_marked(paths)
     with open(out, "a", encoding="utf-8") as handle:
         handle.write(f"mode={mode}\n")
         handle.write(f"pytest_paths={' '.join(paths)}\n")
+        handle.write(f"pytest_paths_marked={' '.join(marked)}\n")
+        handle.write(f"pytest_paths_plain={' '.join(plain)}\n")
 
 
 def main(argv: list[str] | None = None) -> int:

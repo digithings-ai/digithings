@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 import actions as actions_mod
 import audit as audit_mod
+import cli_workspace
 import facts as facts_mod
 import store
 import survey
@@ -662,6 +663,10 @@ def build_parser():
     g.add_argument("--limit", type=int, default=20)
     g.add_argument("--json", action="store_true")
     g.set_defaults(func=cmd_log)
+
+    # Workspace maintenance: compact, update, check/doctor, tune. Dry-run by
+    # default; each engine lands in its own leaf (L2-L5).
+    cli_workspace.add_subcommands(sub)
 
     return parser
 

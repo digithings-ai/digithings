@@ -52,7 +52,7 @@ Code-presence audit, not run-tested:
 
 ### D5. One local/cloud endpoint config
 
-- A single module, `packages/surface-config/endpoints.ts`, has no dependencies and works on Bun, Node and Next.js server code. It exports `endpoint(service)` for `service ∈ { desk, chat, mcp, graph, stack }`.
+- A single module, `packages/surface-config/src/endpoints.ts`, has no dependencies and works on Bun, Node and Next.js server code. It exports `endpoint(service, env?)` for `service ∈ { desk, chat, mcp, graph, stack }`.
 - Resolution order: `DIGI_<SERVICE>_URL`, then the profile default for `DIGI_ENV` (`local` | `cloud`, default `local`), then an error. There is no silent fallback to a cloud host.
 - The `local` profile is today's ports: desk `http://127.0.0.1:8788`, chat `http://127.0.0.1:3000` (`next dev` default, and the devkit default), mcp `http://127.0.0.1:8787/mcp` (dashboard-api `wrangler dev` default port). Note: the dashboard `frame-src` allows `:3005`, not `:3000`. DIG-2703 pins one port and makes the profile and the CSP agree. The `cloud` profile has only the hosts that exist and are approved: chat `https://digithings.ai`, graph `https://graph.digithings.ai`, desk `https://dashboard-api.example.workers.dev`. **cloud `mcp` stays unset** until a public MCP hostname is approved. That is a human gate per `apps/dashboard-api/src/mcp.ts` and goes to DIG-2703 as an [external]/[security] card.
 - `DQ_API_URL` and `DIGICHAT_DEVKIT_URL` stay as deprecated aliases for one release, and then they go. Web apps read the same names server-side. Browser code gets only what a route hands it, never a `NEXT_PUBLIC_` copy of the MCP key.

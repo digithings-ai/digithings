@@ -55,13 +55,17 @@ def init(
 ) -> None:
     """Create the vault directory and a default ``.digivault.yml`` manifest."""
     path = _resolve_root(root)
-    path.mkdir(parents=True, exist_ok=True)
-    manifest = path / MANIFEST_NAME
-    if not manifest.exists():
-        manifest.write_text("required_frontmatter: []\nallow_orphans: true\n", encoding="utf-8")
-        typer.echo(f"Initialized vault at {path} ({MANIFEST_NAME} written)")
-    else:
-        typer.echo(f"Vault already initialized at {path}")
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        manifest = path / MANIFEST_NAME
+        if not manifest.exists():
+            manifest.write_text("required_frontmatter: []\nallow_orphans: true\n", encoding="utf-8")
+            typer.echo(f"Initialized vault at {path} ({MANIFEST_NAME} written)")
+        else:
+            typer.echo(f"Vault already initialized at {path}")
+    except OSError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
 
 
 @app.command()
@@ -87,8 +91,12 @@ def reindex(
     root: str | None = typer.Option(None, "--root", help="Vault directory (or DIGIVAULT_ROOT)"),
 ) -> None:
     """Rebuild the index and report note and link counts."""
-    vault = Vault(_resolve_root(root))
-    notes = vault.list_notes()
+    try:
+        vault = Vault(_resolve_root(root))
+        notes = vault.list_notes()
+    except VaultError as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(code=2) from exc
     links = sum(len(n.outlinks) for n in notes)
     typer.echo(f"{len(notes)} notes, {links} wikilinks")
 

@@ -92,6 +92,7 @@ unchanged — format migration is out of scope for #1193):
 |---------|-------------|
 | `python -m digibot` | CLI entry point; runs one heartbeat cycle and exits |
 | `digibot heartbeat` | Same single-shot heartbeat via the `digibot` console script |
+| `digibot --version` | Prints the package version and exits (argparse `--version`) |
 | `digibot schedule status` | Lists agents, lifecycle, and next run times |
 | `digibot schedule start\|stop\|pause\|resume <agent>` | Lifecycle controls |
 | `digibot schedule tick` | Process due jobs once (supervisor / test entry) |

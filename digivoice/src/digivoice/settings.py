@@ -409,14 +409,33 @@ def parse_setting_value(key: str, raw: str) -> Any:
     return text
 
 
+def _invalid_setting_message(key: str, exc: ValidationError) -> str:
+    """One line naming the key and what it expected, never a pydantic dump."""
+    details = exc.errors()
+    if not details:
+        return f"{key} is not a valid value"
+    detail = details[0]
+    ctx = detail.get("ctx") or {}
+    if detail.get("type") == "literal_error" and ctx.get("expected"):
+        return f"{key} expects one of {ctx['expected']}"
+    if isinstance(ctx.get("error"), ValueError):
+        return str(ctx["error"])
+    return f"{key} is not a valid value: {detail.get('msg', 'unknown error')}"
+
+
 def set_setting(paths: VoicePaths, key: str, raw: str) -> VoiceSettings:
     if key not in VoiceSettings.model_fields or key in _IGNORED_SETTING_KEYS:
         raise KeyError(key)
     current = load_settings(paths)
     value = parse_setting_value(key, raw)
-    updated = current.model_copy(update={key: value})
-    # Re-validate (Literal presets, etc.).
-    settings = VoiceSettings.model_validate(updated.model_dump())
+    # Validate the merged document rather than model_copy + model_dump: dumping a
+    # half-typed copy warned while serializing the value it was about to reject.
+    payload = current.model_dump(mode="json")
+    payload[key] = value
+    try:
+        settings = VoiceSettings.model_validate(payload)
+    except ValidationError as exc:
+        raise ValueError(_invalid_setting_message(key, exc)) from exc
     save_settings(paths, settings)
     return settings
 
