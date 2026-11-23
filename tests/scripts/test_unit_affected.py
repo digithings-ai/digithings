@@ -57,6 +57,13 @@ def test_scripts_ci_maps_to_tests_scripts():
     assert paths == ["tests/scripts"]
 
 
+def test_config_maps_to_tests_scripts():
+    """R0 export pins live under config/; the scope gate must not fail closed."""
+    mode, paths, _ = ua.classify(["config/r0-export-toolchain.json"])
+    assert mode == "affected"
+    assert paths == ["tests/scripts"]
+
+
 def test_digidev_tests_carry_no_unit_markers_and_are_split_out():
     """digidev/tests has no @pytest.mark.unit, so `-m unit` selects nothing (exit 5).
 

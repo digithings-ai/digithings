@@ -47,6 +47,7 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("digitrace/", ("tests",)),  # no dedicated short prefix; keep honest via tests/
     ("scripts/ci/", ("tests/scripts",)),
     ("scripts/", ("tests/scripts",)),
+    ("config/", ("tests/scripts",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
     # No Python unit suites here: the JS apps and packages are covered by the
     # web lane's own CI, and the stack config is exercised by tests/config on
