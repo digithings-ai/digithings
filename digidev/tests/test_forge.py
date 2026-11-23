@@ -94,3 +94,191 @@ def test_forge_writes_nothing(repo):
     before = sorted(str(p) for p in repo.rglob("*"))
     facts.forge(repo)
     assert sorted(str(p) for p in repo.rglob("*")) == before
+
+
+# ---------------------------------------------------------------------------
+# Forgejo client (digidev/lib/forge.py)
+# ---------------------------------------------------------------------------
+
+import json as _json  # noqa: E402
+import sys as _sys  # noqa: E402
+import urllib.error as _urllib_error  # noqa: E402
+from pathlib import Path as _Path  # noqa: E402
+
+_ROOT = _Path(__file__).resolve().parents[1]
+if str(_ROOT / "lib") not in _sys.path:
+    _sys.path.insert(0, str(_ROOT / "lib"))
+
+import forge as _forge  # noqa: E402
+
+
+class _FakeTransport:
+    def __init__(self, status=200, body=b""):
+        self.status = status
+        self.body = body
+        self.calls = []
+
+    def __call__(self, request, timeout):
+        self.calls.append((request, timeout, getattr(request, "data", None)))
+        return (self.status, self.body)
+
+
+def _cfg(**kw):
+    return _forge.ForgeConfig(base_url=kw.pop("base_url", "http://example.test"), **kw)
+
+
+def test_forge_url_joining_with_and_without_slashes():
+    for base, path, expected in [
+        ("http://example.test/", "/foo/bar", "http://example.test/foo/bar"),
+        ("http://example.test", "foo/bar", "http://example.test/foo/bar"),
+        ("http://example.test/", "foo/bar", "http://example.test/foo/bar"),
+        ("http://example.test", "/foo/bar", "http://example.test/foo/bar"),
+    ]:
+        t = _FakeTransport(200, b"{}")
+        cfg = _forge.ForgeConfig(base_url=base, transport=t)
+        _forge.api(cfg, "GET", path)
+        assert t.calls[0][0].full_url == expected
+
+
+def test_forge_auth_header_present_when_provider_returns_value():
+    t = _FakeTransport(200, b"{}")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", token_provider=lambda: "  secret  ", transport=t)
+    _forge.api(cfg, "GET", "/x")
+    req = t.calls[0][0]
+    assert req.headers.get("Authorization") == "token secret"
+
+
+def test_forge_auth_header_absent_when_provider_returns_empty():
+    t = _FakeTransport(200, b"{}")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", token_provider=lambda: "", transport=t)
+    _forge.api(cfg, "GET", "/x")
+    req = t.calls[0][0]
+    assert "Authorization" not in req.headers
+
+
+def test_forge_auth_header_absent_when_no_provider():
+    t = _FakeTransport(200, b"{}")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    _forge.api(cfg, "GET", "/x")
+    req = t.calls[0][0]
+    assert "Authorization" not in req.headers
+
+
+def test_forge_json_body_encoding():
+    t = _FakeTransport(201, b"{}")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    payload = {"a": 1, "b": "two"}
+    _forge.post(cfg, "/x", payload)
+    req = t.calls[0][0]
+    assert req.data == _json.dumps(payload).encode()
+    assert req.headers.get("Content-type") == "application/json"
+    assert req.method == "POST"
+
+
+def test_forge_parsed_json():
+    t = _FakeTransport(200, b'{"ok": true, "n": 7}')
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    status, data = _forge.api(cfg, "GET", "/x")
+    assert status == 200
+    assert data == {"ok": True, "n": 7}
+
+
+def test_forge_empty_body_returns_none():
+    t = _FakeTransport(204, b"")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    status, data = _forge.api(cfg, "GET", "/x")
+    assert status == 204
+    assert data is None
+
+
+def test_forge_non_json_body_returns_raw_string():
+    t = _FakeTransport(200, b"not json at all")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    status, data = _forge.api(cfg, "GET", "/x")
+    assert status == 200
+    assert data == "not json at all"
+
+
+def test_forge_404_returns_status_not_raise():
+    t = _FakeTransport(404, b'{"message": "not found"}')
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    status, data = _forge.api(cfg, "GET", "/x")
+    assert status == 404
+    assert data == {"message": "not found"}
+
+
+def test_forge_urllib_error_raises_forge_error():
+    def boom(request, timeout):
+        raise _urllib_error.URLError("connection refused")
+
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=boom)
+    try:
+        _forge.api(cfg, "GET", "/x")
+    except _forge.ForgeError as exc:
+        assert exc.status == 0
+        assert "transport:" in str(exc)
+    else:
+        raise AssertionError("expected ForgeError")
+
+
+def test_forge_pull_state_extraction():
+    body = _json.dumps({
+        "state": "open",
+        "merged": True,
+        "merge_commit_sha": "abc123",
+        "head": {"sha": "def456"},
+    }).encode()
+    t = _FakeTransport(200, body)
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    result = _forge.pull_state(cfg, "owner", "repo", 7)
+    assert result == {
+        "state": "open",
+        "merged": True,
+        "merge_commit_sha": "abc123",
+        "head": "def456",
+    }
+    assert "/api/v1/repos/owner/repo/pulls/7" in t.calls[0][0].full_url
+
+
+def test_forge_pull_state_missing_head():
+    body = _json.dumps({"state": "closed", "merged": False, "merge_commit_sha": None}).encode()
+    t = _FakeTransport(200, body)
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    result = _forge.pull_state(cfg, "o", "r", 1)
+    assert result["head"] is None
+
+
+def test_forge_pull_state_non_dict_raises():
+    t = _FakeTransport(200, b"[]")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    try:
+        _forge.pull_state(cfg, "o", "r", 1)
+    except _forge.ForgeError as exc:
+        assert exc.status == 200
+    else:
+        raise AssertionError("expected ForgeError")
+
+
+def test_forge_list_open_pulls_pagination_query():
+    t = _FakeTransport(200, b"[]")
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    result = _forge.list_open_pulls(cfg, "o", "r", page=2, limit=10)
+    assert result == []
+    url = t.calls[0][0].full_url
+    assert "state=open" in url
+    assert "limit=10" in url
+    assert "page=2" in url
+
+
+def test_forge_list_open_pulls_empty_on_dict_body():
+    t = _FakeTransport(200, b'{"foo": "bar"}')
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    assert _forge.list_open_pulls(cfg, "o", "r") == []
+
+
+def test_forge_list_open_pulls_returns_list():
+    body = _json.dumps([{"number": 1}, {"number": 2}]).encode()
+    t = _FakeTransport(200, body)
+    cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
+    result = _forge.list_open_pulls(cfg, "o", "r")
+    assert result == [{"number": 1}, {"number": 2}]
