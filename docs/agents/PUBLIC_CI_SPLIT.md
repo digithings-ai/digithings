@@ -6,10 +6,10 @@ Approved Chris 2026-11-21 (card 03:35). Plan: digidev-workspace `private/lanes/d
 
 | File | Host | When | Required check |
 |---|---|---|---|
-| [`.forgejo/workflows/public-ci-light.yml`](../../.forgejo/workflows/public-ci-light.yml) | Forgejo | every PR / push to `develop` | `Public CI / gate-light` |
+| [`.forgejo/workflows/public-ci-light.yml`](../../.forgejo/workflows/public-ci-light.yml) | Forgejo | every PR / push to `develop` | `Public CI / gate` (light aggregate) |
 | [`.github/workflows/public-ci.yml`](../../.github/workflows/public-ci.yml) | GitHub | PRs into `main` (sync/promotion), push to `main` | `Public CI / gate` (full) |
 
-Forgejo prefers `.forgejo/workflows/` and does not run the GitHub file when the forgejo dir exists.
+Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of the protected check on develop ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
 
 ## Old job → new location
 
@@ -23,8 +23,7 @@ Forgejo prefers `.forgejo/workflows/` and does not run the GitHub file when the 
 | `no-chroma` | — | `no-chroma` |
 | `tui` | — | `tui` |
 | `licence` | — | `licence` |
-| `gate` | — | `gate` |
-| _(new)_ `gate-light` | `gate-light` | — |
+| `gate` | `gate` (light aggregate) | `gate` (full) |
 
 Nothing was deleted: every pre-split check still runs on the GitHub full suite (or, for example-credential, also on light lint).
 
@@ -38,5 +37,5 @@ Nothing was deleted: every pre-split check still runs on the GitHub full suite (
 
 ## Admin / DigiDev (out of this PR)
 
-- Admin: set Forgejo `develop` required context to `Public CI / gate-light` only; runner capacity 2 + cgroups.
-- DigiDev: `tools/reviewer_forgejo.py` preflight/tests for the new required set.
+- Admin: **no protection change** — Forgejo `develop` keeps requiring `Public CI / gate`, which the light workflow now reports. Runner capacity 2 + cgroups still pending.
+- DigiDev: preflight keeps waiting on `Public CI / gate` (context matching ignores the `(event)` suffix); there is no `gate-light` context to read.

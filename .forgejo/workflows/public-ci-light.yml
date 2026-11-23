@@ -2,8 +2,10 @@
 #
 # Chris 2026-11-21 card 03:35 / plan private/lanes/digithings/ci-split-plan.md
 #
-# Forgejo reads `.forgejo/workflows/` and ignores `.github/workflows` when this
-# directory exists. This file is the whole local develop gate: cheap jobs only.
+# Forgejo reads only `.forgejo/workflows/` when this directory exists and hides
+# `.github/workflows` completely (Forgejo docs; Codeberg forgejo#14244). This file
+# is therefore the whole local develop gate: cheap jobs only. The full suite
+# lives in `.github/workflows/public-ci.yml` and runs on GitHub (main + sync PR).
 #
 # Old job → new location (nothing deleted):
 #   scope      → here (scope)
@@ -14,11 +16,13 @@
 #   no-chroma  → GitHub public-ci.yml (full)
 #   tui        → GitHub public-ci.yml (full)
 #   licence    → GitHub public-ci.yml (full)
-#   gate       → here as gate-light (aggregates light jobs only). Full gate →
+#   gate       → here as gate (aggregates light jobs only). Full gate →
 #                GitHub public-ci.yml
 #
-# Required on Forgejo develop (Admin): `Public CI / gate-light` only.
-# DigiDev: reviewer_forgejo.py preflight must read that context.
+# The local aggregate keeps the protected context name `gate`: Forgejo develop
+# protection is unchanged and requires `Public CI / gate`, and no `.forgejo`
+# workflow can report an alternate protected name without an Admin change. The
+# light-vs-full split is in the jobs, not in the protected name.
 # Runner capacity / cgroups: Admin (cap 2 jobs) — not set in this file.
 name: Public CI
 
@@ -165,8 +169,8 @@ jobs:
             uv run --frozen --no-sync pytest $paths -m unit --tb=short -o addopts="" -q
           fi
 
-  gate-light:
-    name: gate-light
+  gate:
+    name: gate
     needs: [scope, lint, unit-affected]
     if: always()
     runs-on: ubuntu-latest
@@ -186,9 +190,9 @@ jobs:
             case "$result" in
               success|skipped) ;;
               *)
-                echo "gate-light failed: $name is $result" >&2
+                echo "gate failed: $name is $result" >&2
                 exit 1
                 ;;
             esac
           done
-          echo "gate-light ok"
+          echo "gate ok"
