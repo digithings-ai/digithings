@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ThemeToggle } from "@digithings-ai/ui";
 import {
   Button,
@@ -32,6 +32,14 @@ import {
 // Primary families and the reference-only (lab) group are declared once in
 // `@/lib/nav`; the top bar and the home-page contents map both read them.
 import { LAB_NAV, PRIMARY_NAV } from "@/lib/nav";
+import { railSectionsFor } from "@/lib/rail";
+import { markdownFor } from "@/lib/markdown";
+import {
+  getMarkdownView,
+  getMarkdownViewServer,
+  setMarkdownView,
+  subscribeMarkdownView,
+} from "@/components/md-store";
 
 /** Shared top bar for digiweb. Each page holds one surface of the design
  *  reference; the bar is the only chrome shared across them.
@@ -73,11 +81,10 @@ export function SiteNav() {
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 
+  const railSections = railSectionsFor(pathname);
+
   const liveryPicker = (label: string) => (
-    <Select
-      value={livery}
-      onValueChange={(value) => value != null && applyLivery(String(value))}
-    >
+    <Select value={livery} onValueChange={(value) => value != null && applyLivery(String(value))}>
       <SelectTrigger aria-label={label}>
         <SelectValue>
           {(value) => LIVERY_OPTIONS.find((o) => o.id === value)?.label ?? ""}
@@ -94,14 +101,9 @@ export function SiteNav() {
   );
 
   const typePicker = (label: string) => (
-    <Select
-      value={typeTheme}
-      onValueChange={(value) => value != null && applyType(String(value))}
-    >
+    <Select value={typeTheme} onValueChange={(value) => value != null && applyType(String(value))}>
       <SelectTrigger aria-label={label}>
-        <SelectValue>
-          {(value) => TYPE_SUITES.find((o) => o.id === value)?.label ?? ""}
-        </SelectValue>
+        <SelectValue>{(value) => TYPE_SUITES.find((o) => o.id === value)?.label ?? ""}</SelectValue>
       </SelectTrigger>
       <SelectPopup>
         {TYPE_SUITES.map((o) => (
@@ -116,7 +118,11 @@ export function SiteNav() {
   return (
     <nav className="site-nav" aria-label="digiweb sections">
       <Link href="/" className="site-nav-mark">
-        digi<em>web</em>
+        digi
+        <span className="site-nav-star" aria-hidden="true">
+          *
+        </span>
+        web
       </Link>
 
       <ul className="site-nav-links">
@@ -148,6 +154,11 @@ export function SiteNav() {
 
       <div className="site-nav-suite">{typePicker("Type suite")}</div>
 
+      <div className="site-nav-md">
+        <MarkdownSlider />
+        <CopyMarkdown />
+      </div>
+
       <ThemeToggle className="site-nav-theme" />
 
       <Sheet open={open} onOpenChange={setOpen}>
@@ -177,7 +188,7 @@ export function SiteNav() {
                     href={page.href}
                     aria-current={isActive(page.href) ? "page" : undefined}
                     onClick={() => setOpen(false)}
-                    className="block w-full border-b border-hair py-[0.85rem] text-end font-display text-[1.375rem] text-ink-soft no-underline transition-colors hover:text-ink aria-[current=page]:border-accent/55 aria-[current=page]:text-ink"
+                    className="block w-full border-b border-hair py-[0.85rem] text-end font-display text-[1.375rem] text-ink-soft no-underline transition-colors hover:text-ink aria-[current=page]:border-ink aria-[current=page]:text-ink"
                   >
                     {page.label}
                   </Link>
@@ -203,6 +214,31 @@ export function SiteNav() {
               ))}
             </ul>
 
+            {/* The 240px rail retires below 1080px, so its anchors ride here.
+                Same `lib/rail.ts` map — the sheet can never lose a section the
+                rail carries. */}
+            {railSections.length > 0 && (
+              <>
+                <p className="mb-0 mt-[1.2rem] font-mono text-[0.625rem] uppercase tracking-[0.14em] text-ink-mute">
+                  on this page
+                </p>
+                <ul className="m-0 list-none p-0">
+                  {railSections.map((section, index) => (
+                    <li key={section.id}>
+                      <a
+                        href={`#${section.id}`}
+                        onClick={() => setOpen(false)}
+                        className="block w-full border-b border-hair py-[0.6rem] text-end font-mono text-[0.8125rem] text-ink-mute no-underline transition-colors hover:text-ink"
+                      >
+                        <span className="mr-2 text-[0.6875rem]">[{index}]</span>
+                        {section.label}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+
             {/* Livery + type suite pickers live in here alongside the links
                 everywhere below 1280px (see `.site-nav-livery`/`-suite` in
                 globals.css) — below the 1280px row they would crowd the
@@ -215,5 +251,55 @@ export function SiteNav() {
         </SheetContent>
       </Sheet>
     </nav>
+  );
+}
+
+/** The html | md segmented control — the only boxed control in the top bar.
+ *  Active state is an inverted ink fill with ground-coloured text. */
+export function MarkdownSlider() {
+  const view = useSyncExternalStore(subscribeMarkdownView, getMarkdownView, getMarkdownViewServer);
+
+  return (
+    <div className="md-slider" role="group" aria-label="View as">
+      <button type="button" aria-pressed={view === "html"} onClick={() => setMarkdownView("html")}>
+        html
+      </button>
+      <button type="button" aria-pressed={view === "md"} onClick={() => setMarkdownView("md")}>
+        md
+      </button>
+    </div>
+  );
+}
+
+/** Borderless copy control with inline Copied / Failed states. The reset rides
+ *  `--duration-copied` (1.5s), the token that exists for exactly this. */
+function CopyMarkdown() {
+  const pathname = usePathname();
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+
+  useEffect(() => {
+    if (state === "idle") return;
+    const timer = window.setTimeout(() => setState("idle"), 1500);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  const copy = async () => {
+    const doc = markdownFor(pathname);
+    if (!doc) {
+      setState("failed");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(doc.body);
+      setState("copied");
+    } catch {
+      setState("failed");
+    }
+  };
+
+  return (
+    <button type="button" className="copy-md" onClick={copy} data-state={state}>
+      {state === "copied" ? "copied ✓" : state === "failed" ? "failed" : "copy .md"}
+    </button>
   );
 }
