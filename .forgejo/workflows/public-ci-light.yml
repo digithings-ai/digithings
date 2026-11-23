@@ -162,7 +162,9 @@ jobs:
           case " $paths " in
             *" ci/licence-gate "*)
               python3 -m unittest discover -s ci/licence-gate -p 'test_*.py'
-              paths=$(echo "$paths" | tr ' ' '\n' | grep -v '^ci/licence-gate$' | tr '\n' ' ')
+              # grep exits 1 when it filters every path; under `set -e`/pipefail that
+              # killed a green licence-gate-only run (docs/CI PR would fail after the tests passed).
+              paths=$(echo "$paths" | tr ' ' '\n' | grep -v '^ci/licence-gate$' | tr '\n' ' ' || true)
               ;;
           esac
           if [ -n "${paths// }" ]; then
