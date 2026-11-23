@@ -25,6 +25,10 @@ SUBCOMMANDS = {
     "tune": "L5",
 }
 
+# L2 implemented compact, so it no longer refuses with its leaf. The other
+# three keep the skeleton contract until their engines land.
+SKELETON = ("update", "check", "tune")
+
 # The rules the product must never carry. Tests live outside this list.
 FORBIDDEN = [
     r"/Users/",
@@ -132,7 +136,7 @@ def test_doctor_is_check_with_the_report_flags_on(cli, workspace):
 
 
 def test_every_subcommand_accepts_all_common_flags(cli, workspace):
-    for name in ("compact", "update", "tune"):
+    for name in ("update", "tune"):
         result = cli(
             name,
             "--workspace",
@@ -164,14 +168,29 @@ def test_every_subcommand_accepts_all_common_flags(cli, workspace):
     assert payload["workspace"] == str(workspace.resolve())
     assert payload["clean"] is True
 
+    # compact runs its engine now; the same flags must still be accepted.
+    result = cli(
+        "compact", "--workspace", workspace, "--dry-run", "--json", "--budget", "policy=60", "--quiet"
+    )
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["command"] == "compact"
+    assert payload["dry_run"] is True
+    assert payload["config"]["budgets"]["policy"] == 60
+
 
 def test_no_flags_writes_nothing_and_exits_2(cli, workspace):
     before = snapshot(workspace)
-    for name in ("compact", "update", "tune"):
+    for name in ("update", "tune"):
         result = cli(name, cwd=workspace)
         assert result.returncode == 2, result.stderr
         assert "not implemented yet" in result.stderr
         assert snapshot(workspace) == before, f"{name} wrote to the tree"
+
+    # compact's fixture is inside budget, so it reports clean and still writes nothing.
+    result = cli("compact", "--workspace", workspace)
+    assert result.returncode == 0, result.stderr
+    assert snapshot(workspace) == before, "compact wrote to the tree"
 
 
 def test_check_and_doctor_write_nothing(cli, workspace):
@@ -183,7 +202,7 @@ def test_check_and_doctor_write_nothing(cli, workspace):
 
 
 def test_dry_run_is_the_default_in_json(cli, workspace):
-    result = cli("compact", "--workspace", workspace, "--json")
+    result = cli("update", "--workspace", workspace, "--json")
     payload = json.loads(result.stdout)
     assert payload["dry_run"] is True
     assert "not implemented yet" in result.stderr
@@ -229,7 +248,7 @@ def test_workspace_json_is_read_but_never_written(cli, workspace):
     marker = workspace / ".digidev-workspace" / "workspace.json"
     before = marker.read_bytes()
     result = cli("compact", "--workspace", workspace, "--json")
-    assert result.returncode == 2
+    assert result.returncode == 0
     assert marker.read_bytes() == before
     assert json.loads(result.stdout)["config"]["workspace_json"] == str(marker.resolve())
 
