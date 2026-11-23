@@ -45,12 +45,12 @@ the standard library. The npm package is the installer: it puts that script on y
 |---|---|
 | `PLAYBOOK.md` | The conversation the agent follows |
 | `CONVENTION.md` | Where agents write files, and what the weekly sweeper keeps |
-| `objectives/` | One file per objective: survey, tidy, found, fix, maintain, secrets, source-control, connectors, models, identity |
+| `objectives/` | One file per objective |
 | `lib/` | The tools: survey, audit, facts, actions, store, probes, gate, verify |
 | `reference/` | Example files, so you approve concrete text instead of an abstraction |
 | `bin/digidev` | The CLI the agent calls |
 
-## The eight commands
+## Eight core commands, plus workspace commands
 
 | Command | Changes files | What it does |
 |---|---|---|
@@ -63,8 +63,11 @@ the standard library. The npm package is the installer: it puts that script on y
 | `digidev verify [REPO] [--mutation]` | no | Re-checks what digidev wrote, probes the repo |
 | `digidev log [RUN]` | no | What changed, where, when |
 
-Every command takes `--json`. `--dry-run` is the consent: one line per file, `write path  +N -M`
-or `move a -> b`.
+The other seven top-level commands are `pm`, `mode`, `compact`, `tune`, `check`, `doctor` and
+`update` — workspace and maintenance operations; `digidev --help` lists all fifteen.
+
+Every command takes `--json` except `apply`. `--dry-run` is the consent: one line per file,
+`write path  +N -M` or `move a -> b`.
 
 ## What it covers
 
@@ -91,8 +94,8 @@ validates your intent with concrete workflow scenarios before proposing instruct
 
 Profile commands print JSON and do not edit settings. `next`, `answer` and `render` do not write.
 `profile start` with an explicit setup choice (`--setup`, `DIGIDEV_SETUP`, or the prompt) prints
-the dry-run diffstat on stderr, then records `profile_setup`. A silent non-interactive default
-does not record:
+the dry-run action line on stderr (`answer profile_setup = {...}`), then records `profile_setup`.
+A silent non-interactive default does not record:
 
 ```bash
 digidev profile catalogue

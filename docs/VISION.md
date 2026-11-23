@@ -43,7 +43,7 @@ Current and near-term:
 - **Client pilot** — POC with external client, digigraph + digisearch over a unified content index (emails, Teams, SharePoint). First pilot; template for future engagements.
 
 ### digidev — agentic-coding workflow kit
-A drop-in product line that layers structured tasks, a 4-dimension scoring gate, PreToolUse guardrails, and existing-tool connectors (Jira, Linear, Slack, Supabase, and more) onto any codebase so AI coding agents (Claude Code, Copilot, Cursor) work safely and consistently. This monorepo dogfoods it: the `.claude/` agent surface, scoring rubrics, and task pipeline are digidev. Open core, with premium agents and skills as paid add-ons.
+A drop-in product line that layers a versioned profile interview, a structured task playbook, a dry-run/apply/undo consent flow and a git-backed store onto any codebase so AI coding agents (Claude Code, Copilot, Cursor) work consistently. A 4-dimension scoring gate, PreToolUse guardrails and existing-tool connectors (Jira, Linear, Slack, Supabase, and more) are planned, not shipped. This monorepo dogfoods it: the playbook, store, profile interview and `verify` checks are digidev. Open core, with premium agents and skills as paid add-ons.
 
 ## Core concept: the digithings Project Spec
 

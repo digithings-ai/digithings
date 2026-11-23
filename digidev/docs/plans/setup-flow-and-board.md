@@ -12,4 +12,4 @@ Architecture: pure profile transitions and a separate pure run-state/renderer mo
 
 Review focus: existing interviews must not restart; accepting defaults must not infer permissions; stale child results must not count as verified; HTML must not execute task text; displayed status must match saved state.
 
-Validation: release-kit suite 602 passed; after board display polish, runboard/CLI 21 passed. Fresh review blockers fixed with failing-first regressions. Existing acceptance-state compatibility checked.
+Validation: release-kit suite passed; after board display polish, runboard/CLI passed. Fresh review blockers fixed with failing-first regressions. Existing acceptance-state compatibility checked.
