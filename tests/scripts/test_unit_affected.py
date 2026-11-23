@@ -76,6 +76,23 @@ def test_config_maps_to_tests_scripts():
         assert paths == ["tests/scripts"], path
 
 
+def test_other_config_paths_map_to_tests_config():
+    """tests/config is unit-marked and reads the catalog, exemptions and contract.
+
+    A config/ path with no dedicated entry must still run that suite instead of
+    fail-closing the light CI scope job (PR #302 review, medium finding).
+    """
+    for path in (
+        "config/model-catalog.json",
+        "config/model-catalog-exemptions.json",
+        "config/model-policy.json",
+        "config/mcp_servers.yaml",
+    ):
+        mode, paths, _ = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests/config"], path
+
+
 def test_root_makefile_maps_to_tests_scripts():
     """The root Makefile's test targets are guarded by tests/scripts (#280)."""
     mode, paths, unmapped = ua.classify(["Makefile"])

@@ -47,8 +47,7 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("digitrace/", ("tests",)),  # no dedicated short prefix; keep honest via tests/
     ("scripts/ci/", ("tests/scripts",)),
     ("scripts/", ("tests/scripts",)),
-    # The R0 export pins are checked by tests/scripts; the rest of config/ is
-    # stack config with no Python unit suite (see the no-selector block below).
+    # The R0 export pins are checked by tests/scripts.
     ("config/r0-export", ("tests/scripts",)),
     # Tables read by unit-marked tests/scripts suites (provider probes/key
     # checks, BYOK catalog refresh).
@@ -58,6 +57,10 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("config/litellm", ("tests/scripts",)),
     # Read by digivoice runtime (catalog, settings, rewrite): its own suite.
     ("config/digivoice-rewrite-models.json", ("tests/dvo",)),
+    # Catch-all for the rest of config/: tests/config is unit-marked and reads
+    # the model catalog, its exemptions, the litellm aliases and the contract,
+    # so a catalog or stack-config refresh must run it rather than fail closed.
+    ("config/", ("tests/config",)),
     ("config/contract/generated/compose.env", ("tests/scripts",)),
     # Root Makefile: its test targets are guarded by tests/scripts (#280).
     ("Makefile", ("tests/scripts",)),
