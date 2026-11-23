@@ -9,7 +9,7 @@ Thanks for contributing to digithings.
 3. [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
 4. The `ARCHITECTURE.md` in the module you are changing.
 
-Python 3.12 and [uv](https://docs.astral.sh/uv/) are the supported toolchain. `pyproject.toml` requires Python `>=3.12`. Install the interpreter with `uv python install 3.12`.
+Python 3.12 and [uv](https://docs.astral.sh/uv/) are the supported toolchain; CI installs uv `0.12.24`, so use that version to reproduce CI. `pyproject.toml` requires Python `>=3.12`. Install the interpreter with `uv python install 3.12`.
 
 Supported developer platforms are macOS and Linux. Windows works through WSL2 on a best-effort basis and is not tested.
 
