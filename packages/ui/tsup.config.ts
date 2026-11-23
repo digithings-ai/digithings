@@ -1,3 +1,5 @@
+import { readFile, writeFile } from "node:fs/promises";
+
 import { defineConfig } from "tsup";
 
 export default defineConfig({
@@ -12,4 +14,13 @@ export default defineConfig({
   clean: true,
   treeshake: true,
   external: ["react", "react-dom"],
+  async onSuccess() {
+    // Bundling strips module-level directives. Restore the client boundary
+    // marker on the built web entry only; source subpaths already carry it.
+    const file = "dist/hero-banner/web.js";
+    const code = await readFile(file, "utf8");
+    if (!code.startsWith('"use client";')) {
+      await writeFile(file, `"use client";\n${code}`);
+    }
+  },
 });
