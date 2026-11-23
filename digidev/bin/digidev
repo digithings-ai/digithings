@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lib"))
 
 import actions as actions_mod
 import audit as audit_mod
+import automations
 import cli_workspace
 import facts as facts_mod
 import mode as mode_mod
@@ -697,6 +698,22 @@ def build_parser():
                                           parser_class=_PMArgumentParser)
     mode_mod.add_subcommands(mode_sub)
 
+    # Automations: host-neutral definitions; apply reconciles with a host adapter.
+    automations_parser = sub.add_parser(
+        "automations", help="automation definitions (~/.digidev/automations.json)"
+    )
+
+    def _automations_error(message):
+        automations_parser.print_usage(sys.stderr)
+        print(f"{automations_parser.prog}: error: {message}", file=sys.stderr)
+        raise SystemExit(1)
+
+    automations_parser.error = _automations_error
+    automations_sub = automations_parser.add_subparsers(
+        dest="automations_command", required=True, parser_class=_PMArgumentParser
+    )
+    automations.add_subcommands(automations_sub)
+
     # Workspace maintenance: compact, update, check/doctor, tune. Dry-run by
     # default; each engine lands in its own leaf (L2-L5).
     cli_workspace.add_subcommands(sub)
@@ -709,6 +726,8 @@ def main(argv=None):
     if "--playbook" in argv:
         print(Path(__file__).resolve().parents[1] / "PLAYBOOK.md")
         return 0
+    # `digidev mode set` re-applies pm-pass through this hook (spec 5.8, 6.3).
+    automations.install_mode_hook()
     try:
         args = _bind_repo(build_parser().parse_args(argv))
     except SystemExit as exc:
