@@ -27,7 +27,7 @@ In this order, before writing any code:
 Before making any change to `digibot/`:
 
 - [ ] Read `ARCHITECTURE.md` Section 2 (Implementation State) and Section 3 (API Surface)
-- [ ] Run `pytest ../tests/dc -m unit -v` from `digibot/` (or `pytest tests/dc -m unit -v` from the repo root) — 36 tests, passes before and after
+- [ ] Run `pytest ../tests/dc -m unit -v` from `digibot/` (or `pytest tests/dc -m unit -v` from the repo root) — 37 tests, passes before and after
 - [ ] Run `ruff check digibot/ && ruff format --check digibot/` — zero errors
 - [ ] Confirm `audit_log()` redaction is not weakened — keys containing `password`, `api_key`, `token`, `secret` must be `[REDACTED]`
 - [ ] Confirm `AUDIT_SINK_URL` POST failure is silently swallowed (fire-and-forget) — do not let it crash the heartbeat

@@ -131,6 +131,17 @@ install first — `uv sync --frozen --package digillm` alone collects with 1 err
 uv sync --frozen --all-packages --all-extras   # prerequisite for the suite below
 ```
 
+On macOS arm64 that full sync exits 2: `--all-extras` selects `digisearch[rerank]`,
+which pins `cuda-bindings`, and the lock's `cuda-bindings` release ships manylinux
+and Windows wheels only — there is no `darwin/arm64` wheel to install. The
+supported workaround is the scoped sync, which installs digillm, digifetch, and
+the third-party dependencies of every sibling package the suite imports (the
+sibling sources themselves are already on `pytest.ini`'s `pythonpath`):
+
+```bash
+uv sync --frozen --package digillm --package digifetch --all-extras
+```
+
 ```bash
 # Full suite (offline; every provider call is monkeypatched).
 pytest digillm/tests -v --tb=short

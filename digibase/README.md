@@ -7,6 +7,15 @@ Shared **digithings** building blocks for HTTP services:
 - **Service auth** — exchange a service API key for a cached digikey JWT
   (`digibase.service_auth.get_service_jwt`), for headless service-to-service calls.
 - **Audit** — shared redaction keys for audit payloads.
+- **Art. 9** — shared special-category registry, text/body screening, and the
+  admission middleware that refuses unscreened ingestion routes
+  (`digibase.art9`, `digibase.art9_middleware`).
+- **Identity** — normalise verified Cloudflare Access claims into an
+  `AccessIdentity` and resolve a caller's workspace binding on first sight
+  (`digibase.identity`).
+- **CORS** — shared allowlist installer for FastAPI services
+  (`digibase.cors.install_cors`), reading `<SERVICE>_CORS_ORIGINS` then
+  `DIGI_CORS_ORIGINS`.
 - **OpenTelemetry** (optional extra `digibase[otel]`) — wire FastAPI + httpx when
   `DIGI_OTEL_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` is set. No-op otherwise.
   OTLP auth headers via `DIGI_OTEL_HEADERS` or `OTEL_EXPORTER_OTLP_HEADERS`

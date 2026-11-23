@@ -143,12 +143,14 @@ pip install -e digifetch/ --dry-run
 > so a combined run died at collection with `No module named 'tests.test_browser'`
 > and `make test-unit` aborted outright. Do not reintroduce that file.
 >
-> CI: `.github/workflows/` holds exactly one workflow, `public-ci.yml`, and it does not
-> run `digifetch/tests` — its unit job runs `pytest tests -m unit` (repo-root `tests/`
-> only), a named `tests/dq` list, and `digidev/tests`. There is no
-> `test-digifetch.yml` and no `ci.yml`; the 78 tests above are green locally but no
-> workflow in this repo executes them. (`scripts/ci_paths.yaml` still routes a
-> `digifetch` filter at the nonexistent `test-digifetch.yml` — tracked separately.)
+> CI: both lanes run the suite. `.github/workflows/` holds exactly one workflow,
+> `public-ci.yml`, and it carries a dedicated `digifetch tests` step —
+> `pytest digifetch/tests -q --tb=short` (#212) — because its `pytest tests -m unit`
+> step collects the repo-root `tests/` tree only. On the forge,
+> `.forgejo/workflows/public-ci-light.yml` runs `scripts/ci/unit_affected.py`, which
+> maps any `digifetch/` change to `digifetch/tests`. There is no `test-digifetch.yml`
+> and no `ci.yml`; `scripts/ci_paths.yaml` lists the component glob only, for the
+> same reason.
 
 ---
 

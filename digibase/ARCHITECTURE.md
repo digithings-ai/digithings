@@ -33,6 +33,9 @@ The library ships modules under `digibase/src/digibase/`, including the optional
 | `metrics.py` | Prometheus `/metrics` endpoint + HTTP instrumentation middleware (ADR-0003) | Yes |
 | `otel.py` | Optional OTel FastAPI instrumentation wiring (requires `digibase[otel]`) | Yes |
 | `cors.py` | Shared CORS helper for FastAPI services | Yes |
+| `art9.py` | GDPR Art. 9 special-category registry, route floor, and text/body screening | Yes |
+| `art9_middleware.py` | ASGI admission middleware that fronts ingestion routes with the Art. 9 floor | Yes |
+| `identity.py` | Cloudflare Access claim normalisation and workspace binding | Yes |
 | `connectors/supabase.py` | Supabase upsert, filtered-select, and guarded filtered-delete connector (requires `digibase[supabase]`) | Yes |
 | `util.py` | Small shared utilities | Yes |
 
@@ -325,6 +328,68 @@ digikey server init is deferred (human-gate auth surface); other services alread
 call `setup_otel_fastapi`, and outbound digikey client calls are covered by httpx
 instrumentation.
 
+### `digibase.art9`
+
+The shared GDPR Art. 9(1) screen for ingestion. `art9.py` owns the eight
+special-category ids (`ART9_CATEGORIES`), the declared ingestion prefixes and
+route registry, and the screening primitives; `art9_middleware.py` owns the
+admission gate.
+
+```python
+check_route(app: str, path_template: str) -> RouteDecision
+iter_ingest_routes(routes: Iterable[Any], app: str) -> Iterator[str]
+screen_text(value: str, *, exception_ref: str | None = None) -> ScreenResult
+screen_request(payload: Any, *, exception_ref: str | None = None) -> ScreenResult
+install_art9_admission(app: FastAPI, *, app_name: str, service: str | None = None,
+                       max_body_bytes: int = 1_048_576) -> None
+```
+
+The floor is scoped, not full-route default-deny: a route under a declared
+ingestion prefix with no registry entry is refused by name, and routes outside
+every declared prefix are untouched. `decision` defaults to `refuse`; an
+`exception_ref` is the only way to reach `mask`, and the middleware never
+supplies one. Control-plane routes are declared separately
+(`CONTROL_PLANE_PREFIXES` / `CONTROL_PLANE_ROUTES`). The middleware mounts in
+digigraph (`digigraph/server.py`) and digisearch (`digisearch/server.py`, which
+also delegates through `digisearch.art9_screen`); digillm (`client.py`,
+`mcp_server.py`), digivault (`server.py`, `tool_dispatch.py`) and digisearch's
+ingest paths (`pipeline/ingest.py`, `pipeline/url_ingest.py`) call the screening
+functions directly.
+
+### `digibase.identity`
+
+```python
+identity_from_claims(claims: Mapping[str, Any], *, expected_issuer: str,
+                     expected_audience: str) -> AccessIdentity
+resolve_workspace_binding(identity: AccessIdentity,
+                          store: WorkspaceBindingStore) -> Mapping[str, Any]
+```
+
+Takes the claims of an **already-verified** Cloudflare Access JWT; signature
+verification belongs to the Worker in front of the service, which is why this
+module carries no JWT dependency. `AccessIdentity` is frozen (`subject`,
+`email`, `issuer`, `audience`, `expires_at`), and `identity_from_claims`
+refuses a missing field, a different issuer, or an audience that does not
+contain the expected one, raising `IdentityError` with a stable
+`identity_error:<code>` prefix. `resolve_workspace_binding` reimplements the
+one-workspace-per-caller rule over an injected `WorkspaceBindingStore` Protocol,
+keyed on `subject` (not email). No service imports it yet; it is the boundary
+for the Cloudflare Access identity cutover.
+
+### `digibase.cors`
+
+```python
+resolve_cors_origins(service: str) -> list[str]
+install_cors(app: FastAPI, service: str) -> None
+```
+
+Installs Starlette's `CORSMiddleware` with a fixed minimal profile
+(`GET/POST/PUT/DELETE/OPTIONS`, `Authorization`/`Content-Type`/`X-Request-ID`,
+`max_age=600`) and `allow_credentials=True`. The allowlist is resolved at call
+time: `<SERVICE>_CORS_ORIGINS` → `DIGI_CORS_ORIGINS` → legacy
+`DIGI_ALLOWED_ORIGINS` → `[]` (most restrictive). Each origin may contain
+`${VAR}` / `$VAR` references expanded from the current environment.
+
 ### `digibase.connectors.supabase`
 
 Requires the `digibase[supabase]` optional extra (`supabase>=2`). The `supabase`
@@ -600,6 +665,10 @@ The digibase service will need to expose Postgres connection pools sized for the
 **digitrace** (`digitrace/src/digitrace/server.py`) uses `register_fastapi_error_handlers` and `setup_otel_fastapi`. Minimal consumer — it is itself a thin observability status service.
 
 **digikey** (`digikey/src/digikey/server.py`) uses only `register_fastapi_error_handlers`. It does not emit OTel traces via digibase (it may have its own tracing concerns given its role as the identity service).
+
+**digivault** (`digivault/src/digivault/server.py`) installs CORS and calls the Art. 9 screening functions in `server.py` and `tool_dispatch.py`. Its tool dispatch refuses unscreened payloads rather than forwarding them.
+
+CORS (`install_cors`) is wired in digigraph, digiquant, digisearch, digitrace, digikey and digivault. The Art. 9 admission middleware mounts in digigraph and digisearch; digillm, digivault and digisearch's ingest paths call `screen_request` / `screen_text` directly. `digibase.identity` has no production consumer yet — it is the boundary for the Cloudflare Access cutover.
 
 ### Library as foundation layer
 
