@@ -56,6 +56,8 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("config/byok-providers.json", ("tests/scripts",)),
     ("config/model_modes.yaml", ("tests/scripts",)),
     ("config/litellm", ("tests/scripts",)),
+    # Read by digivoice runtime (catalog, settings, rewrite): its own suite.
+    ("config/digivoice-rewrite-models.json", ("tests/dvo",)),
     ("config/contract/generated/compose.env", ("tests/scripts",)),
     # Root Makefile: its test targets are guarded by tests/scripts (#280).
     ("Makefile", ("tests/scripts",)),
