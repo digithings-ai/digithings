@@ -65,7 +65,8 @@ async function mount(skin: ThreadSkin, privateMode: boolean): Promise<Element> {
       expect(answer).toBeTruthy();
       return answer!;
     },
-    { timeout: 5000 },
+    // Keep the poll budget above the raised per-test timeout so a cold skin chunk can load.
+    { timeout: 20000 },
   );
 }
 
@@ -84,6 +85,7 @@ afterEach(async () => {
 });
 
 describe.each(["chatgpt", "base"] as const)("%s skin in a private session", (skin) => {
+  // 20s absorbs the cold React.lazy skin-chunk import that blows vitest's 5s default on a fresh tree.
   it("renders the message More menu when the session is not private", async () => {
     const answer = await mount(skin, false);
     await act(async () => {
@@ -91,7 +93,7 @@ describe.each(["chatgpt", "base"] as const)("%s skin in a private session", (ski
     });
     expect(moreButtons(answer).length).toBeGreaterThan(0);
     expect(isChatPrivateMode()).toBe(false);
-  });
+  }, 20000);
 
   it("renders no message export menu, and the runner refuses", async () => {
     const answer = await mount(skin, true);

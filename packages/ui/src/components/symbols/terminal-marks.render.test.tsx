@@ -7,7 +7,12 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
-import { HairlineWordmark, TerminalMark, TerminalWordmark } from "./terminal-marks";
+import {
+  type HairlineWordmarkProps,
+  HairlineWordmark,
+  TerminalMark,
+  TerminalWordmark,
+} from "./terminal-marks";
 
 describe("TerminalMark", () => {
   it("renders the full lockup, decorative by default", () => {
@@ -105,5 +110,16 @@ describe("HairlineWordmark", () => {
     expect(html).toContain('role="img"');
     expect(html).toContain("<title>digiquant</title>");
     expect(html).not.toContain("aria-hidden");
+  });
+
+  it("falls back to the things cut for an unknown word instead of throwing", () => {
+    // A JS caller can pass any string despite the narrowed prop type — e.g. the
+    // full "digithings" — so an unknown lookup must degrade, not throw on viewBox.
+    const unknown = "digithings" as HairlineWordmarkProps["word"];
+    const render = () => renderToStaticMarkup(<HairlineWordmark word={unknown} />);
+    expect(render).not.toThrow();
+    const html = render();
+    expect(html).toContain("<path");
+    expect(html).toBe(renderToStaticMarkup(<HairlineWordmark word="things" />));
   });
 });

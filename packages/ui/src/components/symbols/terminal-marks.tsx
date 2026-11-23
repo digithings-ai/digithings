@@ -202,7 +202,9 @@ export interface HairlineWordmarkProps {
 }
 
 export function HairlineWordmark({ word, className, title }: HairlineWordmarkProps) {
-  const spec = HAIRLINE[word];
+  // JS callers can pass any string despite the narrowed prop type (e.g. the full
+  // "digithings"); fall back to the `things` cut instead of throwing on viewBox.
+  const spec = HAIRLINE[word] ?? HAIRLINE.things;
   return (
     <svg
       viewBox={spec.viewBox}
