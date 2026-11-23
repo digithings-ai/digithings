@@ -2,7 +2,7 @@
 
 Conventions and inventory for the platform CI that ran in the digithings monorepo
 and now lives in the split repositories (R5 `digithings-ai/digithings-stack` for the
-platform lanes). This repository (R0) runs `.github/workflows/public-ci.yml` only.
+platform lanes). This repository (R0) splits Public CI: Forgejo develop uses `.forgejo/workflows/public-ci-light.yml`; GitHub main/sync uses `.github/workflows/public-ci.yml`. See [PUBLIC_CI_SPLIT.md](PUBLIC_CI_SPLIT.md).
 
 Tracked in issue [#292](#292).
 

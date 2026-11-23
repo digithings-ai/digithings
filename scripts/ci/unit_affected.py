@@ -1,0 +1,210 @@
+#!/usr/bin/env python3
+"""Map changed paths to pytest selectors for Forgejo light CI (unit-affected).
+
+Fail-closed: any non-docs path that does not match PREFIX_MAP causes exit 2 so
+the map must be extended before the light job can claim coverage. Docs-only
+changes report mode=docs (skip unit). Mapped changes report mode=affected and
+a deduplicated pytest path list on stdout / GITHUB_OUTPUT.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Longest-prefix wins. Values are pytest path args (directories or files).
+PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("tests/db/", ("tests/db",)),
+    ("tests/dc/", ("tests/dc",)),
+    ("tests/dg/", ("tests/dg",)),
+    ("tests/dk/", ("tests/dk",)),
+    ("tests/dq/", ("tests/dq",)),
+    ("tests/ds/", ("tests/ds",)),
+    ("tests/dsk/", ("tests/dsk",)),
+    ("tests/dsm/", ("tests/dsm",)),
+    ("tests/dv/", ("tests/dv",)),
+    ("tests/dvo/", ("tests/dvo",)),
+    ("tests/scripts/", ("tests/scripts",)),
+    ("tests/", ("tests",)),
+    ("digibase/", ("tests/db",)),
+    ("digibot/", ("tests/dc",)),
+    ("digigraph/", ("tests/dg",)),
+    ("digikey/", ("tests/dk",)),
+    ("digiquant/", ("tests/dq",)),
+    ("digisearch/", ("tests/ds",)),
+    ("digiskills/", ("tests/dsk",)),
+    ("digism/", ("tests/dsm",)),
+    ("digivault/", ("tests/dv",)),
+    ("digivoice/", ("tests/dvo",)),
+    ("digidev/", ("digidev/tests",)),
+    ("digifetch/", ("digifetch/tests",)),
+    ("digitrace/", ("tests",)),  # no dedicated short prefix; keep honest via tests/
+    ("scripts/ci/", ("tests/scripts",)),
+    ("scripts/", ("tests/scripts",)),
+    ("ci/licence-gate/", ("ci/licence-gate",)),
+)
+
+# Paths that never require unit-affected (lint/scope only on light CI).
+DOCS_PREFIXES: tuple[str, ...] = (
+    "docs/",
+    "website/",
+    ".github/",
+    ".forgejo/",
+    "openwiki/",
+)
+
+DOCS_ROOT_NAMES: frozenset[str] = frozenset(
+    {
+        "README.md",
+        "AGENTS.md",
+        "CLAUDE.md",
+        "ARCHITECTURE.md",
+        "CONTRIBUTING.md",
+        "ONBOARDING.md",
+        "RELEASES.md",
+        "ROADMAP.md",
+        "BRANCHING.md",
+        "LICENSE",
+        "LICENSE.md",
+        "SECURITY.md",
+        "NOTICE",
+        "CHANGELOG.md",
+    }
+)
+
+DOCS_SUFFIXES: tuple[str, ...] = (".md", ".mdx", ".rst", ".txt")
+
+
+def git(*args: str) -> str:
+    result = subprocess.run(
+        ["git", *args],
+        cwd=REPO_ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return result.stdout.strip()
+
+
+def changed_files(base_ref: str) -> list[str]:
+    merge_base = git("merge-base", base_ref, "HEAD")
+    raw = git("diff", "--name-only", merge_base, "HEAD")
+    return [line.strip().replace("\\", "/") for line in raw.splitlines() if line.strip()]
+
+
+def is_docs_only(path: str) -> bool:
+    if path in DOCS_ROOT_NAMES or ("/" not in path and path.endswith(DOCS_SUFFIXES)):
+        return True
+    for prefix in DOCS_PREFIXES:
+        if path.startswith(prefix):
+            return True
+    if path.endswith("/AGENTS.md") or path.endswith("/CLAUDE.md"):
+        return True
+    if path.endswith("/ARCHITECTURE.md") or path.endswith("/README.md"):
+        return True
+    return False
+
+
+def map_path(path: str) -> tuple[str, ...] | None:
+    """Return pytest selectors, or None if the path is unmapped (fail-closed)."""
+    if is_docs_only(path):
+        return ()
+    best: tuple[str, ...] | None = None
+    best_len = -1
+    for prefix, selectors in PREFIX_MAP:
+        if path.startswith(prefix) and len(prefix) > best_len:
+            best = selectors
+            best_len = len(prefix)
+    return best
+
+
+def classify(files: list[str]) -> tuple[str, list[str], list[str]]:
+    """Return (mode, pytest_paths, unmapped).
+
+    mode is docs | affected | unmapped.
+    """
+    selectors: list[str] = []
+    unmapped: list[str] = []
+    saw_code = False
+    for path in files:
+        mapped = map_path(path)
+        if mapped is None:
+            unmapped.append(path)
+            continue
+        if mapped:
+            saw_code = True
+            selectors.extend(mapped)
+    if unmapped:
+        return "unmapped", [], unmapped
+    if not saw_code:
+        return "docs", [], []
+    # stable unique
+    seen: set[str] = set()
+    ordered: list[str] = []
+    for item in selectors:
+        if item not in seen:
+            seen.add(item)
+            ordered.append(item)
+    return "affected", ordered, []
+
+
+def write_output(mode: str, paths: list[str]) -> None:
+    out = os.environ.get("GITHUB_OUTPUT")
+    if not out:
+        return
+    with open(out, "a", encoding="utf-8") as handle:
+        handle.write(f"mode={mode}\n")
+        handle.write(f"pytest_paths={' '.join(paths)}\n")
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--base",
+        default=os.environ.get("UNIT_AFFECTED_BASE", "origin/develop"),
+        help="git ref to diff against (merge-base with HEAD)",
+    )
+    parser.add_argument(
+        "--files-from",
+        help="optional file listing paths (one per line) instead of git diff",
+    )
+    args = parser.parse_args(argv)
+
+    if args.files_from:
+        files = [
+            line.strip().replace("\\", "/")
+            for line in Path(args.files_from).read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+    else:
+        try:
+            files = changed_files(args.base)
+        except subprocess.CalledProcessError as exc:
+            print(f"unit_affected: git error: {exc}", file=sys.stderr)
+            return 1
+
+    if not files:
+        print("unit_affected: no changed files; treating as docs-only")
+        write_output("docs", [])
+        return 0
+
+    mode, paths, unmapped = classify(files)
+    if mode == "unmapped":
+        print("unit_affected: fail-closed — unmapped paths (extend PREFIX_MAP):", file=sys.stderr)
+        for path in unmapped:
+            print(f"  {path}", file=sys.stderr)
+        write_output("unmapped", [])
+        return 2
+
+    write_output(mode, paths)
+    print(f"unit_affected: mode={mode} files={len(files)} pytest_paths={paths or '-'}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
