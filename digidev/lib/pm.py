@@ -184,16 +184,31 @@ def save_store(data, path=None):
         raise PMIOError(str(exc)) from exc
 
 
-def _mutate(path, actor, fn):
+def _mutate(path, actor, fn, expect_revision=None):
     p = store_path(path)
     lp = lock_path(path)
     handle = _acquire_lock(lp)
     try:
         data = load_store(p)
+        if expect_revision is not None:
+            if isinstance(expect_revision, bool) or not isinstance(expect_revision, int):
+                try:
+                    expect_revision = int(expect_revision)
+                except (TypeError, ValueError) as exc:
+                    raise PMValidationError("expect_revision must be an integer") from exc
+            if int(data.get("revision", 0)) != int(expect_revision):
+                raise PMLockError(
+                    f"revision mismatch: expected {expect_revision}, found {data.get('revision')}"
+                )
         info = fn(data, actor)
         if not isinstance(info, dict):
             info = {"result": info}
         _validate_store(data)
+        if info.get("noop"):
+            result = {"ok": True, "revision": data.get("revision", 0), "entity": info.get("entity")}
+            if info.get("extra"):
+                result.update(info["extra"])
+            return result, data
         data["revision"] = int(data.get("revision", 0)) + 1
         data["snapshotAt"] = _now()
         audit_entry = {
@@ -369,7 +384,7 @@ def _actor(actor):
 
 def add_task(path=None, *, title, project=None, body="", goal=None, milestone=None,
              priority=None, column=None, status=None, lane=None, assignee=None,
-             actor=None, task_id=None, **kwargs):
+             actor=None, task_id=None, expect_revision=None, **kwargs):
     actor = _actor(actor)
     title = _require_str(title, "title")
     pid = project if project is not None else (kwargs.get("projectId") or kwargs.get("project_id") or "default")
@@ -411,10 +426,6 @@ def add_task(path=None, *, title, project=None, body="", goal=None, milestone=No
         "forgejoIssueUrl": kwargs.get("forgejoIssueUrl") or kwargs.get("forgejo_issue_url"),
         "forgejoPrUrl": kwargs.get("forgejoPrUrl") or kwargs.get("forgejo_pr_url"),
         "version": 1,
-        "createdAt": _now(),
-        "updatedAt": _now(),
-        "updatedBy": actor,
-        "createdBy": actor,
     }
     _validate_task(task)
 
@@ -429,11 +440,11 @@ def add_task(path=None, *, title, project=None, body="", goal=None, milestone=No
             "entity": dict(task),
         }
 
-    result, data = _mutate(path, actor, fn)
+    result, data = _mutate(path, actor, fn, expect_revision=expect_revision)
     return result
 
 
-def move_task(path=None, *, task_id, column, actor=None):
+def move_task(path=None, *, task_id, column, actor=None, expect_revision=None):
     actor = _actor(actor)
     if column not in KANBAN_COLUMNS:
         raise PMValidationError(f"kanbanColumn must be one of {KANBAN_COLUMNS}")
@@ -445,8 +456,6 @@ def move_task(path=None, *, task_id, column, actor=None):
             raise PMNotFoundError(f"not found: {tid}")
         before = dict(task)
         task["kanbanColumn"] = column
-        task["updatedAt"] = _now()
-        task["updatedBy"] = act
         task["version"] = int(task.get("version", 1)) + 1
         after = dict(task)
         return {
@@ -458,11 +467,11 @@ def move_task(path=None, *, task_id, column, actor=None):
             "entity": dict(task),
         }
 
-    result, data = _mutate(path, actor, fn)
+    result, data = _mutate(path, actor, fn, expect_revision=expect_revision)
     return result
 
 
-def rank_task(path=None, *, task_id, priority, project=None, actor=None):
+def rank_task(path=None, *, task_id, priority, project=None, actor=None, expect_revision=None):
     actor = _actor(actor)
     tid = _require_str(task_id, "task id")
     if isinstance(priority, str):
@@ -479,8 +488,6 @@ def rank_task(path=None, *, task_id, priority, project=None, actor=None):
             raise PMNotFoundError(f"not found: {tid}")
         before = dict(task)
         task["priority"] = priority
-        task["updatedAt"] = _now()
-        task["updatedBy"] = act
         task["version"] = int(task.get("version", 1)) + 1
         after = dict(task)
         return {
@@ -492,11 +499,11 @@ def rank_task(path=None, *, task_id, priority, project=None, actor=None):
             "entity": dict(task),
         }
 
-    result, data = _mutate(path, actor, fn)
+    result, data = _mutate(path, actor, fn, expect_revision=expect_revision)
     return result
 
 
-def set_status(path=None, *, task_id, status, actor=None):
+def set_status(path=None, *, task_id, status, actor=None, expect_revision=None):
     actor = _actor(actor)
     tid = _require_str(task_id, "task id")
     if not isinstance(status, str) or not status.strip():
@@ -509,8 +516,6 @@ def set_status(path=None, *, task_id, status, actor=None):
             raise PMNotFoundError(f"not found: {tid}")
         before = dict(task)
         task["status"] = status
-        task["updatedAt"] = _now()
-        task["updatedBy"] = act
         task["version"] = int(task.get("version", 1)) + 1
         after = dict(task)
         return {
@@ -522,11 +527,11 @@ def set_status(path=None, *, task_id, status, actor=None):
             "entity": dict(task),
         }
 
-    result, data = _mutate(path, actor, fn)
+    result, data = _mutate(path, actor, fn, expect_revision=expect_revision)
     return result
 
 
-def link_pr(path=None, *, task_id, pr=None, issue=None, actor=None, **kwargs):
+def link_pr(path=None, *, task_id, pr=None, issue=None, actor=None, expect_revision=None, **kwargs):
     actor = _actor(actor)
     tid = _require_str(task_id, "task id")
     pr_url = pr if pr is not None else kwargs.get("pr_url") or kwargs.get("url")
@@ -537,12 +542,23 @@ def link_pr(path=None, *, task_id, pr=None, issue=None, actor=None, **kwargs):
         if task is None:
             raise PMNotFoundError(f"not found: {tid}")
         before = dict(task)
-        if pr_url is not None:
+        changed = False
+        if pr_url is not None and task.get("forgejoPrUrl") != pr_url:
             task["forgejoPrUrl"] = pr_url
-        if issue_url is not None:
+            changed = True
+        if issue_url is not None and task.get("forgejoIssueUrl") != issue_url:
             task["forgejoIssueUrl"] = issue_url
-        task["updatedAt"] = _now()
-        task["updatedBy"] = act
+            changed = True
+        if not changed:
+            return {
+                "entityType": "task",
+                "entityId": tid,
+                "action": "linked",
+                "before": before,
+                "after": dict(task),
+                "entity": dict(task),
+                "noop": True,
+            }
         task["version"] = int(task.get("version", 1)) + 1
         after = dict(task)
         return {
@@ -554,11 +570,11 @@ def link_pr(path=None, *, task_id, pr=None, issue=None, actor=None, **kwargs):
             "entity": dict(task),
         }
 
-    result, data = _mutate(path, actor, fn)
+    result, data = _mutate(path, actor, fn, expect_revision=expect_revision)
     return result
 
 
-def comment_task(path=None, *, task_id, text, author=None, actor=None):
+def comment_task(path=None, *, task_id, text, author=None, actor=None, expect_revision=None):
     actor = _actor(actor)
     tid = _require_str(task_id, "task id")
     text = _require_str(text, "text")
@@ -579,8 +595,6 @@ def comment_task(path=None, *, task_id, text, author=None, actor=None):
         }
         lst.append(c)
         lst.sort(key=lambda x: (x.get("at") or "", x.get("id") or ""))
-        task["updatedAt"] = _now()
-        task["updatedBy"] = act
         task["version"] = int(task.get("version", 1)) + 1
         after_task = dict(task)
         return {
@@ -593,7 +607,7 @@ def comment_task(path=None, *, task_id, text, author=None, actor=None):
             "extra": {"comment": c},
         }
 
-    result, data = _mutate(path, actor, fn)
+    result, data = _mutate(path, actor, fn, expect_revision=expect_revision)
     return result
 
 
@@ -606,9 +620,6 @@ def add_project(path=None, *, name, description="", project_id=None, actor=None)
         "name": name,
         "description": description if isinstance(description, str) else "",
         "createdAt": _now(),
-        "updatedAt": _now(),
-        "updatedBy": actor,
-        "createdBy": actor,
     }
     _validate_project(proj)
 
@@ -635,10 +646,6 @@ def add_goal(path=None, *, project, title, lane="general", status="active", acto
         "lane": lane,
         "title": title,
         "status": status,
-        "createdAt": _now(),
-        "updatedAt": _now(),
-        "updatedBy": actor,
-        "createdBy": actor,
     }
     _validate_goal(goal)
 
@@ -669,10 +676,6 @@ def add_milestone(path=None, *, project, title, due_date=None, status="open", go
         "openIssues": int(open_issues or 0),
         "closedIssues": int(closed_issues or 0),
         "forgejoMilestoneUrl": forgejo_url,
-        "createdAt": _now(),
-        "updatedAt": _now(),
-        "updatedBy": actor,
-        "createdBy": actor,
     }
     _validate_milestone(ms)
 
@@ -700,10 +703,16 @@ def import_store(path=None, *, source, merge=True, apply=False, actor=None):
     src_path = Path(source).expanduser()
     try:
         raw = src_path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise PMIOError(f"cannot read import file: {exc}") from exc
+    try:
         incoming = json.loads(raw)
-    except (OSError, json.JSONDecodeError, ValueError) as exc:
+    except (json.JSONDecodeError, ValueError) as exc:
         raise PMValidationError(f"invalid import file: {exc}") from exc
-    _validate_store(incoming)
+    try:
+        _validate_store(incoming)
+    except PMValidationError:
+        raise
 
     current = load_store(path)
     current_ids = {t.get("id") for t in current.get("tasks", [])}
@@ -852,6 +861,7 @@ def cmd_pm_add(args):
             assignee=getattr(args, "assignee", None),
             actor=getattr(args, "actor", None),
             task_id=getattr(args, "id", None),
+            expect_revision=getattr(args, "expect_revision", None),
         )
     except PMError as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -875,7 +885,8 @@ def cmd_pm_move(args):
         column = getattr(args, "column", None)
         if column is None:
             column = getattr(args, "column_positional", None)
-        result = move_task(sp, task_id=args.id, column=column, actor=getattr(args, "actor", None))
+        result = move_task(sp, task_id=args.id, column=column, actor=getattr(args, "actor", None),
+                          expect_revision=getattr(args, "expect_revision", None))
     except PMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return exc.code
@@ -901,7 +912,8 @@ def cmd_pm_rank(args):
         if priority is None:
             priority = getattr(args, "priority_positional", None)
         result = rank_task(sp, task_id=args.id, priority=priority, project=getattr(args, "project", None),
-                          actor=getattr(args, "actor", None))
+                          actor=getattr(args, "actor", None),
+                          expect_revision=getattr(args, "expect_revision", None))
     except PMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return exc.code
@@ -921,7 +933,8 @@ def cmd_pm_rank(args):
 def cmd_pm_set_status(args):
     try:
         sp = _store_arg(args)
-        result = set_status(sp, task_id=args.id, status=args.status, actor=getattr(args, "actor", None))
+        result = set_status(sp, task_id=args.id, status=args.status, actor=getattr(args, "actor", None),
+                           expect_revision=getattr(args, "expect_revision", None))
     except PMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return exc.code
@@ -945,7 +958,8 @@ def cmd_pm_link_pr(args):
         if pr is None:
             pr = getattr(args, "url_positional", None)
         issue = getattr(args, "issue", None)
-        result = link_pr(sp, task_id=args.id, pr=pr, issue=issue, actor=getattr(args, "actor", None))
+        result = link_pr(sp, task_id=args.id, pr=pr, issue=issue, actor=getattr(args, "actor", None),
+                        expect_revision=getattr(args, "expect_revision", None))
     except PMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return exc.code
@@ -969,7 +983,8 @@ def cmd_pm_comment(args):
         if text is None:
             text = getattr(args, "text_positional", None)
         result = comment_task(sp, task_id=args.id, text=text, author=getattr(args, "author", None),
-                             actor=getattr(args, "actor", None))
+                             actor=getattr(args, "actor", None),
+                             expect_revision=getattr(args, "expect_revision", None))
     except PMError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return exc.code
@@ -1080,6 +1095,7 @@ def add_subcommands(subparsers):
     p.add_argument("--assignee", default=None)
     p.add_argument("--actor", default=None)
     p.add_argument("--id", default=None)
+    p.add_argument("--expect-revision", type=int, default=None)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_pm_add)
 
@@ -1091,6 +1107,7 @@ def add_subcommands(subparsers):
     p.add_argument("--column", default=None, dest="column")
     p.add_argument("--kanban-column", dest="column", default=None)
     p.add_argument("--actor", default=None)
+    p.add_argument("--expect-revision", type=int, default=None)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_pm_move)
 
@@ -1103,6 +1120,7 @@ def add_subcommands(subparsers):
     p.add_argument("--rank", type=int, default=None)
     p.add_argument("--project", default=None)
     p.add_argument("--actor", default=None)
+    p.add_argument("--expect-revision", type=int, default=None)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_pm_rank)
 
@@ -1112,6 +1130,7 @@ def add_subcommands(subparsers):
     p.add_argument("--path", default=None)
     p.add_argument("--status", required=True)
     p.add_argument("--actor", default=None)
+    p.add_argument("--expect-revision", type=int, default=None)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_pm_set_status)
 
@@ -1126,6 +1145,7 @@ def add_subcommands(subparsers):
     p.add_argument("--issue", default=None)
     p.add_argument("--issue-url", dest="issue", default=None)
     p.add_argument("--actor", default=None)
+    p.add_argument("--expect-revision", type=int, default=None)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_pm_link_pr)
 
@@ -1138,6 +1158,7 @@ def add_subcommands(subparsers):
     p.add_argument("--comment", dest="text", default=None)
     p.add_argument("--author", default=None)
     p.add_argument("--actor", default=None)
+    p.add_argument("--expect-revision", type=int, default=None)
     p.add_argument("--json", action="store_true")
     p.set_defaults(func=cmd_pm_comment)
 
