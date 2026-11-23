@@ -8,8 +8,9 @@
   `--mode` is honored. A different `--setup` needs `--force`. `--force` rebuilds template-origin
   answers from the new template and keeps other explicit confirmed answers. An unchanged rerun
   writes nothing.
-- An explicit setup choice (flag, `DIGIDEV_SETUP`, or the prompt) prints the dry-run diffstat on
-  stderr, then records `profile_setup`. The non-interactive default does not record.
+- An explicit setup choice (flag, `DIGIDEV_SETUP`, or the prompt) prints the dry-run action line
+  (`answer profile_setup = {...}`) on stderr, then records `profile_setup`. The non-interactive
+  default does not record.
 - Product defaults: plan mode lists blockers, credentials and decisions, then runs to the stated stop point after one approval, and always stops before credentials, deploys or destructive actions. Blocking owner decisions go on a question card. Non-blocking questions go on the open items list. A lane splits work into leaves of one or two files; a leaf does not delegate further. A scout is read-only. The lane definition is in `AGENT_GUIDE.md`.
 - Ship `CONVENTION.md`: generic homes for worktrees, scratch, records, archive and quarantine. The weekly sweep proposes removal after 7 days (3 for tool-managed). Removal, merge or purge needs an explicit per-item OK from the project owner. No force-push.
 - Record the public verify split: the installed gate comes from `DIGIDEV_GATE`, and the library does not walk parent directories. See `docs/verify-public-split.md`.
@@ -34,7 +35,7 @@ optional description cards and bulk recommendation provenance. Existing v1 profi
   scenario validation, and resumable accepted profile answers.
 - Preserve private role/model/effort preferences while portable instructions use capability tiers.
 - Profile interview commands print JSON and do not write. An explicit `profile start` setup choice
-  shows the dry-run diffstat, then records `profile_setup`. Installation still uses dry-run/apply
+  shows the dry-run action line, then records `profile_setup`. Installation still uses dry-run/apply
   consent and verification.
 
 All notable changes to digidev. Versions are `MAJOR.MINOR.PATCH`. Until 1.0 this is a beta
@@ -89,7 +90,7 @@ That draft used the `1.0.0` version string too early; shipping testers now get `
 - `lib/journal.py`, `lib/ledger.py`, `lib/report.py`, `lib/reference.py`, `lib/research.py`, and
   the per-fact modules folded into `facts.py`.
 - The consent hash, single-use bookkeeping, backups and the write journal.
-- 80 tests covering the removed mechanics. The suite is 497 tests, not padded.
+- 80 tests covering the removed mechanics. The suite is not padded.
 
 ### Safety
 

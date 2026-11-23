@@ -14,4 +14,4 @@ Review focus: quick setup defaults; conditional/resumed answers; unsupported rou
 - [x] Run release-kit suite, review actual diff, resolve findings. Keep version at current beta unless release policy requires increment.
 - [ ] Inform existing acceptance thread with verified paths, commands, and detailed interview brief. Do not apply user instructions there automatically.
 
-Verification: release-kit suite 556 passed before final bridge correction; final engine/CLI checks 30 passed after correction. Fresh review findings addressed. Acceptance-session handoff follows verification.
+Verification: release-kit suite passed before final bridge correction; final engine/CLI checks passed after correction. Fresh review findings addressed. Acceptance-session handoff follows verification.

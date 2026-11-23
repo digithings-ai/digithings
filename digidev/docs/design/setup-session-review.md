@@ -47,7 +47,7 @@ Question improvements:
 - Give three clear entry paths: Use a recommended setup / Review section profiles / Answer detailed questions. Offer Describe my workflow before or alongside this choice. Allow accepting recommendations at any point.
 - Show the proposed full configuration and named exceptions before accepting defaults. “Recommended” must describe an actual versioned set, not an undefined instruction to guess later.
 - Infer tentative choices from freeform, label the basis, then ask only about uncertainty, contradictions or consequential omissions. Unusual workspaces can justify recommending deeper review of particular sections; uniqueness alone should not force all questions.
-- Detailed mode exposes every applicable question, including dynamic role/model branches, with explicit section skip. The catalogue count is informational, never a completion target. Currently the catalogue has 210 nodes after the handback addition.
+- Detailed mode exposes every applicable question, including dynamic role/model branches, with explicit section skip. The catalogue count is informational, never a completion target.
 - Replace vague questions such as “ordinary or sensitive?” and “task owner or orchestrator?” with concrete consequences and plain-language roles.
 - Avoid false choices such as project versus client, and preserve multiple selections. This storage defect is already fixed.
 - One coherent decision per card. Small batches are appropriate only for independent related preferences; do not mix unrelated sections or ask acceptance of a scenario whose settings are being chosen in the same batch.
