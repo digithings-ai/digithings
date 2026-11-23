@@ -33,6 +33,7 @@ import actions as actions_mod
 import audit as audit_mod
 import cli_workspace
 import facts as facts_mod
+import mode as mode_mod
 import pm
 import store
 import survey
@@ -684,6 +685,17 @@ def build_parser():
     pm_sub = pm_parser.add_subparsers(dest="pm_command", required=True,
                                      parser_class=_PMArgumentParser)
     pm.add_subcommands(pm_sub)
+
+    # Workspace mode: `get` reads, `set` is the only writer (PM dashboard spec 5.8).
+    mode_parser = sub.add_parser("mode", help="workspace mode intent (~/.digidev/mode.json)")
+    def _mode_error(message):
+        mode_parser.print_usage(sys.stderr)
+        print(f"{mode_parser.prog}: error: {message}", file=sys.stderr)
+        raise SystemExit(1)
+    mode_parser.error = _mode_error
+    mode_sub = mode_parser.add_subparsers(dest="mode_command", required=True,
+                                          parser_class=_PMArgumentParser)
+    mode_mod.add_subcommands(mode_sub)
 
     # Workspace maintenance: compact, update, check/doctor, tune. Dry-run by
     # default; each engine lands in its own leaf (L2-L5).
