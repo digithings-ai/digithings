@@ -42,11 +42,11 @@ resolved on the client and written to `<html data-theme>`; pass no theme prop.
 
 ## Subpath map
 
-One npm tarball; import the narrowest subpath you need. CSS entries end in `.css`; the rest are TS/TSX source (see `exports` in [`package.json`](package.json)).
+One npm tarball; import the narrowest subpath you need. CSS entries end in `.css`, the three plain-JS design entries (`./design/quant-native`, `./design/app-shell-terminal`, `./design/html-escape.js`) are JavaScript, the two `./design/*.json` entries are JSON, and everything else is TS/TSX source (see `exports` in [`package.json`](package.json)).
 
 | Area | Subpath prefix | Notes |
 |------|----------------|-------|
-| **Kit** | `@digithings-ai/ui` | Barrel (`.`), `./theme`, `./ui`, `./cn`, `./chart-scale`, `./data/*`, … |
+| **Kit** | `@digithings-ai/ui` | Barrel (`.`), `./theme`, `./ui`, `./cn`, `./chart-scale`, `./data/modules`, `./data/subsystems`, … |
 | **Kit — chat** | `@digithings-ai/ui/chat/*` | Thread, launcher, skins, transcript, stock surfaces |
 | **Kit — styles** | `@digithings-ai/ui/styles/*` | Product CSS bundles (`web-theme`, `chat-*`, finance, nav, …) |
 | **Design** (was `@digithings-ai/design`) | `@digithings-ai/ui/design/*` | `tokens.css`, `palettes.css`, `tokens`, `fonts`, `quant-native`, `app-shell-terminal`, `site/*`, `releases.json`, `motion.json` |
@@ -60,8 +60,9 @@ described in [`DESIGN.md`](DESIGN.md), [`CHAT_THEME.md`](CHAT_THEME.md) and
 ## Publishing
 
 This package is published to npm as part of the digithings R0 release. Its
-`exports` point at **TypeScript source**, not a build output, so the published
-tarball is the same code the workspace consumes.
+`exports` point at **source** — TypeScript for most entries, plain JavaScript
+for three design entries, plus CSS and JSON — not a build output, so the
+published tarball is the same code the workspace consumes.
 
 Checklist for publish/unpublish and orphan registry names: [`PUBLISH.md`](PUBLISH.md).
 
