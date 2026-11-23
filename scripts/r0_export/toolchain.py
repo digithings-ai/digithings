@@ -131,7 +131,20 @@ def _digest_of(path: Path) -> str:
 
 
 def _reported_version(text: str) -> set[str]:
-    return {token.strip(_TOKEN_PUNCTUATION) for token in text.split() if token}
+    """Version tokens, with a leading ``v`` accepted either way.
+
+    ``node`` prints ``v26.10.0`` while the pin is ``26.10.0``; both name the
+    same release, so the comparison normalises the prefix rather than the pin.
+    """
+    tokens: set[str] = set()
+    for raw in text.split():
+        token = raw.strip(_TOKEN_PUNCTUATION)
+        if not token:
+            continue
+        tokens.add(token)
+        if token[:1] in {"v", "V"} and token[1:2].isdigit():
+            tokens.add(token[1:])
+    return tokens
 
 
 def verify_toolchain(
@@ -204,12 +217,27 @@ def verify_toolchain(
     return Toolchain(
         platform=key,
         tools=tuple(verified),
-        builder=_verify_builder(entry.get("builder")),
+        builder=_verify_builder(entry.get("builder"), env),
     )
 
 
-def _verify_builder(builder: object) -> Mapping[str, str]:
-    """``host`` when no image is pinned; otherwise the pinned digest only."""
+BUILDER_ENV = "R0_EXPORT_BUILDER_IMAGE_DIGEST"
+
+
+def _verify_builder(builder: object, env: Mapping[str, str] | None = None) -> Mapping[str, str]:
+    """Resolve the builder identity.
+
+    ``R0_EXPORT_BUILDER_IMAGE_DIGEST`` wins when it is set: a ``sha256:``
+    digest is recorded, anything else is refused because a tag can move. When
+    the lock has no builder and the environment sets nothing, the export is
+    recorded as ``{"kind": "host"}`` — the open decision the leaf carries into
+    the PR is whether R5's validator accepts that.
+    """
+    from_env = (env or {}).get(BUILDER_ENV)
+    if from_env:
+        if _DIGEST.fullmatch(from_env):
+            return {"kind": "image", "ref": from_env}
+        raise ToolchainError("builder_not_pinned", 1)
     if builder is None:
         return {"kind": "host"}
     if not isinstance(builder, Mapping):

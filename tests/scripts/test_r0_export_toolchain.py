@@ -183,19 +183,80 @@ def test_unset_builder_records_host(tmp_path: Path) -> None:
     assert chain.builder == {"kind": "host"}
 
 
+def test_v_prefixed_version_output_matches_the_pin(tmp_path: Path) -> None:
+    """``node`` prints ``v26.10.0``; the pin is ``26.10.0`` and both are the same."""
+    path = tmp_path / "node"
+    path.write_text("#!/bin/sh\necho 'v26.10.0'\n", encoding="utf-8")
+    path.chmod(0o755)
+    lock = _lock_for("test-linux-x86_64", {"node": (path, "26.10.0")})
+
+    chain = tc.verify_toolchain(
+        lock, platform="test-linux-x86_64", which=_which_from({"node": path})
+    )
+
+    assert chain.tool("node").version == "26.10.0"
+
+
+def test_builder_env_digest_is_recorded(tmp_path: Path) -> None:
+    py = _fake_tool(tmp_path, "python3", "3.12.11")
+    lock = _lock_for("test-linux-x86_64", {"python3": (py, "3.12.11")})
+    digest = "sha256:" + "b" * 64
+
+    chain = tc.verify_toolchain(
+        lock,
+        platform="test-linux-x86_64",
+        which=_which_from({"python3": py}),
+        env={tc.BUILDER_ENV: digest},
+    )
+
+    assert chain.builder == {"kind": "image", "ref": digest}
+
+
+def test_builder_env_tag_is_refused(tmp_path: Path) -> None:
+    py = _fake_tool(tmp_path, "python3", "3.12.11")
+    lock = _lock_for("test-linux-x86_64", {"python3": (py, "3.12.11")})
+
+    with pytest.raises(tc.ToolchainError) as caught:
+        tc.verify_toolchain(
+            lock,
+            platform="test-linux-x86_64",
+            which=_which_from({"python3": py}),
+            env={tc.BUILDER_ENV: "ubuntu:24.04"},
+        )
+
+    assert caught.value.code == "builder_not_pinned"
+    assert caught.value.exit_code == 1
+
+
 def test_current_platform_has_an_os_and_an_arch() -> None:
     value = tc.current_platform()
     os_name, _, arch = value.partition("-")
     assert os_name and arch and " " not in value
 
 
-def test_committed_lock_covers_this_platform() -> None:
+def test_committed_lock_entries_are_well_formed() -> None:
+    """Every declared platform must be complete; no host assumption here.
+
+    A CI host's platform has no entry on purpose until its digests are read
+    from that builder, and ``verify_toolchain`` refuses it with exit 2.
+    """
     lock = json.loads(LOCK_FILE.read_text(encoding="utf-8"))
     assert lock["schema"] == "r0-export-toolchain/1"
-    assert tc.current_platform() in lock["platforms"], (
-        "the committed lock must pin the platform this machine runs on; "
-        f"have {sorted(lock['platforms'])}"
-    )
+    assert lock["platforms"], "the committed lock must pin at least one platform"
+    for platform, entry in lock["platforms"].items():
+        assert platform == f"{platform.partition('-')[0]}-{platform.partition('-')[2]}"
+        assert entry["tools"], platform
+        for name, pin in entry["tools"].items():
+            assert name
+            assert pin["version"]
+            assert len(pin["sha256"]) == 64
+        if entry.get("builder", {"kind": "host"})["kind"] == "image":
+            assert tc._DIGEST.fullmatch(entry["builder"]["ref"]), platform
+
+
+def test_committed_lock_pins_darwin_arm64() -> None:
+    lock = json.loads(LOCK_FILE.read_text(encoding="utf-8"))
+    assert "darwin-arm64" in lock["platforms"]
 
 
 def test_lock_setuptools_equals_the_uv_lock_pin() -> None:
