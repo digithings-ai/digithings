@@ -94,17 +94,18 @@ def test_the_light_workflow_keeps_the_licence_gate_unittest_branch():
     assert "unittest discover -s ci/licence-gate" in text
 
 
-def test_js_apps_packages_and_config_need_no_python_unit():
-    """CI hygiene (2026-11-23): JS and stack config are covered by the web lane.
+def test_js_apps_packages_and_clients_need_no_python_unit():
+    """CI hygiene: JS and TUI trees are covered by their own lanes.
 
-    apps/, packages/, config/ and docker-compose.yml map to NO pytest
-    selectors, so a PR touching only them is docs-like for unit-affected. Any
-    other unmapped path stays fail-closed.
+    apps/, packages/, clients/ and docker-compose.yml map to NO pytest
+    selectors, so a PR touching only them is docs-like for unit-affected.
+    config/ maps to tests/scripts since #293 (the export pins). Any other
+    unmapped path stays fail-closed.
     """
     for path in (
         "apps/digichat/src/lib/x.ts",
         "packages/ui/src/button.tsx",
-        "config/litellm.yaml",
+        "clients/digichat-tui/src/write.ts",
         "docker-compose.yml",
     ):
         mode, paths, unmapped = ua.classify([path])
@@ -116,7 +117,7 @@ def test_js_apps_packages_and_config_need_no_python_unit():
 def test_config_plus_code_still_runs_only_the_code_suite():
     mode, paths, _ = ua.classify(["config/litellm.yaml", "digidev/lib/config.py"])
     assert mode == "affected"
-    assert paths == ["digidev/tests"]
+    assert paths == ["tests/scripts", "digidev/tests"]
 
 
 def test_other_unmapped_paths_stay_fail_closed():
@@ -131,4 +132,19 @@ def test_digillm_maps_to_its_real_suite():
     mode, paths, unmapped = ua.classify(["digillm/src/digillm/llm.py"])
     assert mode == "affected"
     assert paths == ["digillm/tests"]
+    assert unmapped == []
+
+
+def test_clients_maps_to_no_unit_selectors():
+    """DigiWeb TUI changes under clients/ are covered by their own CI (#310)."""
+    mode, paths, unmapped = ua.classify(["clients/digichat-tui/src/write.ts"])
+    assert mode == "docs"
+    assert paths == []
+    assert unmapped == []
+
+    mode, paths, unmapped = ua.classify(
+        ["clients/digichat-tui/src/write.ts", "tests/db/test_x.py"]
+    )
+    assert mode == "affected"
+    assert paths == ["tests/db"]
     assert unmapped == []
