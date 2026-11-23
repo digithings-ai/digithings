@@ -29,8 +29,9 @@ ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "bin" / "digidev"
 sys.path.insert(0, str(ROOT / "lib"))
 
-import config  # noqa: E402
 import tune  # noqa: E402
+
+import config  # noqa: E402
 
 TOML = """\
 instruction_root = "POLICY.md"
@@ -99,6 +100,12 @@ def test_behaviour_word_in_a_changed_line_is_t1_even_in_prose():
     result = _classify(before, after)
     assert _tier(result) == "T1"
     assert any("review" in reason for reason in result["reasons"])
+
+
+def test_a_trigger_word_on_an_unchanged_line_does_not_raise_the_tier():
+    before = "# Policy\n\nMerge only when green.\n\nThe tree is tidy.\n"
+    after = before.replace("The tree is tidy.", "The tree is neat.")
+    assert _tier(_classify(before, after)) == "T0"
 
 
 @pytest.mark.parametrize(
@@ -360,6 +367,20 @@ def test_apply_refuses_the_whole_run_when_a_t1_is_present(workspace):
         tune.apply(plan, config.load(workspace))
 
 
+def test_apply_refuses_a_t2_proposal(workspace):
+    plan = {"proposals": [{"tier": "T2"}], "changes": {"POLICY.md": "x"}}
+    with pytest.raises(tune.TuneRefused, match="T2"):
+        tune.apply(plan, config.load(workspace))
+
+
+def test_a_directive_can_cite_a_check_counter(workspace):
+    directive = T0_DIRECTIVE.replace('"why"', '"counter": "links", "why"')
+    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, directive), encoding="utf-8")
+    proposal = tune.plan(config.load(workspace))["proposals"][0]
+    assert proposal["evidence"] == {"counter": "links", "value": 0}
+
+
 # --- the CLI ----------------------------------------------------------------
 
 
@@ -447,6 +468,7 @@ def test_json_schema_is_stable(cli, workspace):
         "mode",
         "dry_run",
         "counters",
+        "counters_error",
         "proposals",
         "applied",
         "status",
