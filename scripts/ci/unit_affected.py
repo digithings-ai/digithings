@@ -50,6 +50,10 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # The R0 export pins are checked by tests/scripts; the rest of config/ is
     # stack config with no Python unit suite (see the no-selector block below).
     ("config/r0-export", ("tests/scripts",)),
+    # Tables read by unit-marked tests/scripts suites (provider probes/key
+    # checks, BYOK catalog refresh).
+    ("config/provider-", ("tests/scripts",)),
+    ("config/byok-providers.json", ("tests/scripts",)),
     # Root Makefile: its test targets are guarded by tests/scripts (#280).
     ("Makefile", ("tests/scripts",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),

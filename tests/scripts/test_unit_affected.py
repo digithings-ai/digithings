@@ -59,9 +59,16 @@ def test_scripts_ci_maps_to_tests_scripts():
 
 def test_config_maps_to_tests_scripts():
     """R0 export pins live under config/; the scope gate must not fail closed."""
-    mode, paths, _ = ua.classify(["config/r0-export-toolchain.json"])
-    assert mode == "affected"
-    assert paths == ["tests/scripts"]
+    for path in (
+        "config/r0-export-toolchain.json",
+        "config/r0-export-members.json",
+        "config/provider-probes.json",
+        "config/provider-key-checks.json",
+        "config/byok-providers.json",
+    ):
+        mode, paths, _ = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests/scripts"], path
 
 
 def test_root_makefile_maps_to_tests_scripts():
