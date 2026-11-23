@@ -359,6 +359,11 @@ services:
     # OpenRouter/xAI key is needed locally.
     environment:
       - CHEAPERINFERENCE_API_BASE=${CHEAPERINFERENCE_API_BASE:-https://api.cheaperinference.com/v1}
+      # Module e2e alias upstream (config/litellm.yaml `e2e-default`). Passed
+      # through from the launching shell so the value stays in the Keychain:
+      #   export OPENCODE_GO_API_KEY="$(security find-generic-password -s digithings.go-key -a B -w)"
+      # Empty when unset; only the e2e-default route fails then, never the others.
+      - OPENCODE_GO_API_KEY
     entrypoint: ["/bin/sh", "-c"]
     command:
       - >-
