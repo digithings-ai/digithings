@@ -48,6 +48,9 @@ REPO = Path(__file__).resolve().parent.parent
 # Sanctioned homes for concrete color values.
 ALLOWLIST = {
     "apps/dashboard/lib/chart-colors.ts",  # categorical/benchmark chart hues
+    # .md twin prose quotes token values verbatim — the twins document the
+    # token set, so the literals are the content, not styling (2026-11-23).
+    "apps/digiweb/lib/markdown.ts",
     # tenant embed accent overrides — ACCENT_CSS moved here with the client
     # tree when /embed/page.tsx became the server shell (#2001).
     "apps/digichat/src/app/embed/embed-client.tsx",
