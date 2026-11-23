@@ -53,3 +53,28 @@ def test_new_note(tmp_path: Path) -> None:
 def test_missing_root_errors() -> None:
     result = runner.invoke(app, ["lint"])
     assert result.exit_code == 2
+
+
+def test_reindex_missing_root_is_bounded_error(tmp_path: Path) -> None:
+    """A missing vault root is reported as one `error:` line, not a traceback."""
+    missing = tmp_path / "no-such-vault"
+    result = runner.invoke(app, ["reindex", "--root", str(missing)])
+
+    assert result.exit_code == 2, result.output
+    errors = [line for line in result.stderr.splitlines() if line.startswith("error:")]
+    assert len(errors) == 1, result.stderr
+    assert "Traceback" not in result.stderr + result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)
+
+
+def test_init_uncreatable_root_is_bounded_error(tmp_path: Path) -> None:
+    """A root that cannot be created is reported as one `error:` line, not a traceback."""
+    blocker = tmp_path / "blocker"
+    blocker.write_text("not a directory\n", encoding="utf-8")
+    result = runner.invoke(app, ["init", "--root", str(blocker / "vault")])
+
+    assert result.exit_code == 2, result.output
+    errors = [line for line in result.stderr.splitlines() if line.startswith("error:")]
+    assert len(errors) == 1, result.stderr
+    assert "Traceback" not in result.stderr + result.output
+    assert result.exception is None or isinstance(result.exception, SystemExit)
