@@ -1,5 +1,5 @@
-// L5 meter + milestone strip — run from the worktree with:
-//   /Users/chrisstefan/Code/digithings/node_modules/.bin/vitest run digidev/dashboard/ui/meter.test.ts
+// L5 meter + milestone strip — from the repo root:
+//   npx vitest run digidev/dashboard/ui/meter.test.ts
 //
 // Contract (leaves.md L5, design-spec §3 snapshot, §4.2, §7 Meter and Milestone strip):
 //   - fill = closed / (open + closed); tick = time used, clamped to 0..1
