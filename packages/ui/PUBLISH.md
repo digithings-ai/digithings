@@ -63,10 +63,12 @@ After Waves A–E land on GitHub `develop` and consumers use the umbrella names:
 | `@digithings-ai/tui-frame` | deprecate; unpublish only after dependents check | workspace-only (do not republish) |
 | `@digithings-ai/contract` (`0.0.0-stage`, `0.1.0` on npm) | deprecate then unpublish when clear | `@digiquant-io/contract` |
 
-Why design / hero-banner stay published: registry `@digithings-ai/ui@0.1.0`
-still depends on `@digithings-ai/design@0.1.0`, `@digithings-ai/hero-banner@0.1.0`,
-and `@digithings-ai/perf-math@0.1.0`. npm refuses to unpublish a package that is
-a dependency of another published package.
+Why design / hero-banner stay published (deprecate only): the current
+`@digithings-ai/ui@0.1.0` manifest (`packages/ui/package.json`) lists only
+`@digithings-ai/perf-math@0.1.0` as a digithings dependency — design and
+hero-banner are no longer dependencies. npm refuses to unpublish a package that
+is a dependency of another published package, so this blocks `perf-math`, not
+design/hero-banner; those two stay published as a conservative deprecate-only choice.
 
 Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions exist, follow the same replacement column.
 

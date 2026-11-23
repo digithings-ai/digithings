@@ -4,7 +4,7 @@ Both start from the same running app, digiweb. Do not hand-draw a logo, a wordma
 tile: change the studio, the preset or the live code that documents them.
 
 ```bash
-npm run dev --workspace @digithings/digiweb -- --port 4013
+npm run dev --workspace @digithings-ai/digiweb -- --port 4013
 # brand studio  http://127.0.0.1:4013/brand/
 # design reference  http://127.0.0.1:4013/
 ```
@@ -12,8 +12,8 @@ npm run dev --workspace @digithings/digiweb -- --port 4013
 ## Brand work
 
 `/brand` composes the logo and the 4×4 hero wordmark, previews every upload format, exports PNG and SVG,
-and renders all 15 module banners from `packages/hero-banner/src/definitions/index.ts`.
-`packages/brand/` is the canonical upload kit; `packages/brand/README.md` is the map of it.
+and renders all 15 module banners from `packages/ui/src/hero-banner/definitions/index.ts`.
+The canonical upload artboards live in `apps/digiweb/public/brand/studio/` (no `packages/brand/` exists); the wordmark component is `packages/ui/src/components/brand/BrandWordmark.tsx`.
 
 ## Design work
 
