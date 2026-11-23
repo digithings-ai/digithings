@@ -2,9 +2,9 @@
 
 Dry-run is the default and is proven here the only way it can be: run the
 command, then show the tree is byte-identical. `check`/`doctor` report and
-never write; `compact` and `update` run their engines; `tune` still exits 2
-with the leaf that implements it. Where the fixture has no git repository the
-`update` verb reports that it cannot check rather than guessing.
+never write; `compact`, `update` and `tune` run their engines. Where the fixture
+has no git repository the `update` verb reports that it cannot check rather
+than guessing.
 """
 
 import json
@@ -26,9 +26,9 @@ SUBCOMMANDS = {
     "tune": "L5",
 }
 
-# L2 implemented compact and L4 implemented update, so they no longer refuse
-# with their leaf. `tune` keeps the skeleton contract until L5 lands.
-SKELETON = ("tune",)
+# L2 implemented compact, L4 implemented update and L5 implemented tune, so
+# none of them refuses with its leaf any more.
+SKELETON = ()
 
 # The rules the product must never carry. Tests live outside this list.
 FORBIDDEN = [
@@ -148,7 +148,7 @@ def test_every_subcommand_accepts_all_common_flags(cli, workspace):
             "policy=60",
             "--quiet",
         )
-        assert result.returncode == 2, result.stderr
+        assert result.returncode == 0, result.stderr
         payload = json.loads(result.stdout)
         assert payload["command"] == name
         assert payload["dry_run"] is True
@@ -200,11 +200,12 @@ def test_every_subcommand_accepts_all_common_flags(cli, workspace):
 
 def test_no_flags_writes_nothing_and_exits_2(cli, workspace):
     before = snapshot(workspace)
-    for name in ("tune",):
-        result = cli(name, cwd=workspace)
-        assert result.returncode == 2, result.stderr
-        assert "not implemented yet" in result.stderr
-        assert snapshot(workspace) == before, f"{name} wrote to the tree"
+    # tune runs its engine; the fixture has no feedback file, so it has
+    # nothing to propose and still writes nothing.
+    result = cli("tune", cwd=workspace)
+    assert result.returncode == 0, result.stderr
+    assert "not implemented yet" not in result.stderr
+    assert snapshot(workspace) == before, "tune wrote to the tree"
 
     result = cli("update", cwd=workspace)
     assert result.returncode == 2, result.stderr
@@ -245,6 +246,7 @@ def test_apply_is_opt_in_and_refuses_when_the_check_cannot_run(cli, workspace):
 
 def test_workspace_flag_finds_the_fixture_config(cli, workspace):
     result = cli("tune", "--workspace", workspace, "--json")
+    assert result.returncode == 0, result.stderr
     payload = json.loads(result.stdout)
     assert payload["workspace"] == str(workspace.resolve())
     assert payload["config"]["instruction_root"] == "POLICY.md"
@@ -286,6 +288,7 @@ def test_new_source_carries_no_model_ids_clients_or_secrets():
         ROOT / "lib" / "config.py",
         ROOT / "lib" / "cli_workspace.py",
         ROOT / "lib" / "update.py",
+        ROOT / "lib" / "tune.py",
     ]
     offenders = []
     for source in sources:

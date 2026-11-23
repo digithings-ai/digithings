@@ -6,8 +6,8 @@ only way to ask for a write.
 
 `compact` is implemented by `compact.py`; `check` by `check.py`, and `doctor`
 is the same engine with `--verbose --explain` already on; `update` by
-`update.py`. `tune` is still a skeleton: it resolves and reports its config,
-then refuses with the leaf that will implement it.
+`update.py`; `tune` by `tune.py`, which classifies every proposal and applies
+only T0.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import sys
 
 import check
 import compact
+import tune
 import update
 
 import config
@@ -159,6 +160,8 @@ def cmd_workspace(args):
 
     if command == "compact":
         return _compact(args, cfg)
+    if command == "tune":
+        return _tune(args, cfg)
 
     message = f"digidev {command}: not implemented yet (leaf {args.leaf})"
     if args.json:
@@ -251,3 +254,88 @@ def _compact(args, cfg):
         _render_compact(plan, applied, args.dry_run)
 
     return 1 if plan["over_budget"] else 0
+
+
+def _tune_evidence(item):
+    evidence = item["evidence"]
+    if "counter" in evidence:
+        return f"counter:{evidence['counter']}={evidence.get('value')}"
+    return f"{evidence['file']}:{evidence['line']}"
+
+
+def _render_tune(plan, applied, dry_run, refused=None):
+    for item in plan["proposals"]:
+        if item["tier"] != "T0" and item["card"]:
+            card = item["card"]
+            print(card, end="" if card.endswith("\n") else "\n")
+            continue
+        print(f"{item['tier']}  {item['file']}")
+        print(f"why       {item['why']}")
+        print(f"evidence  {_tune_evidence(item)}")
+        print(
+            f"diffstat  {item['diffstat']['lines']} line(s), "
+            f"{item['diffstat']['characters']} character(s)"
+        )
+        diff = item["diff"]
+        print(diff, end="" if diff.endswith("\n") else "\n")
+    if refused:
+        return
+    if dry_run:
+        print("dry-run: nothing written (pass --apply to write)")
+    else:
+        print(f"applied: {len(applied)} file(s)")
+
+
+def _tune(args, cfg):
+    """Propose, classify, and apply only T0; T1/T2 are cards, never writes."""
+    try:
+        plan = tune.plan(cfg)
+    except tune.TuneError as exc:
+        _error("tune", args.json, str(exc), dry_run=bool(args.dry_run), status="refused")
+        return 2
+
+    mode = "apply" if not args.dry_run else "dry-run"
+    applied, refused = [], None
+    if not args.dry_run:
+        try:
+            applied = tune.apply(plan, cfg)
+        except tune.TuneRefused as exc:
+            refused = str(exc)
+        except tune.TuneError as exc:
+            _error("tune", args.json, str(exc), dry_run=False, status="refused")
+            return 2
+
+    if refused:
+        status = "refused"
+    elif applied:
+        status = "applied"
+    elif plan["proposals"]:
+        status = "proposals"
+    else:
+        status = "clean"
+
+    if applied:
+        for item in plan["proposals"]:
+            item["applied"] = item["file"] in applied
+
+    payload = {
+        "command": "tune",
+        "workspace": plan["workspace"],
+        "config": cfg.as_dict(),
+        "mode": mode,
+        "dry_run": bool(args.dry_run),
+        "counters": plan["counters"],
+        "counters_error": plan["counters_error"],
+        "proposals": plan["proposals"],
+        "applied": applied,
+        "status": status,
+    }
+    if args.json:
+        print(json.dumps(payload, indent=2, sort_keys=True))
+    elif not args.quiet:
+        _render_tune(plan, applied, args.dry_run, refused)
+
+    if refused:
+        print(f"refused: {refused}", file=sys.stderr)
+        return 2
+    return 0
