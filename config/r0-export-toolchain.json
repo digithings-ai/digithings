@@ -1,0 +1,33 @@
+{
+  "schema": "r0-export-toolchain/1",
+  "_note": "Pinned tool identities for the R0 export. A platform entry exists only where the digests were read from a real host: darwin-arm64 was recorded 2026-11-23 on Chris's Mac. CI runs linux-x86_64 and has no entry yet, deliberately: verify_toolchain refuses an unpinned platform with exit 2 rather than guessing digests. Adding the CI entry requires reading the four digests on the CI builder and landing them in their own change.",
+  "python_backends": {
+    "setuptools": "84.0.0",
+    "wheel": "0.45.1"
+  },
+  "platforms": {
+    "darwin-arm64": {
+      "tools": {
+        "node": {
+          "version": "26.10.0",
+          "sha256": "4ca2a42d6d55a834b04d0892c5bc646a6869fcebec57f91c849dac0aa1031610"
+        },
+        "npm": {
+          "version": "11.19.1",
+          "sha256": "8e5f6f3429f8cdbe693cdc29904e9d5a7b127a494bd15c804bd54c7403bfcbe7"
+        },
+        "python3": {
+          "version": "3.15.0",
+          "sha256": "1955899cb535256cfa477d926d016819e52e747984722c44f76e39a4950fee0e"
+        },
+        "uv": {
+          "version": "0.10.2",
+          "sha256": "cd2ccfd2f8600a4701a0ad2529940fac79b4cd7cdda492caf047b50f8e1805db"
+        }
+      },
+      "builder": {
+        "kind": "host"
+      }
+    }
+  }
+}
