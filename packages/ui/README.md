@@ -81,8 +81,10 @@ const nextConfig = {
 
 A bundler that already compiles TS (Vite, tsup, Bun) resolves the source
 directly and needs no extra configuration. The source subpaths carry the
-`"use client"` directive and the built `dist` web entry keeps it, so consumers
-of `dist` are not broken. `react` and `react-dom` are peers; `@assistant-ui/react`
-is a peer because the chat entries import it.
+`"use client"` directive; in the built `dist` only `dist/hero-banner/web.js`
+keeps it — the tsup `onSuccess` hook re-adds it there because bundling strips
+module-level directives (#329) — while `dist/index.js` has none. `react` and
+`react-dom` are peers; `@assistant-ui/react` is a peer because the chat entries
+import it.
 
 Tests: `npm test --workspace @digithings-ai/ui`.

@@ -4,6 +4,10 @@ Agents maintain `package.json` flags and this checklist. Only Chris runs `npm pu
 
 ## Forgejo registry (LAN) status
 
+> **Superseded (2026-11-23):** the 2026-11-15 authorization below named
+> `@digithings-ai/ui@0.2.0`; the release line is now `0.1.0` for every package
+> (see the dated note below and `packages/ui/package.json`). Kept for history.
+
 On 2026-11-15 Chris authorized publishing the umbrella set to the LAN Forgejo
 npm registry (`digithings-ai` owner): `@digithings-ai/ui@0.2.0`,
 `@digithings-ai/catalog@0.1.1` and `@digiquant-io/contract@0.1.0`. npmjs is

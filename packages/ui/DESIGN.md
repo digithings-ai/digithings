@@ -155,7 +155,7 @@ The palette is intentionally narrow: three neutrals for text, three surfaces for
 **The One-Livery Rule.** Exactly one module accent is active at a time, set via a global livery switcher or a local `.accent-<module>` scope class — never two module hues visible in the same view. `research`, `portfolio`, and `execution` are backend LangGraph sub-graph names, not colored products: their accents collapse to plain `--ink` on any redesigned surface by explicit ruling, so they never appear in the livery switcher.
 
 ### Tertiary — Money (fenced off from livery, never scoped)
-- **Gain** (`#3DD6C4` dark / `#0C7C71` light): positive P&L and returns only. Light value darkened alongside Phosphor Teal above (2026-08-12, WCAG 1.4.3) — `--up` is a literal, kept in sync with `--accent`'s light hex by convention, not a live reference.
+- **Gain** (`#3DD6C4` dark / `#0C7C71` light): positive P&L and returns only. Light value darkened alongside Phosphor Teal above (2026-08-12, WCAG 1.4.3) — `--up` is a literal in light (kept in sync with `--accent`'s light hex by convention), but in dark it is a live reference, `var(--accent-digiquant)`.
 - **Loss** (`#E5533E` dark / `#B2452E` light): negative P&L and returns only. Light value deepened 2026-09 (canon-audit S2): `#C9533B` measured 3.98–4.24:1 as small text on paper (Badge `down`, `.is-neg`, money-down figures) — under AA. Hue preserved; fills/marks keep their margin.
 - **Caution** (`#E0B341` dark / `#8F6220` light): warnings and non-P&L "bearish sentiment" reads that must not borrow money color. Light value deepened 2026-09 (canon-audit S2): `#B5832A` measured 3.25–3.36:1 as small text on paper (Badge `warn`, `.dg-tier.t-roadmap`).
 
