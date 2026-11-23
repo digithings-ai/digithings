@@ -66,11 +66,11 @@ Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions e
 
 - [ ] Confirm GitHub `develop` matches forge stack through Wave E
 - [ ] **Create the `@digiquant-io` npm org** (scope is E404 today; required before first `contract` publish)
-- [ ] **Confirm `@digithings-ai/ui` is at `0.3.0` before publish** — `0.2.0` is already published (see status above); `0.1.0` on npm still depends on the folded packages
+- [ ] **Confirm `@digithings-ai/ui` is at `0.4.0` before publish** — `0.2.0` is already published (see status above); `0.1.0` on npm still depends on the folded packages
 - [ ] **Bump `@digithings-ai/catalog` before republish** — Wave E changed its contents, so npm will reject republishing `0.1.0` (pick `0.1.1` or `0.2.0`)
 - [ ] Split-repo cutover PRs (R3/R4) bumped to umbrella imports (optional before deprecate)
 - [ ] `npm view <name> versions` / `dependencies` for each orphan — note what still points at them
-- [ ] Publish `@digithings-ai/ui@0.3.0`, `@digithings-ai/catalog`, `@digiquant-io/contract` **before** deprecating orphans
+- [ ] Publish `@digithings-ai/ui@0.4.0`, `@digithings-ai/catalog`, `@digiquant-io/contract` **before** deprecating orphans
 - [ ] Confirm no public package still depends on a name you are about to unpublish (`npm view <pkg> dependencies`)
 
 ### Deprecate (preferred for design / hero-banner)
