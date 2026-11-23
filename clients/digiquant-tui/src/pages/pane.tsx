@@ -4,7 +4,7 @@ import { useState } from "react";
 import { expandLayout } from "../expand";
 import { COLS, ROWS, type Layout } from "../grid";
 import { toneOf } from "../format";
-import { ACCENT, BG, DOWN, HAIR, MUTE, UP } from "../theme";
+import { BG, DOWN, HAIR, INK, MUTE, SOLID, UP } from "../theme";
 import { compactBody, hiddenLabel } from "./pane-fit";
 import { shapeLines, tidyBody, type PaneBody } from "./shape";
 
@@ -196,17 +196,17 @@ export function PaneFrame({
       width="100%"
       height="100%"
       border
-      borderColor={focused ? ACCENT : HAIR}
+      borderColor={focused ? INK : HAIR}
       flexDirection="column"
       overflow="hidden"
       backgroundColor={BG}
     >
       <box height={1} paddingLeft={1} paddingRight={1} border={["bottom"]} borderColor={HAIR} flexDirection="row" flexShrink={0}>
-        <text fg={focused ? ACCENT : MUTE}>{title}</text>
+        <text fg={focused ? INK : MUTE}>{title}</text>
         <box flexGrow={1} />
         {/* The header row shares its line with the rule, so the hint paints its own background. */}
         {focused ? (
-          <text fg={MUTE} bg={BG}>
+          <text fg={MUTE} bg={SOLID}>
             {open ? CLOSE_HINT : OPEN_HINT}
           </text>
         ) : null}

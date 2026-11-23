@@ -12,7 +12,7 @@ const ApplyPatchToolUI: ToolCallMessagePartComponent<
   if (!args?.patch) return null;
   return (
     <Box flexDirection="column" marginBottom={1}>
-      <Text color="cyan">edit {args.path}</Text>
+      <Text>edit {args.path}</Text>
       <DiffView patch={args.patch} showLineNumbers />
     </Box>
   );
