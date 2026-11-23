@@ -169,3 +169,67 @@ def test_check_identity_reads_the_central_store(repo, tmp_path):
 def test_check_identity_refuses_a_missing_record(repo, tmp_path):
     config = gate.GateConfig(canonical_origin=ORIGIN, state_root=tmp_path / "state")
     assert gate.check_identity(repo, git(repo, "rev-parse", "HEAD"), config)[0] == 1
+
+
+def test_canonical_url_drops_userinfo_on_a_remote_host():
+    assert (
+        gate.canonical_url("https://user:pass@forge.example.com/acme/widgets.git", ORIGIN)
+        == "https://forge.example.com/acme/widgets"
+    )
+
+
+def test_canonical_url_rewrites_onto_a_configured_origin_host():
+    origin = "http://forge.example.com:3000"
+    assert (
+        gate.canonical_url("http://localhost:3000/acme/widgets", origin)
+        == "http://forge.example.com:3000/acme/widgets"
+    )
+
+
+def test_identity_refuses_a_lookalike_host(tmp_path):
+    path = tmp_path / "lookalike"
+    path.mkdir()
+    git(path, "init", "-q", "-b", "main")
+    git(path, "remote", "add", "origin", "http://127.0.0.1:3000.evil.com/acme/widgets.git")
+    with pytest.raises(ValueError):
+        gate.identity(path, ORIGIN)
+
+
+def test_a_record_without_a_tree_passes_when_no_tree_is_required():
+    code, message = gate.check_record(record(tree=""), "a" * 40, "", False)
+    assert code == 0, message
+
+
+def test_a_required_tree_match_needs_a_supplied_tree():
+    assert gate.check_record(record(), "a" * 40, "", True)[0] == 1
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        ["not", "a", "dict"],
+        "not a dict",
+        42,
+    ],
+)
+def test_a_record_that_is_not_an_object_is_refused(value):
+    assert gate.check_record(value, "a" * 40, "b" * 40, True)[0] == 1
+
+
+def test_a_finding_that_is_not_an_object_is_refused():
+    failed = record(findings=["severity=low"])
+    assert gate.check_record(failed, "a" * 40, "b" * 40, True)[0] == 1
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"head": 123},
+        {"reviewer": 123},
+        {"tree": 123},
+        {"findings": [{"id": 1, "severity": 123, "disposition": "fixed abc1234"}]},
+        {"findings": [{"id": 1, "severity": "low", "disposition": 123}]},
+    ],
+)
+def test_non_string_fields_are_refused(overrides):
+    assert gate.check_record(record(**overrides), "a" * 40, "b" * 40, True)[0] == 1

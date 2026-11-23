@@ -128,6 +128,14 @@ class GateConfig:
     require_tree: bool = True
 
 
+def _netloc(parts):
+    """Host[:port] only. Userinfo is never part of a repository identity."""
+    host = parts.hostname or ""
+    if ":" in host and not host.startswith("["):
+        host = f"[{host}]"
+    return host + (f":{parts.port}" if parts.port else "")
+
+
 def canonical_url(url, origin):
     """Return url rewritten onto the configured origin, or "" when unusable.
 
@@ -139,6 +147,10 @@ def canonical_url(url, origin):
         return ""
     parts = urlsplit(url.strip())
     if parts.scheme not in ("http", "https") or not parts.hostname:
+        return ""
+    try:
+        parts.port
+    except ValueError:
         return ""
     base = urlsplit(origin.strip())
     if not base.scheme or not base.hostname:
@@ -155,8 +167,8 @@ def canonical_url(url, origin):
     if path.endswith(".git"):
         path = path[:-4]
     if not on_local:
-        return urlunsplit((parts.scheme, parts.netloc, path, "", ""))
-    return urlunsplit((base.scheme, base.netloc, path, "", ""))
+        return urlunsplit((parts.scheme, _netloc(parts), path, "", ""))
+    return urlunsplit((base.scheme, _netloc(base), path, "", ""))
 
 
 def identity(repo_path, origin):
@@ -170,7 +182,15 @@ def identity(repo_path, origin):
     if result.returncode:
         raise ValueError(f"no origin remote in {repo_path}")
     canonical = canonical_url(result.stdout.strip(), origin)
-    if not canonical or not canonical.startswith(canonical_url(origin, origin)):
+    if not canonical:
+        raise ValueError(f"origin is not a canonical remote: {result.stdout.strip()}")
+    expected = urlsplit(canonical_url(origin, origin))
+    actual = urlsplit(canonical)
+    if (actual.scheme, actual.hostname, actual.port) != (
+        expected.scheme,
+        expected.hostname,
+        expected.port,
+    ):
         raise ValueError(f"origin is not on the canonical host: {result.stdout.strip()}")
     parts = urlsplit(canonical)
     if len([p for p in parts.path.split('/') if p]) != 2:
@@ -191,18 +211,23 @@ def check_record(record, sha, tree="", require_tree=False):
     """Validate one record against a commit. Returns (exit code, message)."""
     if not isinstance(record, dict):
         return 1, "review record is not an object"
-    recorded = str(record.get("head") or "")
+    recorded = record.get("head")
+    if not isinstance(recorded, str):
+        return 1, "review record has no head"
     if recorded.lower() != str(sha).lower():
         return 1, f"review record is for {recorded or 'an unknown revision'}, head is {sha}"
     if str(record.get("verdict") or "") != "approved":
         return 1, f"verdict is {record.get('verdict')!r}, not approved"
-    if not str(record.get("reviewer") or "").strip():
+    reviewer = record.get("reviewer")
+    if not isinstance(reviewer, str) or not reviewer.strip():
         return 1, "review record has no reviewer"
     if require_tree:
-        recorded_tree = str(record.get("tree") or "")
-        if not recorded_tree:
+        recorded_tree = record.get("tree")
+        if not isinstance(recorded_tree, str) or not recorded_tree:
             return 1, "review record has no tree; a tree match is required"
-        if tree and recorded_tree != tree:
+        if not tree:
+            return 1, "no head tree supplied; a tree match is required"
+        if recorded_tree != tree:
             return 1, f"review record is for tree {recorded_tree}, head tree is {tree}"
     findings = record.get("findings")
     if not isinstance(findings, list):
@@ -211,8 +236,14 @@ def check_record(record, sha, tree="", require_tree=False):
         if not isinstance(finding, dict):
             return 1, f"finding {finding!r} is not an object"
         ident = finding.get("id", "?")
-        severity = str(finding.get("severity", "")).strip().lower()
-        disposition = str(finding.get("disposition") or "").strip()
+        raw_severity = finding.get("severity")
+        if not isinstance(raw_severity, str):
+            return 1, f"finding {ident} has no severity"
+        severity = raw_severity.strip().lower()
+        disposition = finding.get("disposition")
+        if not isinstance(disposition, str):
+            return 1, f"finding {ident} ({severity}) has no disposition"
+        disposition = disposition.strip()
         if severity not in SEVERITIES:
             return 1, f"finding {ident} has unknown severity {severity!r}"
         if not disposition:
@@ -240,11 +271,16 @@ def check_identity(repo_path, sha, config):
         return 1, f"review record is not valid JSON: {exc}"
     tree = ""
     if config.require_tree:
-        shown = subprocess.run(
-            ["git", "-C", str(repo_path), "rev-parse", f"{sha}^{{tree}}"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-        )
+        try:
+            shown = subprocess.run(
+                ["git", "-C", str(repo_path), "rev-parse", f"{sha}^{{tree}}"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+        except (OSError, subprocess.SubprocessError) as exc:
+            return 1, f"cannot read the head tree: {exc}"
         tree = shown.stdout.strip() if shown.returncode == 0 else ""
+        if not tree:
+            return 1, f"cannot resolve the tree of {sha}"
     return check_record(record, sha, tree, config.require_tree)
