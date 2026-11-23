@@ -23,7 +23,7 @@ In this order, before writing any code:
 Before making any change to `digikey/`:
 
 - [ ] Read `ARCHITECTURE.md` Section 3 (API Surface) and Section 5 (Security Analysis)
-- [ ] Run `pytest tests/ -m unit -k "digikey" -v` — passes before and after
+- [ ] Run `pytest tests/dk/ -v` — passes before and after
 - [ ] Run `ruff check digikey/ && ruff format --check digikey/` — zero errors
 - [ ] Confirm raw API key material is **never logged** — only `key_id` and key prefix are safe to log
 - [ ] Confirm bcrypt verification path is unchanged — do not swap to a weaker hash
@@ -52,10 +52,10 @@ Beyond root `AGENTS.md`:
 
 ```bash
 # Unit tests (no stack required)
-pytest tests/ -m unit -k "digikey" -v
+pytest tests/dk/ -v
 
 # Single test file
-pytest tests/digikey/test_jwt.py -v
+pytest tests/dk/test_jwt_roundtrip.py -v
 
 # Full unit suite
 make test-unit
@@ -67,8 +67,8 @@ ruff check digikey/ && ruff format --check digikey/
 curl -s http://localhost:8005/health
 curl -s http://localhost:8005/.well-known/jwks.json
 
-# Issue a test JWT (requires DIGIKEY_ADMIN_TOKEN and a valid API key)
-digikey issue-key --tenant dev --name test-key --scopes "digigraph:workflow digisearch:query"
+# Issue a test key (requires a database; --scopes is comma-separated)
+digikey issue-key --tenant dev --label test-key --scopes "digigraph:workflow,digisearch:query"
 ```
 
 ---

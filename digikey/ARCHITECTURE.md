@@ -476,7 +476,7 @@ Keys with `kind=dev_global` carry `scopes=["*"]` — full access to all services
 
 ### Admin token rotation risk
 
-`DIGIKEY_ADMIN_TOKEN` is a static bearer secret with no expiry. Leaking this token grants unlimited key creation ability. There is no per-request rate limit or audit trail on `POST /v1/admin/keys` beyond what the standard FastAPI error handler provides.
+`DIGIKEY_ADMIN_TOKEN` is a static bearer secret with no expiry. Leaking this token grants unlimited key creation ability. There is no audit trail on `POST /v1/admin/keys` beyond what the standard FastAPI error handler provides. A process-local in-process token-bucket limiter keyed by bearer token, falling back to client IP when no bearer is sent (`ratelimit.py`, `DIGIKEY_RL_PER_MIN` default 10, `DIGIKEY_RL_BURST` default 20), does apply to this route — for admin calls that means one shared bucket per admin token — but it is process-local and does not bound aggregate request volume across replicas.
 
 ### SQLite single-writer bottleneck
 
@@ -594,17 +594,17 @@ digikey:
   ports: ["127.0.0.1:8005:8005"]          # loopback-only
   volumes: [digikey_data:/data]            # SQLite persistence
   healthcheck:
-    test: ["CMD", "curl", "-sf", "http://127.0.0.1:8005/health"]
+    test: ["CMD", "curl", "-sf", "http://127.0.0.1:8005/healthz"]
     interval: 15s
     timeout: 5s
     retries: 3
     start_period: 10s
 ```
 
-digikey has no `depends_on` — it starts first. All other services declare `condition: service_healthy` on `digikey`. The full startup order is:
+digikey declares `depends_on: digikey-blocklist-redis: condition: service_healthy` — it waits for its blocklist Redis before becoming healthy. All other services declare `condition: service_healthy` on `digikey`. The full startup order is:
 
 ```
-digikey (healthy) → digiquant (healthy) → digisearch (healthy) → litellm (healthy) → digigraph (healthy)
+digikey-blocklist-redis (healthy) → digikey (healthy) → digiquant (healthy) → digisearch (healthy) → litellm (healthy) → digigraph (healthy)
 ```
 
 digichat depends on `digikey` and `digigraph` being healthy.
@@ -623,6 +623,8 @@ digichat depends on `digikey` and `digigraph` being healthy.
 | `DIGIKEY_AUDIENCE` | `digi-ecosystem` | No | JWT `aud` claim |
 | `DIGIKEY_ADMIN_TOKEN` | — | Yes for key creation | Bearer for `POST /v1/admin/keys` |
 | `DIGIKEY_BFF_TOKEN` | — | Yes for digichat | Bearer for `bff_session` grants |
+| `DIGIKEY_BLOCKLIST_REDIS_URL` | — (compose: `redis://digikey-blocklist-redis:6379/0`) | Prod: Yes | Redis URL for the `jti` revocation blocklist; unset means revocation only blocks new token exchanges |
+| `DIGIKEY_REQUIRE_BLOCKLIST` | `0` (compose: `1`) | No | Fail closed when the blocklist is required but unreachable; local dev without Redis sets `0` explicitly |
 | `DIGIKEY_ALLOW_DEV_GLOBAL` | `0` | No (never in prod) | Enable `dev_global` key issuance/exchange |
 | `DIGIKEY_JWT_TTL_SEC` | `900` | No | JWT lifetime in seconds |
 | `DIGIKEY_LITELLM_PROXY_KEY` | — | No | Forwarded as `litellm_proxy_api_key` |
