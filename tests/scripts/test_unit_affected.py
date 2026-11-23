@@ -117,3 +117,11 @@ def test_other_unmapped_paths_stay_fail_closed():
     assert mode == "unmapped"
     assert paths == []
     assert unmapped == ["mystery/widget.ts"]
+
+
+def test_digillm_maps_to_its_real_suite():
+    """Review note on #289: digillm/ was unmapped and failed closed; it has its own tests."""
+    mode, paths, unmapped = ua.classify(["digillm/src/digillm/llm.py"])
+    assert mode == "affected"
+    assert paths == ["digillm/tests"]
+    assert unmapped == []

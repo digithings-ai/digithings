@@ -42,6 +42,7 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("digivault/", ("tests/dv",)),
     ("digivoice/", ("tests/dvo",)),
     ("digidev/", ("digidev/tests",)),
+    ("digillm/", ("digillm/tests",)),
     ("digifetch/", ("digifetch/tests",)),
     ("digitrace/", ("tests",)),  # no dedicated short prefix; keep honest via tests/
     ("scripts/ci/", ("tests/scripts",)),
