@@ -10,7 +10,8 @@ no verdicts; the verdict is yours, spoken aloud to the developer.
   `orphan_worktrees[]`, `scratch[]` and `totals`.
 - `markers` say what kind of project it is: `package.json`, `pyproject.toml`, `go.mod`, `Cargo.toml`,
   `Gemfile`, `Makefile`, and any instruction file. `harnesses` say which agents have been used here:
-  `.claude`, `.cursor`, `.opencode`, `.codex`, `.grok`.
+  `.claude`, `.cursor`, `.opencode`, `.codex`, `.grok`, and Google Antigravity's `.agents`, `.agent`
+  and user-level config root.
 - For every repo you will act on, **dispatch a subagent** (do not deep-read in the digidev session).
   It reads `README`, the entry point and the test command, and returns four things only: what the
   project is, how it is tested, the exact test command, and whether that command runs today.

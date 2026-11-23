@@ -43,6 +43,7 @@ from probes import CODEX_MAX_BYTES, GROK_MAX_CHARS, HUB_MAX_LINES, _frontmatter
 FILE_PATTERNS = (
     "AGENTS.md",
     "CLAUDE.md",
+    "GEMINI.md",
     ".cursorrules",
     ".cursor/rules/*.mdc",
     ".claude/rules/*.md",
@@ -51,6 +52,9 @@ FILE_PATTERNS = (
     "docs/agents/*.md",
     ".opencode/agent/*.md",
     ".opencode/skills/*/SKILL.md",
+    ".agents/rules/*.md",
+    ".agents/agents/*.md",
+    ".agents/skills/*/SKILL.md",
     ".mcp.json",
     ".agent-tmp/digidev/**/*", ".digidev/review.json",
 )
@@ -63,12 +67,14 @@ RULE_PATTERNS = (
     ".cursorrules",
     ".cursor/rules/*.mdc",
     ".claude/rules/*.md",
+    ".agents/rules/*.md",
 )
 
-# The frontmatter keys that scope when a rule loads. `alwaysApply` is the
-# opposite: it says load everywhere, so it is reported as its own field rather
-# than counted as a gate.
-GATE_KEYS = ("paths", "globs")
+# The frontmatter keys that scope when a rule loads. Each harness spells the
+# gate its own way, so the key is per directory, not per file. `alwaysApply` and
+# `trigger: always_on` are the opposite: they say load everywhere, so they are
+# reported as their own field rather than counted as a gate.
+GATE_KEYS = ("paths", "globs", "trigger")
 
 # A file with a `model:` line names one model; a file with an id in prose names
 # one too. Both are facts, so both are reported with their line numbers.
@@ -267,7 +273,7 @@ def _over_budget(path_rel, text, lines):
     binary blob is not truncated by any of these.
     """
     out = []
-    hub = path_rel in ("AGENTS.md", "CLAUDE.md")
+    hub = path_rel in ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
     instructions = hub or path_rel.endswith((".md", ".mdc")) or path_rel == ".cursorrules"
     if not instructions:
         return out
@@ -308,6 +314,13 @@ def instruction_files(repo):
     return sorted(found, key=lambda path: _rel(root, path))
 
 
+def _always_applies(meta):
+    """Whether the frontmatter says load everywhere, in either harness's spelling."""
+    if str(meta.get("alwaysApply", "")).strip().lower() == "true":
+        return True
+    return str(meta.get("trigger", "")).strip().lower() == "always_on"
+
+
 def _row(rel, path, text, binary, error, size):
     """The row itself, built from bytes already read. No filesystem access."""
     lines = len(text.splitlines())
@@ -319,7 +332,7 @@ def _row(rel, path, text, binary, error, size):
         "binary": binary,
         "rule": any(fnmatch.fnmatchcase(rel, pattern) for pattern in RULE_PATTERNS),
         "gate": next((key for key in GATE_KEYS if key in meta), ""),
-        "always_apply": str(meta.get("alwaysApply", "")).strip().lower() == "true",
+        "always_apply": _always_applies(meta),
         "models": _models(text),
         "generated_by": _generated_by(text),
         "foreign": is_foreign(path),

@@ -368,7 +368,7 @@ def identity(repo, limit=200):
 
 # --- connectors ---------------------------------------------------------------
 
-HARNESSES = ("claude", "cursor", "codex", "opencode", "agents")
+HARNESSES = ("claude", "cursor", "codex", "opencode", "antigravity", "agents")
 
 # (harness, relative path, format, kind). Relative to the home directory for
 # machine level and to the repository for project level.
@@ -378,6 +378,7 @@ MACHINE = (
     ("cursor", ".cursor/mcp.json", "mcp-json", "mcp"),
     ("codex", ".codex/config.toml", "codex-toml", "mcp"),
     ("opencode", ".config/opencode/opencode.json", "opencode", "mcp"),
+    ("antigravity", ".gemini/config/mcp_config.json", "mcp-json", "mcp"),
 )
 PROJECT = (
     ("claude", ".mcp.json", "mcp-json", "mcp"),
@@ -386,6 +387,7 @@ PROJECT = (
     ("codex", ".codex/config.toml", "codex-toml", "mcp"),
     ("opencode", "opencode.json", "opencode", "mcp"),
     ("opencode", "opencode.jsonc", "opencode", "mcp"),
+    ("antigravity", ".agents/mcp_config.json", "mcp-json", "mcp"),
 )
 SKILL_DIRS = (
     ("claude", ".claude/skills"),
@@ -393,6 +395,16 @@ SKILL_DIRS = (
     ("opencode", ".opencode/skills"),
     ("opencode", ".config/opencode/skills"),
     ("agents", ".agents/skills"),
+    # `.agents/skills` is the shared directory, and Antigravity reads it too, so
+    # the same skill is listed under both its own name and the shared label.
+    ("antigravity", ".agents/skills"),
+    ("antigravity", ".gemini/config/skills"),
+)
+# Plugin installs are a directory per plugin, so the directory name is the
+# plugin and the manifest only marks it as one.
+PLUGIN_DIRS = (
+    ("antigravity", ".agents/plugins"),
+    ("antigravity", ".gemini/config/plugins"),
 )
 LINE_COMMENT = re.compile(r'^\s*//.*$', re.MULTILINE)
 
@@ -506,6 +518,17 @@ def _skills(base, level):
     return rows
 
 
+def _plugins(base, level):
+    rows = []
+    for harness, rel in PLUGIN_DIRS:
+        directory = base / rel
+        if not directory.is_dir():
+            continue
+        for manifest in sorted(directory.glob("*/plugin.json")):
+            rows.append(_plain(harness, level, str(manifest), "plugin", manifest.parent.name))
+    return rows
+
+
 def _read(base, table, level, project=None):
     rows, errors, seen = [], [], []
     for harness, rel, fmt, _kind in table:
@@ -520,8 +543,9 @@ def _read(base, table, level, project=None):
             continue
         rows.extend(_rows(harness, level, str(path), fmt, data, project))
     skills = _skills(base, level)
-    seen.extend(row["harness"] for row in skills)
-    return rows + skills, errors, seen
+    plugins = _plugins(base, level)
+    seen.extend(row["harness"] for row in skills + plugins)
+    return rows + plugins + skills, errors, seen
 
 
 def _matrix(rows, harnesses):

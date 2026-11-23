@@ -20,10 +20,13 @@ SKIP_DIRS = {
 
 MARKERS = (
     "package.json", "pyproject.toml", "go.mod", "Cargo.toml", "Gemfile", "Makefile",
-    "AGENTS.md", "CLAUDE.md", ".cursorrules", ".mcp.json",
+    "AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".mcp.json",
 )
 
-HARNESS_DIRS = (".claude", ".cursor", ".opencode", ".codex", ".grok", ".github/copilot-instructions.md")
+HARNESS_DIRS = (
+    ".claude", ".cursor", ".opencode", ".codex", ".grok", ".agents", ".agent", ".gemini",
+    ".github/copilot-instructions.md",
+)
 
 
 def _run(args, cwd=None):

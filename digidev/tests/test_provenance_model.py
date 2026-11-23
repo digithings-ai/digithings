@@ -158,7 +158,9 @@ def test_provenance_error_constant():
 
 
 def test_default_families():
-    assert provenance.DEFAULT_FAMILIES == frozenset({"claude", "codex", "cursor", "grok", "opencode"})
+    assert provenance.DEFAULT_FAMILIES == frozenset(
+        {"antigravity", "claude", "codex", "cursor", "grok", "opencode"}
+    )
 
 
 def test_forbidden_strings_not_in_source():

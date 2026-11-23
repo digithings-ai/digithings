@@ -40,9 +40,16 @@ CODEX_MAX_BYTES = 32 * 1024
 GROK_MAX_CHARS = 10_000
 HUB_MAX_LINES = 150
 
-RULE_DIRS = ((".claude/rules/*.md", "paths"), (".cursor/rules/*.mdc", "globs"))
-PIN_ROOTS = ("docs/agents", ".claude/agents", ".claude/rules", ".opencode/agent", ".cursor/rules")
-PIN_ROOT_FILES = ("CLAUDE.md", "AGENTS.md")
+RULE_DIRS = (
+    (".claude/rules/*.md", "paths"),
+    (".cursor/rules/*.mdc", "globs"),
+    (".agents/rules/*.md", "trigger"),
+)
+PIN_ROOTS = (
+    "docs/agents", ".claude/agents", ".claude/rules", ".opencode/agent", ".cursor/rules",
+    ".agents/rules", ".agents/agents",
+)
+PIN_ROOT_FILES = ("CLAUDE.md", "AGENTS.md", "GEMINI.md")
 
 
 def fact(probe, severity, message, path=""):
@@ -79,6 +86,8 @@ def gated(repo):
             meta = _frontmatter(_read(path))
             if gate not in meta:
                 out.append(fact("gated", HIGH, f"rule has no {gate} gate, so it always loads", path))
+            elif gate == "trigger" and meta.get("trigger", "").strip().lower() == "always_on":
+                out.append(fact("gated", HIGH, "rule sets trigger: always_on, so it always loads", path))
             elif meta.get("alwaysApply", "").lower() == "true":
                 out.append(fact("gated", HIGH, "rule sets alwaysApply: true, so it always loads", path))
     return out

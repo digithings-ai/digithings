@@ -41,7 +41,7 @@ DENIED = (
     ".ssh", ".gnupg", ".aws", ".netrc", ".gitconfig", ".config/git", "Library/LaunchAgents",
     ".zshrc", ".zshenv", ".zprofile", ".bashrc", ".bash_profile", ".profile", ".config/autostart",
     # Machine harness roots — plans print changes to these; they never land via apply.
-    ".claude", ".cursor", ".codex", ".config/opencode", ".gemini", ".grok",
+    ".claude", ".cursor", ".codex", ".config/opencode", ".gemini", ".grok", ".agents", ".agent",
 )
 
 
