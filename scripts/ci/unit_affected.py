@@ -56,7 +56,7 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # listed anywhere in this map still fails closed (2026-11-23).
     ("apps/", ()),
     ("packages/", ()),
-    ("config/", ()),
+    ("clients/", ()),
     ("docker-compose.yml", ()),
 )
 
