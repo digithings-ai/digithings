@@ -173,6 +173,29 @@ describe("PortfolioPage (static render)", () => {
     // equity ticks carry decimals so adjacent labels differ
     expect(html).toContain("$26.");
   });
+
+  it("reserves a left gutter wide enough for the widest y-axis tick", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioPage model={buildPortfolioPage(payload().portfolio)} />,
+    );
+    // .ts-axis is mono 11px: measured in Chrome on this print render,
+    // "$104.50K" (8 glyphs) spans 52.94 user units → 6.6175u per glyph. A
+    // tick is right-aligned 8u left of pad.left, so its left edge is
+    // x - 8 - label.length * 6.6175 and must not fall before x = 0.
+    const ADVANCE = 6.6175;
+    const ticks = [
+      ...html.matchAll(
+        /<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*class="ts-axis"[^>]*>([^<]*)<\/text>/g,
+      ),
+    ].map((m) => ({ x: Number(m[1]), label: m[2] }));
+    expect(ticks.length).toBeGreaterThan(0);
+    const worst = ticks
+      .map((t) => ({ ...t, room: t.x - 8, need: t.label.length * ADVANCE }))
+      .reduce((a, b) => (b.need > a.need ? b : a));
+    // an 8-glyph "$104.50K"-class tick is present, so the gutter is exercised
+    expect(worst.label.length).toBeGreaterThanOrEqual(6);
+    expect(worst.room).toBeGreaterThanOrEqual(worst.need);
+  });
 });
 
 describe("StrategyDocumentPage (static render)", () => {
