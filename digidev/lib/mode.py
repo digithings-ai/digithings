@@ -126,9 +126,9 @@ def _parse(data, *, strict):
 
 
 def _read(path, *, strict):
-    if not path.exists():
-        return _default_state()
     try:
+        if not path.exists():
+            return _default_state()
         raw = path.read_text(encoding="utf-8")
     except UnicodeDecodeError as exc:
         raise ModeValidationError(f"mode file is not UTF-8: {exc}") from exc

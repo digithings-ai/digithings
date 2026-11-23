@@ -59,7 +59,7 @@ def valid_doc(**overrides):
     doc = {
         "mode": "auto",
         "updatedAt": "2026-11-23T10:00:00Z",
-        "updatedBy": "chris",
+        "updatedBy": "actor-1",
         "source": "file",
     }
     doc.update(overrides)
@@ -83,18 +83,18 @@ def test_read_mode_never_creates_file(state_file):
 
 def test_set_then_read_roundtrip_all_modes(state_file):
     for name in MODES:
-        mode_mod.write_mode(name, actor="chris")
+        mode_mod.write_mode(name, actor="actor-1")
         st = mode_mod.read_mode()
         assert st.mode == name
         assert st.source == "file"
-        assert st.updated_by == "chris"
+        assert st.updated_by == "actor-1"
         assert st.updated_at is not None
 
 
 def test_read_valid_file(state_file):
     write_raw(state_file, json.dumps(valid_doc(mode="cheap")))
     st = mode_mod.read_mode()
-    assert st == mode_mod.ModeState("cheap", "2026-11-23T10:00:00Z", "chris", "file")
+    assert st == mode_mod.ModeState("cheap", "2026-11-23T10:00:00Z", "actor-1", "file")
 
 
 @pytest.mark.parametrize(
@@ -138,6 +138,10 @@ BAD_DOCS = [
     ("updated-by-null", valid_doc(updatedBy=None)),
     ("source-not-file", valid_doc(source="env")),
     ("source-number", valid_doc(source=7)),
+    ("mode-bool", valid_doc(mode=True)),
+    ("updated-by-bool", valid_doc(updatedBy=True)),
+    ("missing-updated-at", {k: v for k, v in valid_doc().items() if k != "updatedAt"}),
+    ("missing-updated-by", {k: v for k, v in valid_doc().items() if k != "updatedBy"}),
     ("missing-source", {k: v for k, v in valid_doc().items() if k != "source"}),
     ("missing-mode", {k: v for k, v in valid_doc().items() if k != "mode"}),
 ]
@@ -154,18 +158,18 @@ def test_wrong_types_are_validation_error(state_file, doc):
 
 
 def test_written_file_is_0600_with_no_stray_temp_files(state_file):
-    mode_mod.write_mode("full", actor="chris")
+    mode_mod.write_mode("full", actor="actor-1")
     assert stat.S_IMODE(os.stat(state_file).st_mode) == 0o600
     names = sorted(p.name for p in state_file.parent.iterdir())
     assert names == ["mode.json", "mode.json.lock"]
     doc = json.loads(state_file.read_text(encoding="utf-8"))
     assert doc["mode"] == "full"
     assert doc["source"] == "file"
-    assert doc["updatedBy"] == "chris"
+    assert doc["updatedBy"] == "actor-1"
 
 
 def test_write_document_shape(state_file):
-    mode_mod.write_mode("travel", actor="chris")
+    mode_mod.write_mode("travel", actor="actor-1")
     doc = json.loads(state_file.read_text(encoding="utf-8"))
     assert set(doc) == {"mode", "updatedAt", "updatedBy", "source"}
 
@@ -176,7 +180,7 @@ def test_failed_write_leaves_no_temp_file_and_maps_to_io(state_file, monkeypatch
 
     monkeypatch.setattr(mode_mod.os, "fsync", boom)
     with pytest.raises(mode_mod.ModeIOError) as exc:
-        mode_mod.write_mode("cheap", actor="chris")
+        mode_mod.write_mode("cheap", actor="actor-1")
     assert exc.value.exit_code == 5
     assert not state_file.exists()
     assert [p.name for p in state_file.parent.iterdir()] == ["mode.json.lock"]
@@ -184,14 +188,14 @@ def test_failed_write_leaves_no_temp_file_and_maps_to_io(state_file, monkeypatch
 
 def test_write_rejects_unknown_name(state_file):
     with pytest.raises(mode_mod.ModeValidationError) as exc:
-        mode_mod.write_mode("turbo", actor="chris")
+        mode_mod.write_mode("turbo", actor="actor-1")
     assert exc.value.exit_code == 4
     assert not state_file.exists()
 
 
 def test_set_overwrites_corrupt_file(state_file):
     write_raw(state_file, "{broken")
-    mode_mod.write_mode("maintenance", actor="chris")
+    mode_mod.write_mode("maintenance", actor="actor-1")
     assert mode_mod.read_mode().mode == "maintenance"
 
 
@@ -201,7 +205,7 @@ def test_lock_conflict_is_exit_3(state_file):
     fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
     try:
         with pytest.raises(mode_mod.ModeLockError) as exc:
-            mode_mod.write_mode("cheap", actor="chris")
+            mode_mod.write_mode("cheap", actor="actor-1")
         assert exc.value.exit_code == 3
         assert not state_file.exists()
     finally:
@@ -223,13 +227,13 @@ def test_parent_that_is_a_file_is_io_error(home, monkeypatch, tmp_path):
     blocker.write_text("x", encoding="utf-8")
     monkeypatch.setenv("DIGIDEV_MODE_FILE", str(blocker / "mode.json"))
     with pytest.raises(mode_mod.ModeIOError):
-        mode_mod.write_mode("cheap", actor="chris")
+        mode_mod.write_mode("cheap", actor="actor-1")
 
 
 def test_path_override_env(home, monkeypatch, tmp_path, state_file):
     custom = tmp_path / "elsewhere" / "state.json"
     monkeypatch.setenv("DIGIDEV_MODE_FILE", str(custom))
-    mode_mod.write_mode("full", actor="chris")
+    mode_mod.write_mode("full", actor="actor-1")
     assert custom.exists()
     assert not state_file.exists()
     assert mode_mod.read_mode().mode == "full"
@@ -239,7 +243,7 @@ def test_explicit_path_wins_over_env(home, monkeypatch, tmp_path):
     env_path = tmp_path / "env.json"
     arg_path = tmp_path / "arg.json"
     monkeypatch.setenv("DIGIDEV_MODE_FILE", str(env_path))
-    mode_mod.write_mode("cheap", actor="chris", path=arg_path)
+    mode_mod.write_mode("cheap", actor="actor-1", path=arg_path)
     assert arg_path.exists()
     assert not env_path.exists()
 
@@ -256,7 +260,7 @@ def test_actor_default_is_unknown(state_file):
 def test_actor_from_env_then_flag_overrides(state_file, monkeypatch):
     monkeypatch.setenv("DIGIDEV_ACTOR", "actor-7")
     assert mode_mod.write_mode("auto").updated_by == "actor-7"
-    assert mode_mod.write_mode("auto", actor="chris").updated_by == "chris"
+    assert mode_mod.write_mode("auto", actor="actor-1").updated_by == "actor-1"
 
 
 def test_after_set_hooks_run_after_write_with_new_state(state_file, monkeypatch):
@@ -267,8 +271,26 @@ def test_after_set_hooks_run_after_write_with_new_state(state_file, monkeypatch)
         seen.append((st.mode, mode_mod.read_mode().mode))
 
     monkeypatch.setattr(mode_mod, "AFTER_SET_HOOKS", [hook])
-    mode_mod.write_mode("cheap", actor="chris")
+    mode_mod.write_mode("cheap", actor="actor-1")
     assert seen == [("cheap", "cheap")]
+
+
+def test_failing_after_set_hook_propagates_after_the_write(state_file, monkeypatch):
+    def hook(_st):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(mode_mod, "AFTER_SET_HOOKS", [hook])
+    with pytest.raises(RuntimeError, match="boom"):
+        mode_mod.write_mode("full", actor="actor-1")
+    # The value stays written; a later leaf maps the failure to its own exit code.
+    assert mode_mod.read_mode().mode == "full"
+
+
+def test_lock_file_sits_beside_the_env_override_path(tmp_path, monkeypatch):
+    target = tmp_path / "custom" / "state.json"
+    monkeypatch.setenv("DIGIDEV_MODE_FILE", str(target))
+    mode_mod.write_mode("cheap", actor="actor-1")
+    assert sorted(p.name for p in target.parent.iterdir()) == ["state.json", "state.json.lock"]
 
 
 def test_no_after_set_hooks_by_default():
@@ -283,7 +305,7 @@ def test_effective_mode_missing_is_auto(state_file):
 
 
 def test_effective_mode_known_value(state_file):
-    mode_mod.write_mode("travel", actor="chris")
+    mode_mod.write_mode("travel", actor="actor-1")
     assert mode_mod.effective_mode() == "travel"
 
 
@@ -326,25 +348,28 @@ def test_cli_get_text_output_exit_0(home):
 
 def test_cli_set_then_get_roundtrip_all_modes(home):
     for name in MODES:
-        res = cli(home, "set", name, "--by", "chris", "--json")
+        res = cli(home, "set", name, "--by", "actor-1", "--json")
         assert res.returncode == 0, res.stderr
         assert json.loads(res.stdout)["mode"] == name
         got = cli(home, "get", "--json")
         assert got.returncode == 0
-        assert json.loads(got.stdout) == {
+        doc = json.loads(got.stdout)
+        assert isinstance(doc["updatedAt"], str) and doc["updatedAt"].endswith("Z")
+        assert doc["updatedAt"] == json.loads(res.stdout)["updatedAt"]
+        assert doc == {
             "mode": name,
-            "updatedAt": json.loads(got.stdout)["updatedAt"],
-            "updatedBy": "chris",
+            "updatedAt": doc["updatedAt"],
+            "updatedBy": "actor-1",
             "source": "file",
         }
 
 
 def test_cli_set_prints_new_doc(home):
-    res = cli(home, "set", "cheap", "--by", "chris", "--json")
+    res = cli(home, "set", "cheap", "--by", "actor-1", "--json")
     doc = json.loads(res.stdout)
     assert doc["mode"] == "cheap"
     assert doc["source"] == "file"
-    assert doc["updatedBy"] == "chris"
+    assert doc["updatedBy"] == "actor-1"
 
 
 def test_cli_set_actor_from_env(home):
