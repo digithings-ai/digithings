@@ -42,11 +42,21 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("digivault/", ("tests/dv",)),
     ("digivoice/", ("tests/dvo",)),
     ("digidev/", ("digidev/tests",)),
+    ("digillm/", ("digillm/tests",)),
     ("digifetch/", ("digifetch/tests",)),
     ("digitrace/", ("tests",)),  # no dedicated short prefix; keep honest via tests/
     ("scripts/ci/", ("tests/scripts",)),
     ("scripts/", ("tests/scripts",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
+    # No Python unit suites here: the JS apps and packages are covered by the
+    # web lane's own CI, and the stack config is exercised by tests/config on
+    # the GitHub full workflow. Mapping them to no selectors keeps a config- or
+    # frontend-only pull request out of unit-affected while every path NOT
+    # listed anywhere in this map still fails closed (2026-11-23).
+    ("apps/", ()),
+    ("packages/", ()),
+    ("config/", ()),
+    ("docker-compose.yml", ()),
 )
 
 # Paths that never require unit-affected (lint/scope only on light CI).
