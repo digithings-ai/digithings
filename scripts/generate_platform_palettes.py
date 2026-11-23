@@ -58,7 +58,7 @@ TOKEN_OVERRIDE_KEYS: dict[str, str] = {
 }
 
 # theme-color for the default palette. Matches tokens.css --bg.
-DEFAULT_BG = {"light": "#FBFBF9", "dark": "#0A0E0C"}
+DEFAULT_BG = {"light": "#FFFFFF", "dark": "#000000"}
 
 
 def parse_hex(value: str) -> tuple[int, int, int]:
