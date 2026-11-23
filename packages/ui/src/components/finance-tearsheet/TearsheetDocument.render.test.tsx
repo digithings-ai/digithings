@@ -134,6 +134,19 @@ describe("PortfolioPage (static render)", () => {
     expect(html).toContain("100% cash · 0% deployed");
   });
 
+  it("paints only the signed strategy-table cells, never the whole row", () => {
+    const model = buildPortfolioPage(payload().portfolio);
+    const html = renderToStaticMarkup(<PortfolioPage model={model} />);
+    const row = model.strategyTable.rows[0]!;
+    const neg = [...html.matchAll(/class="is-neg"[^>]*>([^<]*)</g)].map((m) => m[1]);
+    // Return + Max DD are the signed cells; Equity is a level and
+    // Gross/Legs/Trades/Status are categorical, so they stay ink.
+    const tonedIdx = row.cells
+      .map((c, i) => (neg.includes(c) ? i : -1))
+      .filter((i) => i >= 0);
+    expect(tonedIdx).toEqual([2, 3]);
+  });
+
   it("renders honest em dashes for ratio-class cells below 30 rows", () => {
     const html = renderToStaticMarkup(
       <PortfolioPage model={buildPortfolioPage(payload().portfolio)} />,

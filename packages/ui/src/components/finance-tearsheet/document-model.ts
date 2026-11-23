@@ -162,6 +162,14 @@ export interface DocumentKpi {
 
 export interface DocumentTableRow {
   cells: string[];
+  /**
+   * Cell-level tone, index-aligned with `cells`. Data colour belongs to the
+   * signed value in a cell (a return, a drawdown, a P&L) — never to the whole
+   * row: equity, gross, legs, trades and status are categorical/neutral and
+   * stay ink. `tone` below is the one exception, for rows that ARE a single
+   * signed value (the trade log's P&L cell).
+   */
+  cellTones?: DocumentTone[];
   tone?: DocumentTone;
 }
 
@@ -548,7 +556,19 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
           String(b.trades),
           b.status,
         ],
-        tone: ret !== null && ret < 0 ? "neg" : undefined,
+        // Only the two signed figures carry a data colour. Equity is a level,
+        // gross/legs/trades/status are categorical: painting them with the
+        // row's return tone was the leak the vision pass caught.
+        cellTones: [
+          undefined,
+          undefined,
+          ret !== null && ret < 0 ? "neg" : undefined,
+          dd !== null && dd < 0 ? "neg" : undefined,
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+        ],
       };
     }),
   };

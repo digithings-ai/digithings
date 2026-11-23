@@ -121,7 +121,7 @@ export function PortfolioPage({ model }: { model: PortfolioPageModel }) {
           rows={model.strategyTable.rows.map((row, index) => ({
             key: index,
             cells: row.cells.map((cell, ci) =>
-              ci === 0 ? cell : <Value key={ci} kpi={{ label: "", value: cell, tone: row.tone }} />,
+              ci === 0 ? cell : <Value key={ci} kpi={{ label: "", value: cell, tone: row.cellTones?.[ci] }} />,
             ),
           }))}
           ariaLabel="Strategy table"

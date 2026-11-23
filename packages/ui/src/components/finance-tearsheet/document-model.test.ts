@@ -282,6 +282,12 @@ describe("buildPortfolioPage", () => {
     const page = buildPortfolioPage(payload([paperStrategy()]).portfolio);
     expect(page.strategyTable.rows).toHaveLength(1);
     expect(page.strategyTable.columns[0]).toBe("Strategy");
+    // Cell-level tone only: a row-wide tone painted EQUITY/GROSS/LEGS/
+    // TRADES/STATUS with the return's red (vision QA on the print render).
+    const row = page.strategyTable.rows[0]!;
+    expect(row.tone).toBeUndefined();
+    const toned = (row.cellTones ?? []).map((t, i) => (t ? i : -1)).filter((i) => i >= 0);
+    expect(toned.filter((i) => i !== 2 && i !== 3)).toEqual([]);
     expect(page.healthRows.map((r) => r.label)).toContain("alerts batched since last update");
     expect(page.events).toContain("plan:ok 3");
     expect(page.events).toContain("latest 2026-11-23 00:18:04");
