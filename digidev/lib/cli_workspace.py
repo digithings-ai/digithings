@@ -5,9 +5,9 @@ Four subcommands share one surface and one config: `compact`, `update`,
 only way to ask for a write.
 
 `compact` is implemented by `compact.py`; `check` by `check.py`, and `doctor`
-is the same engine with `--verbose --explain` already on. `update` and `tune`
-are still skeletons: each resolves and reports its config, then refuses with
-the leaf that will implement it.
+is the same engine with `--verbose --explain` already on; `update` by
+`update.py`. `tune` is still a skeleton: it resolves and reports its config,
+then refuses with the leaf that will implement it.
 """
 
 from __future__ import annotations
@@ -17,6 +17,7 @@ import sys
 
 import check
 import compact
+import update
 
 import config
 
@@ -40,6 +41,7 @@ BUDGET_HELP = "override a line budget, e.g. policy=60 or pages=90; repeatable"
 QUIET_HELP = "no human summary; errors still print"
 VERBOSE_HELP = "add the per-class tally to the human summary"
 EXPLAIN_HELP = "add the fix command to every finding"
+CHECK_HELP = "report drift and write nothing (the default; kept for scripts)"
 
 
 def add_common_flags(parser):
@@ -62,7 +64,8 @@ def _add_report_flags(parser):
 def add_subcommands(subparsers):
     """Register the four commands (and the `doctor` alias) on the parser group."""
     for name, leaf in LEAVES.items():
-        if name == "check":
+        # `check` and `update` are registered below with their own flags.
+        if name in {"check", "update"}:
             continue
         parser = subparsers.add_parser(name, help=HELP[name])
         add_common_flags(parser)
@@ -83,6 +86,48 @@ def add_subcommands(subparsers):
     doctor.set_defaults(
         func=cmd_check, workspace_command="check", leaf="L3", verbose=True, explain=True
     )
+
+    # `--check` spells out the default, so a script can say what it means.
+    sync = subparsers.add_parser("update", help=HELP["update"])
+    add_common_flags(sync)
+    sync.add_argument("--check", action="store_true", help=CHECK_HELP)
+    sync.set_defaults(func=cmd_update, workspace_command="update", leaf="L4", check=False)
+
+
+def cmd_update(args):
+    """Report drift (default), or apply it; exit 0 clean, 1 drift, 2 refused."""
+    try:
+        cfg = config.load(args.workspace, budgets=args.budget)
+        if args.dry_run or args.check:
+            result = update.plan(cfg)
+        else:
+            result = update.apply(cfg)
+    except update.UpdateError as exc:
+        mode = "apply" if not args.dry_run else "dry-run"
+        if args.json:
+            print(
+                json.dumps(
+                    {
+                        "command": "update",
+                        "mode": mode,
+                        "status": exc.status,
+                        "error": str(exc),
+                    },
+                    indent=2,
+                    sort_keys=True,
+                )
+            )
+        print(f"refused: {exc}", file=sys.stderr)
+        return 2
+    except config.ConfigError as exc:
+        _error("update", args.json, str(exc), status="refused")
+        return 2
+
+    if args.json:
+        print(json.dumps(result, indent=2, sort_keys=True))
+    elif not args.quiet:
+        print(update.render(result))
+    return update.exit_code(result)
 
 
 def cmd_check(args):
