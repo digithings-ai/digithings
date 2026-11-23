@@ -15,7 +15,6 @@ import copy
 import fcntl
 import hashlib
 import json
-import logging
 import os
 import sys
 import tempfile
@@ -44,7 +43,6 @@ READY_COLUMNS = ("now", "next")
 DAILY_REPORT_SCHEDULE = {"type": "fixed_time", "timeOfDay": "18:00"}
 WEBHOOK_SCHEDULE = {"type": "webhook"}
 
-logger = logging.getLogger("digidev.automations")
 
 
 # --- errors ------------------------------------------------------------------
@@ -355,6 +353,28 @@ def desired_schedule(definition, *, pace=None, interval=None):
     return {"type": "interval", "minutes": minutes}
 
 
+def canonical_schedule(schedule):
+    """Normalize a live schedule to the form the engine compares and writes.
+
+    The adapter contract is canonical in both directions: an interval is
+    ``{"type": "interval", "minutes": N}`` and a fixed time is
+    ``{"type": "fixed_time", "timeOfDay": "HH:MM"}``. A real scheduler reports
+    intervals as ``everyMs``, so an adapter that passes that shape through is
+    read as minutes here instead of showing drift forever.
+    """
+    if not isinstance(schedule, dict):
+        return schedule
+    if schedule.get("type") != "interval":
+        return dict(schedule)
+    minutes = schedule.get("minutes")
+    if isinstance(minutes, int) and not isinstance(minutes, bool):
+        return {"type": "interval", "minutes": minutes}
+    every_ms = schedule.get("everyMs")
+    if isinstance(every_ms, (int, float)) and not isinstance(every_ms, bool) and every_ms > 0:
+        return {"type": "interval", "minutes": int(every_ms // 60000)}
+    return dict(schedule)
+
+
 def ready_item_count(pm_path=None):
     """Open tasks in the `now` and `next` columns of the PM store."""
     total = 0
@@ -400,7 +420,15 @@ def template_prompt(definition):
 
 
 class Host(Protocol):
-    """Thin scheduler adapter. No scheduling logic lives here or there."""
+    """Thin scheduler adapter. No scheduling logic lives here or there.
+
+    Schedules cross this boundary in one canonical shape, in both directions:
+    ``{"type": "interval", "minutes": N}`` or
+    ``{"type": "fixed_time", "timeOfDay": "HH:MM"}``. An adapter whose host
+    uses another wire form (for example an interval in milliseconds) must
+    translate on write and normalize on read. Exceptions must not carry
+    adapter text: the engine reports a fixed detail (spec 6.4 rule 2).
+    """
 
     def list_tasks(self) -> list[dict]:
         """Live tasks: scheduledTaskId, title, enabled, schedule, prompt."""
@@ -415,6 +443,23 @@ class Host(Protocol):
         ...
 
 
+def call_host(fn, /, *args, **kwargs):
+    """Run one adapter call, never letting adapter text cross the boundary.
+
+    An exception raised by an adapter can quote the request: a webhook URL, a
+    token or prompt text. The engine keeps the failure generic and drops the
+    cause, so nothing untrusted can reach a log or a ``--json`` document.
+    """
+    try:
+        return fn(*args, **kwargs)
+    except AutomationHostError:
+        raise AutomationHostError("host adapter reported a failure") from None
+    except Exception as exc:
+        raise AutomationHostError(
+            f"host adapter raised {type(exc).__name__}"
+        ) from None
+
+
 def default_host():
     """No host adapter in this leaf (AUT-02 installs the real one)."""
     return None
@@ -422,12 +467,7 @@ def default_host():
 
 def index_tasks(host):
     """Index one host listing by scheduledTaskId."""
-    try:
-        tasks = host.list_tasks()
-    except AutomationHostError:
-        raise
-    except Exception as exc:  # a broken adapter is a host failure, not a crash
-        raise AutomationHostError(str(exc)) from exc
+    tasks = call_host(host.list_tasks)
     return {
         task.get("scheduledTaskId"): task
         for task in tasks
@@ -442,7 +482,8 @@ def create_definition(host, definition, *, schedule, enabled, prompt):
             f"{definition['kind']} is updated in place and is never created"
         )
     definition_id = definition["id"]
-    return host.create(
+    return call_host(
+        host.create,
         title=f"[digidev:{definition_id}] {definition['template']['name']}",
         prompt=prompt,
         schedule=schedule,
@@ -516,16 +557,26 @@ def _plan_one(definition, *, mode_name, ready, live_index, host_present):
         return action
 
     if task_id and live is None:
-        if kind == "webhook-prompt":
-            action.update(
-                action="update",
-                reason="bound task missing",
-                error=f"host reports no task {task_id}",
-            )
-        else:
-            action.update(action="create", reason="bound task missing; recreate")
-            action["task_id"] = None
+        # A bound task the host does not list is reported, never re-created:
+        # a create here would duplicate scheduled work on a stale listing
+        # (6.4 rule 1 limits create to definitions with no binding).
+        action.update(
+            action="update",
+            reason="bound task missing",
+            error=f"host reports no task {task_id}",
+        )
         return action
+
+    recovered = False
+    if live is None and kind in CREATABLE_KINDS:
+        # T5: a create that succeeded before the binding was written leaves a
+        # task tagged `[digidev:<id>]`. Bind it instead of creating a second.
+        orphan = _tagged_task(live_index, definition["id"])
+        if orphan is not None:
+            task_id = orphan["scheduledTaskId"]
+            live = orphan
+            action["task_id"] = task_id
+            recovered = True
 
     if live is None:
         if kind in CREATABLE_KINDS:
@@ -536,9 +587,10 @@ def _plan_one(definition, *, mode_name, ready, live_index, host_present):
             )
         return action
 
+    live_schedule = canonical_schedule(live.get("schedule"))
     fields = {}
     reasons = []
-    if live.get("schedule") != schedule:
+    if live_schedule != schedule:
         fields["schedule"] = schedule
         reasons.append("schedule differs")
     if bool(live.get("enabled")) != enabled:
@@ -550,9 +602,21 @@ def _plan_one(definition, *, mode_name, ready, live_index, host_present):
     action["fields"] = fields
     if fields:
         action.update(action="update", reason=", ".join(reasons))
+    elif recovered:
+        action["reason"] = "bound tagged orphan"
     else:
         action["reason"] = "in sync"
     return action
+
+
+def _tagged_task(live_index, definition_id):
+    """The live task whose title carries this definition's `[digidev:<id>]` tag."""
+    tag = f"[digidev:{definition_id}]"
+    for task in live_index.values():
+        title = task.get("title")
+        if isinstance(title, str) and title.startswith(tag):
+            return task
+    return None
 
 
 def _desired_schedule_for(definition, *, pace, live):
@@ -560,7 +624,7 @@ def _desired_schedule_for(definition, *, pace, live):
     if definition["kind"] == "scheduled-prompt" and pace == "paused":
         schedule = (live or {}).get("schedule")
         if isinstance(schedule, dict):
-            return dict(schedule)
+            return canonical_schedule(schedule)
     resolved = pace if pace in PACE_MINUTES else None
     return desired_schedule(definition, pace=resolved)
 
@@ -638,7 +702,11 @@ def apply(host=None, *, ids=None, path=None, dry_run=False, actor=None, pm_path=
                     definition["state"] = "pending"
                     errors.append({"id": definition["id"], "detail": str(exc)})
                 else:
-                    created_id = created.get("scheduledTaskId") if created else None
+                    created_id = (
+                        created.get("scheduledTaskId")
+                        if isinstance(created, dict)
+                        else None
+                    )
                     if not created_id:
                         definition["state"] = "pending"
                         errors.append(
@@ -650,7 +718,15 @@ def apply(host=None, *, ids=None, path=None, dry_run=False, actor=None, pm_path=
             elif action["action"] == "update":
                 if action["fields"]:
                     try:
-                        host.update(task_id, fields=dict(action["fields"]))
+                        # 6.4 rule 5: one update per field, so a pace change can
+                        # never carry a prompt write with it.
+                        for name in ("schedule", "enabled", "prompt"):
+                            if name in action["fields"]:
+                                call_host(
+                                    host.update,
+                                    task_id,
+                                    fields={name: action["fields"][name]},
+                                )
                     except AutomationHostError as exc:
                         definition["state"] = "pending"
                         errors.append({"id": definition["id"], "detail": str(exc)})
@@ -754,7 +830,7 @@ def disable(definition_id, host=None, *, path=None, actor=None):
                     error = f"host reports no task {task_id}"
             elif bool(live.get("enabled")):
                 try:
-                    host.update(task_id, fields={"enabled": False})
+                    call_host(host.update, task_id, fields={"enabled": False})
                 except AutomationHostError as exc:
                     error = str(exc)
                 else:
@@ -793,17 +869,19 @@ def install_mode_hook():
 
 
 def mode_after_set_hook(state):
-    """Re-apply pm-pass after `mode set`. The mode file is already written."""
+    """Re-apply pm-pass after `mode set`. The mode file is already written.
+
+    Spec 5.8: any failed re-apply is exit 6, with the mode file keeping the new
+    value and the definition `pending`. Success is never reported while the
+    consumer still runs the old interval.
+    """
     host = default_host()
     if host is None:
         return
     try:
         result = apply(host, ids=["pm-pass"], actor="mode-set")
-    except AutomationHostError as exc:
-        raise mode_mod.AfterSetError(str(exc)) from exc
     except AutomationError as exc:
-        logger.warning("pm-pass was not re-applied after a mode change: %s", exc)
-        return
+        raise mode_mod.AfterSetError(str(exc)) from exc
     if result["errors"]:
         detail = "; ".join(f"{e['id']}: {e['detail']}" for e in result["errors"])
         raise mode_mod.AfterSetError(detail)

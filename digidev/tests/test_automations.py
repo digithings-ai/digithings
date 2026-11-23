@@ -729,19 +729,146 @@ def test_mode_hook_is_installed_once():
     assert mode_mod.AFTER_SET_HOOKS == [automations.mode_after_set_hook]
 
 
-def test_mode_hook_with_invalid_store_does_not_break_mode_set(
-    store_file, pm_store, monkeypatch, caplog
+def test_mode_hook_with_invalid_store_is_exit_6_and_keeps_mode(
+    store_file, pm_store, monkeypatch
 ):
     store_file.parent.mkdir(parents=True, exist_ok=True)
     store_file.write_text("{oops", encoding="utf-8")
     monkeypatch.setattr(automations, "default_host", lambda: FakeHost())
     automations.install_mode_hook()
-    mode_mod.write_mode("cheap", actor="tester")
+    with pytest.raises(mode_mod.AfterSetError) as exc:
+        mode_mod.write_mode("cheap", actor="tester")
+    assert exc.value.exit_code == 6
+    assert exc.value.kind == "host"
     assert mode_mod.read_mode().mode == "cheap"
 
 
-# --- T23: a schedule write is not drift -------------------------------------
+# --- T5: a crashed create is bound, never duplicated --------------------------
 
+
+def test_t5_crash_after_create_binds_tagged_orphan_without_second_create(
+    store_file, pm_store
+):
+    host = FakeHost()
+    automations.apply(host, ids=["pm-pass"])
+    doc = automations.load_doc()
+    orphan_id = find_def(doc, "pm-pass")["hosts"]["t3"]["scheduledTaskId"]
+    find_def(doc, "pm-pass")["hosts"] = {}
+    automations.save_doc(doc)
+
+    result = automations.apply(host, ids=["pm-pass"])
+    action = result["actions"][0]
+    assert action["action"] == "none"
+    assert action["task_id"] == orphan_id
+    assert action["reason"] == "bound tagged orphan"
+    assert [w["op"] for w in host.writes] == ["create"]
+    bound = find_def(automations.load_doc(), "pm-pass")["hosts"]["t3"]
+    assert bound["scheduledTaskId"] == orphan_id
+    assert bound["appliedHash"] == action["hash"]
+
+
+def test_bound_scheduled_task_missing_is_pending_and_never_recreated(
+    store_file, pm_store
+):
+    host = FakeHost()
+    automations.apply(host)
+    before_doc = automations.load_doc()
+    bound = find_def(before_doc, "pm-pass")["hosts"]["t3"]
+    host.tasks.pop(bound["scheduledTaskId"])
+    before = len(host.writes)
+
+    result = automations.apply(host, ids=["pm-pass"])
+    assert result["ok"] is False
+    assert [e["id"] for e in result["errors"]] == ["pm-pass"]
+    assert [w["op"] for w in host.writes[before:]] == []
+    after = find_def(automations.load_doc(), "pm-pass")
+    assert after["state"] == "pending"
+    assert after["hosts"]["t3"]["scheduledTaskId"] == bound["scheduledTaskId"]
+    assert after["hosts"]["t3"]["appliedHash"] == bound["appliedHash"]
+
+
+# --- canonical schedule shape ------------------------------------------------
+
+
+def test_live_every_ms_interval_is_read_as_minutes(store_file, pm_store):
+    host = FakeHost()
+    automations.apply(host)
+    doc = automations.load_doc()
+    bound_id = find_def(doc, "pm-pass")["hosts"]["t3"]["scheduledTaskId"]
+    host.tasks[bound_id]["schedule"] = {"type": "interval", "everyMs": 240 * 60 * 1000}
+
+    listed = automations.list_definitions(host)
+    row = next(r for r in listed["definitions"] if r["id"] == "pm-pass")
+    assert row["schedule_differs"] is False
+    assert row["drift"] is False
+
+    before = len(host.writes)
+    result = automations.apply(host)
+    assert result["ok"] is True
+    assert len(host.writes) == before
+
+
+def test_changed_fields_are_written_one_update_each(store_file, pm_store):
+    host = FakeHost()
+    automations.apply(host)
+    doc = automations.load_doc()
+    bound_id = find_def(doc, "pm-pass")["hosts"]["t3"]["scheduledTaskId"]
+    host.tasks[bound_id]["schedule"] = {"type": "interval", "minutes": 60}
+    host.tasks[bound_id]["enabled"] = False
+    host.tasks[bound_id]["prompt"] = "edited in the UI"
+    before = len(host.writes)
+
+    result = automations.apply(host, ids=["pm-pass"])
+    assert result["ok"] is True
+    assert [list(w["fields"]) for w in host.writes[before:]] == [
+        ["schedule"],
+        ["enabled"],
+        ["prompt"],
+    ]
+
+
+# --- adapter failures stay generic -------------------------------------------
+
+
+def test_adapter_exception_is_normalized_at_the_host_boundary():
+    def leaky():
+        raise ValueError("http" + "s://hooks.example/x tok" + "en=abc")
+
+    with pytest.raises(automations.AutomationHostError) as exc:
+        automations.call_host(leaky)
+    assert exc.value.exit_code == 6
+    assert "http" + "s://" not in str(exc.value)
+    assert "tok" + "en" not in str(exc.value)
+    assert "abc" not in str(exc.value)
+
+
+def test_generic_adapter_exception_on_list_is_exit_6_with_zero_writes(store_file):
+    class BrokenList(FakeHost):
+        def list_tasks(self):
+            raise RuntimeError("http" + "s://hooks.example/x tok" + "en=abc")
+
+    host = BrokenList()
+    with pytest.raises(automations.AutomationHostError) as exc:
+        automations.apply(host)
+    assert exc.value.exit_code == 6
+    assert host.writes == []
+    assert not store_file.exists()
+
+
+def test_generic_adapter_exception_on_create_is_pending_and_safe(store_file, pm_store):
+    class BrokenCreate(FakeHost):
+        def create(self, **kwargs):
+            raise RuntimeError("tok" + "en=abc prompt text")
+
+    result = automations.apply(BrokenCreate())
+    assert result["ok"] is False
+    dumped = json.dumps(result)
+    assert "abc" not in dumped
+    assert "prompt text" not in dumped
+    assert find_def(automations.load_doc(), "pm-pass")["state"] == "pending"
+
+
+# --- T23: a schedule write is not drift -------------------------------------
 
 def test_t23_schedule_only_write_leaves_no_drift_and_no_prompt_write(store_file, pm_store):
     host = FakeHost()
