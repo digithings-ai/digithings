@@ -152,24 +152,31 @@ jobs:
       - name: Affected unit tests
         run: |
           set -euo pipefail
-          # shellcheck disable=SC2086
-          paths="${{ steps.map.outputs.pytest_paths }}"
-          if [ -z "$paths" ]; then
+          # digidev/tests has no @pytest.mark.unit: `-m unit` selects nothing and
+          # pytest exits 5, which failed every digidev change. Run the marked
+          # paths with the marker and the markerless ones without it (#289).
+          marked="${{ steps.map.outputs.pytest_paths_marked }}"
+          plain="${{ steps.map.outputs.pytest_paths_plain }}"
+          if [ -z "${marked// }" ] && [ -z "${plain// }" ]; then
             echo "unit-affected: empty pytest_paths after map; nothing to run"
             exit 0
           fi
-          # licence-gate paths use unittest when the only selector is ci/licence-gate
-          case " $paths " in
+          rc=0
+          # licence-gate paths use unittest; drop them from the pytest lists.
+          case " ${marked} ${plain} " in
             *" ci/licence-gate "*)
-              python3 -m unittest discover -s ci/licence-gate -p 'test_*.py'
-              # grep exits 1 when it filters every path; under `set -e`/pipefail that
-              # killed a green licence-gate-only run (docs/CI PR would fail after the tests passed).
-              paths=$(echo "$paths" | tr ' ' '\n' | grep -v '^ci/licence-gate$' | tr '\n' ' ' || true)
+              python3 -m unittest discover -s ci/licence-gate -p 'test_*.py' || rc=$?
+              marked=$(echo "$marked" | tr ' ' '\n' | grep -v '^ci/licence-gate$' | tr '\n' ' ' || true)
+              plain=$(echo "$plain" | tr ' ' '\n' | grep -v '^ci/licence-gate$' | tr '\n' ' ' || true)
               ;;
           esac
-          if [ -n "${paths// }" ]; then
-            uv run --frozen --no-sync pytest $paths -m unit --tb=short -o addopts="" -q
+          if [ -n "${marked// }" ]; then
+            uv run --frozen --no-sync pytest $marked -m unit --tb=short -o addopts="" -q || rc=$?
           fi
+          if [ -n "${plain// }" ]; then
+            uv run --frozen --no-sync pytest $plain --tb=short -o addopts="" -q || rc=$?
+          fi
+          exit "$rc"
 
   gate:
     name: gate

@@ -153,13 +153,31 @@ def classify(files: list[str]) -> tuple[str, list[str], list[str]]:
     return "affected", ordered, []
 
 
+# Trees that ship tests without @pytest.mark.unit. `pytest <path> -m unit`
+# selects nothing there and exits 5, so the light workflow runs these paths
+# without the marker (2026-11-23: every digidev change failed unit-affected).
+MARKERLESS: tuple[str, ...] = ("digidev/tests",)
+
+
+def split_marked(paths: list[str]) -> tuple[list[str], list[str]]:
+    """(paths that need -m unit, paths that must run without it)."""
+    marked: list[str] = []
+    plain: list[str] = []
+    for path in paths:
+        (plain if path in MARKERLESS else marked).append(path)
+    return marked, plain
+
+
 def write_output(mode: str, paths: list[str]) -> None:
     out = os.environ.get("GITHUB_OUTPUT")
     if not out:
         return
+    marked, plain = split_marked(paths)
     with open(out, "a", encoding="utf-8") as handle:
         handle.write(f"mode={mode}\n")
         handle.write(f"pytest_paths={' '.join(paths)}\n")
+        handle.write(f"pytest_paths_marked={' '.join(marked)}\n")
+        handle.write(f"pytest_paths_plain={' '.join(plain)}\n")
 
 
 def main(argv: list[str] | None = None) -> int:
