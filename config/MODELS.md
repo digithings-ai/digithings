@@ -53,9 +53,10 @@ make up
 The account label (`-a B`) is an example: the Go allowance is per account and per
 model, so export the label your go-rotor currently routes to (`A`/`B`/`C`; A is
 exhausted monthly as of 23 Nov 2026). The value never enters `.env`, a log, or
-this repository. A 429 from `e2e-default` means that account's monthly model
-allowance is spent — swap the export to another account; a 401 means the key is
-missing or wrong. Every other route is unaffected either way.
+this repository. A 429 from `e2e-default` has two causes: the route's own cap
+(`rpm: 60`, `max_parallel_requests: 2`) or that account's monthly model
+allowance being spent. Pause and retry for the first; if it persists, swap the
+export to another account. A 401 means the key is missing or wrong. Every other route is unaffected either way.
 
 ## Caching (two layers)
 

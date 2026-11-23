@@ -99,6 +99,23 @@ def collect_facts() -> dict:
         text = strip_yaml_comments((ROOT / rel).read_text())
         for match in re.finditer(r"\$\{([A-Za-z_][A-Za-z0-9_]*)", text):
             facts["compose_env"].setdefault(match.group(1), []).append(rel)
+        # List-style pass-throughs (`- NAME`) inside an `environment:` block
+        # carry a variable with no `${}` marker; the regex above misses them.
+        env_indent = None
+        for line in text.splitlines():
+            stripped = line.strip()
+            if not stripped:
+                continue
+            indent = len(line) - len(line.lstrip())
+            if env_indent is not None and indent <= env_indent:
+                env_indent = None
+            if stripped == "environment:":
+                env_indent = indent
+                continue
+            if env_indent is not None and stripped.startswith("- "):
+                item = stripped[2:].strip().strip("'\"")
+                if re.fullmatch(r"[A-Z][A-Z0-9_]*", item):
+                    facts["compose_env"].setdefault(item, []).append(rel)
 
     for rel in ENV_EXAMPLE_FILES:
         for line in (ROOT / rel).read_text().splitlines():
