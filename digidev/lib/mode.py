@@ -66,6 +66,13 @@ class ModeIOError(ModeError):
     kind = "io"
 
 
+class AfterSetError(ModeError):
+    """A post-write hook failed (for example the pm-pass re-apply). Exit 6."""
+
+    exit_code = 6
+    kind = "host"
+
+
 @dataclass(frozen=True)
 class ModeState:
     mode: str
