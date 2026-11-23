@@ -34,8 +34,9 @@ Do not reintroduce a second transcript renderer here.
   wording imports it; a second copy is a drift (DIG-4665).
 - **Class names are API.** Consumers style/target `.dc-*` and `.dt-*`/`.dtc-*`
   directly. digichat layers `.dc-term-*` chrome around the stock Thread.
-- Styles read canon tokens (`--ink`, `--accent`, `--hair`, …) under the
-  consumer's `[data-theme]`; this package defines no tokens of its own.
+- Styles read colour tokens from canon (`--ink`, `--accent`, `--hair`, …) under
+  the consumer's `[data-theme]`; this package defines its own component-level
+  `--dc-*` tokens (in `styles/session.css`).
 
 ## Delivery model
 

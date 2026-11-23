@@ -383,7 +383,7 @@ components without reading every file. Shape:
 }
 ```
 
-Regenerate after adding/renaming a component:
+Regenerate after adding/renaming a component, from the repo root:
 
 ```bash
 node scripts/build-manifest.mjs

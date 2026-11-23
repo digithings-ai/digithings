@@ -3,10 +3,12 @@
 Every frontend surface consumes the design system the same way. This is the
 playbook that migrated all five apps (#1399, 2026-07) and the contract the
 **frontend canon guard** (`scripts/check_frontend_canon.py`) enforces going
-forward. The guard runs as a dedicated **unconditional** `frontend-canon` job
-in `ci.yml` on every PR/push (#1434) — it scans the whole `apps/` + `packages/` tree via
-`git ls-files`, not just the diff, so it must not be path-gated — and also runs
-(redundantly) inside the web/dashboard/digichat test jobs.
+forward. The guard scans the whole `apps/` + `packages/` tree via `git ls-files`,
+not just the diff, so it must not be path-gated. No workflow currently in the
+tree runs it: `.github/workflows/` holds only `public-ci.yml` and
+`.forgejo/workflows/` only `public-ci-light.yml`, and neither defines a
+`frontend-canon` job. A `ci.yml` `frontend-canon` job is still named in
+`.github/policy-checks.yml`, but `ci.yml` itself is not present.
 
 ## The wiring (every app, in this order)
 
