@@ -75,7 +75,6 @@ generated palettes.
 | ground | `--bg`, `--surface`, `--surface-2` | page, slab, nested slab. Tonal steps only, never gradients |
 | line | `--hair`, `--hair-2`, `--hair-strong` (= alias of `--hair-2`) | the only depth cue; 1px, never 2px |
 | ink | `--ink`, `--ink-soft`, `--ink-mute` | primary text, body, meta |
-| signal | `--accent`, `--accent-weak`, `--on-accent` | focus, live/selected, chart identity, livery |
 | liveries | `--accent-<module>` × 18 | per-module identity, applied via `.accent-<module>` |
 | money | `--up`, `--down`, `--warn` | signed P&L only |
 | state | `--danger` | non-financial failure red |
@@ -84,12 +83,33 @@ generated palettes.
 | heat | `--heat-ink`, `--heat-ink-strong` | contrast-on-heatmap |
 | atmosphere | `--grain-opacity`, `--grain-blend` | noise overlay |
 
-Definitions: ground/line/ink/signal/money/state/terminal at `packages/ui/design/tokens.css:68-112`
+Definitions: ground/line/ink/money/state/terminal at `packages/ui/design/tokens.css:68-112`
 (dark) and `:114-166` (light); chart aliases `:170-175`; liveries `:8-25` with scope
 classes `:53-66`.
 
-Bare `:root` (no `[data-theme]`) sets `--accent: #ffffff` (`tokens.css:27`) — an unthemed
-document is ink-on-paper. Themed: teal `#3DD6C4` dark (`:83`) / `#0C7C71` light (`:128`).
+**The base theme carries no accent.** The bare `:root { --accent: #ffffff }` placeholder was
+deleted with the 2026-11-23 pure-grounds refresh; in both themes `--accent` resolves to
+`--ink` so legacy chrome references stay ink-on-ground. Chris, verbatim:
+
+> "no accdent colors for the base theme, i noticed digiweb aded the teal green, no accent just
+> white, gray and black tones for the base digithings"
+
+The boundary, enforced in review:
+
+- **Base chrome is ground, surfaces, hairlines and ink.** Anything that referenced `--accent`
+  in base chrome — wordmark asterisk, hero star, bracket markers, "amended" tags, links,
+  focus rings — resolves to `--ink` / `--ink-soft`.
+- **Money and state are data, not accent (rule 06).** `--up` / `--down` appear only where a
+  signed value is encoded (a return, a drawdown, a signed delta). Categorical text (BUY/SELL
+  sides, event names, "amended" labels) prints in ink even when it feels colourable.
+  `--warn` is state and stays out of base chrome decoration.
+- **Focus stays visible by contrast, not colour:** a 2px `--ink` outline, not an accent ring.
+- **Per-module liveries are separate and scoped.** `--accent-digiquant` and the other 17
+  liveries live only in their scope classes on module surfaces, never inherited by base chrome.
+  The digiquant tearsheet is ink-only; red survives only as the signed-drawdown data colour.
+
+The light theme gained the three overrides it was missing (`--accent-digillm`, `-digichat`,
+`-digibot`), picked for ≥4.5:1 on white rather than reusing the dark hex.
 
 32 third-party palettes override the whole role set via `data-palette`
 (`packages/ui/design/palettes.css`, generated — header says 32 palettes, `:1-2`; file is
@@ -116,6 +136,10 @@ Two scales coexist:
   `--type-body: 1rem`, `--type-meta: 0.75rem` with `--tracking-meta: 0.08em`
   (`tokens.css:207-215`).
 
+Display type is **weight 400**: size carries the hierarchy, not weight (amended rule 05,
+2026-11-23). `--type-display` keeps its `clamp(2.75rem, 6vw, 5rem)`; digiweb's hero and
+section titles render it at book weight with tight leading.
+
 What is actually on screen today is **neither** of those at the top: hero `h1` is
 hardcoded `1.5rem` → `1.7rem` at `sm`, weight 600, tracking `-0.02em`
 (`apps/digithings-web/components/landing/LandingPage.tsx:55`;
@@ -132,7 +156,9 @@ Prose: `--measure-prose: 72ch`, `--leading-prose: 1.8`, `--leading-prose-narrow:
 4px base: `--space-1..9` = 0.25 / 0.5 / 1 / 1.5 / 2 / 3 / 4 / 6 / 8 rem
 (`tokens.css:37-45`); `--spacing-base: 1.5rem` (`:36`).
 Vertical rhythm is two clamps — standard `clamp(4.5rem, 9vw, 8rem)`, tight
-`clamp(2.5rem, 5vw, 4rem)` (`:198-199`).
+`clamp(2.5rem, 5vw, 4rem)` (`:198-199`). The pure-grounds refresh adds an airy top rung to
+the editorial ladder: **96px between major blocks on desktop**, stepping down to 64/48px on
+tablet/mobile (amended rule 07; digiweb's `.section-block` is the first consumer).
 Frames: `--wrap: 1180px`, `--wrap-wide: 1280px`, `--product-frame-w: 800px`,
 `--gutter: clamp(1.25rem, 4vw, 3.25rem)` (`:187-190`); chunkier chrome knobs `--rail: 240px`,
 `--bar-app: 32px`, `--bar-site: 56px` (`:234-236`).
@@ -207,6 +233,18 @@ in data: 78 columns × 16ms + 360ms rise = 1858ms
 Reduced motion is always "the final state", never "no content": `sampleBanner` returns the
 settled frame and no timer (`packages/hero-banner/src/engine.ts:59-61`).
 
+#### The motion budget (2026-11-23)
+
+Written down so review can enforce it; **no new tokens** were introduced for it:
+
+1. **State changes only decorate.** `color`, `background-color`, `border-color`, `opacity`
+   transitions at **120–240ms** with `--ease` (`--dur-fast 120ms`, `--dur 240ms`).
+2. **Arrival is one gesture.** Page/section reveal = fade + **≤4px** rise, **≤600ms**
+   (`--dur-arrive` / `--duration-reveal`), once per load; content never loops.
+3. **No transform exceeds 4px or 2% scale; nothing rotates; nothing parallaxes.**
+4. **`prefers-reduced-motion` kills all of the above.** The `useReducedMotion` gate in
+   `livery-switcher.tsx` is the pattern; digiweb's `#main` arrival is switched off in CSS.
+
 ### 2.8 Texture and terminal motifs
 
 - **Pixel grid** — 7×10 cells, 2px strokes, `gap: 2`, square pixels
@@ -231,6 +269,25 @@ settled frame and no timer (`packages/hero-banner/src/engine.ts:59-61`).
   `apps/digichat/src/app/(digichat)/embed/embed-client.tsx:391`). Treat noise as
   available, not shipped.
 - No scanlines, no dither, no gradient headline text, no glass.
+
+### 2.9 The eight rules (canon)
+
+The live render is `apps/digiweb/app/page.tsx`; the long-form reasoning is above. Wording as
+of the 2026-11-23 pure-grounds refresh (04/05/07/08 amended, 06 strengthened):
+
+| # | Rule | Status |
+|---|---|---|
+| 01 | One hairline is the only depth cue. | unchanged |
+| 02 | Zero radius, enforced. | unchanged |
+| 03 | The gap is the rule. | unchanged |
+| 04 | **Three grounds on a pure ground.** `#000` / `#fff` pages; surfaces step *away* from the ground — down from white in light, up from black in dark. The tint survives only in the surface rungs. | amended |
+| 05 | **Mono for chrome. Meta is micro-caps. Display is weight 400.** Size carries the hierarchy, not weight. | amended |
+| 06 | **Numbers are tabular; colour is money.** It is now the *only* colour in the base theme — the accent left, money stayed. Green and red mean a signed result, never decoration. | unchanged, strengthened |
+| 07 | **A section is a hairline and an airy step.** The step gains the 96px desktop rhythm (64/48 responsive). | amended |
+| 08 | **Density is a ladder, not a skin.** The airy editorial rung joins at the top; the instrumental rungs below are untouched. | amended |
+
+Not adopted: optional rule 09 ("every page is its own markdown twin") is shipped behaviour in
+digiweb but is not (yet) part of the canon table.
 
 ---
 
@@ -504,7 +561,7 @@ Two more, from code comments rather than docs, worth fixing when touched:
 **Colour**
 - Gradient headlines, mesh gradients, floating blobs, gradient hero backgrounds.
 - Purple/indigo, violet washes, synthwave palettes, multi-accent chrome.
-- `--accent` as a primary CTA fill. Loud = ink/paper rect; accent = focus, live, identity.
+- `--accent` as a primary CTA fill — and, since 2026-11-23, no base accent at all: loud = ink/paper rect, and identity colour exists only inside a scoped module livery.
 - A second module livery in the same view.
 - A new colour that does not route through an existing role. `--up`/`--down`/`--warn` are
   P&L-only and never follow a livery.
@@ -535,8 +592,9 @@ Two more, from code comments rather than docs, worth fixing when touched:
 1. **Hairline + tonal step as the only depth cue**, zero radius on all chrome.
 2. **One mono voice** — including keeping "sans" tokens resolving to mono
    (`tokens.css:181`). The moment a real sans face appears, the system is a different one.
-3. **Ink/paper as the loud control, accent as state** (`DESIGN.md:113`; realized in
-   `HERO_ACTION` ghost styling, `LandingPage.tsx:38-39`).
+3. **Ink/paper as the loud control, ink as state** — the base theme carries no accent
+   (Chris, 2026-11-23); module colour is scoped, never chrome. Realized in
+   `HERO_ACTION` ghost styling, `LandingPage.tsx:38-39`.
 4. **Money colours fenced from livery** (`tokens.css:87-89`; `DESIGN.md:155`).
 5. **Bubble-free transcript**: marker + body rows, one continuous scrollback
    (`chat-core.css:5,61,164`).

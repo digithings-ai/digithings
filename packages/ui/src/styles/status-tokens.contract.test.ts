@@ -25,14 +25,18 @@ describe("semantic status tokens", () => {
       }
     });
 
-    it(`keeps OPEN/ADD/CLOSED distinct from --accent in ${theme}`, () => {
+    it(`retires the base accent and keeps OPEN/ADD/CLOSED distinct from ink in ${theme}`, () => {
       const block = themeBlock(theme);
-      const accent = /--accent:\s*(#[0-9A-Fa-f]{6})/.exec(block)?.[1];
-      expect(accent).toBeTruthy();
+      // Chris, 2026-11-23: the base theme carries no accent colour. --accent
+      // resolves to ink so legacy chrome references stay ink-on-ground.
+      expect(block).toMatch(/--accent:\s*var\(--ink\)/);
+      expect(block).not.toMatch(/--accent:\s*#[0-9A-Fa-f]{6}/);
+      const ink = /--ink:\s*(#[0-9A-Fa-f]{6})/.exec(block)?.[1];
+      expect(ink).toBeTruthy();
       for (const role of ["open", "add", "closed"] as const) {
         const value = new RegExp(`--status-${role}:\\s*(#[0-9A-Fa-f]{6})`).exec(block)?.[1];
         expect(value, role).toBeTruthy();
-        expect(value, role).not.toBe(accent);
+        expect(value, role).not.toBe(ink);
       }
     });
   }

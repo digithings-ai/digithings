@@ -2,8 +2,8 @@
 export const designTokens = {
   "dark": {
     "accent": {
-      "hex": "#3DD6C4",
-      "rgb24": 4052676
+      "hex": "#ECEEF0",
+      "rgb24": 15527664
     },
     "accent-digibase": {
       "hex": "#9EA0A5",
@@ -77,15 +77,9 @@ export const designTokens = {
       "hex": "#ECEEF0",
       "rgb24": 15527664
     },
-    "accent-weak": {
-      "r": 61,
-      "g": 214,
-      "b": 196,
-      "a": 0.14
-    },
     "bg": {
-      "hex": "#0A0E0C",
-      "rgb24": 658956
+      "hex": "#000000",
+      "rgb24": 0
     },
     "chart-axis": {
       "hex": "#7D8389",
@@ -115,7 +109,7 @@ export const designTokens = {
       "r": 255,
       "g": 255,
       "b": 255,
-      "a": 0.09
+      "a": 0.12
     },
     "chart-sma": {
       "hex": "#1EC98A",
@@ -153,7 +147,7 @@ export const designTokens = {
       "r": 255,
       "g": 255,
       "b": 255,
-      "a": 0.09
+      "a": 0.12
     },
     "hair-2": {
       "r": 255,
@@ -188,8 +182,8 @@ export const designTokens = {
       "rgb24": 10133670
     },
     "on-accent": {
-      "hex": "#04201C",
-      "rgb24": 270364
+      "hex": "#000000",
+      "rgb24": 0
     },
     "status-add": {
       "hex": "#1EC98A",
@@ -212,12 +206,12 @@ export const designTokens = {
       "rgb24": 14725953
     },
     "surface": {
-      "hex": "#121417",
-      "rgb24": 1184791
+      "hex": "#101214",
+      "rgb24": 1053204
     },
     "surface-2": {
-      "hex": "#171A1E",
-      "rgb24": 1514014
+      "hex": "#16181C",
+      "rgb24": 1447964
     },
     "term-bg": {
       "hex": "#08090B",
@@ -254,8 +248,8 @@ export const designTokens = {
   },
   "light": {
     "accent": {
-      "hex": "#0C7C71",
-      "rgb24": 818289
+      "hex": "#14181B",
+      "rgb24": 1316891
     },
     "accent-digibase": {
       "hex": "#84878D",
@@ -266,12 +260,12 @@ export const designTokens = {
       "rgb24": 13944224
     },
     "accent-digibot": {
-      "hex": "#B87840",
-      "rgb24": 12089408
+      "hex": "#8A5A22",
+      "rgb24": 9067042
     },
     "accent-digichat": {
-      "hex": "#E2708A",
-      "rgb24": 14839946
+      "hex": "#B03A57",
+      "rgb24": 11549271
     },
     "accent-digidev": {
       "hex": "#6B9DFF",
@@ -290,8 +284,8 @@ export const designTokens = {
       "rgb24": 4690828
     },
     "accent-digillm": {
-      "hex": "#B8C95A",
-      "rgb24": 12110170
+      "hex": "#6B7A12",
+      "rgb24": 7043602
     },
     "accent-digiquant": {
       "hex": "#0E8C7F",
@@ -329,15 +323,9 @@ export const designTokens = {
       "hex": "#14181B",
       "rgb24": 1316891
     },
-    "accent-weak": {
-      "r": 12,
-      "g": 124,
-      "b": 113,
-      "a": 0.12
-    },
     "bg": {
-      "hex": "#FBFBF9",
-      "rgb24": 16514041
+      "hex": "#FFFFFF",
+      "rgb24": 16777215
     },
     "chart-axis": {
       "hex": "#666C73",
@@ -364,9 +352,9 @@ export const designTokens = {
       "rgb24": 1800590
     },
     "chart-grid": {
-      "r": 10,
-      "g": 15,
-      "b": 20,
+      "r": 0,
+      "g": 0,
+      "b": 0,
       "a": 0.1
     },
     "chart-sma": {
@@ -402,21 +390,21 @@ export const designTokens = {
       "rgb24": 11683118
     },
     "hair": {
-      "r": 10,
-      "g": 15,
-      "b": 20,
+      "r": 0,
+      "g": 0,
+      "b": 0,
       "a": 0.1
     },
     "hair-2": {
-      "r": 10,
-      "g": 15,
-      "b": 20,
+      "r": 0,
+      "g": 0,
+      "b": 0,
       "a": 0.18
     },
     "hair-strong": {
-      "r": 10,
-      "g": 15,
-      "b": 20,
+      "r": 0,
+      "g": 0,
+      "b": 0,
       "a": 0.18
     },
     "heat-ink": {
@@ -464,12 +452,12 @@ export const designTokens = {
       "rgb24": 9396768
     },
     "surface": {
-      "hex": "#FFFFFF",
-      "rgb24": 16777215
+      "hex": "#F5F5F7",
+      "rgb24": 16119287
     },
     "surface-2": {
-      "hex": "#F4F4F1",
-      "rgb24": 16053489
+      "hex": "#EDEDF0",
+      "rgb24": 15592944
     },
     "term-bg": {
       "hex": "#F1F0EB",

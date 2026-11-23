@@ -2,17 +2,17 @@
 name: digiweb
 description: The shared design system behind digithings.ai, digiquant.io, dashboard, and digichat.
 colors:
-  bg-canvas: "#0A0E0C"
-  surface: "#121417"
-  surface-raised: "#171A1E"
-  hairline: "rgba(255, 255, 255, 0.09)"
+  bg-canvas: "#000000"
+  surface: "#101214"
+  surface-raised: "#16181C"
+  hairline: "rgba(255, 255, 255, 0.12)"
   hairline-strong: "rgba(255, 255, 255, 0.15)"
   ink: "#ECEEF0"
   ink-soft: "#9AA0A6"
   ink-mute: "#6B7177"
   phosphor-teal: "#3DD6C4"
   phosphor-teal-weak: "rgba(61, 214, 196, 0.14)"
-  on-accent: "#04201C"
+  on-accent: "#000000"
   gain: "#3DD6C4"
   loss: "#E5533E"
   caution: "#E0B341"
@@ -102,6 +102,11 @@ components:
 
 **Creative North Star: "The Instrument Panel"**
 
+> **Current direction (2026-11-23):** grounds are pure `#000000` / `#FFFFFF` and the base
+> theme carries **no accent** — white, grey and black only. The palette below is updated for
+> that direction; the reasoning behind it lives in `docs/design/CURRENT_UI_LANGUAGE.md` and
+> the shipped values in `packages/ui/design/tokens.css`.
+
 digiweb reads as a cockpit, not a brochure. Monochrome is the resting state — black, white, and a three-step ink hierarchy — with color held in reserve as a signal, never spent as decoration. Every affordance from a button to a candlestick chart is built out of the same restrained kit: hairline borders, zero-radius controls, one mono type voice for claim/body/chrome, and serif only as a rare editorial escape hatch. The system does not perform enthusiasm; it reports state precisely and gets out of the way.
 
 ### Active blend — utilitarian terminal (v0.1 promoted)
@@ -137,7 +142,7 @@ digiweb explicitly rejects the AI-slop default aesthetic: no purple-to-blue grad
 The palette is intentionally narrow: three neutrals for text, three surfaces for depth, one accent, and two small semantic sets (money, diff) that are deliberately fenced off from the accent system so a scoped livery can never repaint a gain, a loss, or a code change.
 
 ### Primary
-- **Phosphor Teal** (`#3DD6C4` dark / `#0C7C71` light): the system's default accent — code-commented in the tokens file as "the terminal phosphor," it is digiquant's identity color and the monochrome livery's fallback. Used for focus rings, selected-state fills, chart identity lines, live/status, and anything reading "this is the live/default module" — **not** the primary marketing CTA fill (that is ink/paper). Spent sparingly by rule, never as a background wash. The light value was darkened from `#0E8C7F` on 2026-08-12 (WCAG 1.4.3): the lighter hex cleared only 4.14:1 for text/`--on-accent` use, under the 4.5:1 minimum. The per-module token `--accent-digiquant` deliberately stayed at the original `#0E8C7F`, since it is consumed as a *background* under a fixed dark `--on-accent`, a pairing that needs the opposite direction.
+- **Phosphor Teal** (`--accent-digiquant`; the dark/light pair lives in `tokens.css`): the digiquant module livery, used only inside its scope class. Since 2026-11-23 it is **not** a base-theme accent and never colours base chrome; the base theme's `--accent` resolves to `--ink`. Used for focus rings, selected-state fills, chart identity lines, live/status, and anything reading "this is the live/default module" — **not** the primary marketing CTA fill (that is ink/paper). Spent sparingly by rule, never as a background wash. The light value was darkened on 2026-08-12 (WCAG 1.4.3): the lighter hex cleared only 4.14:1 for text/`--on-accent` use, under the 4.5:1 minimum. The per-module token deliberately stays at the original darker value, since it is consumed as a *background* under a fixed dark `--on-accent`, a pairing that needs the opposite direction.
 
 ### Secondary — Module Liveries (opt-in, one at a time)
 - **Amber Gold** — digigraph (`#E5B765`)
@@ -157,14 +162,14 @@ The palette is intentionally narrow: three neutrals for text, three surfaces for
 **The Ledger Rule.** Gain/Loss are fixed to their own token (or, on the light theme, a bare literal) — never to `var(--accent)` — specifically so a livery switch, a scoped `.accent-*` class, or a theme flip can never repaint a P&L number. A module's identity color may be positive in tone and still not use Gain; only an actual signed financial read may.
 
 ### Neutral
-- **Canvas** (`#0A0E0C` dark / `#FBFBF9` light): page background.
-- **Surface** (`#121417` dark / `#FFFFFF` light): the standard card/panel fill.
-- **Surface Raised** (`#171A1E` dark / `#F4F4F1` light): a nested/secondary tier, used sparingly.
+- **Canvas** (`#000000` dark / `#FFFFFF` light): page background — pure.
+- **Surface** (`#101214` dark / `#F5F5F7` light): the standard card/panel fill. Both themes step *away* from the ground: up from black in dark, down from white in light.
+- **Surface Raised** (`#16181C` dark / `#EDEDF0` light): a nested/secondary tier, used sparingly.
 - **Ink** (`#ECEEF0` dark / `#14181B` light): primary text and values.
 - **Ink Soft** (`#9AA0A6` dark / `#5C636A` light): body copy, secondary reads.
 - **Ink Mute** (`#6B7177` dark / `#8A9097` light): micro-caps labels, placeholders, meta text.
-- **Hairline** (`rgba(255,255,255,.09)` dark / `rgba(10,15,20,.10)` light): the universal 1px border — this is the system's *only* depth cue on flat surfaces.
-- **Hairline Strong** (`rgba(255,255,255,.15)` dark / `rgba(10,15,20,.18)` light): the hover/emphasis weight of the same border.
+- **Hairline** (`rgba(255,255,255,.12)` dark / `rgba(0,0,0,.10)` light): the universal 1px border — this is the system's *only* depth cue on flat surfaces. The dark alpha stepped up from `.09` so both themes hold the same faintness ratio on pure grounds.
+- **Hairline Strong** (`rgba(255,255,255,.15)` dark / `rgba(0,0,0,.18)` light): the hover/emphasis weight of the same border.
 
 ### Fourth domain — Diff (code review only, never reused)
 - **Diff Add** (`#86C98F`) / **Diff Del** (`#E2929E`): a deliberately theme-invariant pastel pair used only for unified-diff washes, so a code change is never confused with a P&L read or a livery choice.
