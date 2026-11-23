@@ -11,7 +11,8 @@ _balance_path_metrics  — Sharpe + max drawdown from that balance series
 _extract_pnl           — parse account report -> (total_pnl, total_return_pct)
 _extract_perf_stats    — balance-path Sharpe/drawdown + balance-path returns series
 _build_result          — assemble BacktestResult from raw engine outputs
-_run_backtest_ohlcv    — orchestrates the above; writes tearsheet if requested
+_run_backtest_ohlcv    — runs the above in a spawned child (one engine per process)
+_run_backtest_ohlcv_impl — orchestrates the above; writes tearsheet if requested
 
 Sharpe and max drawdown come from the account-report balance path, NOT from the
 portfolio analyzer: ``analyzer.returns()`` holds one observation per *closed
@@ -748,7 +749,87 @@ def _build_result(
 # ---------------------------------------------------------------------------
 
 
+# NautilusTrader initialises its Rust logging once per interpreter (#1389): a
+# second ``BacktestEngine`` in the same process aborts it (SIGTRAP/exit 133).
+# Every engine therefore runs in its own child interpreter and the result is
+# pickled back (#297). The child is started with ``python -c`` rather than
+# ``multiprocessing``: a spawned child re-imports its ``__main__``, which both
+# re-runs unguarded scripts and would spawn again from a module-level call.
+#
+# ``DIGIQUANT_BACKTEST_CHILD=1`` marks a process that is already isolated: the
+# child sets it, and the unit suite sets it because those tests mock the engine
+# internals in-process.
+_BACKTEST_CHILD_ENV = "DIGIQUANT_BACKTEST_CHILD"
+
+_BACKTEST_CHILD_CODE = """
+import pickle
+import sys
+
+from digiquant.nautilus_runner import _run_backtest_ohlcv_impl
+
+result_path = sys.argv[1]
+kwargs = pickle.loads(sys.stdin.buffer.read())
+result = _run_backtest_ohlcv_impl(**kwargs)
+with open(result_path, "wb") as handle:
+    pickle.dump(result, handle)
+"""
+
+
 def _run_backtest_ohlcv(
+    ohlcv_df: pl.DataFrame,
+    symbol: str,
+    strategy_name: str,
+    symbols_echo: list[str],
+    tearsheet_path: str | Path | None = None,
+    strategy_params: dict | None = None,
+    full_tearsheet: bool = True,
+) -> BacktestResult | None:
+    """Run one Nautilus backtest in a child interpreter.
+
+    One engine per process is a hard Nautilus constraint (#1389); this wrapper
+    is what makes a second backtest — another symbol, another request, or a new
+    strategy in a long-lived server — survive instead of killing the caller.
+    """
+    kwargs = {
+        "ohlcv_df": ohlcv_df,
+        "symbol": symbol,
+        "strategy_name": strategy_name,
+        "symbols_echo": symbols_echo,
+        "tearsheet_path": str(tearsheet_path) if tearsheet_path is not None else None,
+        "strategy_params": strategy_params,
+        "full_tearsheet": full_tearsheet,
+    }
+    if os.environ.get(_BACKTEST_CHILD_ENV) == "1":
+        return _run_backtest_ohlcv_impl(**kwargs)
+
+    import pickle
+    import subprocess
+    import sys
+    import tempfile
+
+    payload = pickle.dumps(kwargs)
+    env = {**os.environ, _BACKTEST_CHILD_ENV: "1"}
+    handle, result_path = tempfile.mkstemp(prefix="digiquant-backtest-", suffix=".pkl")
+    os.close(handle)
+    try:
+        completed = subprocess.run(
+            [sys.executable, "-c", _BACKTEST_CHILD_CODE, result_path],
+            input=payload,
+            capture_output=True,
+            env=env,
+            check=False,
+        )
+        if completed.returncode != 0:
+            detail = (completed.stderr or b"").decode("utf-8", "replace").strip().splitlines()
+            tail = detail[-1] if detail else "no stderr"
+            raise RuntimeError(f"backtest child exited {completed.returncode}: {tail}")
+        with open(result_path, "rb") as result_file:
+            return pickle.load(result_file)
+    finally:
+        Path(result_path).unlink(missing_ok=True)
+
+
+def _run_backtest_ohlcv_impl(
     ohlcv_df: pl.DataFrame,
     symbol: str,
     strategy_name: str,
