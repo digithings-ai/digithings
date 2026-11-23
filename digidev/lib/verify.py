@@ -34,6 +34,10 @@ ARTIFACT = "artifact"
 _QUIET = (OK, SKIPPED)
 
 
+class InstalledGateError(Exception):
+    """An installed gate cannot be loaded or exercised. Not a bug: no traceback."""
+
+
 def finding(check, state, detail, path=""):
     return {"check": check, "state": state, "detail": detail, "path": str(path)}
 
@@ -113,11 +117,13 @@ def _store_findings(repo):
         if row["state"] == "crashed":
             out.append(finding("store", FAIL, f"run {row['run']} crashed; `digidev undo {row['run']}`", store.home()))
     files = store.mirrored(repo)
+    answers = store.home() / store.ANSWERS
     if not files:
-        out.append(finding("store", MISSING, f"digidev has written nothing under {repo}", store.home()))
+        # Informational: an untouched repo is the normal state, not a problem.
+        out.append(finding("store", SKIPPED, f"digidev has written nothing under {repo}", store.home()))
     elif store.answer(repo, "working_mode") is None:
-        out.append(finding("working_mode", MISSING, "no working mode recorded; found should not start without one",
-                           store.home() / store.ANSWERS))
+        out.append(finding("working_mode", MISSING,
+                           f"no working mode recorded at {answers}; found should not start without one", answers))
     return out, files
 
 
@@ -230,7 +236,10 @@ def _mutate_installed_gate(source):
 def gate_mutation(repo=None):
     installed = installed_gate(repo)
     if installed is not None:
-        return _mutate_installed_gate(installed)
+        try:
+            return _mutate_installed_gate(installed)
+        except (SyntaxError, ImportError, AttributeError, RuntimeError) as exc:
+            raise InstalledGateError(f"installed gate {installed} is unusable: {exc}") from None
     return _mutate_kit_gate()
 
 
@@ -327,7 +336,9 @@ def verify(repo, answer=None, mutation=False):
     moves = digidev_moves()
     out.extend(check_artifact(path, moves) for path in files)
     for item in probes.run(repo):
-        out.append(finding(item["probe"], FAIL, f"{item['severity']}: {item['message']}", item["path"]))
+        where = item["path"]
+        located = f"{where}: " if where else ""
+        out.append(finding(item["probe"], FAIL, f"{item['severity']}: {located}{item['message']}", where))
     out.extend(_gate(repo))
     if mutation:
         out.append(gate_mutation(repo))

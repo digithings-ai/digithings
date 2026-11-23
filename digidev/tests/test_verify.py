@@ -173,8 +173,9 @@ class TestVerifyArtifacts:
         repo = make_repo(home)
         findings = verify.verify(repo)
         store_findings = [item for item in findings if item["check"] == "store"]
-        assert [item["state"] for item in store_findings] == ["missing"]
+        assert [item["state"] for item in store_findings] == ["skipped"]
         assert "has written nothing under" in store_findings[0]["detail"]
+        assert str(repo) in store_findings[0]["detail"]
         assert states(findings) == []
 
     def test_a_store_with_nothing_under_this_repo_is_reported(self, home, tmp_path):
@@ -457,7 +458,7 @@ class TestRender:
         (repo / "AGENTS.md").write_text("# h\n\nSee `docs/agents/gone.md`.\n", encoding="utf-8")
         text = verify.render(verify.verify(repo))
         assert "checks:" in text
-        assert "stale [fail]: high:" in text
+        assert f"stale [fail]: high: {repo / 'AGENTS.md'}: " in text
 
     def test_a_clean_run_never_says_the_setup_is_good(self, home, tmp_path):
         repo = make_repo(home)

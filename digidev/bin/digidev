@@ -716,6 +716,9 @@ def main(argv=None):
         return code if isinstance(code, int) else 2
     try:
         return args.func(args)
+    except verify_mod.InstalledGateError as exc:
+        print(f"digidev: error: {exc}", file=sys.stderr)
+        return 1
     except UsageError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
