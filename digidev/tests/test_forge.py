@@ -282,3 +282,39 @@ def test_forge_list_open_pulls_returns_list():
     cfg = _forge.ForgeConfig(base_url="http://example.test", transport=t)
     result = _forge.list_open_pulls(cfg, "o", "r")
     assert result == [{"number": 1}, {"number": 2}]
+
+
+def _config(transport=None, token=None, base="http://forge.example.test"):
+    return _forge.ForgeConfig(base_url=base, token_provider=token, transport=transport)
+
+
+def test_pull_paths_refuse_unsafe_segments():
+    import pytest as _pytest
+
+    calls = []
+
+    class _Rec:
+        def __call__(self, request, timeout):
+            calls.append(request.full_url)
+            return 200, b"{}"
+
+    cfg = _config(transport=_Rec())
+    for bad in ("acme/widgets", "acme?x=1", "..", "acme#frag", "", "acme .git"):
+        with _pytest.raises(ValueError):
+            _forge.pull_state(cfg, bad, "widgets", 1)
+        with _pytest.raises(ValueError):
+            _forge.list_open_pulls(cfg, "acme", bad, 1)
+    assert calls == []
+
+
+def test_non_bytes_transport_bodies_are_coerced():
+    class _Str:
+        def __call__(self, request, timeout):
+            return 200, '{"ok": true}'
+
+    class _None:
+        def __call__(self, request, timeout):
+            return 204, None
+
+    assert _forge.get(_config(transport=_Str()), "/x") == (200, {"ok": True})
+    assert _forge.get(_config(transport=_None()), "/x") == (204, None)

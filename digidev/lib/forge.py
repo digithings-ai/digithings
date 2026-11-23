@@ -9,6 +9,7 @@ credential through ``token_provider``.
 from __future__ import annotations
 
 import json
+import re
 import typing
 import urllib.error
 import urllib.request
@@ -40,6 +41,17 @@ def _default_transport(request: urllib.request.Request, timeout: float) -> tuple
             return response.getcode(), response.read()
     except urllib.error.HTTPError as exc:
         return exc.code, exc.read()
+
+
+_SEGMENT = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def _segment(name: str, value: object) -> str:
+    """Validate one URL path segment (owner or repo); refuse anything else."""
+    text = value if isinstance(value, str) else ""
+    if not text or not _SEGMENT.match(text) or ".." in text or text.endswith(".git"):
+        raise ValueError(f"{name} must be one plain path segment, got {value!r}")
+    return text
 
 
 def _parse_body(raw: bytes) -> object:
@@ -85,7 +97,11 @@ def api(
     except (urllib.error.URLError, OSError, TimeoutError) as exc:
         raise ForgeError(0, f"transport: {exc}") from exc
 
-    return status, _parse_body(raw if isinstance(raw, (bytes, bytearray)) else bytes(raw))
+    if raw is None:
+        raw = b""
+    elif isinstance(raw, str):
+        raw = raw.encode("utf-8")
+    return status, _parse_body(bytes(raw))
 
 
 def get(config: ForgeConfig, path: str) -> tuple[int, object]:
@@ -100,7 +116,10 @@ def post(config: ForgeConfig, path: str, payload: dict) -> tuple[int, object]:
 
 def pull_state(config: ForgeConfig, owner: str, repo: str, number: int) -> dict:
     """Fetch one pull request and return its normalised state."""
-    status, data = get(config, f"/api/v1/repos/{owner}/{repo}/pulls/{number}")
+    status, data = get(
+        config,
+        f"/api/v1/repos/{_segment('owner', owner)}/{_segment('repo', repo)}/pulls/{int(number)}",
+    )
     if not isinstance(data, dict):
         raise ForgeError(status, "pull state response is not an object")
     head = data.get("head")
@@ -123,7 +142,8 @@ def list_open_pulls(
     """List open pull requests for ``owner/repo``, page by page."""
     _status, data = get(
         config,
-        f"/api/v1/repos/{owner}/{repo}/pulls?state=open&limit={limit}&page={page}",
+        f"/api/v1/repos/{_segment('owner', owner)}/{_segment('repo', repo)}"
+        f"/pulls?state=open&limit={int(limit)}&page={int(page)}",
     )
     if not isinstance(data, list):
         return []
