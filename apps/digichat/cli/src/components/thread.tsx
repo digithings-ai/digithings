@@ -14,7 +14,7 @@ import { MarkdownText } from "@assistant-ui/react-ink-markdown";
 const UserMessage = () => (
   <MessagePrimitive.Root>
     <Box marginBottom={1}>
-      <Text bold color="green">
+      <Text bold>
         You:{" "}
       </Text>
       <MessagePrimitive.Content
@@ -27,7 +27,7 @@ const UserMessage = () => (
 const AssistantMessage = () => (
   <MessagePrimitive.Root>
     <Box flexDirection="column" marginBottom={1}>
-      <Text bold color="blue">
+      <Text bold>
         AI:
       </Text>
       <MessagePrimitive.Content
