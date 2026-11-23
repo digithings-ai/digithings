@@ -6,7 +6,7 @@ the prefix list is empty - a configuration mistake sanctions nothing rather
 than everything. The writer asks the predicate before it touches disk, so a
 refusal leaves the existing bytes exactly as they were.
 
-L6b port of the private primitive; every fact it needs is injected.
+Port of the private primitive; every fact it needs is injected.
 """
 
 import sys
@@ -137,3 +137,26 @@ def test_the_module_carries_no_house_paths_or_org_constants():
     assert "/Users/" not in source
     assert "~/" not in source
     assert "digithings" not in source.lower()
+
+def test_a_prefix_equal_to_the_root_sanctions_the_whole_root(tree):
+    root, _ = tree
+    built = sanctioned_write.WritePolicy(root=root, prefixes=(Path("."),))
+    assert sanctioned_write.check(root / "tools" / "gate.py", built)["allowed"] is True
+
+
+def test_a_prefix_that_is_a_file_sanctions_nothing(tree):
+    root, _ = tree
+    (root / "lanes" / "file.md").write_text("x", encoding="utf-8")
+    built = sanctioned_write.WritePolicy(root=root, prefixes=(Path("lanes/file.md"),))
+    assert sanctioned_write.check(root / "lanes" / "file.md" / "child.md", built)["allowed"] is False
+
+
+def test_the_root_itself_is_allowed_only_under_matching_prefix_semantics(tree):
+    root, _ = tree
+    assert sanctioned_write.check(root, policy(root, "lanes"))["allowed"] is False
+    assert sanctioned_write.check(root, sanctioned_write.WritePolicy(root=root, prefixes=(Path("."),)))["allowed"] is True
+
+
+def test_a_missing_root_is_refused(tmp_path):
+    missing = tmp_path / "absent"
+    assert sanctioned_write.check(missing / "lanes" / "x.md", policy(missing, "lanes"))["allowed"] is False

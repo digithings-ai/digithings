@@ -6,10 +6,13 @@ The contract, in the order the decision is made:
      symlink or a `..` segment is judged by where it actually lands.
   2. Root containment is decided first. A path outside the root is refused
      before any prefix is consulted, so a matching directory name in another
-     tree never sanctions a write.
+     tree never sanctions a write. The root must resolve to an existing
+     directory; a missing or unresolvable root sanctions nothing.
   3. The resolved path must sit under one of the injected prefix directories.
-     A prefix that is absolute or that climbs out with `..` is discarded; one
-     that resolves outside the root sanctions nothing.
+     A prefix that is absolute, that climbs out with `..`, or that does not
+     resolve to an existing directory is discarded; one that resolves outside
+     the root sanctions nothing. A prefix equal to the root (for example `"."`)
+     sanctions the root's own files.
   4. An empty or missing prefix list refuses everything. A configuration
      mistake fails closed rather than granting the whole root.
 
@@ -86,7 +89,7 @@ def _verdict(allowed: bool, path: str, reason: str) -> dict:
 def check(target, policy: WritePolicy) -> dict:
     """Is `target` sanctioned? Returns `{allowed, path, reason}`; writes nothing."""
     base = _resolve(Path(policy.root))
-    if base is None:
+    if base is None or not base.is_dir():
         return _verdict(False, str(target), UNRESOLVED)
 
     path = Path(target)
@@ -104,11 +107,11 @@ def check(target, policy: WritePolicy) -> dict:
 
     for rel in policy.prefixes:
         directory = _resolve(base / rel)
-        if directory is None:
+        if directory is None or not directory.is_dir():
             continue
         if directory != base and base not in directory.parents:
             continue
-        if directory in resolved.parents:
+        if directory == resolved or directory in resolved.parents:
             return _verdict(True, str(resolved), ALLOWED)
 
     return _verdict(False, str(resolved), NOT_UNDER_PREFIX)
@@ -128,7 +131,7 @@ class Writer:
 
         path = Path(verdict["path"])
         path.parent.mkdir(parents=True, exist_ok=True)
-        mode = path.stat().st_mode if path.exists() else None
+        mode = path.stat().st_mode & 0o777 if path.exists() else None
         payload = data if isinstance(data, bytes) else str(data).encode("utf-8")
         self.atomic(path, payload, mode=mode)
         return {"written": True, "path": str(path), "reason": WRITTEN}
