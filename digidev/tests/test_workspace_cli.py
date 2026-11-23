@@ -2,8 +2,9 @@
 
 Dry-run is the default and is proven here the only way it can be: run the
 command, then show the tree is byte-identical. `check`/`doctor` report and
-never write; the other three engines arrive in later leaves, so they still
-exit 2 with the leaf that implements them.
+never write; `compact` and `update` run their engines; `tune` still exits 2
+with the leaf that implements it. Where the fixture has no git repository the
+`update` verb reports that it cannot check rather than guessing.
 """
 
 import json
@@ -25,9 +26,9 @@ SUBCOMMANDS = {
     "tune": "L5",
 }
 
-# L2 implemented compact, so it no longer refuses with its leaf. The other
-# three keep the skeleton contract until their engines land.
-SKELETON = ("update", "check", "tune")
+# L2 implemented compact and L4 implemented update, so they no longer refuse
+# with their leaf. `tune` keeps the skeleton contract until L5 lands.
+SKELETON = ("tune",)
 
 # The rules the product must never carry. Tests live outside this list.
 FORBIDDEN = [
@@ -136,7 +137,7 @@ def test_doctor_is_check_with_the_report_flags_on(cli, workspace):
 
 
 def test_every_subcommand_accepts_all_common_flags(cli, workspace):
-    for name in ("update", "tune"):
+    for name in ("tune",):
         result = cli(
             name,
             "--workspace",
@@ -168,6 +169,24 @@ def test_every_subcommand_accepts_all_common_flags(cli, workspace):
     assert payload["workspace"] == str(workspace.resolve())
     assert payload["clean"] is True
 
+    # update runs its engine now: the fixture has no git repository, so the
+    # flags are accepted and the verb reports that it cannot check.
+    result = cli(
+        "update",
+        "--workspace",
+        workspace,
+        "--dry-run",
+        "--json",
+        "--budget",
+        "policy=60",
+        "--quiet",
+    )
+    assert result.returncode == 2, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["command"] == "update"
+    assert payload["mode"] == "dry-run"
+    assert payload["upstream"]["state"] == "cannot-check"
+
     # compact runs its engine now; the same flags must still be accepted.
     result = cli(
         "compact", "--workspace", workspace, "--dry-run", "--json", "--budget", "policy=60", "--quiet"
@@ -181,11 +200,16 @@ def test_every_subcommand_accepts_all_common_flags(cli, workspace):
 
 def test_no_flags_writes_nothing_and_exits_2(cli, workspace):
     before = snapshot(workspace)
-    for name in ("update", "tune"):
+    for name in ("tune",):
         result = cli(name, cwd=workspace)
         assert result.returncode == 2, result.stderr
         assert "not implemented yet" in result.stderr
         assert snapshot(workspace) == before, f"{name} wrote to the tree"
+
+    result = cli("update", cwd=workspace)
+    assert result.returncode == 2, result.stderr
+    assert "cannot check" in result.stdout
+    assert snapshot(workspace) == before, "update wrote to the tree"
 
     # compact's fixture is inside budget, so it reports clean and still writes nothing.
     result = cli("compact", "--workspace", workspace)
@@ -204,17 +228,19 @@ def test_check_and_doctor_write_nothing(cli, workspace):
 def test_dry_run_is_the_default_in_json(cli, workspace):
     result = cli("update", "--workspace", workspace, "--json")
     payload = json.loads(result.stdout)
-    assert payload["dry_run"] is True
-    assert "not implemented yet" in result.stderr
+    assert payload["mode"] == "dry-run"
     assert result.returncode == 2
 
 
-def test_apply_is_opt_in_and_still_refused_until_its_leaf(cli, workspace):
+def test_apply_is_opt_in_and_refuses_when_the_check_cannot_run(cli, workspace):
+    before = snapshot(workspace)
     result = cli("update", "--workspace", workspace, "--apply", "--json")
     payload = json.loads(result.stdout)
-    assert payload["dry_run"] is False
+    assert payload["mode"] == "apply"
+    assert payload["status"] == "cannot-check"
     assert result.returncode == 2
-    assert "not implemented yet" in result.stderr
+    assert "cannot check the upstream" in result.stderr
+    assert snapshot(workspace) == before
 
 
 def test_workspace_flag_finds_the_fixture_config(cli, workspace):
@@ -259,6 +285,7 @@ def test_new_source_carries_no_model_ids_clients_or_secrets():
     sources = [
         ROOT / "lib" / "config.py",
         ROOT / "lib" / "cli_workspace.py",
+        ROOT / "lib" / "update.py",
     ]
     offenders = []
     for source in sources:
