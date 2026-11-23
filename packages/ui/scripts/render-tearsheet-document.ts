@@ -13,19 +13,27 @@
  *     --fixture <payload.json> --out <dir> \
  *     [--strategies prof-adams-rsps] [--name update] [--chrome <path>]
  *
+ * The paper adapter's own output directory is accepted directly — no manual
+ * reshaping between the two leaves:
+ *   bun packages/ui/scripts/render-tearsheet-document.ts \
+ *     --adapter <dir with portfolio.json + books/*.json> --out <dir>
+ * (the `fromTearsheetData` bridge in document-model.ts does the mapping).
+ *
  * Output: <out>/<name>.html (kept for inspection) and <out>/<name>.pdf.
- * The payload stays read-only: the sqlite → JSON adapter (from_paper_book)
- * is a separate leaf; this script never touches a database.
+ * The payload stays read-only: this script never touches a database.
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import {
   buildTearsheetDocument,
+  fromTearsheetData,
   TearsheetDocument,
+  type PaperBookJson,
+  type PaperPortfolioJson,
   type TearsheetDocumentPayload,
 } from "../src/components/finance-tearsheet/index";
 
@@ -36,7 +44,8 @@ const CHROME_DEFAULT =
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 
 interface Args {
-  fixture: string;
+  fixture?: string;
+  adapter?: string;
   out: string;
   strategies?: string[];
   name: string;
@@ -48,13 +57,17 @@ function parseArgs(argv: string[]): Args {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--fixture") out.fixture = argv[++i];
+    else if (a === "--adapter") out.adapter = argv[++i];
     else if (a === "--out") out.out = argv[++i];
     else if (a === "--name") out.name = argv[++i];
     else if (a === "--chrome") out.chrome = argv[++i];
     else if (a === "--strategies") out.strategies = (argv[++i] ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     else throw new Error(`unknown argument: ${a}`);
   }
-  if (!out.fixture) throw new Error("--fixture <payload.json> is required");
+  if (!out.fixture && !out.adapter) {
+    throw new Error("--fixture <payload.json> or --adapter <dir> is required");
+  }
+  if (out.fixture && out.adapter) throw new Error("pass --fixture or --adapter, not both");
   if (!out.out) throw new Error("--out <dir> is required");
   out.chrome = out.chrome ?? CHROME_DEFAULT;
   return out as Args;
@@ -64,9 +77,28 @@ function readCss(rel: string): string {
   return readFileSync(resolve(UI, rel), "utf8");
 }
 
+/** Read the paper adapter's output directory: portfolio.json + books/*.json. */
+function readAdapterDir(dir: string): TearsheetDocumentPayload {
+  const root = resolve(dir);
+  const portfolio = JSON.parse(
+    readFileSync(join(root, "portfolio.json"), "utf8"),
+  ) as PaperPortfolioJson;
+  const booksDir = join(root, "books");
+  const books = readdirSync(booksDir)
+    .filter((f) => f.endsWith(".json"))
+    .sort()
+    .map((f) => JSON.parse(readFileSync(join(booksDir, f), "utf8")) as PaperBookJson);
+  if (books.length === 0) {
+    throw new Error(`adapter dir has no books/*.json: ${booksDir}`);
+  }
+  return fromTearsheetData({ portfolio, books });
+}
+
 function main(): void {
   const args = parseArgs(process.argv.slice(2));
-  const payload = JSON.parse(readFileSync(args.fixture, "utf8")) as TearsheetDocumentPayload;
+  const payload = args.adapter
+    ? readAdapterDir(args.adapter)
+    : (JSON.parse(readFileSync(args.fixture!, "utf8")) as TearsheetDocumentPayload);
 
   // Optional page filter: the payload carries every book; an update may
   // render a subset (the 2-page evidence render is portfolio + one book).

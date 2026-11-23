@@ -6,9 +6,12 @@ channel: ``paper_account`` (cash / positions / ``equity_start``), ``paper_equity
 in the repo reads that shape, so this module is the one seam between the paper
 store and the tearsheet contract (``tearsheet_data.TearsheetData``, schema 1.4).
 
-Read-only, always. The store is opened ``mode=ro`` with ``PRAGMA query_only``, so
-pointing this at a live container file cannot write to it, create a ``-wal``
-sibling, or block the runner's writer.
+Read-only, always. The store is opened ``mode=ro&immutable=1`` with ``PRAGMA
+query_only``, so reading it cannot write to it, create a ``-wal``/``-shm``
+sibling, or take a lock on the runner's writer. ``immutable=1`` is only sound for
+a snapshot copy that no writer holds open — which is the lane's discipline — so a
+copy that still carries uncheckpointed WAL frames is refused rather than read
+stale (see :func:`_readonly_connect`).
 
 Honesty rules carried from ``tearsheet_stats`` / mirror-bot's tear sheet:
 
@@ -69,6 +72,7 @@ __all__ = [
     "MIN_RETURN_ROWS",
     "PAPER_BOOKS",
     "PaperBook",
+    "UncheckpointedWalError",
     "build_paper_portfolio",
     "emit_paper_tearsheets",
     "from_paper_book",
@@ -91,6 +95,10 @@ ANN = 365
 ALLOCATION_POLICY_KEYS = ("allocation_policy", "allocator_policy", "sizing_policy")
 #: Decimals kept on every emitted float (hash stability, not display).
 DECIMALS = 6
+
+
+class UncheckpointedWalError(RuntimeError):
+    """The snapshot still holds WAL frames that an immutable read would skip."""
 
 
 # ── store reading ────────────────────────────────────────────────────────────
@@ -126,10 +134,29 @@ class PaperBook:
 
 
 def _readonly_connect(db_path: str | Path) -> sqlite3.Connection:
+    """Open a snapshot store for reading without touching it.
+
+    ``mode=ro&immutable=1`` is the only URI form that provably creates no
+    ``-wal``/``-shm`` sidecar: SQLite skips locking and the WAL index entirely,
+    so a WAL-mode snapshot (which is what the runner's export leaves behind) reads
+    cleanly with the directory byte-identical afterwards.
+
+    ``immutable=1`` also means SQLite will NOT replay a ``-wal`` sibling. Reading
+    such a copy would silently report the pre-WAL figures, so a copy that still
+    carries uncheckpointed frames is refused: it has to be re-exported through
+    the writer (``sqlite3 .backup`` / ``VACUUM INTO``), which checkpoints first.
+    """
     path = Path(db_path).expanduser()
     if not path.is_file():
         raise FileNotFoundError(f"paper store not found: {path}")
-    conn = sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro", uri=True)
+    wal = path.with_name(path.name + "-wal")
+    if wal.is_file() and wal.stat().st_size > 0:
+        raise UncheckpointedWalError(
+            f"paper store {path.name} carries {wal.stat().st_size} bytes of uncheckpointed "
+            "WAL; immutable read would miss them — re-export the snapshot "
+            "(sqlite3 .backup / VACUUM INTO), do not read the live -wal"
+        )
+    conn = sqlite3.connect(f"file:{quote(path.as_posix())}?mode=ro&immutable=1", uri=True)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA query_only = ON")
     return conn
@@ -146,6 +173,20 @@ def _columns(conn: sqlite3.Connection, table: str) -> tuple[str, ...]:
     if not _table_exists(conn, table):
         return ()
     return tuple(str(r["name"]) for r in conn.execute(f"PRAGMA table_info({table})"))
+
+
+def _order_clause(conn: sqlite3.Connection, table: str, *preferred: str) -> str:
+    """``ORDER BY`` over the tie-break columns ``table`` actually has.
+
+    The runner's tables carry ``id``; a store that predates it, or a hand-built
+    fixture, may not — ordering by a column that is absent is an
+    ``OperationalError``, not a fallback, so the clause is built from the schema.
+    Returns ``""`` when the table has none of the preferred keys (callers still
+    order deterministically from the Python side).
+    """
+    columns = _columns(conn, table)
+    keys = [name for name in preferred if name in columns]
+    return f" ORDER BY {', '.join(keys)}" if keys else ""
 
 
 def _kv_get(conn: sqlite3.Connection, key: str) -> Any:
@@ -201,10 +242,10 @@ def read_paper_book(
         if _table_exists(conn, "paper_trades"):
             # ``id`` is the runner's rowid alias; a store that predates it (or a
             # hand-built fixture) still reads, ordered by timestamp alone.
-            order = "ts_ms, id" if "id" in _columns(conn, "paper_trades") else "ts_ms"
             for r in conn.execute(
                 "SELECT ts_ms, symbol, side, size, px, fee FROM paper_trades "
-                f"WHERE strategy_id = ? AND mode = ? ORDER BY {order}",
+                "WHERE strategy_id = ? AND mode = ?"
+                f"{_order_clause(conn, 'paper_trades', 'ts_ms', 'id')}",
                 (strategy_id, mode),
             ):
                 fills.append(
@@ -277,14 +318,16 @@ def _read_closed_pnls(
     if "pnl" in _columns(conn, "paper_trades"):
         rows = conn.execute(
             "SELECT pnl FROM paper_trades "
-            "WHERE strategy_id = ? AND mode = ? AND pnl IS NOT NULL ORDER BY ts_ms, id",
+            "WHERE strategy_id = ? AND mode = ? AND pnl IS NOT NULL"
+            f"{_order_clause(conn, 'paper_trades', 'ts_ms', 'id')}",
             (strategy_id, mode),
         ).fetchall()
         return tuple(float(r["pnl"]) for r in rows)
     if _table_exists(conn, "paper_closed_trades"):
         rows = conn.execute(
             "SELECT pnl FROM paper_closed_trades "
-            "WHERE strategy_id = ? AND mode = ? AND pnl IS NOT NULL ORDER BY ts_ms",
+            "WHERE strategy_id = ? AND mode = ? AND pnl IS NOT NULL"
+            f"{_order_clause(conn, 'paper_closed_trades', 'ts_ms', 'id')}",
             (strategy_id, mode),
         ).fetchall()
         return tuple(float(r["pnl"]) for r in rows)
@@ -1073,7 +1116,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             mode=args.mode,
             generated_at=args.generated_at,
         )
-    except FileNotFoundError as exc:
+    except (FileNotFoundError, UncheckpointedWalError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     for name in sorted(digests):

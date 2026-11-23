@@ -145,12 +145,16 @@ export function PortfolioPage({ model }: { model: PortfolioPageModel }) {
         <h3 className="td-slabel">Allocation</h3>
         <div className="td-alloc">
           <div className="td-pt">Allocation · current sleeve</div>
-          <div className="td-alloc-bar">
-            <div style={{ width: `${model.allocation.barPct}%` }} />
-          </div>
-          <div>
-            {model.allocation.cashPct.toFixed(0)}% cash · {model.allocation.deployedPct.toFixed(0)}% deployed
-          </div>
+          {model.allocation.barPct !== null ? (
+            <div className="td-alloc-bar">
+              <div style={{ width: `${model.allocation.barPct}%` }} />
+            </div>
+          ) : null}
+          {model.allocation.cashPct !== null && model.allocation.deployedPct !== null ? (
+            <div>
+              {model.allocation.cashPct.toFixed(0)}% cash · {model.allocation.deployedPct.toFixed(0)}% deployed
+            </div>
+          ) : null}
           {model.allocation.note ? <p className="td-note">{model.allocation.note}</p> : null}
         </div>
       </section>

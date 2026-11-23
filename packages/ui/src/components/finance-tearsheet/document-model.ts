@@ -43,7 +43,12 @@ export interface PaperFill {
   side: "buy" | "sell";
   size: number;
   price: number;
-  fee: number;
+  /**
+   * Execution fee in USD, or null when the payload does not carry one
+   * (TearsheetData 1.4 trade records have no fee field). Null renders as an
+   * em dash, never as a zero.
+   */
+  fee: number | null;
 }
 
 /** One book's tearsheet payload — TearsheetData 1.4 keys + paper extensions. */
@@ -63,7 +68,8 @@ export interface TearsheetDocumentStrategy {
   mode?: string;
   initial_capital: number;
   final_equity: number;
-  cash: number;
+  /** Unmarked cash; null when the payload does not carry it (renders as —). */
+  cash: number | null;
   /** Traded universe symbols (the page subtitle lists them). */
   symbols?: string[];
   equity_curve: { t: string; v: number }[];
@@ -117,8 +123,17 @@ export interface TearsheetDocumentPortfolio {
   sortino_ratio?: number | null;
   max_drawdown_pct?: number | null;
   books: PortfolioBook[];
-  allocation: { cash_pct: number; deployed_pct: number; note: string };
-  health: { mode: string; network: string; ticks: number; failures: number; image: string };
+  /**
+   * Allocation split, or nulls when the payload does not record one — the
+   * paper adapter omits the block when the store holds no sizing policy.
+   * Null never becomes a made-up 100/0 bar.
+   */
+  allocation: { cash_pct: number | null; deployed_pct: number | null; note: string };
+  /**
+   * Runner health. `ticks`/`failures` are null when the payload does not
+   * report them (the paper adapter reads a snapshot, not the runner).
+   */
+  health: { mode: string; network: string; ticks: number | null; failures: number | null; image: string };
   /** Batched-alerts line ("none" or a count/list) for the Alerts & health box. */
   alerts_batched: string;
   events?: {
@@ -224,7 +239,12 @@ export interface PortfolioPageModel {
   bookRelatives: DocumentSeriesRef[];
   strategyTable: DocumentTableSpec;
   riskMatrix: DocumentRiskMatrix;
-  allocation: { cashPct: number; deployedPct: number; barPct: number; note: string };
+  allocation: {
+    cashPct: number | null;
+    deployedPct: number | null;
+    barPct: number | null;
+    note: string;
+  };
   healthRows: { label: string; value: string }[];
   events: string | null;
   footnote: string;
@@ -433,24 +453,33 @@ export function buildStrategyDocumentPage(s: TearsheetDocumentStrategy): Strateg
       f.side.toUpperCase(),
       String(f.size),
       String(f.price),
-      f.fee.toFixed(4),
+      f.fee === null ? DASH : f.fee.toFixed(4),
     ],
     tone: f.side === "buy" ? "pos" : "neg",
   }));
-  const totalFee = (s.paper_fills ?? []).reduce((a, f) => a + f.fee, 0);
+  const knownFees = (s.paper_fills ?? []).filter(
+    (f): f is PaperFill & { fee: number } => typeof f.fee === "number",
+  );
+  const totalFee = knownFees.reduce((a, f) => a + f.fee, 0);
+  const allFeesKnown = knownFees.length === (s.paper_fills ?? []).length;
   const fills: DocumentTableSpec | null =
     fillsRows.length > 0
       ? {
           columns: ["Time (UTC)", "Symbol", "Side", "Size", "Price", "Fee $"],
           rows: fillsRows,
-          foot: `net of fees — total fees ${totalFee.toFixed(4)} USD · ${fillsRows.length} fills`,
+          foot:
+            (allFeesKnown
+              ? `net of fees — total fees ${totalFee.toFixed(4)} USD`
+              : "fees not carried by the payload — shown as —") +
+            ` · ${fillsRows.length} fills`,
         }
       : null;
 
   const symbols = s.symbols ?? [];
+  const cashText = s.cash === null || s.cash === undefined ? DASH : `$${fmtUsd(s.cash)}`;
   const subtitle =
     `${symbols.length} symbol${symbols.length === 1 ? "" : "s"}: ${symbols.join(" ")}` +
-    ` · cash $${fmtUsd(s.cash)} · positions ${positions.legs} leg${positions.legs === 1 ? "" : "s"}`;
+    ` · cash ${cashText} · positions ${positions.legs} leg${positions.legs === 1 ? "" : "s"}`;
 
   const footnote =
     `${rows} equity row${rows === 1 ? "" : "s"}` +
@@ -489,7 +518,11 @@ function combinedSeries(books: PortfolioBook[]): StrategySheetPoint[] {
       byDate.set(p.t, (byDate.get(p.t) ?? 0) + p.v);
     }
   }
-  return [...byDate.entries()].map(([t, v]) => ({ t, v }));
+  // Date-sorted and deterministic: Map insertion order follows whichever book
+  // was read first, which is not a series order a chart or a day change may use.
+  return [...byDate.entries()]
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([t, v]) => ({ t, v }));
 }
 
 /** The portfolio page — combined view + per-book rows, all gates applied. */
@@ -509,14 +542,16 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
 
   const kpis: DocumentKpi[] = [
     kpi("Book value", `$${fmtUsd(bookValue)}`, { sub: `sum of ${p.books.length} books` }),
-    kpi("Day", dayUsd === null ? "$0.00" : fmtSignedUsd(dayUsd), {
-      sub: dayPct === null ? "0.00% · flat" : fmtPctSigned(dayPct),
+    kpi("Day", dayUsd === null ? DASH : fmtSignedUsd(dayUsd), {
+      sub: dayPct === null ? DASH : fmtPctSigned(dayPct),
     }),
     kpi("Return since start", fmtPctSigned(retPct), {
       sub: retPct === null ? undefined : `${fmtSignedUsd(bookValue - start)} USD`,
       tone: toneOf(retPct),
     }),
-    kpi("Gross exposure", `$${fmtUsd(p.gross_exposure_usd)}`, { sub: "flat · 0 legs" }),
+    kpi("Gross exposure", `$${fmtUsd(p.gross_exposure_usd)}`, {
+      sub: `${p.books.reduce((a, b) => a + b.legs, 0)} legs`,
+    }),
     kpi("Strategies", String(p.books.length), { sub: "paper books" }),
   ];
 
@@ -620,7 +655,13 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
 
   const healthRows = [
     { label: "runner", value: `${p.health.mode} · ${p.health.network}` },
-    { label: "ticks / failures", value: `${p.health.ticks} / ${p.health.failures}` },
+    {
+      label: "ticks / failures",
+      value:
+        p.health.ticks === null || p.health.failures === null
+          ? DASH
+          : `${p.health.ticks} / ${p.health.failures}`,
+    },
     { label: "image", value: p.health.image },
     { label: "alerts batched since last update", value: p.alerts_batched },
   ];
@@ -659,6 +700,322 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
     footnote,
   };
 }
+
+/* --------------------------------------------------------------------------
+ * Bridge: digiquant paper adapter (TearsheetData 1.4) → document payload
+ * ------------------------------------------------------------------------ */
+
+/**
+ * One metric as the adapter emits it: value, availability, and why it is
+ * missing. The unit is the metric's own — percentage points for `*_pct`,
+ * a raw ratio for Sharpe/Sortino/Calmar/profit factor, USD for money.
+ */
+export interface PaperMetricEnvelope {
+  value: number | null;
+  available: boolean;
+  reason: string | null;
+  detail: string;
+  n: number | null;
+  need: number | null;
+  coverage?: { start: string; end: string; rows: number } | null;
+}
+
+/** One `TearsheetData` trade record — for the adapter, always a paper fill. */
+export interface PaperTradeRecord {
+  n: number;
+  direction: string;
+  entry_label: string;
+  entry_date: string;
+  entry_price: number;
+  qty: number;
+  exit_reason: string;
+  pnl?: number;
+}
+
+/** `books/<id>.json` — one book exactly as `from_paper_book` writes it. */
+export interface PaperBookJson {
+  schema_version?: string;
+  strategy: string;
+  symbol: string;
+  short?: string | null;
+  engine?: string | null;
+  mode?: string | null;
+  generated_at?: string;
+  data_source?: string;
+  period_start?: string;
+  period_end?: string;
+  initial_capital: number;
+  final_equity: number;
+  net_profit?: number;
+  net_profit_pct?: number | null;
+  max_drawdown_pct?: number | null;
+  sharpe_ratio?: number | null;
+  sortino_ratio?: number | null;
+  calmar_ratio?: number | null;
+  profit_factor?: number | null;
+  win_rate_pct?: number | null;
+  total_trades: number;
+  equity_curve: { t: string; v: number }[];
+  drawdown_curve?: { t: string; v: number }[];
+  trades?: PaperTradeRecord[];
+  notes?: string[];
+  current_signal?: { position?: string; entry_label?: string; last_signal_date?: string } | null;
+}
+
+/** One `portfolio.json` book row — the adapter's aggregate entry per book. */
+export interface PaperPortfolioBook {
+  strategy: string;
+  symbol: string;
+  initial_capital: number;
+  final_equity: number;
+  net_profit: number;
+  net_profit_pct: number | null;
+  max_drawdown_pct: number | null;
+  total_trades: number;
+  fills: number;
+  equity_rows: number;
+  coverage: { start: string; end: string; rows: number };
+  metrics: Record<string, PaperMetricEnvelope>;
+}
+
+/** `portfolio.json` — `build_paper_portfolio`'s artifact. */
+export interface PaperPortfolioJson {
+  schema_version: string;
+  artifact: string;
+  mode: string;
+  generated_at: string;
+  data_source: string;
+  books: PaperPortfolioBook[];
+  portfolio: {
+    book_count: number;
+    initial_capital: number;
+    final_equity: number;
+    aggregate_basis: string;
+    coverage: { start: string; end: string; rows: number };
+    equity_curve: { t: string; v: number }[];
+    metrics: Record<string, PaperMetricEnvelope>;
+  };
+  warnings: string[];
+  allocation?: { policy: string; source_key: string; record?: unknown } | null;
+}
+
+/** The adapter's whole output directory: `portfolio.json` + one JSON per book. */
+export interface PaperTearsheetBundle {
+  portfolio: PaperPortfolioJson;
+  books: PaperBookJson[];
+}
+
+const _num = (v: unknown): number | null =>
+  typeof v === "number" && Number.isFinite(v) ? v : null;
+
+/** Percentage points → fraction; the document model's unit for returns. */
+const _pctPointsToFraction = (v: unknown): number | null => {
+  const n = _num(v);
+  return n === null ? null : n / 100;
+};
+
+/** An envelope's value, or null when the adapter says it is unavailable. */
+const _envelopeValue = (m: PaperMetricEnvelope | undefined): number | null =>
+  m && m.available ? _num(m.value) : null;
+
+/** Short column label for the risk matrix: the adapter's `short`, else symbol, else id tail. */
+function paperShortLabel(strategy: string, symbol?: string | null, short?: string | null): string {
+  if (short && short.trim()) return short.trim();
+  const sym = (symbol ?? "").trim();
+  if (sym && sym !== "MULTI") return sym;
+  const tail = strategy.split(/[-_]/).filter(Boolean).pop() ?? strategy;
+  return tail.toUpperCase();
+}
+
+/**
+ * Days every book reports — the adapter's `common_days_all_books` basis. An
+ * empty curve on any book makes the basis empty, exactly as the Python
+ * aggregate does (no forward fill, no partial sums).
+ */
+function commonDays(curves: { t: string }[][]): Set<string> {
+  if (curves.length === 0 || curves.some((c) => c.length === 0)) return new Set();
+  const sets = curves.map((c) => new Set(c.map((p) => p.t)));
+  const [first, ...rest] = sets;
+  return new Set([...first].filter((t) => rest.every((s) => s.has(t))));
+}
+
+/**
+ * Adapt the digiquant paper adapter's emitted artifacts into the document
+ * payload this renderer consumes. The adapter's contract is NOT redefined
+ * here: every field is mapped, missing values stay missing (null → em dash),
+ * and the only arithmetic is the unit conversion the two sides disagree on.
+ *
+ * Mapping (adapter → document):
+ *   books/<id>.json strategy            → strategy / PortfolioBook.id
+ *   symbol | short | id tail            → PortfolioBook.short, page title
+ *   initial_capital                     → initial_capital, PortfolioBook.equity_start
+ *   final_equity                        → final_equity, PortfolioBook.equity
+ *   net_profit_pct      (pp)            → net_profit_pct / 100 (fraction)
+ *   max_drawdown_pct    (pp)            → max_drawdown_pct / 100 (fraction)
+ *   drawdown_curve[].v  (pp)            → drawdown_curve[].v / 100 (fraction)
+ *   equity_curve[].v    (USD)           → equity_curve[].v (USD, unchanged)
+ *   volatility envelope (pp)            → volatility_pct (pp, unchanged)
+ *   sharpe/sortino/calmar/profit_factor → same key (ratio, unchanged)
+ *   total_trades                        → total_trades / PortfolioBook.trades
+ *   trades[]                            → paper_fills[] (fee: null — not carried)
+ *   portfolio.equity_curve (common day) → the combined series' day change
+ *   portfolio.metrics                   → portfolio page ratios
+ *   warnings[]                          → alerts_batched line
+ *   allocation block                    → allocation note; split only if recorded
+ *   — (not in the contract)             → health ticks/failures/network: null
+ */
+export function fromTearsheetData(
+  bundle: PaperTearsheetBundle,
+  opts: { title?: string; modeLine?: string; asOf?: string } = {},
+): TearsheetDocumentPayload {
+  const p = bundle.portfolio;
+  const byId = new Map(bundle.books.map((b) => [b.strategy, b]));
+  const curves = p.books.map((e) => byId.get(e.strategy)?.equity_curve ?? []);
+  const common = commonDays(curves);
+  const agg = finitePoints(p.portfolio.equity_curve).filter((pt) => common.has(pt.t));
+  const dayPct =
+    agg.length >= 2 && agg[agg.length - 2].v > 0
+      ? agg[agg.length - 1].v / agg[agg.length - 2].v - 1
+      : null;
+
+  const books: PortfolioBook[] = p.books.map((entry) => {
+    const file = byId.get(entry.strategy);
+    return {
+      id: entry.strategy,
+      short: paperShortLabel(entry.strategy, entry.symbol, file?.short ?? null),
+      equity_start: entry.initial_capital,
+      equity: entry.final_equity,
+      return_pct: _pctPointsToFraction(entry.net_profit_pct ?? file?.net_profit_pct),
+      max_drawdown_pct: _pctPointsToFraction(entry.max_drawdown_pct ?? file?.max_drawdown_pct),
+      // TearsheetData carries no position marks, so no USD gross is asserted.
+      gross_usd: 0,
+      legs: 0,
+      trades: entry.total_trades,
+      status: entry.fills > 0 ? "traded" : "flat",
+      points: finitePoints(file?.equity_curve).filter((pt) => common.has(pt.t)),
+    };
+  });
+
+  const strategies: TearsheetDocumentStrategy[] = p.books.map((entry) => {
+    const file = byId.get(entry.strategy);
+    const flat = (file?.current_signal?.position ?? "flat") === "flat";
+    const trades = file?.trades ?? [];
+    const traded = [...new Set(trades.map((t) => t.entry_label).filter(Boolean))];
+    const symbol = (file?.symbol ?? entry.symbol ?? "").trim();
+    return {
+      strategy: entry.strategy,
+      symbol,
+      label: entry.strategy,
+      short: paperShortLabel(entry.strategy, entry.symbol, file?.short ?? null),
+      schema_version: file?.schema_version ?? p.schema_version,
+      generated_at: file?.generated_at ?? p.generated_at,
+      period_start: file?.period_start,
+      period_end: file?.period_end,
+      engine: file?.engine ?? "paper",
+      mode: "paper",
+      initial_capital: entry.initial_capital,
+      final_equity: entry.final_equity,
+      // A flat book's equity is cash (nothing is marked); otherwise the
+      // contract carries no cash figure, so it is not asserted.
+      cash: flat ? entry.final_equity : null,
+      symbols: traded.length > 0 ? traded : symbol && symbol !== "MULTI" ? [symbol] : [],
+      equity_curve: finitePoints(file?.equity_curve),
+      drawdown_curve: finitePoints(file?.drawdown_curve).map((pt) => ({
+        t: pt.t,
+        v: _pctPointsToFraction(pt.v) ?? 0,
+      })),
+      net_profit_pct: _pctPointsToFraction(entry.net_profit_pct ?? file?.net_profit_pct),
+      max_drawdown_pct: _pctPointsToFraction(entry.max_drawdown_pct ?? file?.max_drawdown_pct),
+      volatility_pct: _envelopeValue(entry.metrics.volatility),
+      sharpe_ratio: _envelopeValue(entry.metrics.sharpe) ?? file?.sharpe_ratio ?? null,
+      sortino_ratio: _envelopeValue(entry.metrics.sortino) ?? file?.sortino_ratio ?? null,
+      calmar_ratio: file?.calmar_ratio ?? null,
+      profit_factor: file?.profit_factor ?? null,
+      win_rate_pct: _envelopeValue(entry.metrics.win_rate) ?? file?.win_rate_pct ?? null,
+      total_trades: entry.total_trades,
+      paper_fills: trades.map((t) => ({
+        t: t.entry_date,
+        symbol: t.entry_label,
+        side: t.direction === "short" ? ("sell" as const) : ("buy" as const),
+        size: t.qty,
+        price: t.entry_price,
+        fee: null,
+      })),
+      positions: { legs: 0, gross_usd: 0 },
+      notes: file?.notes ?? [],
+    };
+  });
+
+  const allocRecord = p.allocation?.record as Record<string, unknown> | undefined;
+  const cashPct = _num(allocRecord?.cash_pct);
+  const deployedPct = _num(allocRecord?.deployed_pct);
+  const allocation = p.allocation
+    ? {
+        cash_pct: cashPct,
+        deployed_pct: deployedPct,
+        note:
+          `sizing policy from kv.${p.allocation.source_key}: ${p.allocation.policy}` +
+          (cashPct === null || deployedPct === null
+            ? " — the store records no cash/deployed split, so none is shown"
+            : ""),
+      }
+    : {
+        cash_pct: null,
+        deployed_pct: null,
+        note: "allocation omitted: the store records no runtime sizing policy — no sizing split is asserted",
+      };
+
+  const coverage = p.portfolio.coverage;
+  const basis =
+    p.portfolio.aggregate_basis === "common_days_all_books"
+      ? "days every book reports"
+      : p.portfolio.aggregate_basis;
+  const asOfDate = coverage.end || (p.generated_at || "").slice(0, 10);
+  const asOf = opts.asOf ?? (asOfDate ? `${asOfDate} close` : "unknown close");
+
+  return {
+    schema_version: "1.4-doc",
+    title: opts.title ?? "DIGIQUANT · PAPER UPDATE",
+    as_of: asOf,
+    mode_line: opts.modeLine ?? "PAPER MODE · NO LIVE CAPITAL",
+    generated_at: p.generated_at,
+    provenance: `${p.data_source} · TearsheetData ${p.schema_version} via fromTearsheetData`,
+    portfolio: {
+      title: "Full portfolio",
+      subtitle: `${p.books.length} paper book${p.books.length === 1 ? "" : "s"} · combined on ${basis}`,
+      badge: (p.mode || "paper").toUpperCase(),
+      initial_capital: p.portfolio.initial_capital,
+      final_equity: p.portfolio.final_equity,
+      day_pct: dayPct,
+      gross_exposure_usd: 0,
+      volatility_pct: _envelopeValue(p.portfolio.metrics.volatility),
+      sharpe_ratio: _envelopeValue(p.portfolio.metrics.sharpe),
+      sortino_ratio: _envelopeValue(p.portfolio.metrics.sortino),
+      max_drawdown_pct: _pctPointsToFraction(
+        _envelopeValue(p.portfolio.metrics.max_drawdown),
+      ),
+      books,
+      allocation,
+      health: {
+        mode: p.mode || "paper",
+        network: "not reported",
+        ticks: null,
+        failures: null,
+        image: "not reported",
+      },
+      alerts_batched: p.warnings.length > 0 ? p.warnings.join(" · ") : "none",
+      events: null,
+      footnote:
+        `combined = sum of ${p.books.length} book${p.books.length === 1 ? "" : "s"} on ${basis}` +
+        (coverage.start ? ` (${coverage.start}…${coverage.end}, ${coverage.rows} day${coverage.rows === 1 ? "" : "s"})` : "") +
+        " · no forward fill" +
+        " · return & drawdown need 2 common days; volatility / Sharpe / Sortino need 30" +
+        " · win rate needs per-trade pnl — paper fills have none",
+    },
+    strategies,
+  };
+}
+
 
 /* --------------------------------------------------------------------------
  * Document builder — PAGE ORDER: portfolio first, then per-strategy pages.

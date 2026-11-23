@@ -25,9 +25,11 @@ from digiquant.tearsheet_paper import (
     MIN_RATIO_ROWS,
     MIN_RETURN_ROWS,
     PAPER_BOOKS,
+    UncheckpointedWalError,
     build_paper_portfolio,
     emit_paper_tearsheets,
     from_paper_book,
+    read_paper_book,
 )
 
 REPO = Path(__file__).resolve().parents[2]
@@ -361,6 +363,45 @@ def test_profit_factor_is_dash_without_a_losing_trade(tmp_path):
     assert metrics["profit_factor"]["reason"] == "no_losses"
 
 
+def test_closed_pnl_reads_from_an_idless_paper_trades_table(tmp_path):
+    """The adapter accepts a fill table without the runner's ``id`` column.
+
+    ``_read_closed_pnls`` used to hard-code ``ORDER BY ts_ms, id``; on such a
+    table that was an ``OperationalError``, not a fallback.
+    """
+    path = tmp_path / "idless.sqlite"
+    conn = sqlite3.connect(path)
+    conn.execute(
+        "CREATE TABLE paper_trades (ts_ms INTEGER, mode TEXT, symbol TEXT, side TEXT, "
+        "size REAL, px REAL, fee REAL, strategy_id TEXT, pnl REAL)"
+    )
+    rows = [
+        (
+            _at_ms(DAYS[0]) + i * 1000,
+            "paper",
+            "BTC",
+            "buy",
+            0.01,
+            91000.0,
+            0.1,
+            "btc-long-short",
+            pnl,
+        )
+        for i, pnl in enumerate([2.0, -1.0] * 6)
+    ]
+    # Insert out of time order: the read must still come back sorted by ts_ms.
+    conn.executemany("INSERT INTO paper_trades VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", rows[::-1])
+    conn.commit()
+    conn.close()
+
+    book = read_paper_book(path, "btc-long-short")
+    assert book.closed_pnls == tuple(pnl for _, _, _, _, _, _, _, _, pnl in rows)
+    sheet = from_paper_book(path, "btc-long-short")
+    assert sheet.total_trades == 12
+    assert sheet.win_rate_pct == pytest.approx(50.0)
+    assert sheet.overall.win_rate_n == 12
+
+
 # ── 5. empty and off-mode books ──────────────────────────────────────────────
 
 
@@ -485,6 +526,70 @@ def test_store_is_never_written(tmp_path, live_like):
     assert snapshot() == before
     assert not (tmp_path / "main.sqlite-wal").exists()
     assert not (tmp_path / "main.sqlite-shm").exists()
+
+
+def _journal_mode_from_header(path: Path) -> int:
+    """Byte 18 of the sqlite header: 1 = rollback journal, 2 = WAL."""
+    return path.read_bytes()[18]
+
+
+def _wal_snapshot(path: Path) -> None:
+    """A WAL-mode store at rest: header says WAL, no -wal sibling left behind."""
+    s = Store(path)
+    _flat_books(s)
+    s.fills("prof-adams-rsps", RSPS_FILLS)
+    s.conn.execute("PRAGMA journal_mode = WAL")
+    s.conn.commit()
+    s.close()
+    assert _journal_mode_from_header(path) == 2
+
+
+def test_wal_snapshot_read_creates_no_sidecars_and_keeps_mtime(tmp_path):
+    """The guarantee the review refused on: a WAL-mode store stays untouched.
+
+    ``mode=ro`` alone makes SQLite create ``-wal``/``-shm`` on a WAL database.
+    ``immutable=1`` skips locking and the WAL index, so the directory must be
+    byte-identical after a full read.
+    """
+    path = tmp_path / "wal.sqlite"
+    _wal_snapshot(path)
+
+    def snapshot() -> dict[str, tuple[int, int]]:
+        return {
+            p.name: (p.stat().st_mtime_ns, p.stat().st_size)
+            for p in tmp_path.iterdir()
+            if p.is_file()
+        }
+
+    before = snapshot()
+    emit_paper_tearsheets(path, tmp_path / "out")
+    build_paper_portfolio(path)
+    assert snapshot() == before
+    assert not (tmp_path / "wal.sqlite-wal").exists()
+    assert not (tmp_path / "wal.sqlite-shm").exists()
+
+
+def test_wal_snapshot_with_uncheckpointed_frames_is_refused(tmp_path):
+    """An immutable read cannot see WAL frames — fail loudly, never read stale."""
+    path = tmp_path / "wal-live.sqlite"
+    s = Store(path)
+    _flat_books(s)
+    s.conn.execute("PRAGMA journal_mode = WAL")
+    s.conn.execute(
+        "INSERT INTO paper_equity (strategy_id, day, mode, at_ms, equity_usd, net_flow_usd) "
+        "VALUES ('prof-adams-rsps', '2026-11-23', 'paper', 1795010400425, 1.0, 0.0)"
+    )
+    s.conn.commit()
+    try:
+        wal = tmp_path / "wal-live.sqlite-wal"
+        assert wal.is_file() and wal.stat().st_size > 0
+        with pytest.raises(UncheckpointedWalError, match="uncheckpointed WAL"):
+            from_paper_book(path, "prof-adams-rsps")
+        res = _cli("--db", str(path), "--out", str(tmp_path / "out"))
+        assert res.returncode == 2, res.stderr
+        assert "uncheckpointed WAL" in res.stderr
+    finally:
+        s.close()
 
 
 # ── 9. CLI ───────────────────────────────────────────────────────────────────
