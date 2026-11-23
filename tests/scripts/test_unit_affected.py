@@ -55,3 +55,33 @@ def test_scripts_ci_maps_to_tests_scripts():
     mode, paths, _ = ua.classify(["scripts/ci/unit_affected.py"])
     assert mode == "affected"
     assert paths == ["tests/scripts"]
+
+
+def test_digidev_tests_carry_no_unit_markers_and_are_split_out():
+    """digidev/tests has no @pytest.mark.unit, so `-m unit` selects nothing (exit 5).
+
+    The light workflow must therefore run that path without the marker, and
+    every other mapped path with it.
+    """
+    mode, paths, _ = ua.classify(["digidev/lib/config.py"])
+    assert mode == "affected"
+    marked, plain = ua.split_marked(paths)
+    assert plain == ["digidev/tests"]
+    assert marked == []
+
+    mode, paths, _ = ua.classify(["tests/db/test_x.py", "digidev/lib/config.py"])
+    assert mode == "affected"
+    marked, plain = ua.split_marked(paths)
+    assert "tests/db" in marked
+    assert "digidev/tests" in plain
+
+
+def test_the_light_workflow_uses_the_split_outputs():
+    text = (ROOT / ".forgejo" / "workflows" / "public-ci-light.yml").read_text()
+    assert "pytest_paths_marked" in text
+    assert "pytest_paths_plain" in text
+
+
+def test_the_light_workflow_keeps_the_licence_gate_unittest_branch():
+    text = (ROOT / ".forgejo" / "workflows" / "public-ci-light.yml").read_text()
+    assert "unittest discover -s ci/licence-gate" in text
