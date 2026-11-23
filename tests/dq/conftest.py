@@ -32,6 +32,21 @@ SKIP_NATIVE_CRASH = pytest.mark.skipif(
     reason="Real Nautilus engine aborts as a second in-process engine (exit 134) — see #42",
 )
 
+
+@pytest.fixture(autouse=True)
+def _in_process_backtests(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep engine mocking possible: run backtests in this process.
+
+    Production isolates every Nautilus engine in a spawned child (#297), so a
+    second backtest no longer aborts the process. These unit tests patch engine
+    internals (``_build_engine``, ``_extract_perf_stats``), which only exist
+    in-process, so the suite opts back into the in-process path. The isolation
+    itself is covered by ``tests/dq/test_nautilus_repeat_engine.py``, which
+    removes this variable.
+    """
+    monkeypatch.setenv("DIGIQUANT_BACKTEST_CHILD", "1")
+
+
 # Skip collection of modules that transitively import nautilus_trader when the
 # extra isn't installed (CI excludes [nautilus] due to SIGABRT — see #42).
 # Runtime-level `SKIP_NATIVE_CRASH` fires too late; collection must short-circuit.
@@ -73,4 +88,3 @@ def _dq_data_root(monkeypatch: pytest.MonkeyPatch) -> None:
     data) sets the variable later via pytest, so the explicit value wins.
     """
     monkeypatch.setenv("DIGIQUANT_DATA_ROOT", tempfile.gettempdir())
-

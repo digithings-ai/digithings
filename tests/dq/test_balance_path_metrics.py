@@ -86,14 +86,17 @@ def _legacy_per_trade_sharpe(analyzer_returns) -> float:
     return mean / math.sqrt(variance) * math.sqrt(252.0)
 
 
-def _run_real(strategy_name: str, symbol: str):
-    """Run one real backtest, capturing the account report and per-trade series.
+def _child_run_case(strategy_name: str, symbol: str):
+    """Run one real backtest inside a spawned child and return its evidence.
 
-    The per-trade analyzer series is only reachable through the engine that
-    ``run_backtest`` disposes of, so ``_extract_perf_stats`` is wrapped to keep
-    references to both the report and the analyzer before teardown.
+    ``nautilus_runner`` isolates every engine in its own child interpreter
+    (#297), so an in-process spy here would never fire. The child runs the
+    engine itself (``DIGIQUANT_BACKTEST_CHILD=1`` keeps it in this process) and
+    returns the result plus the pre-teardown account report and per-trade
+    series.
     """
-    pytest.importorskip("nautilus_trader")
+    import os
+
     import digiquant.nautilus_runner as runner
     from digiquant.backtest import run_backtest
     from nautilus_trader.model import Venue
@@ -110,11 +113,28 @@ def _run_real(strategy_name: str, symbol: str):
     with tempfile.TemporaryDirectory() as tmp:
         df.write_csv(Path(tmp) / f"{symbol}.csv")
         runner._extract_perf_stats = _spy
+        os.environ["DIGIQUANT_BACKTEST_CHILD"] = "1"
         try:
             result = run_backtest(strategy_name=strategy_name, symbols=[symbol], data_dir=tmp)
         finally:
             runner._extract_perf_stats = original
     return result, captured["account_report"], captured["analyzer_returns"]
+
+
+def _run_real(strategy_name: str, symbol: str):
+    """Run one real backtest, capturing the account report and per-trade series.
+
+    The per-trade analyzer series is only reachable through the engine that
+    ``run_backtest`` disposes of, so ``_extract_perf_stats`` is wrapped to keep
+    references to both the report and the analyzer before teardown. That has to
+    happen inside the engine's own process (see ``_child_run_case``).
+    """
+    pytest.importorskip("nautilus_trader")
+    import multiprocessing
+
+    ctx = multiprocessing.get_context("spawn")
+    with ctx.Pool(processes=1) as pool:
+        return pool.apply(_child_run_case, (strategy_name, symbol))
 
 
 def _run_pair(strategy_name: str, symbol: str):
