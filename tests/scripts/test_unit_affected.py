@@ -36,10 +36,10 @@ def test_mapped_digidev():
 
 
 def test_unmapped_fail_closed():
-    mode, paths, unmapped = ua.classify(["apps/mystery/widget.ts"])
+    mode, paths, unmapped = ua.classify(["mystery/widget.ts"])
     assert mode == "unmapped"
     assert paths == []
-    assert unmapped == ["apps/mystery/widget.ts"]
+    assert unmapped == ["mystery/widget.ts"]
 
 
 def test_workflow_changes_are_docs_for_unit():
@@ -85,3 +85,35 @@ def test_the_light_workflow_uses_the_split_outputs():
 def test_the_light_workflow_keeps_the_licence_gate_unittest_branch():
     text = (ROOT / ".forgejo" / "workflows" / "public-ci-light.yml").read_text()
     assert "unittest discover -s ci/licence-gate" in text
+
+
+def test_js_apps_packages_and_config_need_no_python_unit():
+    """CI hygiene (2026-11-23): JS and stack config are covered by the web lane.
+
+    apps/, packages/, config/ and docker-compose.yml map to NO pytest
+    selectors, so a PR touching only them is docs-like for unit-affected. Any
+    other unmapped path stays fail-closed.
+    """
+    for path in (
+        "apps/digichat/src/lib/x.ts",
+        "packages/ui/src/button.tsx",
+        "config/litellm.yaml",
+        "docker-compose.yml",
+    ):
+        mode, paths, unmapped = ua.classify([path])
+        assert mode == "docs", path
+        assert paths == [], path
+        assert unmapped == [], path
+
+
+def test_config_plus_code_still_runs_only_the_code_suite():
+    mode, paths, _ = ua.classify(["config/litellm.yaml", "digidev/lib/config.py"])
+    assert mode == "affected"
+    assert paths == ["digidev/tests"]
+
+
+def test_other_unmapped_paths_stay_fail_closed():
+    mode, paths, unmapped = ua.classify(["mystery/widget.ts"])
+    assert mode == "unmapped"
+    assert paths == []
+    assert unmapped == ["mystery/widget.ts"]
