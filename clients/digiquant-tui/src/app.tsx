@@ -27,7 +27,7 @@ import { StrategiesPages } from "./pages/strategies";
 import { deskForPath, loadManifest } from "./manifest";
 import { railLine, stepRailCols, RAIL_COLS_DEFAULT } from "./rail";
 import { readBlock, type ReadResult } from "./read";
-import { ACCENT, BG, DANGER, DOWN, HAIR, HAIR_STRONG, INK, MUTE, SOFT, UP, WARN, WASH } from "./theme";
+import { BG, DANGER, DOWN, HAIR, HAIR_STRONG, INK, MUTE, SOFT, SOLID, UP, WARN, WASH } from "./theme";
 import { asOfStatus, stateLines, stateTone } from "./format";
 
 const STATUS = process.env.DQ_TUI_STATUS;
@@ -62,7 +62,7 @@ function PixelMark() {
           {[...line].map((ch, col) => {
             const glinting = glint !== null && glint.row === row && glint.col === col;
             const fg = glinting
-              ? ACCENT
+              ? INK
               : revealing && ch !== " "
                 ? markDirection(row, col) === "up"
                   ? UP
@@ -92,7 +92,7 @@ function DeskList({
   onPick: (id: string) => void;
 }) {
   return (
-    <box width="100%" border borderColor={HAIR_STRONG} backgroundColor={BG} flexDirection="column">
+    <box width="100%" border borderColor={HAIR_STRONG} backgroundColor={SOLID} flexDirection="column">
       {deskChoices(manifest).map((choice, index) => {
         const on = index === cursor;
         const here = choice.id === current;
@@ -104,7 +104,7 @@ function DeskList({
             onMouseDown={() => onPick(choice.id)}
           >
             <box height={1} paddingLeft={1} paddingRight={1} overflow="hidden">
-              <text fg={on || here ? ACCENT : INK}>{`${here ? "▸ " : "  "}${choice.label}`}</text>
+              <text fg={on || here ? INK : SOFT}>{`${here ? "▸ " : "  "}${choice.label}`}</text>
             </box>
             <box height={1} paddingLeft={1} paddingRight={1} overflow="hidden">
               <text fg={MUTE}>{choice.blurb}</text>
@@ -127,13 +127,13 @@ function PathHits({
 }) {
   if (hits.length === 0) {
     return (
-      <box height={1} paddingLeft={1} border borderColor={HAIR_STRONG} backgroundColor={BG}>
+      <box height={1} paddingLeft={1} border borderColor={HAIR_STRONG} backgroundColor={SOLID}>
         <text fg={MUTE}>no matching pages</text>
       </box>
     );
   }
   return (
-    <box width="100%" border borderColor={HAIR_STRONG} backgroundColor={BG} flexDirection="column">
+    <box width="100%" border borderColor={HAIR_STRONG} backgroundColor={SOLID} flexDirection="column">
       {hits.map((item, index) => (
         <box
           key={item.path}
@@ -145,7 +145,7 @@ function PathHits({
           overflow="hidden"
           onMouseDown={() => onPick(item.path)}
         >
-          <text fg={index === selected ? ACCENT : INK}>{item.path}</text>
+          <text fg={index === selected ? INK : SOFT}>{item.path}</text>
           <box flexGrow={1} />
           <text fg={MUTE}>{item.label}</text>
         </box>
@@ -614,7 +614,7 @@ export function App({ initialManifest }: AppProps = {}) {
                 </box>
               ) : (
                 <box key={row.path} height={1} paddingLeft={1} paddingRight={1} backgroundColor={row.path === path ? WASH : BG}>
-                  <text fg={row.path === path ? ACCENT : SOFT}>{railLine(row)}</text>
+                  <text fg={row.path === path ? INK : SOFT}>{railLine(row)}</text>
                 </box>
               ),
             )
@@ -633,7 +633,7 @@ export function App({ initialManifest }: AppProps = {}) {
                   backgroundColor={thread.id === chatActive ? WASH : BG}
                   onMouseDown={() => setChatActive(thread.id)}
                 >
-                  <text fg={thread.id === chatActive ? ACCENT : SOFT}>{`▸ ${thread.title}`}</text>
+                  <text fg={thread.id === chatActive ? INK : SOFT}>{`▸ ${thread.title}`}</text>
                 </box>
               ))}
             </box>
@@ -655,7 +655,7 @@ export function App({ initialManifest }: AppProps = {}) {
                 const on = index === shownFocus;
                 const state = stateTone(status);
                 const border =
-                  on ? ACCENT : state === "danger" ? DANGER : state === "warn" ? WARN : HAIR;
+                  on ? INK : state === "danger" ? DANGER : state === "warn" ? WARN : HAIR;
                 return (
                   <box
                     key={placement.id}
@@ -667,7 +667,7 @@ export function App({ initialManifest }: AppProps = {}) {
                     border
                     borderColor={border}
                     title={def.title}
-                    titleColor={on ? ACCENT : MUTE}
+                    titleColor={on ? INK : MUTE}
                     bottomTitle={asOfStatus(def.route, read?.asOf, read?.dataAsOf).label}
                     overflow="hidden"
                     zIndex={on ? 1 : 0}
@@ -681,7 +681,7 @@ export function App({ initialManifest }: AppProps = {}) {
           )}
           </box>
           {mode === "path" ? (
-            <box position="absolute" top={0} left={0} width="100%" zIndex={8} backgroundColor={BG}>
+            <box position="absolute" top={0} left={0} width="100%" zIndex={8} backgroundColor={SOLID}>
               <PathHits hits={hits} selected={selectedHit} onPick={openHit} />
             </box>
           ) : null}
