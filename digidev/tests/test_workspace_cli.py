@@ -1,8 +1,9 @@
 """The four workspace-maintenance subcommands, as an agent types them.
 
 Dry-run is the default and is proven here the only way it can be: run the
-command, then show the tree is byte-identical. The engines arrive in later
-leaves, so every command exits 2 with the leaf that implements it.
+command, then show the tree is byte-identical. `check`/`doctor` report and
+never write; the other three engines arrive in later leaves, so they still
+exit 2 with the leaf that implements them.
 """
 
 import json
@@ -122,14 +123,16 @@ def test_each_subcommand_has_its_own_help_with_the_common_flags(cli):
         assert "workspace" in result.stdout.lower()
 
 
-def test_doctor_is_an_alias_of_check(cli, workspace):
+def test_doctor_is_check_with_the_report_flags_on(cli, workspace):
     result = cli("doctor", "--workspace", workspace, "--json")
-    assert result.returncode == 2
-    assert json.loads(result.stdout)["command"] == "check"
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert payload["clean"] is True
+    assert set(payload["counts"]) == {"links", "stale", "budget", "drift", "unsanctioned"}
 
 
 def test_every_subcommand_accepts_all_common_flags(cli, workspace):
-    for name in SUBCOMMANDS:
+    for name in ("compact", "update", "tune"):
         result = cli(
             name,
             "--workspace",
@@ -146,13 +149,36 @@ def test_every_subcommand_accepts_all_common_flags(cli, workspace):
         assert payload["dry_run"] is True
         assert payload["config"]["budgets"]["policy"] == 60
 
+    result = cli(
+        "check",
+        "--workspace",
+        workspace,
+        "--dry-run",
+        "--json",
+        "--budget",
+        "policy=60",
+        "--quiet",
+    )
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["workspace"] == str(workspace.resolve())
+    assert payload["clean"] is True
+
 
 def test_no_flags_writes_nothing_and_exits_2(cli, workspace):
     before = snapshot(workspace)
-    for name in (*SUBCOMMANDS, "doctor"):
+    for name in ("compact", "update", "tune"):
         result = cli(name, cwd=workspace)
         assert result.returncode == 2, result.stderr
         assert "not implemented yet" in result.stderr
+        assert snapshot(workspace) == before, f"{name} wrote to the tree"
+
+
+def test_check_and_doctor_write_nothing(cli, workspace):
+    before = snapshot(workspace)
+    for name in ("check", "doctor"):
+        result = cli(name, cwd=workspace)
+        assert result.returncode == 0, result.stderr
         assert snapshot(workspace) == before, f"{name} wrote to the tree"
 
 
@@ -187,7 +213,7 @@ def test_ancestor_discovery_finds_the_config_from_a_nested_directory(cli, worksp
     result = cli("check", "--json", cwd=nested)
     payload = json.loads(result.stdout)
     assert payload["workspace"] == str(workspace.resolve())
-    assert result.returncode == 2
+    assert result.returncode == 0
 
 
 def test_missing_config_exits_2_and_names_what_to_create(cli, tmp_path):
