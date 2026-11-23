@@ -11,8 +11,8 @@
     {"name": "digivault", "version": "0.1.0", "extras": ["service"], "path": "digivault"}
   ],
   "npm": [
-    {"name": "@digithings-ai/ui", "version": "0.3.0", "workspace": "packages/ui", "reason": "public package"},
-    {"name": "@digithings-ai/catalog", "version": "0.1.1", "workspace": "packages/catalog", "reason": "public package"},
+    {"name": "@digithings-ai/ui", "version": "0.1.0", "workspace": "packages/ui", "reason": "public package"},
+    {"name": "@digithings-ai/catalog", "version": "0.1.0", "workspace": "packages/catalog", "reason": "public package"},
     {"name": "@digithings-ai/perf-math", "version": "0.1.0", "workspace": "packages/perf-math", "reason": "closure of workspace dependency of @digithings-ai/ui"},
     {"name": "@digiquant-io/contract", "version": "0.1.0", "workspace": "packages/contract", "reason": "public package"}
   ],
