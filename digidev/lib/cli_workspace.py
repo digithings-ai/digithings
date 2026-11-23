@@ -4,10 +4,10 @@ Four subcommands share one surface and one config: `compact`, `update`,
 `check` (alias `doctor`) and `tune`. Dry-run is the default; `--apply` is the
 only way to ask for a write.
 
-`check` is implemented by `check.py`; `doctor` is the same engine with
-`--verbose --explain` already on. The other three are still skeletons: each
-resolves and reports its config, then refuses with the leaf that will
-implement it.
+`compact` is implemented by `compact.py`; `check` by `check.py`, and `doctor`
+is the same engine with `--verbose --explain` already on. `update` and `tune`
+are still skeletons: each resolves and reports its config, then refuses with
+the leaf that will implement it.
 """
 
 from __future__ import annotations
@@ -16,6 +16,7 @@ import json
 import sys
 
 import check
+import compact
 
 import config
 
@@ -103,17 +104,18 @@ def cmd_check(args):
 
 
 def cmd_workspace(args):
-    """Resolve the workspace, report it, and refuse until the engine leaf lands."""
+    """Resolve the workspace, run the engine or refuse until its leaf lands."""
     command = args.workspace_command
-    message = f"digidev {command}: not implemented yet (leaf {args.leaf})"
     try:
         cfg = config.load(args.workspace, budgets=args.budget)
     except config.ConfigError as exc:
-        if args.json:
-            print(json.dumps({"command": command, "error": str(exc)}, indent=2, sort_keys=True))
-        print(f"error: {exc}", file=sys.stderr)
+        _error(command, args.json, str(exc))
         return 2
 
+    if command == "compact":
+        return _compact(args, cfg)
+
+    message = f"digidev {command}: not implemented yet (leaf {args.leaf})"
     if args.json:
         print(
             json.dumps(
@@ -135,3 +137,72 @@ def cmd_workspace(args):
         print(f"config     {cfg.source}: instruction root {cfg.instruction_root}")
     print(message, file=sys.stderr)
     return 2
+
+
+def _error(command, as_json, message, **extra):
+    if as_json:
+        payload = {"command": command, "error": message}
+        payload.update(extra)
+        print(json.dumps(payload, indent=2, sort_keys=True))
+    print(f"error: {message}", file=sys.stderr)
+
+
+def _render_compact(plan, applied, dry_run):
+    for entry in plan["files"]:
+        mark = "OVER" if entry["file"] in plan["over_budget"] else "ok"
+        before, after = entry["before"], entry["after"]
+        print(
+            f"{entry['file']}  {before['lines']} -> {after['lines']} lines, "
+            f"{before['bytes']} -> {after['bytes']} bytes  ({mark})"
+        )
+        diff = plan["diffs"].get(entry["file"])
+        if diff:
+            print(diff, end="" if diff.endswith("\n") else "\n")
+        for kept in entry["kept_over_budget"]:
+            print(f"  kept, over budget: line {kept['line']}: {kept['text']}")
+    if dry_run:
+        print("dry-run: nothing written (pass --apply to write)")
+    else:
+        print(f"applied: {len(applied)} file(s)")
+
+
+def _compact(args, cfg):
+    try:
+        plan = compact.plan_workspace(cfg)
+    except compact.CompactError as exc:
+        _error("compact", args.json, str(exc), dry_run=bool(args.dry_run))
+        return 2
+
+    applied = []
+    if not args.dry_run:
+        try:
+            applied = compact.apply(plan, cfg)
+        except compact.WriteRefused as exc:
+            _error("compact", args.json, str(exc), dry_run=False, refused=True)
+            return 2
+        except compact.CompactError as exc:
+            _error("compact", args.json, str(exc), dry_run=False)
+            return 2
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "command": "compact",
+                    "workspace": str(cfg.root),
+                    "config": cfg.as_dict(),
+                    "dry_run": bool(args.dry_run),
+                    "files": plan["files"],
+                    "over_budget": plan["over_budget"],
+                    "diffs": plan["diffs"],
+                    "applied": applied,
+                    "status": "over budget" if plan["over_budget"] else "within budget",
+                },
+                indent=2,
+                sort_keys=True,
+            )
+        )
+    elif not args.quiet:
+        _render_compact(plan, applied, args.dry_run)
+
+    return 1 if plan["over_budget"] else 0
