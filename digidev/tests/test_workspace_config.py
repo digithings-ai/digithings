@@ -18,7 +18,7 @@ sys.path.insert(0, str(ROOT / "lib"))
 import config  # noqa: E402
 
 
-def write_toml(root, text):
+def write_toml(root, text=""):
     (root / "digidev.toml").write_text(text, encoding="utf-8")
     return root / "digidev.toml"
 
