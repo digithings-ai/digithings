@@ -33,6 +33,8 @@ import re
 from datetime import datetime, timezone
 from pathlib import Path
 
+import actions
+
 KEEP_OPEN = "<!-- digidev:keep -->"
 KEEP_CLOSE = "<!-- /digidev:keep -->"
 
@@ -388,7 +390,10 @@ class GuardedWriter:
     def __call__(self, path, text):
         resolved = self.check(path)
         resolved.parent.mkdir(parents=True, exist_ok=True)
-        resolved.write_text(text, encoding="utf-8")
+        # Bytes land all at once or not at all: an ENOSPC mid-write must not
+        # truncate an instruction file (write_text did; see review of #292).
+        mode = resolved.stat().st_mode if resolved.exists() else None
+        actions._atomic(resolved, text.encode("utf-8"), mode=mode)
 
 
 def guarded_writer(cfg, allowed):

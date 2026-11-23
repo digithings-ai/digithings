@@ -6,6 +6,7 @@ and the never_compact list are the two absolute exemptions; the writer is the
 only path to disk and it refuses anything else.
 """
 
+import errno
 import json
 import os
 import re
@@ -314,6 +315,43 @@ def test_the_guarded_writer_refuses_a_path_outside_the_instruction_set(cfg):
 
     with pytest.raises(compact.WriteRefused):
         writer(Path("/etc/hosts"), "no")
+
+
+def test_the_guarded_writer_refuses_a_traversal_path(cfg, workspace):
+    writer = compact.guarded_writer(cfg, allowed=[workspace / "POLICY.md"])
+
+    with pytest.raises(compact.WriteRefused):
+        writer(workspace / ".." / "outside.md", "no")
+
+
+def test_the_guarded_writer_refuses_a_symlink_that_leaves_the_root(cfg, workspace, tmp_path):
+    outside = tmp_path / "outside.md"
+    outside.write_text("untouched", encoding="utf-8")
+    link = workspace / "LINK.md"
+    link.symlink_to(outside)
+    writer = compact.guarded_writer(cfg, allowed=[link])
+
+    with pytest.raises(compact.WriteRefused):
+        writer(link, "no")
+
+    assert outside.read_text(encoding="utf-8") == "untouched"
+
+
+def test_a_disk_failure_mid_write_leaves_the_original_bytes(cfg, workspace, monkeypatch):
+    """The reviewer's medium: write_text truncated POLICY.md to 28 of 91 bytes under ENOSPC."""
+    target = workspace / "POLICY.md"
+    original = target.read_bytes()
+    writer = compact.guarded_writer(cfg, allowed=[target])
+
+    def full(_fd):
+        raise OSError(errno.ENOSPC, "No space left on device")
+
+    monkeypatch.setattr(os, "fsync", full)
+    with pytest.raises(OSError):
+        writer(target, "truncated to almost nothing")
+
+    assert target.read_bytes() == original
+    assert not list(target.parent.glob(f".{target.name}.digidev-*"))
 
 
 # --- output contract ----------------------------------------------------------
