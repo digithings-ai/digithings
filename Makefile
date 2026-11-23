@@ -53,15 +53,24 @@ up-ghcr-digichat: require-env
 down:
 	docker compose down
 
+# macOS arm64 ships no `cuda-bindings` wheel, so `--all-extras` cannot resolve
+# there (it pulls `rerank`/`all`, which reach cuda-bindings). The CUDA extras are
+# not exercised by these test targets, so exclude them on Darwin only; Linux
+# (including CI) keeps every extra.
+UV_ALL_EXTRAS_EXCLUDES :=
+ifeq ($(shell uname -s),Darwin)
+UV_ALL_EXTRAS_EXCLUDES := --no-extra rerank --no-extra all
+endif
+
 # Run all tests (unit + e2e if stack is up).
 # uv installs every workspace member first. Bare pytest on a fresh clone
 # collects digillm tests and dies on a missing openai.
 test:
-	uv run --all-packages --all-extras --frozen pytest -v --tb=short
+	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest -v --tb=short
 
 # Unit only (no stack required). digichat Vitest included; dashboard is npm-only (REM-130).
 test-unit:
-	uv run --all-packages --all-extras --frozen pytest -m unit -v --tb=short
+	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest -m unit -v --tb=short
 	cd apps/digichat && npm run test --if-present
 
 # Dashboard frontend (not part of test-unit — use CI test-dashboard.yml or run locally):
@@ -69,11 +78,11 @@ test-unit:
 
 # Baseline gate — always-green imports + schemas + CLI help (no Docker, no paid calls).
 test-baseline:
-	uv run --all-packages --all-extras --frozen pytest -m baseline --tb=short -q
+	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest -m baseline --tb=short -q
 
 # E2E only (requires: docker compose up -d). Skips if stack not up.
 test-e2e:
-	uv run --all-packages --all-extras --frozen pytest -v -m e2e --tb=short
+	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest -v -m e2e --tb=short
 
 # Internal markdown links (agent-facing docs). Same check as CI workflow docs.yml.
 doc-check:

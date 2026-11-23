@@ -7,6 +7,7 @@ pythonpath, so collection imported openai without installing it.
 from __future__ import annotations
 
 from pathlib import Path
+import re
 
 import pytest
 
@@ -27,7 +28,12 @@ def _recipe(target: str) -> str:
 def test_pytest_targets_install_the_workspace() -> None:
     for target in ("test", "test-unit", "test-baseline", "test-e2e"):
         recipe = _recipe(target)
-        assert "uv run --all-packages --all-extras --frozen pytest" in recipe
+        # The CUDA extras are excluded on macOS via a make variable, so allow an
+        # optional $(VAR) between --all-packages and --all-extras.
+        assert re.search(
+            r"uv run --all-packages (?:\$\([A-Z0-9_]+\) )?--all-extras --frozen pytest",
+            recipe,
+        )
         assert "\n\tpytest " not in recipe
 
 
