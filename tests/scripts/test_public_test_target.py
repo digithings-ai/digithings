@@ -6,8 +6,8 @@ pythonpath, so collection imported openai without installing it.
 
 from __future__ import annotations
 
-from pathlib import Path
 import re
+from pathlib import Path
 
 import pytest
 
