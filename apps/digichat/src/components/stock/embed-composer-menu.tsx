@@ -1235,12 +1235,12 @@ export function EmbedComposerMenu({
         },
       ];
     }
-    const readOnly = api.toolControl === "agent" || api.toolControl === "locked";
-    // The agent owns its tools: always on, never toggled here.
-    const agent = api.toolControl === "agent";
+    // Past the early return above an agent chat has already gone to its own
+    // rows, so only `locked` can make this panel read-only.
+    const readOnly = api.toolControl === "locked";
     // A file-system-like tree: the service as `/slash`, its tools under it.
     return toolRows.flatMap((t): MenuRow[] => {
-      const on = agent || connectedToolIsOn(t.id, toolOnInput);
+      const on = connectedToolIsOn(t.id, toolOnInput);
       const state = on ? "On" : "Off";
       const group: MenuRow = {
         id: t.id,
@@ -1263,7 +1263,7 @@ export function EmbedComposerMenu({
           ? "last"
           : "mid";
       const subs = configured.flatMap((sub, i): MenuRow[] => {
-        const subOn = agent || (on && api.extraToolOn(sub.id));
+        const subOn = on && api.extraToolOn(sub.id);
         const subLabel = sub.id;
         const groupName = sub.group?.trim() ?? "";
         const opensGroup = groupName !== "" && groupName !== (configured[i - 1]?.group?.trim() ?? "");
