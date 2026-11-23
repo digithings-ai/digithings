@@ -199,10 +199,24 @@ const blendRgba = (value, ground) => {
 export function parseTokens(css) {
   const read = (theme) => {
     const vars = cssBlock(css, theme);
+    // The base palette states "no accent" by pinning --accent to var(--ink)
+    // (direction 2026-11-23 §2c), so a token value may be a var() reference to
+    // another token in the same theme block. Resolve those before any colour
+    // maths; a literal hex passes through unchanged.
+    const resolveVars = (value, depth = 0) => {
+      const ref = value.match(/^var\(\s*(--[a-z0-9-]+)\s*(?:,[\s\S]*)?\)$/i);
+      if (!ref) return value;
+      if (depth > 8) refuse(`refusing to build: tokens.css ${theme} has a var() cycle at ${value}`);
+      const next = vars.get(ref[1]);
+      if (!next) {
+        refuse(`refusing to build: tokens.css ${theme} references ${ref[1]} with no value`);
+      }
+      return resolveVars(next, depth + 1);
+    };
     const need = (name) => {
       const v = vars.get(name);
       if (!v) refuse(`refusing to build: tokens.css ${theme} is missing ${name}`);
-      return v;
+      return resolveVars(v);
     };
     const bg = need('--bg');
     const t = {
@@ -474,13 +488,13 @@ export function renderHtml(table) {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>digidev dashboard · L0 palette table</title>
 <style>
-  :root { color-scheme: dark; --page-bg:#0A0E0C; --page-ink:#ECEEF0; --page-soft:#9AA0A6; --page-hair:#202422; --page-accent:#3DD6C4; }
+  :root { color-scheme: dark; --page-bg:#000000; --page-ink:#ECEEF0; --page-soft:#9AA0A6; --page-hair:#1f1f1f; }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--page-bg); color:var(--page-ink);
     font: 400 13px/18px ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
   header { padding:24px 16px 16px; border-bottom:1px solid var(--page-hair); }
   h1 { margin:4px 0 8px; font-size:20px; line-height:28px; font-weight:700; }
-  .kicker { margin:0; color:var(--page-accent); font-size:12px; line-height:16px; }
+  .kicker { margin:0; color:var(--page-soft); font-size:12px; line-height:16px; }
   .meta { margin:0 0 4px; color:var(--page-soft); font-size:12px; line-height:16px; max-width:70ch; }
   code { font: inherit; color:inherit; }
   main { padding:8px 0 24px; }
