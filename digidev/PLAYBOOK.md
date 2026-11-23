@@ -52,7 +52,7 @@ Until the run meets **Finished** below, the **only** way to ask the developer an
 
 After survey facts are in, **before** parallel Found/Fix and wide scouting:
 
-1. Name the harness you are in (Claude, Cursor, Codex, Grok, T3, other).
+1. Name the harness you are in (Claude, Cursor, Codex, Grok, Google Antigravity, T3, other).
 2. Query what that harness exposes: available models/tiers and remaining subscription usage. Run the
    native status/usage commands (or settings the harness documents). Say what you ran and what you
    got. If the harness cannot report usage, say so once — do not invent numbers.

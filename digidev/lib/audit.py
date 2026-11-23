@@ -33,7 +33,14 @@ import json
 import re
 from pathlib import Path
 
-from probes import CODEX_MAX_BYTES, GROK_MAX_CHARS, HUB_MAX_LINES, _frontmatter
+from probes import (
+    ANTIGRAVITY_MAX_BYTES,
+    ANTIGRAVITY_ROOTS,
+    CODEX_MAX_BYTES,
+    GROK_MAX_CHARS,
+    HUB_MAX_LINES,
+    _frontmatter,
+)
 
 # What counts as an instruction or agent file. There is no tree walk: every
 # repository that has instructions puts them at one of these paths, and
@@ -43,6 +50,7 @@ from probes import CODEX_MAX_BYTES, GROK_MAX_CHARS, HUB_MAX_LINES, _frontmatter
 FILE_PATTERNS = (
     "AGENTS.md",
     "CLAUDE.md",
+    "GEMINI.md",
     ".cursorrules",
     ".cursor/rules/*.mdc",
     ".claude/rules/*.md",
@@ -52,6 +60,11 @@ FILE_PATTERNS = (
     ".opencode/agent/*.md",
     ".opencode/skills/*/SKILL.md",
     ".mcp.json",
+    *(
+        f"{root}/{glob}"
+        for root in ANTIGRAVITY_ROOTS
+        for glob in ("rules/*.md", "agents/*.md", "skills/*/SKILL.md")
+    ),
     ".agent-tmp/digidev/**/*", ".digidev/review.json",
 )
 
@@ -63,12 +76,14 @@ RULE_PATTERNS = (
     ".cursorrules",
     ".cursor/rules/*.mdc",
     ".claude/rules/*.md",
+    *(f"{root}/rules/*.md" for root in ANTIGRAVITY_ROOTS),
 )
 
-# The frontmatter keys that scope when a rule loads. `alwaysApply` is the
-# opposite: it says load everywhere, so it is reported as its own field rather
-# than counted as a gate.
-GATE_KEYS = ("paths", "globs")
+# The frontmatter keys that scope when a rule loads. Each harness spells the
+# gate its own way, so the key is per directory, not per file. `alwaysApply` and
+# `trigger: always_on` are the opposite: they say load everywhere, so they are
+# reported as their own field rather than counted as a gate.
+GATE_KEYS = ("paths", "globs", "trigger")
 
 # A file with a `model:` line names one model; a file with an id in prose names
 # one too. Both are facts, so both are reported with their line numbers.
@@ -261,25 +276,30 @@ def _over_budget(path_rel, text, lines):
 
     Each limit is a behaviour of a harness, not a preference: Codex truncates
     its project document at 32 KB with no error, Grok truncates each rules file
-    at 10,000 characters with a warning, and the hub is meant to be read at the
-    start of every session, so its length is a cost paid every time. Only text
-    a harness loads as instructions is measured — a plugin, a JSON file or a
-    binary blob is not truncated by any of these.
+    at 10,000 characters with a warning, Google Antigravity truncates a rule
+    file at 24,000 bytes on a line boundary, and the hub is meant to be read at
+    the start of every session, so its length is a cost paid every time. Only
+    text a harness loads as instructions is measured — a plugin, a JSON file or
+    a binary blob is not truncated by any of these.
     """
     out = []
-    hub = path_rel in ("AGENTS.md", "CLAUDE.md")
+    hub = path_rel in ("AGENTS.md", "CLAUDE.md", "GEMINI.md")
     instructions = hub or path_rel.endswith((".md", ".mdc")) or path_rel == ".cursorrules"
     if not instructions:
         return out
     chars = len(text)
+    size = len(text.encode("utf-8"))
     if chars > GROK_MAX_CHARS:
         out.append(f"{chars} characters; Grok reads at most {GROK_MAX_CHARS}")
     if hub:
-        size = len(text.encode("utf-8"))
         if size > CODEX_MAX_BYTES:
             out.append(f"{size} bytes; Codex truncates at {CODEX_MAX_BYTES}")
         if lines > HUB_MAX_LINES:
             out.append(f"{lines} lines; the hub budget is {HUB_MAX_LINES}")
+    # A character count cannot prove a byte limit: a multibyte rule under Grok's
+    # 10,000 characters can still be past this cap.
+    if (hub or _is_antigravity_rule(path_rel)) and size > ANTIGRAVITY_MAX_BYTES:
+        out.append(f"{size} bytes; Google Antigravity truncates at {ANTIGRAVITY_MAX_BYTES}")
     return out
 
 
@@ -308,6 +328,20 @@ def instruction_files(repo):
     return sorted(found, key=lambda path: _rel(root, path))
 
 
+def _is_antigravity_rule(path_rel):
+    """Whether a file sits in a rule directory of one of Antigravity's roots."""
+    return any(
+        fnmatch.fnmatchcase(path_rel, f"{root}/rules/*.md") for root in ANTIGRAVITY_ROOTS
+    )
+
+
+def _always_applies(meta):
+    """Whether the frontmatter says load everywhere, in either harness's spelling."""
+    if str(meta.get("alwaysApply", "")).strip().lower() == "true":
+        return True
+    return str(meta.get("trigger", "")).strip().lower() == "always_on"
+
+
 def _row(rel, path, text, binary, error, size):
     """The row itself, built from bytes already read. No filesystem access."""
     lines = len(text.splitlines())
@@ -319,7 +353,7 @@ def _row(rel, path, text, binary, error, size):
         "binary": binary,
         "rule": any(fnmatch.fnmatchcase(rel, pattern) for pattern in RULE_PATTERNS),
         "gate": next((key for key in GATE_KEYS if key in meta), ""),
-        "always_apply": str(meta.get("alwaysApply", "")).strip().lower() == "true",
+        "always_apply": _always_applies(meta),
         "models": _models(text),
         "generated_by": _generated_by(text),
         "foreign": is_foreign(path),

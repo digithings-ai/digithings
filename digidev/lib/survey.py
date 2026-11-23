@@ -13,6 +13,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from probes import ANTIGRAVITY_ROOTS
+
 SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "dist", "build", ".next", ".turbo",
     "__pycache__", ".mypy_cache", ".pytest_cache", "target", "vendor",
@@ -20,10 +22,14 @@ SKIP_DIRS = {
 
 MARKERS = (
     "package.json", "pyproject.toml", "go.mod", "Cargo.toml", "Gemfile", "Makefile",
-    "AGENTS.md", "CLAUDE.md", ".cursorrules", ".mcp.json",
+    "AGENTS.md", "CLAUDE.md", "GEMINI.md", ".cursorrules", ".mcp.json",
 )
 
-HARNESS_DIRS = (".claude", ".cursor", ".opencode", ".codex", ".grok", ".github/copilot-instructions.md")
+HARNESS_DIRS = (
+    ".claude", ".cursor", ".opencode", ".codex", ".grok", ".gemini",
+    *ANTIGRAVITY_ROOTS,
+    ".github/copilot-instructions.md",
+)
 
 
 def _run(args, cwd=None):

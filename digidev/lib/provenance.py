@@ -20,7 +20,7 @@ from typing import Any, Callable
 PROVENANCE_ERROR = "no author family for {name}#{number}"
 
 DEFAULT_FAMILIES: frozenset[str] = frozenset(
-    {"claude", "codex", "cursor", "grok", "opencode"}
+    {"antigravity", "claude", "codex", "cursor", "grok", "opencode"}
 )
 
 

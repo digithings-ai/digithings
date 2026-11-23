@@ -30,6 +30,10 @@ def home(tmp_path):
     write(h / ".codex" / "config.toml", '[mcp_servers.docs]\ncommand = "npx"\nargs = ["pkg"]\n')
     write(h / ".claude" / "skills" / "tidy" / "SKILL.md", "---\nname: tidy\n---\n")
     write(h / ".codex" / "skills" / "plan" / "SKILL.md", "x")
+    write(h / ".gemini" / "config" / "mcp_config.json", json.dumps({
+        "mcpServers": {"docs": {"url": "https://api.example.com/docs"}},
+    }))
+    write(h / ".gemini" / "config" / "plugins" / "linter" / "plugin.json", '{"name": "linter"}')
     return h
 
 
@@ -38,6 +42,7 @@ def repo(tmp_path):
     r = tmp_path / "repo"
     write(r / ".mcp.json", json.dumps({"mcpServers": {"issues": {"command": "issues-server"}}}))
     write(r / "opencode.json", '// comment\n{"mcp": {"issues": {"type": "local", "command": ["issues-server"]}}, "plugin": ["x-plugin"]}\n')
+    write(r / ".agents" / "skills" / "tidy" / "SKILL.md", "---\nname: tidy\n---\n")
     return r
 
 
@@ -47,6 +52,7 @@ def test_machine_and_project_rows_are_separated(home, repo):
     assert levels[("github", "claude")] == "machine"
     assert levels[("issues", "claude")] == "project"
     assert levels[("issues", "opencode")] == "project"
+    assert levels[("docs", "antigravity")] == "machine"
 
 
 def test_no_credential_value_is_ever_reported(home, repo):
@@ -59,13 +65,14 @@ def test_no_credential_value_is_ever_reported(home, repo):
 
 def test_an_mcp_gap_is_a_fact_a_plugin_never_has_one(home, repo):
     matrix = {(row["kind"], row["name"]): row for row in facts.connectors(repo, home=home)["matrix"]}
-    assert matrix[("mcp", "github")]["missing_from"] == ["codex", "opencode"]
+    assert matrix[("mcp", "github")]["missing_from"] == ["antigravity", "codex", "opencode"]
     assert matrix[("mcp", "docs")]["missing_from"] == ["claude", "opencode"]
     assert matrix[("plugin", "review@market")]["missing_from"] == []
 
 
 def test_a_skill_gap_only_counts_harnesses_that_keep_skills(home, repo):
     matrix = {(row["kind"], row["name"]): row for row in facts.connectors(repo, home=home)["matrix"]}
+    assert matrix[("skill", "tidy")]["harnesses"] == ["agents", "antigravity", "claude"]
     assert matrix[("skill", "tidy")]["missing_from"] == ["codex"]
 
 

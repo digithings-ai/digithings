@@ -8,10 +8,16 @@ machine or project.
 
 ## Evidence
 
-- `digidev facts --repo REPO --only connectors`: every MCP server, plugin and skill per harness (Claude, Cursor,
-  Codex, opencode, the shared `.agents/skills`) and per level (`machine`, `project`, `project (kept in
-  home)`). Each MCP server has a `missing_from` list naming the harnesses that lack it. Env and header
-  keys are reported by name; values never are.
+- `digidev facts --repo REPO --only connectors`: what is on disk per harness (Claude, Cursor, Codex,
+  opencode, Google Antigravity, the shared `.agents/skills`) and per level (`machine`, `project`,
+  `project (kept in home)`): MCP config files, `plugin.json` manifests, and skills found as
+  `*/SKILL.md` in a skills directory. Each MCP server has a `missing_from` list naming the harnesses
+  that lack it. Env and header keys are reported by name; values never are.
+- **Not read: the declared JSON registries and lifecycle files.** A skill registered in `skills.json`,
+  a rule in `rules.json` and a hook in `hooks.json` are invisible to this report, and Antigravity's
+  `skills.json` can register a skill outside the skills directory. No harness has a rules or hooks
+  section in `facts`, so this is a gap in the module, not a property of one harness. Ask before
+  concluding a registry is empty.
 - A plugin is written for one harness's format, so it never has a gap. A skill has a gap only in a
   harness that already keeps skills.
 - What the report cannot see: connectors a harness syncs from a web account, and anything configured
@@ -32,9 +38,10 @@ machine or project.
 
 ## May write
 
-At project level only, through `write` actions: `.mcp.json`, `.cursor/mcp.json`, `opencode.json`
-or `.codex/config.toml`. Credentials are referenced as `${VAR}`, never embedded. Read
-`reference/mcp/mcp.json` as the shape to copy; it is an example, not a template that gets filled.
+At project level only, through `write` actions: `.mcp.json`, `.cursor/mcp.json`, `opencode.json`,
+`.codex/config.toml` or `.agents/mcp_config.json`. Credentials are referenced as `${VAR}`, never
+embedded. Read `reference/mcp/mcp.json` as the shape to copy; it is an example, not a template that
+gets filled.
 
 At machine level, nothing. A home config is a global config, so print the exact snippet and the file
 it belongs in, and the developer pastes it.
