@@ -206,6 +206,23 @@ def test_set_setting_rejects_unknown_key(tmp_path: Path) -> None:
         set_setting(paths, "not_a_key", "1")
 
 
+def test_cli_set_wrong_type_is_one_clean_error(tmp_path: Path) -> None:
+    runtime = Runtime(
+        platform="linux",
+        home=tmp_path,
+        env={"DIGIVOICE_DATA_DIR": str(tmp_path)},
+        probe=FakeProbe(),
+    )
+    for key, value in (("tts_speed", "abc"), ("rewrite_preset", "bogus")):
+        bad = run(["settings", "set", key, value], runtime)
+        assert bad.code == 2, key
+        assert bad.stdout == "", key
+        assert key in bad.stderr, key
+        assert bad.stderr.count("\n") == 1, f"{key}: {bad.stderr!r}"
+        assert "pydantic" not in bad.stderr.casefold(), f"{key}: {bad.stderr}"
+        assert ".venv" not in bad.stderr, f"{key}: {bad.stderr}"
+
+
 def test_help_lists_settings() -> None:
     runtime = Runtime(platform="linux", home=Path("/tmp"), env={}, probe=FakeProbe())
     result = run([], runtime)
