@@ -80,7 +80,9 @@ const nextConfig = {
 ```
 
 A bundler that already compiles TS (Vite, tsup, Bun) resolves the source
-directly and needs no extra configuration. `react` and `react-dom` are peers;
-`@assistant-ui/react` is a peer because the chat entries import it.
+directly and needs no extra configuration. The source subpaths carry the
+`"use client"` directive and the built `dist` web entry keeps it, so consumers
+of `dist` are not broken. `react` and `react-dom` are peers; `@assistant-ui/react`
+is a peer because the chat entries import it.
 
 Tests: `npm test --workspace @digithings-ai/ui`.
