@@ -50,6 +50,16 @@ This page is the policy for everyone.
 ## Notes
 
 Keep the tree tidy.
+
+Never push to main.
+And the tree stays tidy.
+
+Alpha first line.
+Alpha second line.
+Bravo first line.
+Bravo second line.
+Charlie first line.
+Charlie second line.
 """
 
 T0_DIRECTIVE = (
@@ -62,6 +72,31 @@ T1_DIRECTIVE = (
     '"find": "Keep the tree tidy.", '
     '"replace": "Merge only when the gate is green."} -->'
 )
+# Deletes a plain-sentence rule: no trigger word, no bullet, only a modal verb.
+RULE_DIRECTIVE = (
+    '<!-- digidev:tune {"file": "POLICY.md", "why": "the push rule no longer applies", '
+    '"find": "Never push to main.\\nAnd the tree stays tidy.", '
+    '"replace": "And the tree stays tidy."} -->'
+)
+# Two T0 proposals, 2 changed lines each: 4 lines and ~60 characters, inside the cap.
+WITHIN_CAP_DIRECTIVES = [
+    '<!-- digidev:tune {"file": "POLICY.md", "why": "shorter line", '
+    '"find": "Alpha first line.", "replace": "Alpha 1st line."} -->',
+    '<!-- digidev:tune {"file": "POLICY.md", "why": "shorter line", '
+    '"find": "Bravo first line.", "replace": "Bravo 1st line."} -->',
+]
+# Three T0 proposals, 4 changed lines each: 12 lines across one file, over the cap.
+OVER_CAP_DIRECTIVES = [
+    '<!-- digidev:tune {"file": "POLICY.md", "why": "reword the pair", '
+    '"find": "Alpha first line.\\nAlpha second line.", '
+    '"replace": "Alpha first rule.\\nAlpha second rule."} -->',
+    '<!-- digidev:tune {"file": "POLICY.md", "why": "reword the pair", '
+    '"find": "Bravo first line.\\nBravo second line.", '
+    '"replace": "Bravo first rule.\\nBravo second rule."} -->',
+    '<!-- digidev:tune {"file": "POLICY.md", "why": "reword the pair", '
+    '"find": "Charlie first line.\\nCharlie second line.", '
+    '"replace": "Charlie first rule.\\nCharlie second rule."} -->',
+]
 
 FEEDBACK = "\n".join(
     [
@@ -151,6 +186,48 @@ def test_deleting_a_rule_is_t1():
 
 def test_rewording_a_bullet_is_not_a_rule_change():
     before, after = _prose(["- Keep the tree in sync."], ["- Keep the tree tidy."])
+    assert _tier(_classify(before, after)) == "T0"
+
+
+@pytest.mark.parametrize(
+    "sentence",
+    [
+        "Never push to main.",
+        "You must keep the tree tidy.",
+        "Only the owner edits this page.",
+        "Always run the tests.",
+        "You may not skip the tests.",
+        "You shall keep it tidy.",
+        "Do not skip the tests.",
+        "It does not apply here.",
+    ],
+)
+def test_a_changed_line_with_a_permission_verb_is_t1(sentence):
+    # No behaviour-trigger word and no bullet: the modal alone must raise the tier.
+    before, after = _prose(["Intro."], ["Intro.", sentence])
+    result = _classify(before, after)
+    assert _tier(result) == "T1", result["reasons"]
+    assert any("permission" in reason.lower() for reason in result["reasons"])
+
+
+def test_deleting_a_plain_prose_rule_is_t1():
+    before, after = _prose(
+        ["Intro.", "Never push to main.", "Keep the tree tidy."],
+        ["Intro.", "Keep the tree tidy."],
+    )
+    result = _classify(before, after)
+    assert _tier(result) == "T1", result["reasons"]
+    assert any("never" in reason for reason in result["reasons"])
+
+
+def test_a_permission_verb_on_an_unchanged_line_does_not_raise_the_tier():
+    before = "# Policy\n\nNever push to main.\n\nThe tree is tidy.\n"
+    after = before.replace("The tree is tidy.", "The tree is neat.")
+    assert _tier(_classify(before, after)) == "T0"
+
+
+def test_a_typo_fix_without_a_permission_verb_stays_t0():
+    before, after = _prose(["The tree is tidy today."], ["The tree is tidy tody."])
     assert _tier(_classify(before, after)) == "T0"
 
 
@@ -373,6 +450,28 @@ def test_apply_refuses_a_t2_proposal(workspace):
         tune.apply(plan, config.load(workspace))
 
 
+def test_the_t0_cap_is_per_run_not_per_proposal(workspace):
+    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback.write_text(
+        "\n".join(["# feedback", "", *OVER_CAP_DIRECTIVES, ""]), encoding="utf-8"
+    )
+    plan = _plan(workspace)
+    assert len(plan["proposals"]) == 3
+    assert {item["tier"] for item in plan["proposals"]} == {"T0"}
+    totals = plan["totals"]
+    assert totals["files"] == 1
+    assert totals["lines"] == 12
+    assert totals["characters"] <= 400
+    assert totals["line_cap"] == 10
+    assert totals["character_cap"] == 400
+
+    writes = {}
+    with pytest.raises(tune.TuneRefused, match="lines"):
+        tune.apply(plan, config.load(workspace), writer=lambda path, text: writes.update({path: text}))
+    assert writes == {}
+    assert any(item["card"] for item in plan["proposals"]), "the excess must be cards"
+
+
 def test_a_directive_can_cite_a_check_counter(workspace):
     directive = T0_DIRECTIVE.replace('"why"', '"counter": "links", "why"')
     feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
@@ -437,6 +536,64 @@ def test_a_t1_and_a_t0_together_write_neither(cli, workspace):
     assert snapshot(workspace) == before
 
 
+def test_apply_refuses_a_deleted_plain_rule_and_writes_nothing(cli, workspace):
+    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, RULE_DIRECTIVE), encoding="utf-8")
+    before = snapshot(workspace)
+    result = cli("tune", "--workspace", workspace, "--apply", "--json")
+    assert result.returncode == 2, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "refused"
+    assert payload["applied"] == []
+    assert payload["proposals"][0]["tier"] == "T1"
+    assert snapshot(workspace) == before
+
+
+def test_apply_refuses_a_run_over_the_cap_and_prints_the_excess_as_cards(cli, workspace):
+    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback.write_text(
+        "\n".join(["# feedback", "", *OVER_CAP_DIRECTIVES, ""]), encoding="utf-8"
+    )
+    before = snapshot(workspace)
+    result = cli("tune", "--workspace", workspace, "--apply", "--json")
+    assert result.returncode == 2, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "refused"
+    assert payload["applied"] == []
+    assert payload["totals"]["files"] == 1
+    assert payload["totals"]["lines"] == 12
+    assert payload["totals"]["line_cap"] == 10
+    assert payload["totals"]["character_cap"] == 400
+    cards = [item["card"] for item in payload["proposals"] if item["card"]]
+    assert cards, "the excess must be printed as cards"
+    assert "--- a/POLICY.md" in cards[-1]
+    assert snapshot(workspace) == before
+
+
+def test_apply_within_the_cap_applies_the_t0_set_and_reports_totals(cli, workspace):
+    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback.write_text(
+        "\n".join(["# feedback", "", *WITHIN_CAP_DIRECTIVES, ""]), encoding="utf-8"
+    )
+    result = cli("tune", "--workspace", workspace, "--apply", "--json")
+    assert result.returncode == 0, result.stderr
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "applied"
+    assert payload["applied"] == ["POLICY.md"]
+    assert payload["totals"] == {
+        "files": 1,
+        "lines": 4,
+        "characters": len("Alpha first line.")
+        + len("Alpha 1st line.")
+        + len("Bravo first line.")
+        + len("Bravo 1st line."),
+        "line_cap": 10,
+        "character_cap": 400,
+    }
+    text = (workspace / "POLICY.md").read_text(encoding="utf-8")
+    assert "Alpha 1st line." in text and "Bravo 1st line." in text
+
+
 def test_dry_run_prints_a_copy_pasteable_card_for_t1(cli, workspace):
     feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
     feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, T1_DIRECTIVE), encoding="utf-8")
@@ -472,6 +629,7 @@ def test_json_schema_is_stable(cli, workspace):
         "proposals",
         "applied",
         "status",
+        "totals",
     }
     assert set(payload["proposals"][0]) == {
         "tier",

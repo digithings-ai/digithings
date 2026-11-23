@@ -15,12 +15,18 @@ Every proposal is classified mechanically, in the spec's order, and the
 classifier errs towards T1: a behaviour word anywhere in a changed line is
 enough, even when the line is prose and the change is cosmetic.
 
-  T1  behaviour-trigger line, a rule added/removed, a heading change, the
-      policy's authority/scope/do-not-touch sections, a lane brief's
+  T1  behaviour-trigger line, a modal/permission verb on a changed line (a
+      prose rule, not just a bullet), a rule added/removed, a heading change,
+      the policy's authority/scope/do-not-touch sections, a lane brief's
       `## Authority limits`, more than one file, >10 changed lines or >400
       changed characters, or a line-budget raise above 5%.
   T0  everything else: wording, clarity, de-duplication, a typo, a stale fact,
-      one file, within both caps, no trigger line, no budget raise above 5%.
+      one file, within both caps, no trigger line, no permission verb, no
+      budget raise above 5%.
+
+`--apply` also holds the whole run to one file, 10 changed lines and 400
+changed characters: a T0 set beyond that writes nothing and exits 2 with the
+excess printed as cards.
   T2  the structural subset: a new file, a deletion, a rename/move, a split or
       merge, a budget change beyond 5%, or anything the classifier cannot
       place. Always a card.
@@ -48,6 +54,13 @@ TRIGGERS = re.compile(
     r"delegat|review|source.?control|merge|approve|secret|credential|token|"
     r"keychain|model|provider|gate|deploy|production|client|promote|release|"
     r"budget|authority",
+    re.IGNORECASE,
+)
+
+# A rule can be prose, not a bullet. A modal or permission verb on a changed
+# line is T1 whatever the shape of the line.
+PERMISSION_WORDS = re.compile(
+    r"\b(?:must|never|only|always|shall|may\s+not|do(?:es)?\s+not)\b",
     re.IGNORECASE,
 )
 
@@ -155,6 +168,20 @@ def _trigger_reasons(stats):
     return reasons
 
 
+def _permission_reasons(stats):
+    """A modal or permission verb on a changed line makes the change T1."""
+    reasons = []
+    changed = [
+        stats["before"][index] for index in _changed_indices(stats, "before")
+    ] + [stats["after"][index] for index in _changed_indices(stats, "after")]
+    for line in changed:
+        for match in PERMISSION_WORDS.finditer(line):
+            reason = f'a changed line carries a permission verb "{match.group(0).lower()}"'
+            if reason not in reasons:
+                reasons.append(reason)
+    return reasons
+
+
 def _rule_reasons(stats):
     reasons = []
     for tag, i1, i2, j1, j2 in stats["opcodes"]:
@@ -233,6 +260,7 @@ def classify(changes, instruction_root="POLICY.md"):
     for change, stat in zip(changes, stats):
         structural.extend(_structural_reasons(change, stat))
         raised.extend(_trigger_reasons(stat))
+        raised.extend(_permission_reasons(stat))
         raised.extend(_rule_reasons(stat))
         raised.extend(_section_reasons(change, stat, instruction_root))
 
@@ -265,6 +293,60 @@ def classify_text(
     """`classify` for one file, which is how every proposal is classified."""
     change = Change(file, before, after, budget_before=budget_before, budget_after=budget_after)
     return classify([change], instruction_root=instruction_root)
+
+
+# --- the run-level cap ------------------------------------------------------
+
+
+def run_totals(proposals):
+    """The T0 set's aggregate diffstat and the caps it is measured against."""
+    t0 = [item for item in proposals if item["tier"] == "T0"]
+    return {
+        "files": len({item["file"] for item in t0}),
+        "lines": sum(item["diffstat"]["lines"] for item in t0),
+        "characters": sum(item["diffstat"]["characters"] for item in t0),
+        "line_cap": MAX_LINES,
+        "character_cap": MAX_CHARACTERS,
+    }
+
+
+def _cap_reasons(totals):
+    """Why the T0 set does not fit inside one run, if it does not."""
+    reasons = []
+    if totals["files"] > 1:
+        reasons.append(
+            f'the run edits {totals["files"]} files; the T0 cap is one file per run'
+        )
+    if totals["lines"] > MAX_LINES:
+        reasons.append(
+            f'the run changes {totals["lines"]} lines; the T0 cap is {MAX_LINES} per run'
+        )
+    if totals["characters"] > MAX_CHARACTERS:
+        reasons.append(
+            f'the run changes {totals["characters"]} characters; '
+            f"the T0 cap is {MAX_CHARACTERS} per run"
+        )
+    return reasons
+
+
+def _excess_proposals(proposals):
+    """The T0 proposals that do not fit in one run, in order, as cards."""
+    lines = characters = 0
+    files = set()
+    for index, item in enumerate(proposals):
+        if item["tier"] != "T0":
+            continue
+        next_files = files | {item["file"]}
+        if (
+            len(next_files) > 1
+            or lines + item["diffstat"]["lines"] > MAX_LINES
+            or characters + item["diffstat"]["characters"] > MAX_CHARACTERS
+        ):
+            return [other for other in proposals[index:] if other["tier"] == "T0"]
+        files = next_files
+        lines += item["diffstat"]["lines"]
+        characters += item["diffstat"]["characters"]
+    return []
 
 
 # --- the evidence -----------------------------------------------------------
@@ -454,6 +536,7 @@ def plan(cfg):
         "counters_error": counters_error,
         "proposals": proposals,
         "changes": changes,
+        "totals": run_totals(proposals),
     }
 
 
@@ -474,13 +557,25 @@ def _changelog_line(proposal, day):
 
 
 def apply(plan_result, cfg, writer=None, clock=None):
-    """Write the T0 proposals and their changelog lines; refuse anything else."""
+    """Write the T0 proposals and their changelog lines; refuse anything else.
+
+    The caps are per run, not per proposal: the T0 set must stay inside one
+    file, 10 changed lines and 400 changed characters, or nothing is written.
+    """
     proposals = plan_result.get("proposals") or []
     blocking = [item for item in proposals if item["tier"] != "T0"]
     if blocking:
         tiers = "/".join(sorted({item["tier"] for item in blocking}))
         raise TuneRefused(
             f"refused: {len(blocking)} proposal(s) are {tiers}; only T0 applies automatically"
+        )
+    totals = run_totals(proposals)
+    cap_reasons = _cap_reasons(totals)
+    if cap_reasons:
+        for item in _excess_proposals(proposals):
+            item["card"] = _card(item)
+        raise TuneRefused(
+            "refused: the T0 set for this run exceeds the cap: " + "; ".join(cap_reasons)
         )
     changes = plan_result.get("changes") or {}
     if not changes:

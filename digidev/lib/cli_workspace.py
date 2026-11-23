@@ -265,7 +265,7 @@ def _tune_evidence(item):
 
 def _render_tune(plan, applied, dry_run, refused=None):
     for item in plan["proposals"]:
-        if item["tier"] != "T0" and item["card"]:
+        if item["card"]:
             card = item["card"]
             print(card, end="" if card.endswith("\n") else "\n")
             continue
@@ -329,6 +329,7 @@ def _tune(args, cfg):
         "proposals": plan["proposals"],
         "applied": applied,
         "status": status,
+        "totals": plan["totals"],
     }
     if args.json:
         print(json.dumps(payload, indent=2, sort_keys=True))
