@@ -17,6 +17,7 @@
  * (duplicated answers, duplicated "Searching…" trace) are fixed here from the
  * start rather than ported — see mapFoundryEvent below.
  */
+import { readAgentSurface } from "./agent-surface";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AIProjectClient } from "@azure/ai-projects";
 import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
@@ -513,8 +514,7 @@ const WEB_SEARCH_TOOL = "web_search";
 /**
  * Asks Foundry for each web search's own result URLs. Without it a search
  * reports only its query, and every search but the one the answer cites would
- * settle as "no hits". Accepted beside agent_reference, including by agents
- * with no web_search tool (checked live on dg-agentic-datatap, 2026-11-21).
+ * settle as "no hits". Request it only for agents with hosted web search.
  */
 const WEB_SEARCH_SOURCES_INCLUDE = "web_search_call.action.sources" as const;
 
@@ -1811,6 +1811,7 @@ export async function createFoundryStreamResponse(opts: {
   responseHeaders: Record<string, string>;
   activityDetail: ActivityDetail;
   signal?: AbortSignal;
+  readAgentSurface?: typeof readAgentSurface;
   openAIClientFactory?: (projectEndpoint: string) => OpenAIResponsesClientLike;
   responseLanguage?: string;
   /** Default `send`. Regen/edit mutate Foundry items then create with no new user input (#3475). */
@@ -1883,6 +1884,15 @@ export async function createFoundryStreamResponse(opts: {
       },
     );
   }
+
+  const lookup = opts.readAgentSurface ?? (opts.openAIClientFactory ? undefined : readAgentSurface);
+  const surface = await lookup?.({
+    projectEndpoint: opts.projectEndpoint,
+    agentName: opts.agentName,
+  });
+  const hasWebSearch = surface?.tools.some(
+    ({ kind }) => kind === WEB_SEARCH_TOOL || kind === "web_search_preview",
+  );
 
   const message = applyLanguageDirective(lastUserMessageText(opts.messages), opts.responseLanguage);
   // Own message, not part of `message`: edit_last_user persists `message`,
@@ -2017,7 +2027,10 @@ export async function createFoundryStreamResponse(opts: {
           const signal = extras?.signal ?? opts.signal;
           // The agent reference already refused per-call tool controls. A
           // follow-up that wanted tool_choice none says so in the input.
-          let requestParams = { ...params, include: [WEB_SEARCH_SOURCES_INCLUDE] };
+          let requestParams = {
+            ...params,
+            ...(hasWebSearch ? { include: [WEB_SEARCH_SOURCES_INCLUDE] } : {}),
+          };
           if (apiOverrideRefused && extras?.toolChoice && requestParams.input === undefined) {
             requestParams = { ...requestParams, input: TOOL_CAP_INSTRUCTION };
           }

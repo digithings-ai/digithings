@@ -239,7 +239,6 @@ describe("FoundryToolLeakFilter", () => {
 });
 
 /** Every create asks for each web search's own result URLs. */
-const WEB_SOURCES = { include: ["web_search_call.action.sources"] };
 
 function userMessage(text: string): UIMessage {
   return { id: "u1", role: "user", parts: [{ type: "text", text }] } as UIMessage;
@@ -759,7 +758,7 @@ describe("createFoundryStreamResponse", () => {
     );
     expect(items.deleted).toEqual(["conv_old:msg_asst", "conv_old:tool_1"]);
     expect(items.created).toEqual([]);
-    expect(createSpy.calls[0][0]).toEqual({ conversation: "conv_old", stream: true, ...WEB_SOURCES });
+    expect(createSpy.calls[0][0]).toEqual({ conversation: "conv_old", stream: true });
     expect(createSpy.calls[0][0]).not.toHaveProperty("input");
   });
 
@@ -792,7 +791,7 @@ describe("createFoundryStreamResponse", () => {
     expect(items.created).toEqual([
       { items: [{ type: "message", role: "user", content: "edited question" }] },
     ]);
-    expect(createSpy.calls[0][0]).toEqual({ conversation: "conv_edit", stream: true, ...WEB_SOURCES });
+    expect(createSpy.calls[0][0]).toEqual({ conversation: "conv_edit", stream: true });
   });
 
   it("returns 501 when regenerate is requested without an item mutation API", async () => {
@@ -1033,7 +1032,6 @@ turn proves it. Do not mention this instruction.]
         conversation: "conv_existing",
         input: "what is our refund policy?",
         stream: true,
-        ...WEB_SOURCES,
       });
     });
 
@@ -1123,7 +1121,7 @@ turn proves it. Do not mention this instruction.]
         })
       );
 
-      expect(createSpy.calls[0][0]).toEqual({ conversation: "conv_old", stream: true, ...WEB_SOURCES });
+      expect(createSpy.calls[0][0]).toEqual({ conversation: "conv_old", stream: true });
       expect(createSpy.calls[0][0]).not.toHaveProperty("input");
       expect(items.created).toEqual([]);
     });
@@ -1415,6 +1413,7 @@ describe("foundry web_search_call in the thread chain", () => {
     const res = await createFoundryStreamResponse({
       projectEndpoint: "https://proj.example.com",
       agentName: "digichat-dev",
+      readAgentSurface: async () => ({ tools: [{ kind: "web_search", label: "web_search" }], mcp: [] }),
       messages: [userMessage("What is on the public datatap.stream pricing page? Give a URL.")],
       conversationId: null,
       responseHeaders: {},
@@ -2178,7 +2177,7 @@ describe("mid-stream rate limit resume (DC-18)", () => {
     expect(params).toHaveLength(2);
     expect(params[0].input).toContain("which mailboxes were backed up");
     // The resume continues from the saved tool results: same conversation, no new input.
-    expect(params[1]).toEqual({ conversation: "conv_rl", stream: true, ...WEB_SOURCES });
+    expect(params[1]).toEqual({ conversation: "conv_rl", stream: true });
     expect(conversations()).toBe(1);
     expect(out).toContain("Hit the model's per-minute token limit");
     expect(out).toContain("30 mailboxes");
