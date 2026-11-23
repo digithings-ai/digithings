@@ -1,10 +1,14 @@
 # Hero banner spec (`@digithings-ai/ui/hero-banner`)
 
-Status: proposed (DIG-2864). Approver: the maintainer (L lane).
+Status: implemented and shipped (DIG-2864) as a subpath of `@digithings-ai/ui`,
+not a standalone package. Approver: the maintainer (L lane).
+
+Where this lives now: [`packages/ui/src/hero-banner/README.md`](../../packages/ui/src/hero-banner/README.md),
+exported as `@digithings-ai/ui/hero-banner` (plus `/definitions` and `/web`).
 
 One banner definition renders the module mark in a terminal (half-blocks,
 OpenTUI) and on the web (canvas). Every module banner ticket builds on this
-package. Do not make a new wordmark component for one surface.
+shared subpath. Do not make a new wordmark component for one surface.
 
 ## Rules
 
@@ -101,8 +105,8 @@ existing one fits.
 - OpenTUI (`clients/digichat-tui/src/hero-banner.tsx`):
   `<HeroBanner def cols rows? live? scale? holdMs? align? env? />`. The
   component lives in the client, because bun resolves `@opentui/*` from the
-  importing file and the package has no dependencies. `holdMs` freezes one
-  moment for snapshots and tests.
+  importing file and `@opentui/*` is not a dependency of `@digithings-ai/ui`.
+  `holdMs` freezes one moment for snapshots and tests.
 - Canvas (`src/canvas.ts`): `paintFrame(ctx, frame, { pixel, colors })`
   draws one square for each lit pixel at its alpha. `toneColors` resolves
   `cssVar` tones.
@@ -139,8 +143,10 @@ is constant, LIVE keeps moving, and `HERO_BANNER_LIVE=0` settles.
 3. The digiquant hero chart (`hero-build` / `hero-feed` / `hero-series`)
    stays in digiquant-web. It is not part of a banner, but its column timing
    uses the same `startMs` / `columnMs` as the definition.
-4. The package has no runtime dependencies. React is an optional peer, used
-   only by `./web`.
+4. The banner is a subpath of `@digithings-ai/ui`, so it ships with that
+   package's runtime dependency block. React (with `react-dom` and
+   `@assistant-ui/react`) is a peer of `@digithings-ai/ui`, used by `./web`
+   among other entries.
 
 ## Follow-ups
 
