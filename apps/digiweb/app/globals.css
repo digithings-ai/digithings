@@ -120,8 +120,9 @@ html {
   gap: 1.6rem;
   padding: 0.75rem clamp(1rem, 3vw, 1.8rem);
   border-bottom: 1px solid var(--hair);
-  background: color-mix(in srgb, var(--bg) 86%, transparent);
-  backdrop-filter: blur(10px);
+  /* Solid ground, no blur: the bar is chrome, not glass (pure-grounds
+     refresh, 2026-11-23). */
+  background: var(--bg);
   /* stay a single row across every breakpoint. overflow-x:clip contains any
      transient overflow so the bar never grows to a second line; overflow-y
      stays visible so the in-place controls-layer Select popups (livery / type
@@ -133,15 +134,16 @@ html {
 
 .site-nav-mark {
   font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 0.875rem;
+  font-weight: 400;
+  font-size: 0.9375rem;
+  letter-spacing: 0.02em;
   color: var(--ink);
   text-decoration: none;
 }
 
-.site-nav-mark em {
-  color: var(--accent);
-  font-style: normal;
+/* The asterisk is ink, never accent (Chris, 2026-11-23). */
+.site-nav-star {
+  color: var(--ink);
 }
 
 .site-nav-links {
@@ -155,13 +157,15 @@ html {
 
 .site-nav-links a {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  letter-spacing: 0.04em;
+  font-size: 0.8125rem;
+  letter-spacing: 0.01em;
   color: var(--ink-mute);
   text-decoration: none;
   padding: 0.25rem 0;
   border-bottom: 1px solid transparent;
-  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+  transition:
+    color var(--dur-fast) var(--ease),
+    border-color var(--dur-fast) var(--ease);
 }
 
 .site-nav-links a:hover {
@@ -170,7 +174,7 @@ html {
 
 .site-nav-links a[aria-current="page"] {
   color: var(--ink);
-  border-bottom-color: var(--accent);
+  border-bottom-color: var(--ink);
 }
 
 .sr-only {
@@ -231,6 +235,64 @@ html {
   align-items: center;
 }
 
+/* html | md — the only boxed control in the bar; copy is borderless and
+   carries its Copied / Failed state inline. */
+.site-nav-md {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+
+.md-slider {
+  display: inline-flex;
+  border: 1px solid var(--hair-2);
+}
+
+.md-slider button {
+  padding: 0.25rem 0.625rem;
+  border: 0;
+  background: none;
+  color: var(--ink-mute);
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease),
+    background-color var(--dur) var(--ease);
+}
+
+.md-slider button:hover {
+  color: var(--ink);
+}
+
+.md-slider button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+
+.copy-md {
+  padding: 0.25rem 0.125rem;
+  border: 0;
+  background: none;
+  color: var(--ink-mute);
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+  line-height: 1.4;
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.copy-md:hover,
+.copy-md[data-state="copied"] {
+  color: var(--ink);
+}
+
+.copy-md[data-state="failed"] {
+  color: var(--ink-soft);
+}
+
 /* Native `<select>` dress removed in wave 1 (T6): the pickers are the shared
    controls-layer `Select` (`.ctl-select*`, controls-core.css). */
 
@@ -241,15 +303,13 @@ html {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* the theme toggle starts the trailing group while the pickers are hidden
-     (<1600px); at >=1600px `.site-nav-livery` takes the auto-margin back. */
-  margin-left: auto;
+  margin-left: 0;
   padding: 0.5rem;
   border: none;
   background: transparent;
   color: var(--ink-mute);
   cursor: pointer;
-  transition: color 0.2s var(--ease);
+  transition: color var(--dur-fast) var(--ease);
 }
 
 .site-nav-theme:hover,
@@ -258,7 +318,7 @@ html {
 }
 
 .site-nav-theme:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -284,7 +344,7 @@ html {
 }
 
 .site-nav-burger:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
@@ -329,7 +389,7 @@ html {
     margin-left: auto;
   }
 
-  .site-nav-theme {
+  .site-nav-md {
     margin-left: 0;
   }
 }
@@ -362,9 +422,9 @@ html {
 /* Page scaffold */
 
 .reference-page {
-  max-width: 1040px;
+  max-width: var(--wrap);
   margin: 0 auto;
-  padding: clamp(2.4rem, 5vw, 4rem) clamp(1rem, 3vw, 1.8rem) 5rem;
+  padding: clamp(2.4rem, 5vw, 4rem) var(--gutter) 5rem;
 }
 
 .hero {
@@ -376,15 +436,16 @@ html {
   margin-top: 0.6rem;
   font-family: var(--font-display);
   font-weight: 400;
-  font-size: clamp(2rem, 5vw, 3.4rem);
-  letter-spacing: -0.02em;
-  line-height: 1.04;
+  font-size: var(--type-display);
+  letter-spacing: -0.01em;
+  line-height: 1.05;
 }
 
+/* Emphasis is contrast, not colour: lighter ink, same weight. */
 .hero h1 em {
-  color: var(--accent);
+  color: var(--ink-soft);
   font-style: normal;
-  font-weight: 500;
+  font-weight: 400;
 }
 
 .hero p {
@@ -393,26 +454,22 @@ html {
   margin-top: 0.9rem;
 }
 
-/* the hero eyebrow is accent like every other kicker — outrank `.hero p`.
-   Same accent-as-text mix as `.kicker` below (canon-audit S2). */
+/* the hero eyebrow is the same micro-caps ink as every other kicker */
 .hero .kicker {
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  color: var(--ink-mute);
   margin-top: 0;
 }
 
 .section-block {
-  margin-top: clamp(3rem, 7vw, 5rem);
+  margin-top: clamp(3rem, 8vw, 6rem);
 }
 
-/* Small text must not wear the module livery raw: the per-module light
-   accents are tuned to 3:1 for graphical objects, not 4.5:1 text (canon-audit
-   S2 measured 3.50:1 amber / 2.93:1 pink here). Mixing toward the theme ink
-   keeps the livery identity while clearing AA in both themes — worst light
-   livery (digichat pink) measures 5.12:1 on paper, dark stays ≥8:1. */
+/* Small text stays ink: the base theme carries no accent, so the kicker is
+   grey at rest and never mixed with a livery (Chris, 2026-11-23). */
 .section-head .kicker,
 .kicker {
   font-family: var(--font-mono);
-  color: color-mix(in srgb, var(--accent) 70%, var(--ink));
+  color: var(--ink-mute);
   font-size: 0.6875rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -448,25 +505,238 @@ html {
   margin-top: 0.8rem;
 }
 
+/* ── Docs rail ─────────────────────────────────────────────────────────────
+   The opencode-style orientation rail: 240px, transparent over --bg, one
+   full-height hairline edge, 13px mono links. The active section is --ink and
+   keeps the brand's bracket marker; everything else is --ink-mute. Below
+   1080px it retires and SiteNav's Sheet carries the same anchors. */
+
+.ref-shell {
+  max-width: var(--wrap-wide);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  gap: 4rem;
+  align-items: start;
+}
+
+.ref-shell .reference-page {
+  max-width: none;
+  margin: 0;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.ref-rail {
+  position: sticky;
+  top: var(--nav-h);
+  align-self: start;
+  min-height: calc(100vh - var(--nav-h));
+  padding: 3.5rem 1.5rem 3rem 0;
+  border-right: 1px solid var(--hair);
+}
+
+.ref-rail .kicker {
+  display: block;
+  margin: 0 0 1.5rem;
+}
+
+.ref-rail nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+
+.ref-rail a {
+  padding: 0.5rem 0;
+  color: var(--ink-mute);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.ref-rail a:hover {
+  color: var(--ink-soft);
+}
+
+.ref-rail a[aria-current="true"] {
+  color: var(--ink);
+}
+
+.ref-rail-mark {
+  margin-right: 0.5rem;
+  color: var(--ink-mute);
+}
+
+.ref-rail a[aria-current="true"] .ref-rail-mark {
+  color: var(--ink);
+}
+
+@media (max-width: 1079px) {
+  .ref-shell {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  .ref-rail {
+    display: none;
+  }
+}
+
+/* ── Footer ────────────────────────────────────────────────────────────────
+   One row on the ground with a hairline top rule: copyright, links, build
+   line. No band fill, no coloured dot — status is text (Chris, 2026-11-23). */
+
+.site-footer {
+  margin-top: 6rem;
+  border-top: 1px solid var(--hair);
+}
+
+.site-footer-row {
+  max-width: var(--wrap-wide);
+  margin: 0 auto;
+  padding: 2rem var(--gutter);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  color: var(--ink-mute);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+}
+
+.site-footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  margin: 0 auto;
+}
+
+.site-footer-links a {
+  color: var(--ink-mute);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease);
+}
+
+.site-footer-links a:hover {
+  color: var(--ink);
+}
+
+.site-footer-status {
+  color: var(--ink-soft);
+}
+
+/* ── Markdown twin ─────────────────────────────────────────────────────────
+   The slider's md state: read-only mono in a surface frame, hairline only. */
+
+.md-page {
+  max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 6rem var(--gutter);
+}
+
+.md-page > .kicker {
+  display: block;
+  margin: 0 0 3rem;
+}
+
+.md-frame {
+  border: 1px solid var(--hair);
+  background: var(--surface);
+}
+
+.md-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1.25rem;
+  border-bottom: 1px solid var(--hair);
+  color: var(--ink-soft);
+  font-family: var(--font-mono);
+  font-size: 0.71875rem;
+}
+
+.md-head a {
+  color: var(--ink-soft);
+  text-decoration: none;
+  border-bottom: 1px solid var(--hair-2);
+  padding-bottom: 1px;
+}
+
+.md-head a:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.md-frame pre {
+  margin: 0;
+  padding: 1.25rem;
+  overflow-x: auto;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 1.8;
+  white-space: pre-wrap;
+}
+
+/* ── Motion budget (documented, not re-tokened) ────────────────────────────
+   Arrival is one gesture: fade + ≤4px rise, ≤600ms, once per load. State
+   changes are 120–240ms. Reduced motion turns all of it off. */
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+#main,
+.md-page {
+  animation: page-in var(--dur-arrive) var(--ease) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #main,
+  .md-page {
+    animation: none;
+  }
+
+  .site-nav a,
+  .site-nav button,
+  .ref-rail a,
+  .site-footer a,
+  .md-slider button,
+  .copy-md {
+    transition: none;
+  }
+}
+
 @custom-variant data-open (&:where([data-state="open"], [data-open]:not([data-open="false"])));
 
 @custom-variant data-closed (&:where([data-state="closed"], [data-closed]:not([data-closed="false"])));
 
 @theme inline {
   @keyframes collapsible-down {
-  from {
-    height: 0;
+    from {
+      height: 0;
     }
-  to {
-    height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto));
+    to {
+      height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto));
     }
   }
   @keyframes collapsible-up {
-  from {
-    height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto));
+    from {
+      height: var(--radix-collapsible-content-height, var(--collapsible-panel-height, auto));
     }
-  to {
-    height: 0;
+    to {
+      height: 0;
     }
   }
 }

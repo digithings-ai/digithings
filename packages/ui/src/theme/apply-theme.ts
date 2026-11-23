@@ -18,8 +18,8 @@ export type PaletteName = PaletteId | "default";
 
 /** Default canvas, matching tokens.css `--bg`. Read by `<meta name="theme-color">`. */
 export const DEFAULT_THEME_COLOR: Record<ResolvedTheme, string> = {
-  light: "#FBFBF9", // canon-allow: default --bg for the browser theme-color meta
-  dark: "#0A0E0C", // canon-allow: default --bg for the browser theme-color meta
+  light: "#FFFFFF", // canon-allow: default --bg for the browser theme-color meta
+  dark: "#000000", // canon-allow: default --bg for the browser theme-color meta
 };
 
 export function isPaletteId(value: string): value is PaletteId {

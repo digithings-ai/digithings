@@ -19,58 +19,68 @@ export default function BaselinePage() {
     <main className="reference-page baseline-page">
       <header className="hero">
         <p className="kicker">{"// baseline"}</p>
-        <h1>
-          The rules the live surfaces <em>already follow</em>.
-        </h1>
-        <p>
-          digiweb is the baseline design document, not a gallery of proposals. Every rule below is
-          taken from a shipped surface — digithings.ai, digiquant.io, the dashboard, digichat — and
-          rendered live from the same tokens. When a surface disagrees, the disagreement is named
-          rather than smoothed over.
-        </p>
+        <div className="bl-hero-grid">
+          <div>
+            <h1>
+              One mono language,
+              <br />
+              on pure grounds.
+            </h1>
+            <p>
+              digiweb is the reference app for every digithings web surface. One hairline system,
+              one mono typeface, tabular numbers, and two honest grounds — pure black and pure white
+              — with everything else earned by spacing and hairlines, not paint.
+            </p>
+            <p className="dw-links">
+              <Link href="/foundations">foundations →</Link>
+              <Link href="/components">components →</Link>
+              <Link href="/rtl">direction proof →</Link>
+            </p>
+          </div>
+          <div className="bl-install">
+            <span className="kicker">{"// for agents"}</span>
+            <p className="cmd">$ curl digiweb.digithings.ai/index.md</p>
+            <p className="hint">
+              every route serves its markdown twin.
+              <br />
+              the html | md slider above is the human door to it.
+            </p>
+          </div>
+        </div>
 
         <div className="dw-banner" aria-label="digithings wordmark banner">
           <BrandWordmark />
         </div>
-
-        <p className="dw-links">
-          <Link href="/foundations">Tokens and type →</Link>
-          <Link href="/components">The kit →</Link>
-          <Link href="/rtl">Direction proof →</Link>
-        </p>
       </header>
 
       <section className="section-block">
+        <p className="kicker">01</p>
         <h2 className="title">The four surfaces</h2>
         <p className="section-copy">
-          One language, four densities. The tile does not change between them; only its padding,
-          gap and ground do.
+          One language, four densities. The tile does not change between them; only its padding, gap
+          and ground do.
         </p>
-        <dl className="bl-surfaces">
-          <div>
-            <dt>digithings.ai</dt>
-            <dd>Marketing, landing v15. Sections on a hairline, one step between them.</dd>
-            <code>apps/digithings-web</code>
-          </div>
-          <div>
-            <dt>digiquant.io</dt>
-            <dd>Marketing bands and the desk. Sparse bands, instrument density.</dd>
-            <code>apps/digiquant-web</code>
-          </div>
-          <div>
-            <dt>dashboard</dt>
-            <dd>Operator glass. Panes are the header; no section head at all.</dd>
-            <code>apps/dashboard</code>
-          </div>
-          <div>
-            <dt>digichat</dt>
-            <dd>The row is the unit. No box tile; the tool card is a rail.</dd>
-            <code>apps/digichat</code>
-          </div>
-        </dl>
+        <div className="bl-listing">
+          <p className="bl-listing-prompt">$ ls surfaces/</p>
+          {[
+            [
+              "digithings-web",
+              "the open-core home: docs, the book, licensing and the brand studio",
+            ],
+            ["digiquant-web", "market and portfolio surfaces. numbers tabular; colour is money"],
+            ["digichat-embed", "the chat surface tenants embed. same tokens, their livery"],
+            ["digitrace", "ops traces. densest rung of the density ladder"],
+          ].map(([name, description]) => (
+            <div className="bl-listing-row" key={name}>
+              <span className="bl-listing-name">{name}</span>
+              <span className="bl-listing-desc">{description}</span>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="section-block">
+        <p className="kicker">02</p>
         <h2 className="title">The tile</h2>
         <p className="section-copy">
           <code>background: var(--surface); border: 1px solid var(--hair); border-radius: 0</code>.
@@ -144,6 +154,7 @@ export default function BaselinePage() {
       </section>
 
       <section className="section-block">
+        <p className="kicker">03</p>
         <h2 className="title">Eight rules</h2>
 
         <Rule
@@ -154,7 +165,8 @@ export default function BaselinePage() {
           <p className="bl-rule-copy">
             A tile is separated from the page by a 1px line, never by a shadow. Hairlines escalate:
             <code> --hair</code> between cells, <code>--hair-2</code> for rails,{" "}
-            <code>--hair-strong</code> for chrome edges.
+            <code>--hair-strong</code> for chrome edges. On pure grounds they read cleaner than they
+            did on tinted ones.
           </p>
           <div className="bl-demo bl-demo-grid">
             <div className="bl-demo-cell">
@@ -197,7 +209,8 @@ export default function BaselinePage() {
         >
           <p className="bl-rule-copy">
             A hairline grid is one pixel of ground showing through, not a frame plus a gutter. Lists
-            repeat the same idea vertically with <code>divide-y</code>.
+            repeat the same idea vertically with <code>divide-y</code>. Over the pure grounds the
+            gaps render the cleanest hairlines yet.
           </p>
           <div className="bl-mosaic bl-mosaic-flat">
             {["A", "B", "C", "D", "E", "F"].map((cell) => (
@@ -212,23 +225,26 @@ export default function BaselinePage() {
 
         <Rule
           n="04"
-          title="Three grounds, no band fills."
-          evidence="bg -> surface -> surface-2 is the whole ladder; desk chrome swaps to the term set."
+          title="Three grounds on a pure ground."
+          evidence="bg -> surface -> surface-2 is the whole ladder; on the pure grounds the surfaces step away from the ground — down from white in light, up from black in dark."
         >
           <p className="bl-rule-copy">
-            The page is <code>--bg</code>, a tile is <code>--surface</code>, a nested block is{" "}
-            <code>--surface-2</code>. Instrument chrome may swap the whole set to{" "}
-            <code>--term-*</code>; marketing bands do not get their own fill.
+            The page is <code>--bg</code> (pure black / pure white), a tile is{" "}
+            <code>--surface</code>, a nested block is <code>--surface-2</code>. The light ladder
+            inverts direction: surfaces step down from white, not up. Instrument chrome may swap the
+            whole set to <code>--term-*</code>; marketing bands do not get their own fill.
           </p>
           <div className="bl-grounds">
             {[
-              ["--bg", "var(--bg)"],
-              ["--surface", "var(--surface)"],
-              ["--surface-2", "var(--surface-2)"],
-              ["--term-bg", "var(--term-bg)"],
-            ].map(([label, tone]) => (
+              ["--bg", "var(--bg)", "pure ground"],
+              ["--surface", "var(--surface)", "one step off the ground"],
+              ["--surface-2", "var(--surface-2)", "nested tile"],
+              ["--term-bg", "var(--term-bg)", "instrument set"],
+            ].map(([label, tone, note]) => (
               <div className="bl-ground" key={label} style={{ background: tone }}>
-                <span>{label}</span>
+                <span>
+                  {label} <i>{note}</i>
+                </span>
               </div>
             ))}
           </div>
@@ -236,12 +252,13 @@ export default function BaselinePage() {
 
         <Rule
           n="05"
-          title="Mono for chrome. Meta is a micro-caps label."
-          evidence="tokens.css:197 makes --font-sans the mono stack; DeskPaneChrome.tsx:16 is a 10px mono eyebrow in --ink-mute."
+          title="Mono for chrome. Meta is micro-caps. Display is weight 400."
+          evidence="tokens.css makes --font-sans the mono stack; the display scale renders at weight 400 — size carries the hierarchy, not weight."
         >
           <p className="bl-rule-copy">
             Labels, commands and numbers are mono. A meta label is upper-case mono at 10–11.5px with
-            tracking between .04em and .14em, in <code>--ink-mute</code>.
+            tracking between .04em and .14em, in <code>--ink-mute</code>. Headlines stay
+            book-weight.
           </p>
           <div className="bl-demo">
             <header className="bl-tile-head">
@@ -249,17 +266,19 @@ export default function BaselinePage() {
               <span className="bl-tile-title">Book</span>
               <span className="bl-chrome">updated 14:32</span>
             </header>
+            <p className="bl-demo-display">Size carries the hierarchy.</p>
             <p className="bl-rule-copy bl-mono">mono carries the command line, not the argument.</p>
           </div>
         </Rule>
 
         <Rule
           n="06"
-          title="Numbers are tabular; colour is reserved for money."
+          title="Numbers are tabular; colour is money."
           evidence="Every figure uses tabular-nums; --up / --down only on reads with money meaning (PerfMetrics.tsx:6-8)."
         >
           <p className="bl-rule-copy">
-            Align digits, not just columns. Green and red mean a signed result, never decoration.
+            Align digits, not just columns. Green and red are the only colour in the base theme —
+            the accent left, money stayed. They mean a signed result, never decoration.
           </p>
           <table className="bl-table">
             <thead>
@@ -289,17 +308,19 @@ export default function BaselinePage() {
 
         <Rule
           n="07"
-          title="A section is a hairline and a step. The kicker is optional."
+          title="A section is a hairline and an airy step. The kicker is optional."
           evidence="digithings SectionHead has no kicker; digiquant's Band uses a numbered mono label, never an eyebrow phrase."
         >
           <p className="bl-rule-copy">
-            <code>--page-step</code> sets the rhythm, <code>line-b</code> closes the band. Whether a
-            band opens with <code>03 / label</code> is a surface decision, not a law.
+            <code>--page-step</code> sets the rhythm, <code>line-b</code> closes the band — and the
+            top rung is now 96px between major blocks (64/48 on tablet/mobile). Whether a band opens
+            with <code>03 / label</code> is a surface decision, not a law.
           </p>
           <div className="bl-bands">
-            <div className="bl-band">
+            <div className="bl-band bl-band--air">
               <span className="bl-eyebrow">03 / with a numbered kicker</span>
               <span className="bl-band-title">digiquant band</span>
+              <span className="bl-meta">96px step above</span>
             </div>
             <div className="bl-band">
               <span className="bl-band-title">digithings section</span>
@@ -314,11 +335,13 @@ export default function BaselinePage() {
           evidence="Tile padding runs 1.6rem -> 1.4 -> 1.25 -> 1.1 -> 0.85 -> 0; digichat is the one surface with an explicit compact/default/airy switch."
         >
           <p className="bl-rule-copy">
-            The same tile gets tighter as the surface gets more instrumental. The chrome row is the
-            floor: <code>px-3 py-2</code> with no body padding.
+            The same tile gets tighter as the surface gets more instrumental. The ladder gains the
+            airy editorial rung at the top; the instrumental rungs below are untouched. The chrome
+            row is the floor: <code>px-3 py-2</code> with no body padding.
           </p>
           <ul className="bl-ladder">
             {[
+              ["96px", "section air", "editorial rhythm (new top rung)"],
               ["1.6rem", "FeatureCell", "marketing feature"],
               ["1.4rem", "mod-card", "marketing card"],
               ["1.25rem", "ts-panel", "tearsheet"],

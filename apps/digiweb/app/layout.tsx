@@ -14,6 +14,8 @@ import {
 } from "next/font/google";
 import { ThemeProvider, MotionProvider, themeInitScript } from "@digithings-ai/ui";
 import { SiteNav } from "@/components/site-nav";
+import { PageShell } from "@/components/page-shell";
+import { SiteFooter } from "@/components/site-footer";
 import { liveryInitScript } from "@/components/livery-store";
 import { typeInitScript } from "@/components/type-store";
 
@@ -89,7 +91,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script
           dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.remove('no-js')" }}
         />
-        <meta name="theme-color" content="#0A0E0C" />{/* canon-allow: tokens.css dark --bg */}
+        <meta name="theme-color" content="#000000" />
       </head>
       <body>
         <MotionProvider>
@@ -98,7 +100,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
               Skip to content
             </a>
             <SiteNav />
-            <div id="main">{children}</div>
+            <PageShell>{children}</PageShell>
+            <SiteFooter />
           </ThemeProvider>
         </MotionProvider>
       </body>

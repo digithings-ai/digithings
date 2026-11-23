@@ -24,7 +24,9 @@
   --accent-digidev:    #6b9dff;
   --accent-digivault:  #9d8fc9;
 
-  --accent: #ffffff;
+  /* No base accent. The digithings chrome is ground, surfaces, hairlines and
+     ink only (Chris, 2026-11-23); module liveries override --accent inside
+     their scope classes. The bare :root placeholder that lived here is gone. */
 
   --font-stack-sans: var(--font-sans-face, "Inter"), system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-stack-mono: var(--font-mono-face, "Geist Mono"), ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace;
@@ -68,10 +70,10 @@
 :root[data-theme="dark"] {
 
   color-scheme: dark;
-  --bg:        #0A0E0C;
-  --surface:   #121417;
-  --surface-2: #171A1E;
-  --hair:      rgba(255, 255, 255, 0.09);
+  --bg:        #000000;
+  --surface:   #101214;
+  --surface-2: #16181C;
+  --hair:      rgba(255, 255, 255, 0.12);
   --hair-2:    rgba(255, 255, 255, 0.15);
 
   --hair-strong: var(--hair-2);
@@ -80,9 +82,9 @@
   --ink-soft:  #9AA0A6;
   --ink-mute:  #7D8389;
 
-  --accent:      #3DD6C4;
-  --accent-weak: rgba(61, 214, 196, 0.14);
-  --on-accent:   #04201C;
+  --accent:      var(--ink);
+  --accent-weak: color-mix(in srgb, var(--ink) 12%, transparent);
+  --on-accent:   var(--bg);
 
   --up:   var(--accent-digiquant);
   --down: #E5533E;
@@ -123,11 +125,11 @@
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg:        #FBFBF9;
-  --surface:   #FFFFFF;
-  --surface-2: #F4F4F1;
-  --hair:      rgba(10, 15, 20, 0.10);
-  --hair-2:    rgba(10, 15, 20, 0.18);
+  --bg:        #FFFFFF;
+  --surface:   #F5F5F7;
+  --surface-2: #EDEDF0;
+  --hair:      rgba(0, 0, 0, 0.10);
+  --hair-2:    rgba(0, 0, 0, 0.18);
 
   --hair-strong: var(--hair-2);
 
@@ -135,9 +137,9 @@
   --ink-soft:  #5C636A;
   --ink-mute:  #666C73;
 
-  --accent:      #0C7C71;
-  --accent-weak: rgba(12, 124, 113, 0.12);
-  --on-accent:   #FFFFFF;
+  --accent:      var(--ink);
+  --accent-weak: color-mix(in srgb, var(--ink) 12%, transparent);
+  --on-accent:   var(--bg);
 
   --up:   #0C7C71;
   --down: #B2452E;
@@ -179,6 +181,11 @@
   --accent-digibase:   #84878D;
   --accent-digivault:  #8D7DC0;
   --accent-digilink:   #47938C;
+  /* Previously missing: these three reused their dark hex on white. Values
+     picked for ≥4.5:1 on --bg (white), measured 2026-11-23. */
+  --accent-digillm:    #6B7A12;
+  --accent-digichat:   #B03A57;
+  --accent-digibot:    #8A5A22;
 }
 
 :root[data-theme] {
