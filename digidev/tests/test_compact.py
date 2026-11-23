@@ -20,6 +20,7 @@ BIN = ROOT / "bin" / "digidev"
 sys.path.insert(0, str(ROOT / "lib"))
 
 import compact  # noqa: E402
+
 import config  # noqa: E402
 
 FORBIDDEN = [
@@ -141,7 +142,11 @@ def entry_for(plan, name):
 
 
 def rewrite_config(root, extra):
-    (root / "digidev.toml").write_text(TOML + "\n" + extra + "\n", encoding="utf-8")
+    """Insert top-level keys before the [budgets] table, where TOML wants them."""
+    head, _, tail = TOML.partition("[budgets]")
+    (root / "digidev.toml").write_text(
+        head + extra + "\n\n[budgets]" + tail + "\n", encoding="utf-8"
+    )
 
 
 # --- measurement and discovery -------------------------------------------------
