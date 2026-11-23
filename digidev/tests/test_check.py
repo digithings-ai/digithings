@@ -23,6 +23,7 @@ BIN = ROOT / "bin" / "digidev"
 sys.path.insert(0, str(ROOT / "lib"))
 
 import check  # noqa: E402
+
 import config  # noqa: E402
 
 CLASSES = {"links", "stale", "budget", "drift", "unsanctioned"}
