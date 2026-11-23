@@ -84,11 +84,15 @@ function main(): void {
   const markup = renderToStaticMarkup(createElement(TearsheetDocument, { model }));
 
   // One standalone HTML document: the swappable token file first, then the
-  // adopted family sheet (its @media print grammar), then the document sheet.
+  // adopted family sheet + its overlay sheet (the reference-line grammar —
+  // .ts-ref-line/.ts-ref-dashed/.ts-ref-tone-* — lives there), then the
+  // document sheet.
   const css =
     readCss("src/styles/tearsheet-document-tokens.css") +
     "\n" +
     readCss("src/styles/finance-tearsheet.css") +
+    "\n" +
+    readCss("src/styles/finance-tearsheet-overlay.css") +
     "\n" +
     readCss("src/styles/tearsheet-document.css");
 

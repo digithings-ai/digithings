@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { MultiTimeSeries, TimeSeries } from "./charts";
 import type { DocumentKpi, DocumentRiskCell, PortfolioPageModel } from "./document-model";
-import { fmtCompact } from "./format";
+import { fmtAxisUsd, PRINT_CHART_BOX } from "./document-model";
 import { Kpi, KpiStrip } from "./KpiStrip";
 import { TradeLogTable } from "./TradeLogTable";
 
@@ -53,7 +53,9 @@ export function PortfolioPage({ model }: { model: PortfolioPageModel }) {
                   <TimeSeries
                     points={model.combinedEquity.points}
                     height={190}
-                    fmt={(v) => "$" + fmtCompact(v)}
+                    fmt={fmtAxisUsd}
+                    domain={model.combinedEquity.domain ?? undefined}
+                    staticBox={PRINT_CHART_BOX.wide}
                     interactive={false}
                     references={
                       model.combinedEquity.baseline !== null
@@ -88,6 +90,7 @@ export function PortfolioPage({ model }: { model: PortfolioPageModel }) {
                     height={190}
                     fmt={(v) => `${v.toFixed(2)}%`}
                     zeroBaseline={true}
+                    staticBox={PRINT_CHART_BOX.narrow}
                     interactive={false}
                     ariaLabel="Return since start by book, percent"
                   />

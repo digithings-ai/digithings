@@ -175,6 +175,14 @@ export interface DocumentChartSeries {
   points: StrategySheetPoint[];
   baseline: number | null;
   baselineLabel: string | null;
+  /**
+   * Explicit y-domain [lo, hi]. Equity charts pin a window seeded on
+   * equity_start (± max(0.75% of start, 2.5× the data span)) so a paper
+   * book's −0.3% week draws as the near-flat line it is instead of a
+   * full-height ramp, and the dashed start reference sits mid-plot where
+   * it is visible. Null ⇒ the chart's own data domain.
+   */
+  domain: [number, number] | null;
 }
 
 export interface DocumentSeriesRef {
@@ -293,6 +301,54 @@ export function drawdownFromEquity(points: StrategySheetPoint[], start: number):
   return out;
 }
 
+/**
+ * Y-domain for an equity chart seeded on `start`: ± max(0.75% of start,
+ * 2.5× the data span). A tiny paper move (−0.06%) then occupies a few
+ * percent of the plot height — essentially flat, never a full-height ramp —
+ * while a real trend still uses its natural span. Null when the seed is
+ * unusable (the chart falls back to its data domain).
+ */
+export function equityDomain(
+  points: StrategySheetPoint[],
+  start: number,
+): [number, number] | null {
+  if (points.length < 2 || !(start > 0)) return null;
+  let min = points[0].v;
+  let max = points[0].v;
+  for (const p of points) {
+    if (p.v < min) min = p.v;
+    if (p.v > max) max = p.v;
+  }
+  const pad = Math.max(0.0075 * start, 2.5 * (max - min));
+  return [start - pad, start + pad];
+}
+
+/**
+ * Chart box geometry for the static print render, [widthPx, heightPx] at
+ * CSS 96dpi. MUST move with tearsheet-document.css/.tearsheet-document-tokens.css:
+ * page body 182mm, .td-charts grid 1.55fr/1fr with 2.6mm gap (--td-s4),
+ * .td-panel padding 1.4mm (--td-s2) each side, .td-chart height 46mm.
+ * Derived: wide box 401.6×173.9 → viewBox 439×190; narrow box 255.3×173.9
+ * → viewBox 280×190 (useChartLayout floors vbW at 280). Passed to the
+ * charts' staticBox so a JS-free render scales glyphs uniformly
+ * (preserveAspectRatio="none" needs the true box aspect — see charts.tsx
+ * useChartLayout).
+ */
+export const PRINT_CHART_BOX = {
+  wide: [401.6, 173.9] as [number, number],
+  narrow: [255.3, 173.9] as [number, number],
+};
+
+/**
+ * Equity y-axis label: 2-decimal thousands so adjacent ticks over a
+ * ±0.75% window differ ("$26.05K" / "$26.15K" / "$26.25K"), unlike
+ * fmtCompact which collapses a paper book's whole domain to "$26K"×4.
+ */
+export function fmtAxisUsd(v: number): string {
+  if (Math.abs(v) >= 1000) return `$${(v / 1000).toFixed(2)}K`;
+  return `$${v.toFixed(0)}`;
+}
+
 /* --------------------------------------------------------------------------
  * Strategy page builder
  * ------------------------------------------------------------------------ */
@@ -347,6 +403,7 @@ export function buildStrategyDocumentPage(s: TearsheetDocumentStrategy): Strateg
           points,
           baseline: start > 0 ? start : null,
           baselineLabel: start > 0 ? `start $${fmtUsd(start)}` : null,
+          domain: equityDomain(points, start),
         }
       : null;
 
@@ -356,7 +413,8 @@ export function buildStrategyDocumentPage(s: TearsheetDocumentStrategy): Strateg
       : points.length >= 2
         ? drawdownFromEquity(points, start)
         : [];
-  const drawdown = ddPoints.length >= 2 ? { points: ddPoints, baseline: 0, baselineLabel: null } : null;
+  const drawdown =
+    ddPoints.length >= 2 ? { points: ddPoints, baseline: 0, baselineLabel: null, domain: null } : null;
 
   const positions = s.positions ?? { legs: 0, gross_usd: 0 };
 
@@ -460,6 +518,7 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
           points: combined,
           baseline: start > 0 ? start : null,
           baselineLabel: start > 0 ? `start $${fmtUsd(start)}` : null,
+          domain: equityDomain(combined, start),
         }
       : null;
 

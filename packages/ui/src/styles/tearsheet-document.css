@@ -197,8 +197,13 @@
   padding: var(--td-s2);
 }
 .td-doc .td-chart {
-  /* the family .ts-chart defaults to screen clamp(); the document pins a
-     print density so a full page always fits the fixed 273mm sheet */
+  /* The family .ts-chart defaults to screen clamp(); the document pins a
+     print density so a full page always fits the fixed 273mm sheet.
+     GEOMETRY COUPLING: this 46mm height, the 182mm page body, the
+     .td-charts 1.55fr/1fr grid with a 2.6mm gap (--td-s4) and the .td-panel
+     1.4mm padding (--td-s2) together define the chart box the TS constant
+     PRINT_CHART_BOX (document-model.ts) mirrors for static (no-JS) renders —
+     change any of them here and PRINT_CHART_BOX must move with it. */
   height: 46mm;
 }
 .td-pt {

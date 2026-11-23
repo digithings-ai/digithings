@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { TimeSeries } from "./charts";
 import type { DocumentKpi, StrategyDocumentPageModel } from "./document-model";
-import { fmtCompact } from "./format";
+import { fmtAxisUsd, PRINT_CHART_BOX } from "./document-model";
 import { Kpi, KpiStrip } from "./KpiStrip";
 import { TradeLogTable } from "./TradeLogTable";
 
@@ -56,7 +56,9 @@ export function StrategyDocumentPage({ model }: { model: StrategyDocumentPageMod
                   <TimeSeries
                     points={model.equity.points}
                     height={190}
-                    fmt={(v) => "$" + fmtCompact(v)}
+                    fmt={fmtAxisUsd}
+                    domain={model.equity.domain ?? undefined}
+                    staticBox={PRINT_CHART_BOX.wide}
                     interactive={false}
                     references={
                       model.equity.baseline !== null
@@ -87,6 +89,7 @@ export function StrategyDocumentPage({ model }: { model: StrategyDocumentPageMod
                     tone="down"
                     fmt={(v) => `${(v * 100).toFixed(2)}%`}
                     zeroBaseline={true}
+                    staticBox={PRINT_CHART_BOX.narrow}
                     interactive={false}
                     ariaLabel={`${model.title} drawdown, percent`}
                   />

@@ -4,6 +4,9 @@ import {
   buildStrategyDocumentPage,
   buildTearsheetDocument,
   drawdownFromEquity,
+  equityDomain,
+  fmtAxisUsd,
+  PRINT_CHART_BOX,
   type PortfolioBook,
   type TearsheetDocumentPayload,
   type TearsheetDocumentStrategy,
@@ -185,6 +188,74 @@ describe("drawdownFromEquity", () => {
     );
     expect(dds[0].v).toBe(0);
     expect(dds[1].v).toBe(99 / 110 - 1);
+  });
+});
+
+describe("equityDomain — a tiny move draws flat, never a full-height ramp", () => {
+  it("seeds the window on equity_start so the dashed baseline sits mid-plot", () => {
+    const d = equityDomain(equity(5), 26250.37)!;
+    expect(d).not.toBeNull();
+    expect((d[0] + d[1]) / 2).toBeCloseTo(26250.37, 6);
+    // pad = max(0.75% of start, 2.5× span) = 196.88 for this flat book
+    expect(d[1] - d[0]).toBeCloseTo(2 * 0.0075 * 26250.37, 4);
+  });
+
+  it("widens with the data span when the book actually moves", () => {
+    const d = equityDomain(
+      [
+        { t: "2026-11-18", v: 30000 },
+        { t: "2026-11-19", v: 29500 },
+      ],
+      30000,
+    )!;
+    expect(d[1] - d[0]).toBeCloseTo(2 * 2.5 * 500, 4);
+  });
+
+  it("refuses an unusable seed", () => {
+    expect(equityDomain(equity(5), 0)).toBeNull();
+    expect(equityDomain(equity(1), 26250.37)).toBeNull();
+  });
+
+  it("the strategy page carries the domain so the chart never auto-zooms a ramp", () => {
+    const page = buildStrategyDocumentPage(paperStrategy());
+    expect(page.equity).not.toBeNull();
+    expect(page.equity!.domain).toEqual(equityDomain(equity(5), 26250.37));
+    // the whole 12.8-point span uses ~3% of the window — essentially flat
+    const [lo, hi] = page.equity!.domain!;
+    expect((12.8 / (hi - lo)) * 100).toBeLessThan(7);
+  });
+
+  it("the portfolio combined chart carries the same seeded domain", () => {
+    const page = buildPortfolioPage(payload([paperStrategy()]).portfolio);
+    expect(page.combinedEquity).not.toBeNull();
+    expect((page.combinedEquity!.domain![0] + page.combinedEquity!.domain![1]) / 2).toBeCloseTo(
+      26250.37,
+      6,
+    );
+  });
+});
+
+describe("fmtAxisUsd — adjacent ticks over a paper window differ", () => {
+  it("formats 2-decimal thousands", () => {
+    expect(fmtAxisUsd(104933.86)).toBe("$104.93K");
+    expect(fmtAxisUsd(26250.37)).toBe("$26.25K");
+    expect(fmtAxisUsd(26150)).not.toBe(fmtAxisUsd(26250));
+  });
+
+  it("keeps small values plain", () => {
+    expect(fmtAxisUsd(987)).toBe("$987");
+  });
+});
+
+describe("PRINT_CHART_BOX — static (no-JS) render geometry", () => {
+  it("mirrors the CSS box so the seeded viewBox matches the panel aspect", () => {
+    const vbW = (box: [number, number]) =>
+      Math.max(280, Math.round((box[0] / box[1]) * 190));
+    expect(vbW(PRINT_CHART_BOX.wide)).toBe(439);
+    expect(vbW(PRINT_CHART_BOX.narrow)).toBe(280);
+    // wide box is the 1.55fr column, narrow the 1fr column — aspect ordered
+    expect(PRINT_CHART_BOX.wide[0]).toBeGreaterThan(PRINT_CHART_BOX.narrow[0]);
+    expect(PRINT_CHART_BOX.wide[1]).toBeCloseTo(PRINT_CHART_BOX.narrow[1], 6);
   });
 });
 

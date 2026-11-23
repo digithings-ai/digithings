@@ -54,10 +54,22 @@ function useChartLayout(
   wrapRef: RefObject<HTMLDivElement | null>,
   vbH: number,
   compact: boolean,
+  /**
+   * Static (no-JS) render layout, as [boxWidthPx, boxHeightPx]. A live mount
+   * measures the box in useLayoutEffect, but a JS-free print render
+   * (renderToStaticMarkup → headless --print-to-pdf) never runs that effect,
+   * so the initial SSR state must already carry the box's true aspect —
+   * otherwise preserveAspectRatio="none" squeezes glyphs horizontally to
+   * boxWidth/1000. Seeds vbW and the pad with exactly what the live
+   * measurement would produce for that box; live mounting overrides both.
+   */
+  staticBox?: [number, number],
 ): { vbW: number; pad: ChartPad } {
   const [layout, setLayout] = useState<{ vbW: number; pad: ChartPad }>(() => ({
-    vbW: W,
-    pad: compact ? PAD_COMPACT : PAD,
+    vbW: staticBox
+      ? Math.max(280, Math.round((staticBox[0] / staticBox[1]) * vbH))
+      : W,
+    pad: staticBox ? resolveChartPad(staticBox[0], compact) : compact ? PAD_COMPACT : PAD,
   }));
 
   useLayoutEffect(() => {
@@ -917,6 +929,14 @@ export interface TimeSeriesProps {
   references?: ChartReferences;
   /** Explicit y-domain [lo, hi] (data units). Omit ⇒ derived from the data. */
   domain?: [number, number];
+  /**
+   * Static (no-JS) render layout, [boxWidthPx, boxHeightPx] — seeds the SSR
+   * viewBox/pad so a JS-free print render (renderToStaticMarkup → headless
+   * --print-to-pdf) keeps uniform glyph scaling. Live mounting re-measures
+   * the real box and ignores this. Pair it with a container whose CSS box
+   * matches (see tearsheet-document.css .td-chart).
+   */
+  staticBox?: [number, number];
   /** Accessible name for the chart (role="img" has none without it) — should
    *  summarize the series, e.g. "Equity curve, percent return, linear scale,
    *  Jan 2023 to Feb 2025". */
@@ -1351,11 +1371,12 @@ function TimeSeriesBody({
   interactive = true,
   references,
   domain,
+  staticBox,
   ariaLabel,
 }: TimeSeriesProps & { points: TearsheetSeriesPoint[]; height: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<ChartHoverTip | null>(null);
-  const { vbW, pad } = useChartLayout(wrapRef, height, false);
+  const { vbW, pad } = useChartLayout(wrapRef, height, false, staticBox);
   const points = sliceByView(allPoints, view, fullSpan);
   const control = viewHandlers(view, onView, pad, vbW, resetView);
   const scale = makeScale(scaleKind);
@@ -1988,6 +2009,12 @@ export interface MultiTimeSeriesProps {
   references?: ChartReferences;
   /** Explicit y-domain [lo, hi] (data units). Omit ⇒ derived from the data. */
   domain?: [number, number];
+  /**
+   * Static (no-JS) render layout, [boxWidthPx, boxHeightPx] — seeds the SSR
+   * viewBox/pad so a JS-free print render keeps uniform glyph scaling.
+   * Live mounting re-measures the real box and ignores this.
+   */
+  staticBox?: [number, number];
   ariaLabel: string;
 }
 
@@ -2063,11 +2090,12 @@ function MultiTimeSeriesBody({
   interactive = true,
   references,
   domain,
+  staticBox,
   ariaLabel,
 }: MultiTimeSeriesProps & { height: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<ChartHoverTip | null>(null);
-  const { vbW, pad } = useChartLayout(wrapRef, height, false);
+  const { vbW, pad } = useChartLayout(wrapRef, height, false, staticBox);
   const clipId = `ts-overlay-clip-${useId().replace(/:/g, "")}`;
   const sliced = series.map((s) => ({
     ...s,

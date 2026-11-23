@@ -151,6 +151,28 @@ describe("PortfolioPage (static render)", () => {
     expect(html).toContain("Return since start · by book");
     expect(html).toContain("<svg");
   });
+
+  it("seeds the static viewBox from the panel box so no-JS glyphs scale uniformly", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioPage model={buildPortfolioPage(payload().portfolio)} />,
+    );
+    // wide 1.55fr panel and narrow 1fr panel (PRINT_CHART_BOX, useChartLayout
+    // floors vbW at 280) — NOT the 0 0 1000 fallback that squeezes text
+    expect(html).toContain('viewBox="0 0 439 190"');
+    expect(html).toContain('viewBox="0 0 280 190"');
+    expect(html).not.toContain('viewBox="0 0 1000');
+  });
+
+  it("renders the dashed start reference inside the widened equity domain", () => {
+    const html = renderToStaticMarkup(
+      <PortfolioPage model={buildPortfolioPage(payload().portfolio)} />,
+    );
+    expect(html).toContain("ts-ref-line");
+    expect(html).toContain("ts-ref-dashed");
+    expect(html).toContain("start $26,250.37");
+    // equity ticks carry decimals so adjacent labels differ
+    expect(html).toContain("$26.");
+  });
 });
 
 describe("StrategyDocumentPage (static render)", () => {
@@ -187,6 +209,12 @@ describe("StrategyDocumentPage (static render)", () => {
     expect(html).toContain("Drawdown · vs start peak");
     expect(html).toContain("<svg");
     expect(html).toContain("start $26,250.37");
+    expect(html).toContain("ts-ref-line ts-ref-tone-mute ts-ref-dashed");
+    // static viewBoxes match the panel boxes (uniform glyph scaling)
+    expect(html).toContain('viewBox="0 0 439 190"');
+    expect(html).toContain('viewBox="0 0 280 190"');
+    // equity y ticks carry decimals (a −0.26% week never collapses to "$26K"×4)
+    expect(html).toContain("$26.");
   });
 
   it("omits chart panels entirely below two equity rows", () => {
