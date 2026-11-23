@@ -24,6 +24,25 @@ DEFAULT_FAMILIES: frozenset[str] = frozenset(
 )
 
 
+def normalise_family(
+    value: object, families: frozenset[str] | set[str] | None = None
+) -> str | None:
+    """Normalise a family (strip + lowercase) and optionally validate it.
+
+    Every entry point uses this, so ``Claude``, ``CLAUDE`` and ``claude`` are
+    one family whether the value came from an adapter, the environment or a
+    direct call. An unrecognised value yields ``None``.
+    """
+    if not isinstance(value, str):
+        return None
+    candidate = value.strip().lower()
+    if not candidate:
+        return None
+    if families is not None and candidate not in families:
+        return None
+    return candidate
+
+
 class ProvenanceError(Exception):
     """Raised when a provenance lookup cannot be satisfied."""
 
@@ -98,9 +117,11 @@ class FamilyStore:
         family is a conflict and is refused. Re-recording the same family is
         idempotent and refreshes source, branch and thread.
         """
-        if family not in self.config.families:
+        raw = family
+        family = normalise_family(family, self.config.families)
+        if family is None:
             raise ValueError(
-                f"unknown family {family!r}; "
+                f"unknown family {raw!r}; "
                 f"allowed families: {sorted(self.config.families)}"
             )
         key = self.slot_key(name, sha)
@@ -196,11 +217,19 @@ class FamilyStore:
         Raises ``ProvenanceError`` when the row is absent, or when a supplied
         head differs from the stored one.
         """
-        key = self.row_key(name, number)
+        try:
+            number_key = int(number)
+        except (TypeError, ValueError):
+            raise ProvenanceError(
+                PROVENANCE_ERROR.format(name=name, number=number)
+            ) from None
+        key = self.row_key(name, number_key)
         data = self.load()
         row = data.get(key)
         if not isinstance(row, dict):
-            raise ProvenanceError(PROVENANCE_ERROR.format(name=name, number=number))
+            raise ProvenanceError(
+                PROVENANCE_ERROR.format(name=name, number=number_key)
+            )
         if head is not None and row.get("head") != head:
             raise ProvenanceError(
                 f"row is for head {row.get('head')}, not {head}"
@@ -226,12 +255,9 @@ class FamilyStore:
                 result = adapter(repo, env)
             except Exception:
                 result = None
-            if isinstance(result, str) and result:
-                return result
+            candidate = normalise_family(result, self.config.families)
+            if candidate is not None:
+                return candidate
         getter = getattr(env, "get", None)
         value = getter("DIGIDEV_AUTHOR_FAMILY") if callable(getter) else None
-        if isinstance(value, str):
-            candidate = value.strip().lower()
-            if candidate in self.config.families:
-                return candidate
-        return None
+        return normalise_family(value, self.config.families)

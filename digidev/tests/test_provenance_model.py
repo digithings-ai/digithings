@@ -163,7 +163,20 @@ def test_default_families():
 
 def test_forbidden_strings_not_in_source():
     source = (ROOT / "lib" / "provenance.py").read_text(encoding="utf-8")
-    for bad in ["/Users", "digithings", "127.0.0.1", "reviewer-bot", "sctl", "L6"]:
+    banned = [
+        "/Users",
+        "digithings",
+        "127.0.0.1",
+        "reviewer-bot",
+        "sctl",
+        "L6",
+        "lane",
+        "deepseek",
+        "qwen",
+        "gpt-4",
+        "digidev-workspace",
+    ]
+    for bad in banned:
         assert bad not in source
 
 
@@ -173,3 +186,27 @@ def test_config_frozen_dataclass():
     c = provenance.ProvenanceConfig(path=Path("/tmp/x.json"))
     with pytest.raises(dataclasses.FrozenInstanceError):
         c.path = Path("/tmp/y.json")
+
+
+def test_record_family_normalises_case_and_whitespace(tmp_path):
+    store = provenance.FamilyStore(cfg(tmp_path))
+    row = store.record_family("acme/widgets", "AbC123", " Claude ", source="t")
+    assert row["family"] == "claude"
+    assert store.slot("acme/widgets", "abc123")["family"] == "claude"
+
+
+def test_detect_normalises_values_and_ignores_unknown_adapters(tmp_path):
+    store = provenance.FamilyStore(cfg(tmp_path))
+    assert store.detect(tmp_path, env={}, adapters=(lambda repo, env: "mystery",)) is None
+    assert store.detect(tmp_path, env={}, adapters=(lambda repo, env: " Codex ",)) == "codex"
+    assert store.detect(tmp_path, env={"DIGIDEV_AUTHOR_FAMILY": " OPENCODE "}) == "opencode"
+
+
+def test_lookup_error_text_matches_the_row_key_for_non_int_numbers(tmp_path):
+    store = provenance.FamilyStore(cfg(tmp_path))
+    with pytest.raises(provenance.ProvenanceError) as info:
+        store.lookup("acme/widgets", "seven")
+    assert str(info.value) == "no author family for acme/widgets#seven"
+    with pytest.raises(provenance.ProvenanceError) as info:
+        store.lookup("acme/widgets", 7)
+    assert str(info.value) == "no author family for acme/widgets#7"
