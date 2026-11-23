@@ -27,6 +27,37 @@ registry and does not carry our `:free` / `:cloud` route spellings. Read the
 "what this is **not** authoritative for" section before treating a miss as a bug
 or a hit as proof a route exists.
 
+## Module e2e alias
+
+`config/litellm.yaml` defines **`e2e-default`** → `openai/deepseek-v4.1-flash` at
+`https://opencode.ai/zen/go/v1` (OpenCode Go, the deepest request allowance on the
+house subscription). End-to-end suites point at this alias so the model choice
+lives in one place instead of in each suite.
+
+- **Model:** `e2e-default` (alias) — do not name the upstream id in a suite.
+- **Base URL:** `http://127.0.0.1:4000/v1` from the host; `http://litellm:4000/v1`
+  from inside a container.
+- **Auth:** the proxy requires a bearer key — send `LITELLM_PROXY_API_KEY` (the
+  same value as `LITELLM_MASTER_KEY` in `.env`). A request without it gets 401.
+- **Cap:** LiteLLM has no per-run budget concept. The route carries `rpm: 60` and
+  `max_parallel_requests: 2`, and the proxy cache (ttl 3600) bounds repeats.
+
+The credential is the existing OpenCode Go Keychain item, referenced by name —
+never copied into a file. Start the stack with it exported:
+
+```bash
+export OPENCODE_GO_API_KEY="$(security find-generic-password -s digithings.go-key -a B -w)"
+make up
+```
+
+The account label (`-a B`) is an example: the Go allowance is per account and per
+model, so export the label your go-rotor currently routes to (`A`/`B`/`C`; A is
+exhausted monthly as of 23 Nov 2026). The value never enters `.env`, a log, or
+this repository. A 429 from `e2e-default` has two causes: the route's own cap
+(`rpm: 60`, `max_parallel_requests: 2`) or that account's monthly model
+allowance being spent. Pause and retry for the first; if it persists, swap the
+export to another account. A 401 means the key is missing or wrong. Every other route is unaffected either way.
+
 ## Caching (two layers)
 
 1. **LiteLLM proxy** — `config/litellm.yaml` sets **`litellm_settings.cache`** (default: **local** TTL cache). Optional **`litellm-cache`** Docker profile + **`REDIS_URL`** and **`cache_params.type: redis`** for Redis-backed cache across restarts/replicas. See the repo root `README.md` and `Makefile` for Docker Compose usage. **BYOK requests must not share this cache:** digillm sends `extra_body.cache = {no-cache: true, no-store: true}` on the proxy path (#3605).

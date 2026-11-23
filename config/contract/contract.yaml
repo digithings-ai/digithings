@@ -1459,6 +1459,16 @@ env:
     env_example_files:
     - .env.example
     compose_literal: []
+- name: OPENCODE_GO_API_KEY
+  description: OpenCode Go gateway credential for the e2e-default LiteLLM alias. Exported
+    from the Keychain by the operator at launch; never written to a file.
+  secret: true
+  sources:
+    wrangler_workers: []
+    compose_files:
+    - docker-compose.yml
+    env_example_files: []
+    compose_literal: []
 - name: OPENROUTER_API_KEY
   description: OpenRouter credential.
   secret: true

@@ -24,6 +24,25 @@ model_list:
       api_key: os.environ/OPENAI_API_KEY
       configurable_clientside_auth_params: *byok_auth_openai
 
+  # ── Module e2e alias (OpenCode Go) ────────────────────────────────────────
+  # End-to-end suites name ONE alias instead of a provider. There is no per-run
+  # budget concept in LiteLLM; the cap is a request rate plus a small concurrency
+  # ceiling, and the proxy cache (ttl 3600) bounds repeats. The credential is the
+  # existing OpenCode Go Keychain item (`digithings.go-key`), referenced by name:
+  # export OPENCODE_GO_API_KEY from it before `make up` (config/MODELS.md shows
+  # the one line). Never write the key into this file or into `.env`.
+  - model_name: e2e-default
+    litellm_params:
+      model: openai/deepseek-v4.1-flash
+      api_base: https://opencode.ai/zen/go/v1
+      api_key: os.environ/OPENCODE_GO_API_KEY
+      # The Go gateway routes by session and rejects a request without one;
+      # a constant per-alias id keeps routing and prompt-cache affinity stable.
+      extra_headers:
+        x-opencode-session: e2e-default
+      rpm: 60
+      max_parallel_requests: 2
+
   # ── OpenRouter house slugs (#3414) ────────────────────────────────────────
   # digiquant pins and dogfood send unprefixed OpenRouter ids (no openrouter/).
   # LiteLLM maps each model_name to openrouter/<slug>. Prefixed aliases remain
