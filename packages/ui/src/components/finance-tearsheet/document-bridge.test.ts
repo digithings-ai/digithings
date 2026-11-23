@@ -321,6 +321,58 @@ describe("fromTearsheetData — common-day basis", () => {
   });
 });
 
+describe(`fromTearsheetData — exposure is measured data or ${"\u2014"}`, () => {
+  it("never turns absent position marks into a measured $0.00 / 0 legs", () => {
+    const payload = fromTearsheetData({ portfolio: portfolioJson(), books: [bookJson()] });
+    // The adapter reports no marks: the strategy row and the book row are null.
+    expect(payload.strategies[0].positions).toBeNull();
+    expect(payload.portfolio.books[0].gross_usd).toBeNull();
+    expect(payload.portfolio.books[0].legs).toBeNull();
+    expect(payload.portfolio.gross_exposure_usd).toBeNull();
+
+    const strategyPage = buildStrategyDocumentPage(payload.strategies[0]);
+    expect(strategyPage.positions).toBeNull();
+    expect(strategyPage.subtitle).toContain("positions —");
+
+    const portfolioPage = buildPortfolioPage(payload.portfolio);
+    const exposure = portfolioPage.kpis.find((k) => k.label === "Gross exposure")!;
+    expect(exposure.value).toBe("—");
+    expect(exposure.sub).toBe("—");
+    const row = portfolioPage.strategyTable.rows[0].cells;
+    expect(row[4]).toBe("—"); // Gross
+    expect(row[5]).toBe("—"); // Legs
+  });
+
+  it("renders exposure and legs when the payload actually reports them", () => {
+    const p = portfolioJson();
+    p.books[0] = { ...p.books[0], gross_usd: 1200.5, legs: 3 };
+    p.portfolio = { ...p.portfolio, gross_exposure_usd: 1200.5 };
+    const payload = fromTearsheetData({ portfolio: p, books: [bookJson()] });
+
+    expect(payload.portfolio.books[0]).toMatchObject({ gross_usd: 1200.5, legs: 3 });
+    const portfolioPage = buildPortfolioPage(payload.portfolio);
+    const exposure = portfolioPage.kpis.find((k) => k.label === "Gross exposure")!;
+    expect(exposure.value).toBe("$1,200.50");
+    expect(exposure.sub).toBe("3 legs");
+    expect(portfolioPage.strategyTable.rows[0].cells[4]).toBe("$1,200.50");
+    expect(portfolioPage.strategyTable.rows[0].cells[5]).toBe("3");
+
+    const strategyPage = buildStrategyDocumentPage(payload.strategies[0]);
+    expect(strategyPage.positions).toEqual({ legs: 3, grossUsd: 1200.5 });
+    expect(strategyPage.subtitle).toContain("positions 3 legs");
+  });
+
+  it("keeps a genuinely flat book's measured zero when it is reported", () => {
+    const p = portfolioJson();
+    p.books[0] = { ...p.books[0], gross_usd: 0, legs: 0 };
+    p.portfolio = { ...p.portfolio, gross_exposure_usd: 0 };
+    const page = buildPortfolioPage(fromTearsheetData({ portfolio: p, books: [bookJson()] }).portfolio);
+    const exposure = page.kpis.find((k) => k.label === "Gross exposure")!;
+    expect(exposure.value).toBe("$0.00");
+    expect(exposure.sub).toBe("0 legs");
+  });
+});
+
 describe("buildPortfolioPage — combined series order", () => {
   const base = () => fromTearsheetData({ portfolio: portfolioJson(), books: [bookJson()] }).portfolio;
 

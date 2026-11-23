@@ -159,9 +159,17 @@ describe("buildStrategyDocumentPage — honesty gates", () => {
     expect(page.fills!.foot).toContain("USD");
   });
 
-  it("flat positions render as zero legs", () => {
-    const page = buildStrategyDocumentPage(paperStrategy());
+  it("flat positions render as zero legs when the payload reports them", () => {
+    const page = buildStrategyDocumentPage(paperStrategy({ positions: { legs: 0, gross_usd: 0 } }));
     expect(page.positions).toEqual({ legs: 0, grossUsd: 0 });
+  });
+
+  it("reports no positions at all when the payload carries none", () => {
+    // Absent marks must not become a measured zero: the adapter never computes
+    // gross exposure, so "0 legs / $0.00" would be a fabricated figure.
+    const page = buildStrategyDocumentPage(paperStrategy());
+    expect(page.positions).toBeNull();
+    expect(page.subtitle).toContain("positions —");
   });
 });
 

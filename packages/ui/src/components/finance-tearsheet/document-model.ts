@@ -86,7 +86,12 @@ export interface TearsheetDocumentStrategy {
   /** Counted wins of closed round trips — only a non-paper population sets this. */
   wins?: number | null;
   paper_fills?: PaperFill[];
-  positions?: { legs: number; gross_usd: number } | null;
+  /**
+   * Open exposure, or null/absent when the payload carries no position marks.
+   * The paper adapter never computes it (sizes without marks), so absence is
+   * the normal case and renders as an em dash — never a measured zero.
+   */
+  positions?: { legs: number | null; gross_usd: number | null } | null;
   notes?: string[];
 }
 
@@ -98,8 +103,10 @@ export interface PortfolioBook {
   equity: number;
   return_pct: number | null;
   max_drawdown_pct: number | null;
-  gross_usd: number;
-  legs: number;
+  /** Null when no measured gross exposure is reported (renders "—"). */
+  gross_usd: number | null;
+  /** Null when no leg count is reported (renders "—"). */
+  legs: number | null;
   trades: number;
   /** "traded" | "flat" … */
   status: string;
@@ -117,7 +124,8 @@ export interface TearsheetDocumentPortfolio {
   final_equity: number;
   /** Combined day change (%); null = flat / unknown. */
   day_pct: number | null;
-  gross_exposure_usd: number;
+  /** Measured combined gross exposure, or null when the payload reports none. */
+  gross_exposure_usd: number | null;
   volatility_pct?: number | null;
   sharpe_ratio?: number | null;
   sortino_ratio?: number | null;
@@ -262,7 +270,8 @@ export interface StrategyDocumentPageModel {
   insufficient: string | null;
   equity: DocumentChartSeries | null;
   drawdown: DocumentChartSeries | null;
-  positions: { legs: number; grossUsd: number };
+  /** Null when the payload reports no position marks / leg count ("—"). */
+  positions: { legs: number | null; grossUsd: number | null } | null;
   fills: DocumentTableSpec | null;
   footnote: string;
 }
@@ -444,7 +453,12 @@ export function buildStrategyDocumentPage(s: TearsheetDocumentStrategy): Strateg
   const drawdown =
     ddPoints.length >= 2 ? { points: ddPoints, baseline: 0, baselineLabel: null, domain: null } : null;
 
-  const positions = s.positions ?? { legs: 0, gross_usd: 0 };
+  // No position marks in the payload ⇒ no exposure is asserted. The em dash is
+  // the same suppression the ratio floors use; a measured 0 only appears when
+  // the payload actually reports one.
+  const positions = s.positions ?? null;
+  const legs = positions?.legs ?? null;
+  const grossUsd = positions?.gross_usd ?? null;
 
   const fillsRows: DocumentTableRow[] = (s.paper_fills ?? []).map((f) => ({
     cells: [
@@ -477,9 +491,10 @@ export function buildStrategyDocumentPage(s: TearsheetDocumentStrategy): Strateg
 
   const symbols = s.symbols ?? [];
   const cashText = s.cash === null || s.cash === undefined ? DASH : `$${fmtUsd(s.cash)}`;
+  const legsText = legs === null ? DASH : `${legs} leg${legs === 1 ? "" : "s"}`;
   const subtitle =
     `${symbols.length} symbol${symbols.length === 1 ? "" : "s"}: ${symbols.join(" ")}` +
-    ` · cash ${cashText} · positions ${positions.legs} leg${positions.legs === 1 ? "" : "s"}`;
+    ` · cash ${cashText} · positions ${legsText}`;
 
   const footnote =
     `${rows} equity row${rows === 1 ? "" : "s"}` +
@@ -500,7 +515,7 @@ export function buildStrategyDocumentPage(s: TearsheetDocumentStrategy): Strateg
     insufficient,
     equity,
     drawdown,
-    positions: { legs: positions.legs, grossUsd: positions.gross_usd },
+    positions: positions === null ? null : { legs, grossUsd },
     fills,
     footnote,
   };
@@ -540,6 +555,13 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
   const sharpe = ratioFromRows(rows, p.sharpe_ratio ?? null);
   const sortino = ratioFromRows(rows, p.sortino_ratio ?? null);
 
+  // Exposure is measured data or nothing. A single book without a reported leg
+  // count makes the combined count unknown too — never a zero.
+  const totalLegs =
+    p.books.length === 0 || p.books.some((b) => b.legs === null)
+      ? null
+      : p.books.reduce((a, b) => a + (b.legs ?? 0), 0);
+
   const kpis: DocumentKpi[] = [
     kpi("Book value", `$${fmtUsd(bookValue)}`, { sub: `sum of ${p.books.length} books` }),
     kpi("Day", dayUsd === null ? DASH : fmtSignedUsd(dayUsd), {
@@ -549,8 +571,8 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
       sub: retPct === null ? undefined : `${fmtSignedUsd(bookValue - start)} USD`,
       tone: toneOf(retPct),
     }),
-    kpi("Gross exposure", `$${fmtUsd(p.gross_exposure_usd)}`, {
-      sub: `${p.books.reduce((a, b) => a + b.legs, 0)} legs`,
+    kpi("Gross exposure", p.gross_exposure_usd === null ? DASH : `$${fmtUsd(p.gross_exposure_usd)}`, {
+      sub: totalLegs === null ? DASH : `${totalLegs} leg${totalLegs === 1 ? "" : "s"}`,
     }),
     kpi("Strategies", String(p.books.length), { sub: "paper books" }),
   ];
@@ -586,8 +608,8 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
           `$${fmtUsd(b.equity)}`,
           fmtPctSigned(ret),
           fmtPctSigned(dd),
-          `$${fmtUsd(b.gross_usd)}`,
-          String(b.legs),
+          b.gross_usd === null ? DASH : `$${fmtUsd(b.gross_usd)}`,
+          b.legs === null ? DASH : String(b.legs),
           String(b.trades),
           b.status,
         ],
@@ -759,6 +781,8 @@ export interface PaperBookJson {
   drawdown_curve?: { t: string; v: number }[];
   trades?: PaperTradeRecord[];
   notes?: string[];
+  /** Position marks, if a future adapter version computes them. */
+  positions?: { legs?: number | null; gross_usd?: number | null } | null;
   current_signal?: { position?: string; entry_label?: string; last_signal_date?: string } | null;
 }
 
@@ -774,6 +798,10 @@ export interface PaperPortfolioBook {
   total_trades: number;
   fills: number;
   equity_rows: number;
+  /** Measured exposure, when a future adapter version reports position marks. */
+  gross_usd?: number | null;
+  legs?: number | null;
+  positions?: { legs?: number | null; gross_usd?: number | null } | null;
   coverage: { start: string; end: string; rows: number };
   metrics: Record<string, PaperMetricEnvelope>;
 }
@@ -794,6 +822,8 @@ export interface PaperPortfolioJson {
     coverage: { start: string; end: string; rows: number };
     equity_curve: { t: string; v: number }[];
     metrics: Record<string, PaperMetricEnvelope>;
+    /** Measured combined exposure, when a future adapter version reports it. */
+    gross_exposure_usd?: number | null;
   };
   warnings: string[];
   allocation?: { policy: string; source_key: string; record?: unknown } | null;
@@ -878,8 +908,23 @@ export function fromTearsheetData(
       ? agg[agg.length - 1].v / agg[agg.length - 2].v - 1
       : null;
 
+  // Exposure is only ever what the payload reports. The paper adapter computes
+  // no marks, so this is normally absent — and absent must stay absent ("—"),
+  // never a measured zero, or a non-flat book would claim "0 legs, $0.00".
+  const exposureOf = (
+    entry: PaperPortfolioBook,
+    file: PaperBookJson | undefined,
+  ): { legs: number | null; gross_usd: number | null } | null => {
+    const source = file?.positions ?? entry.positions ?? null;
+    const legs = _num(source?.legs ?? entry.legs);
+    const gross = _num(source?.gross_usd ?? entry.gross_usd);
+    if (legs === null && gross === null) return null;
+    return { legs, gross_usd: gross };
+  };
+
   const books: PortfolioBook[] = p.books.map((entry) => {
     const file = byId.get(entry.strategy);
+    const exposure = exposureOf(entry, file);
     return {
       id: entry.strategy,
       short: paperShortLabel(entry.strategy, entry.symbol, file?.short ?? null),
@@ -887,9 +932,8 @@ export function fromTearsheetData(
       equity: entry.final_equity,
       return_pct: _pctPointsToFraction(entry.net_profit_pct ?? file?.net_profit_pct),
       max_drawdown_pct: _pctPointsToFraction(entry.max_drawdown_pct ?? file?.max_drawdown_pct),
-      // TearsheetData carries no position marks, so no USD gross is asserted.
-      gross_usd: 0,
-      legs: 0,
+      gross_usd: exposure?.gross_usd ?? null,
+      legs: exposure?.legs ?? null,
       trades: entry.total_trades,
       status: entry.fills > 0 ? "traded" : "flat",
       points: finitePoints(file?.equity_curve).filter((pt) => common.has(pt.t)),
@@ -941,7 +985,7 @@ export function fromTearsheetData(
         price: t.entry_price,
         fee: null,
       })),
-      positions: { legs: 0, gross_usd: 0 },
+      positions: exposureOf(entry, file),
       notes: file?.notes ?? [],
     };
   });
@@ -987,7 +1031,13 @@ export function fromTearsheetData(
       initial_capital: p.portfolio.initial_capital,
       final_equity: p.portfolio.final_equity,
       day_pct: dayPct,
-      gross_exposure_usd: 0,
+      // Reported combined exposure wins; otherwise only a complete per-book sum
+      // is a measurement. Anything else is unknown, not zero.
+      gross_exposure_usd:
+        _num(p.portfolio.gross_exposure_usd) ??
+        (books.every((b) => b.gross_usd !== null)
+          ? books.reduce((a, b) => a + (b.gross_usd ?? 0), 0)
+          : null),
       volatility_pct: _envelopeValue(p.portfolio.metrics.volatility),
       sharpe_ratio: _envelopeValue(p.portfolio.metrics.sharpe),
       sortino_ratio: _envelopeValue(p.portfolio.metrics.sortino),

@@ -104,7 +104,11 @@ export function StrategyDocumentPage({ model }: { model: StrategyDocumentPageMod
         <h3 className="td-slabel">Current positions</h3>
         <div className="td-flat">
           <span>
-            {model.positions.legs === 0 ? (
+            {model.positions === null || model.positions.legs === null ? (
+              <>
+                <b>—</b> — position legs not reported
+              </>
+            ) : model.positions.legs === 0 ? (
               <>
                 <b>Flat</b> — no open positions
               </>
@@ -115,8 +119,14 @@ export function StrategyDocumentPage({ model }: { model: StrategyDocumentPageMod
             )}
           </span>
           <span>
-            gross exposure ${model.positions.grossUsd.toFixed(2)} · {model.positions.legs} leg
-            {model.positions.legs === 1 ? "" : "s"}
+            gross exposure{" "}
+            {model.positions?.grossUsd === null || model.positions === null
+              ? "—"
+              : `$${model.positions.grossUsd.toFixed(2)}`}{" "}
+            ·{" "}
+            {model.positions?.legs === null || model.positions === null
+              ? "—"
+              : `${model.positions.legs} leg${model.positions.legs === 1 ? "" : "s"}`}
           </span>
         </div>
       </section>

@@ -228,13 +228,24 @@ describe("StrategyDocumentPage (static render)", () => {
 
   it("renders the flat positions box and the paper fills log", () => {
     const html = renderToStaticMarkup(
-      <StrategyDocumentPage model={buildStrategyDocumentPage(strategy())} />,
+      <StrategyDocumentPage
+        model={buildStrategyDocumentPage(strategy({ positions: { legs: 0, gross_usd: 0 } }))}
+      />,
     );
     expect(html).toContain("<b>Flat</b> — no open positions");
     expect(html).toContain("Trade log · 2 fills");
     expect(html).toContain("Time (UTC)");
     expect(html).toContain("Fee $");
     expect(html).toContain("2 fills");
+  });
+
+  it("renders an em dash for positions the payload does not report", () => {
+    const html = renderToStaticMarkup(
+      <StrategyDocumentPage model={buildStrategyDocumentPage(strategy())} />,
+    );
+    expect(html).toContain("position legs not reported");
+    expect(html).toContain("gross exposure — · —");
+    expect(html).not.toContain("no open positions");
   });
 
   it("renders the equity and drawdown charts as static SVG with a dashed start baseline", () => {
