@@ -65,6 +65,11 @@ def test_config_maps_to_tests_scripts():
         "config/provider-probes.json",
         "config/provider-key-checks.json",
         "config/byok-providers.json",
+        "config/model_modes.yaml",
+        "config/litellm.yaml",
+        "config/litellm.dev.yaml",
+        "config/litellm.omniroute.yaml",
+        "config/contract/generated/compose.env",
     ):
         mode, paths, _ = ua.classify([path])
         assert mode == "affected", path
@@ -129,10 +134,13 @@ def test_js_apps_packages_and_clients_need_no_python_unit():
         assert unmapped == [], path
 
 
-def test_config_plus_code_still_runs_only_the_code_suite():
-    mode, paths, _ = ua.classify(["config/litellm.yaml", "digidev/lib/config.py"])
+def test_digivoice_config_runs_its_consumer_suite_with_code():
+    mode, paths, unmapped = ua.classify(
+        ["config/digivoice-rewrite-models.json", "digidev/lib/config.py"]
+    )
     assert mode == "affected"
-    assert paths == ["tests/scripts", "digidev/tests"]
+    assert unmapped == []
+    assert paths == ["tests/dvo", "digidev/tests"]
 
 
 def test_other_unmapped_paths_stay_fail_closed():

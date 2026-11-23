@@ -54,6 +54,9 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # checks, BYOK catalog refresh).
     ("config/provider-", ("tests/scripts",)),
     ("config/byok-providers.json", ("tests/scripts",)),
+    ("config/model_modes.yaml", ("tests/scripts",)),
+    ("config/litellm", ("tests/scripts",)),
+    ("config/contract/generated/compose.env", ("tests/scripts",)),
     # Root Makefile: its test targets are guarded by tests/scripts (#280).
     ("Makefile", ("tests/scripts",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
