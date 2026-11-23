@@ -59,9 +59,46 @@ def test_scripts_ci_maps_to_tests_scripts():
 
 def test_config_maps_to_tests_scripts():
     """R0 export pins live under config/; the scope gate must not fail closed."""
-    mode, paths, _ = ua.classify(["config/r0-export-toolchain.json"])
+    for path in (
+        "config/r0-export-toolchain.json",
+        "config/r0-export-members.json",
+        "config/provider-probes.json",
+        "config/provider-key-checks.json",
+        "config/byok-providers.json",
+        "config/model_modes.yaml",
+        "config/litellm.yaml",
+        "config/litellm.dev.yaml",
+        "config/litellm.omniroute.yaml",
+        "config/contract/generated/compose.env",
+    ):
+        mode, paths, _ = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests/scripts"], path
+
+
+def test_other_config_paths_map_to_tests_config():
+    """tests/config is unit-marked and reads the catalog, exemptions and contract.
+
+    A config/ path with no dedicated entry must still run that suite instead of
+    fail-closing the light CI scope job (PR #302 review, medium finding).
+    """
+    for path in (
+        "config/model-catalog.json",
+        "config/model-catalog-exemptions.json",
+        "config/model-policy.json",
+        "config/mcp_servers.yaml",
+    ):
+        mode, paths, _ = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests/config"], path
+
+
+def test_root_makefile_maps_to_tests_scripts():
+    """The root Makefile's test targets are guarded by tests/scripts (#280)."""
+    mode, paths, unmapped = ua.classify(["Makefile"])
     assert mode == "affected"
     assert paths == ["tests/scripts"]
+    assert unmapped == []
 
 
 def test_digidev_tests_carry_no_unit_markers_and_are_split_out():
@@ -114,10 +151,13 @@ def test_js_apps_packages_and_clients_need_no_python_unit():
         assert unmapped == [], path
 
 
-def test_config_plus_code_still_runs_only_the_code_suite():
-    mode, paths, _ = ua.classify(["config/litellm.yaml", "digidev/lib/config.py"])
+def test_digivoice_config_runs_its_consumer_suite_with_code():
+    mode, paths, unmapped = ua.classify(
+        ["config/digivoice-rewrite-models.json", "digidev/lib/config.py"]
+    )
     assert mode == "affected"
-    assert paths == ["tests/scripts", "digidev/tests"]
+    assert unmapped == []
+    assert paths == ["tests/dvo", "digidev/tests"]
 
 
 def test_other_unmapped_paths_stay_fail_closed():
