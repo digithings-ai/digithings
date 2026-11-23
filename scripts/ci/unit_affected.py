@@ -58,6 +58,7 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("packages/", ()),
     ("clients/", ()),
     ("docker-compose.yml", ()),
+    ("package-lock.json", ()),
 )
 
 # Paths that never require unit-affected (lint/scope only on light CI).

@@ -1,0 +1,249 @@
+[
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fced492c81979334b16d5f7d7c38",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fced492c81979334b16d5f7d7c38",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "site:datatap.stream pricing datatap pricing page",
+     "datatap.stream pricing page",
+     "DataTap pricing datatap.stream pricing"
+    ],
+    "query": "site:datatap.stream pricing datatap pricing page"
+   }
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcef7a1c8197884aac58a5145f02",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcef7a1c8197884aac58a5145f02",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "site:datatap.stream \"pricing\"",
+     "datatap.stream \"pricing\""
+    ],
+    "query": "site:datatap.stream \"pricing\""
+   }
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcf4e350819781fd2ae8ad78dbd4",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcf4e350819781fd2ae8ad78dbd4",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "datatap stream pricing page site:datatap.stream",
+     "datatap.stream pricing"
+    ],
+    "query": "datatap stream pricing page site:datatap.stream"
+   }
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcf715108197a16d98e661faecae",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcf715108197a16d98e661faecae",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "pricing page site:datatap.stream",
+     "pricing datatap.stream"
+    ],
+    "query": "pricing page site:datatap.stream"
+   }
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcf94b648197a525bf62c83ce4ac",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcf94b648197a525bf62c83ce4ac",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "pricing datatap.stream",
+     "datatap pricing page"
+    ],
+    "query": "pricing datatap.stream"
+   }
+  }
+ },
+ {
+  "type": "response.output_item.added",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcfb5dcc81979ae154039d34b083",
+   "status": "in_progress",
+   "action": {}
+  }
+ },
+ {
+  "type": "response.web_search_call.in_progress"
+ },
+ {
+  "type": "response.web_search_call.searching"
+ },
+ {
+  "type": "response.web_search_call.completed"
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "web_search_call",
+   "id": "ws_07db371350782530006b00fcfb5dcc81979ae154039d34b083",
+   "status": "completed",
+   "action": {
+    "type": "search",
+    "queries": [
+     "pricing page datatap.stream",
+     "site:datatap.stream \"pricing\""
+    ],
+    "query": "pricing page datatap.stream"
+   }
+  }
+ },
+ {
+  "type": "response.output_item.done",
+  "item": {
+   "type": "message",
+   "content": [
+    {
+     "annotations": [
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/build-vs-buy/",
+       "title": "Build vs Buy — DataTap"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      },
+      {
+       "type": "url_citation",
+       "url": "https://datatap.stream/",
+       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+      }
+     ]
+    }
+   ]
+  }
+ }
+]

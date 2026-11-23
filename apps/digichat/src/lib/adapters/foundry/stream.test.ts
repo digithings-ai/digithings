@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
 import type { UIMessage } from "ai";
 import {
@@ -19,6 +21,12 @@ import {
   type FoundryResponsesCreateBody,
 } from "./stream";
 import { toDigiChatActivity, MAX_DOCUMENTS, type ActivitySpan } from "@/lib/chat-activity";
+import { mapDigisearchRagSources } from "@/lib/adapters/digithings/activity/digisearch";
+import {
+  createActivityWriteContext,
+  finishStandardActivity,
+  writeStandardActivity,
+} from "@/lib/ui-stream-parts";
 import {
   PRIVATE_MODE_INSTRUCTION,
   PRIVATE_MODE_MESSAGE_ID,
@@ -229,6 +237,8 @@ describe("FoundryToolLeakFilter", () => {
     expect(consumeLeakDrop("Pre ", "Hi there", 0, 3)).toEqual({ emit: "Pre ", rest: "there" });
   });
 });
+
+/** Every create asks for each web search's own result URLs. */
 
 function userMessage(text: string): UIMessage {
   return { id: "u1", role: "user", parts: [{ type: "text", text }] } as UIMessage;
@@ -1204,6 +1214,314 @@ describe("mapFoundryEvent activity spans", () => {
     expect(
       mapFoundryEvent({ type: "response.output_item.done", item: { type: "message", content: [] } })
     ).toBeNull();
+  });
+});
+
+describe("foundry web_search_call in the thread chain", () => {
+  const query = "DataTap Docs";
+  const page = "https://datatap.stream/docs";
+
+  function chunksFor(spans: ActivitySpan[]): Record<string, unknown>[] {
+    const chunks: Record<string, unknown>[] = [];
+    const writer = { write: (chunk: Record<string, unknown>) => chunks.push(chunk) };
+    const ctx = createActivityWriteContext();
+    for (const span of spans) {
+      writeStandardActivity(writer as Parameters<typeof writeStandardActivity>[0], span, ctx);
+    }
+    finishStandardActivity(writer as Parameters<typeof finishStandardActivity>[0], ctx);
+    return chunks;
+  }
+
+  function toolOutput(chunks: Record<string, unknown>[]): Record<string, unknown> {
+    const outputs = chunks.filter((chunk) => chunk.type === "tool-output-available");
+    const last = outputs[outputs.length - 1]?.output as Record<string, unknown>;
+    const rest = { ...last };
+    delete rest.durationMs;
+    return rest;
+  }
+
+  it("shows the Foundry search as the same web_search row digisearch emits", () => {
+    const state = { sawSearchOutput: false };
+    const added = mapFoundryEvent(
+      {
+        type: "response.output_item.added",
+        item: { type: "web_search_call", id: "ws_1", status: "in_progress" },
+      },
+      state,
+    );
+    const done = mapFoundryEvent(
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "web_search_call",
+          id: "ws_1",
+          status: "completed",
+          action: {
+            type: "search",
+            query,
+            sources: [{ url: page }],
+          },
+        },
+      },
+      state,
+    );
+    const message = mapFoundryEvent(
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "message",
+          content: [{ annotations: [{ type: "url_citation", url: page, title: query }] }],
+        },
+      },
+      state,
+    );
+
+    expect(added).toMatchObject({
+      type: "activity",
+      span: {
+        operation: "execute_tool",
+        toolName: "web_search",
+        status: "started",
+        callId: "ws_1",
+        label: "web_search",
+      },
+    });
+    expect(done).toMatchObject({
+      type: "activity",
+      span: {
+        operation: "execute_tool",
+        toolName: "web_search",
+        status: "completed",
+        query,
+        toolInput: { query },
+        callId: "ws_1",
+      },
+    });
+    expect(message).toMatchObject({
+      type: "activity",
+      span: {
+        operation: "retrieve",
+        toolName: "web_search",
+        query,
+        toolInput: { query },
+        callId: "ws_1",
+        documents: [{ title: query, path: page, tier: "External" }],
+      },
+    });
+
+    const digisearch = mapDigisearchRagSources({
+      tool: "web_search",
+      query,
+      sources: [
+        {
+          metadata: {
+            title: query,
+            source_url: page,
+            evidence_tier: "External",
+          },
+        },
+      ],
+    });
+    expect(digisearch).toMatchObject({
+      operation: "retrieve",
+      toolName: "web_search",
+      query,
+      documents: [{ title: query, path: page, tier: "External" }],
+    });
+
+    const foundrySpans = [added, done, message]
+      .map((event) => (event && "span" in event ? event.span : null))
+      .filter((span): span is ActivitySpan => span !== null);
+    expect(toDigiChatActivity(foundrySpans)).toEqual(toDigiChatActivity([digisearch!]));
+
+    const foundryChunks = chunksFor(foundrySpans);
+    const digisearchChunks = chunksFor([digisearch!]);
+    expect(foundryChunks.filter((chunk) => chunk.type === "tool-input-start").map((chunk) => chunk.toolName)).toEqual([
+      "web_search",
+    ]);
+    expect(foundryChunks.some((chunk) => chunk.toolName === "file_search")).toBe(false);
+    expect(toolOutput(foundryChunks)).toEqual(toolOutput(digisearchChunks));
+    const sourceOf = (chunks: Record<string, unknown>[]) =>
+      chunks
+        .filter((chunk) => chunk.type === "source-url")
+        .map((chunk) => ({ url: chunk.url, title: chunk.title }));
+    expect(sourceOf(foundryChunks)).toEqual(sourceOf(digisearchChunks));
+  });
+
+  it("keeps a query with a space and a capital, and does not invent a slash name", () => {
+    const state = { sawSearchOutput: false };
+    const done = mapFoundryEvent(
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "web_search_call",
+          id: "ws_2",
+          status: "completed",
+          action: { type: "search", query: "Azure OpenAI" },
+        },
+      },
+      state,
+    );
+    expect(done).toMatchObject({
+      span: { toolName: "web_search", query: "Azure OpenAI", toolInput: { query: "Azure OpenAI" } },
+    });
+    expect(JSON.stringify(done)).not.toContain("/Azure");
+    expect(JSON.stringify(done)).not.toContain("azure openai");
+  });
+
+  it("maps open_page as a web_search row for that url", () => {
+    const mapped = mapFoundryEvent({
+      type: "response.output_item.done",
+      item: {
+        type: "web_search_call",
+        id: "ws_3",
+        status: "completed",
+        action: { type: "open_page", url: page },
+      },
+    });
+    expect(mapped).toMatchObject({
+      span: {
+        operation: "retrieve",
+        toolName: "web_search",
+        query: page,
+        toolInput: { url: page },
+        documents: [{ title: page, path: page, tier: "External" }],
+      },
+    });
+  });
+
+  // Both recorded off the dev website agent (digichat-dev, web_search
+  // attached) on 2026-11-21, trimmed to the tool and citation events.
+  function recorded(name: string): FoundryStreamEvent[] {
+    return JSON.parse(readFileSync(join(__dirname, "../../__fixtures__", name), "utf8"));
+  }
+
+  function recordedQueries(events: FoundryStreamEvent[]): Array<string | undefined> {
+    return events
+      .filter((e) => e.type === "response.output_item.done")
+      .map((e) => (e as { item?: { type?: string; action?: { query?: string } } }).item)
+      .filter((item) => item?.type === "web_search_call")
+      .map((item) => item?.action?.query);
+  }
+
+  async function replay(events: FoundryStreamEvent[]): Promise<Record<string, unknown>[]> {
+    const { client, createSpy } = fakeClient([
+      ...events,
+      { type: "response.output_text.delta", delta: "See https://datatap.stream/." },
+      { type: "response.completed" },
+    ]);
+    const res = await createFoundryStreamResponse({
+      projectEndpoint: "https://proj.example.com",
+      agentName: "digichat-dev",
+      readAgentSurface: async () => ({ tools: [{ kind: "web_search", label: "web_search" }], mcp: [] }),
+      messages: [userMessage("What is on the public datatap.stream pricing page? Give a URL.")],
+      conversationId: null,
+      responseHeaders: {},
+      activityDetail: "full",
+      openAIClientFactory: () => client,
+    });
+    const chunks = (await drain(res))
+      .split("\n")
+      .filter((line) => line.startsWith("data: ") && line !== "data: [DONE]")
+      .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown>);
+    expect(createSpy.calls[0]?.[0]).toMatchObject({ include: ["web_search_call.action.sources"] });
+    return chunks;
+  }
+
+  function threadRows(events: FoundryStreamEvent[]) {
+    const state = { sawSearchOutput: false };
+    const spans = events.flatMap((event) => {
+      const mapped = mapFoundryEvent(event, state);
+      if (mapped?.type === "activity") return [mapped.span];
+      if (mapped?.type === "activities") return mapped.spans;
+      return [];
+    });
+    return toDigiChatActivity(spans) as Array<Record<string, unknown>>;
+  }
+
+  const home = { url: "https://datatap.stream/", title: "DataTap — OEM Cloud DataTap Collection Engine" };
+  const buildVsBuy = "https://datatap.stream/build-vs-buy/";
+
+  it("replays a live web search turn with per-search sources: every search settles with its own pages", async () => {
+    const events = recorded("foundry-web-search.events.json");
+    const queries = recordedQueries(events);
+    expect(queries).toEqual([
+      undefined,
+      "site:datatap.stream pricing",
+      "pricing site:datatap.stream",
+      "https://datatap.stream/pricing",
+    ]);
+
+    const chunks = await replay(events);
+    const starts = chunks.filter((c) => c.type === "tool-input-start");
+    expect(starts.map((c) => c.toolName)).toEqual(Array(4).fill("web_search"));
+    expect(
+      chunks
+        .filter((c) => c.type === "tool-input-available")
+        .map((c) => (c.input as { query?: string }).query),
+    ).toEqual(queries);
+    expect(chunks.some((c) => c.type === "tool-output-error")).toBe(false);
+    expect(
+      chunks
+        .filter((c) => c.type === "source-url")
+        .map((c) => ({ url: c.url, title: c.title })),
+    ).toEqual([home, { url: buildVsBuy, title: buildVsBuy }]);
+
+    // The settled thread: each search that returned pages shows them; the
+    // call Foundry closed with no action and no sources is the only zero.
+    const rows = threadRows(events).filter((row) => row.name === "web_search");
+    expect(rows.map((row) => [row.kind, row.query, row.count])).toEqual([
+      ["tool_result", "", 0],
+      ["tool_result", "site:datatap.stream pricing", 2],
+      ["tool_result", "pricing site:datatap.stream", 2],
+      ["tool_result", "https://datatap.stream/pricing", 2],
+    ]);
+    expect((rows[1].hits as Array<{ title: string }>).map((hit) => hit.title)).toEqual([
+      home.title,
+      buildVsBuy,
+    ]);
+  });
+
+  it("replays a live web search turn without per-search sources: every search shows its query, the citations settle the last", async () => {
+    const events = recorded("foundry-web-search-no-sources.events.json");
+    const queries = recordedQueries(events);
+    expect(queries).toHaveLength(6);
+
+    const chunks = await replay(events);
+    expect(chunks.filter((c) => c.type === "tool-input-start").map((c) => c.toolName)).toEqual(
+      Array(6).fill("web_search"),
+    );
+    expect(
+      chunks
+        .filter((c) => c.type === "tool-input-available")
+        .map((c) => (c.input as { query?: string }).query),
+    ).toEqual(queries);
+    expect(chunks.some((c) => c.type === "tool-output-error")).toBe(false);
+    expect(
+      chunks
+        .filter((c) => c.type === "source-url")
+        .map((c) => ({ url: c.url, title: c.title })),
+    ).toEqual([home, { url: buildVsBuy, title: "Build vs Buy — DataTap" }]);
+    expect(chunks.some((c) => c.toolName === "file_search")).toBe(false);
+
+    const rows = threadRows(events).filter((row) => row.name === "web_search");
+    expect(rows.map((row) => row.query)).toEqual(queries);
+    expect(rows[5]).toMatchObject({ kind: "tool_result", count: 2 });
+  });
+
+  it("marks a failed web_search_call as failed", () => {
+    const mapped = mapFoundryEvent({
+      type: "response.output_item.done",
+      item: {
+        type: "web_search_call",
+        id: "ws_4",
+        status: "failed",
+        action: { type: "search", query },
+      },
+    });
+    expect(mapped).toMatchObject({
+      span: { operation: "execute_tool", toolName: "web_search", status: "failed", query },
+    });
   });
 });
 

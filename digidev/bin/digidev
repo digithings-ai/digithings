@@ -33,6 +33,7 @@ import actions as actions_mod
 import audit as audit_mod
 import cli_workspace
 import facts as facts_mod
+import pm
 import store
 import survey
 import verify as verify_mod
@@ -575,6 +576,15 @@ def _bind_repo(args):
     return args
 
 
+class _PMArgumentParser(argparse.ArgumentParser):
+    """argparse errors in the pm subtree exit 1 (usage), not the default 2."""
+
+    def error(self, message):
+        self.print_usage(sys.stderr)
+        print(f"{self.prog}: error: {message}", file=sys.stderr)
+        raise SystemExit(1)
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="digidev",
@@ -664,6 +674,17 @@ def build_parser():
     g.add_argument("--json", action="store_true")
     g.set_defaults(func=cmd_log)
 
+    # PM store.
+    pm_parser = sub.add_parser("pm", help="project-management store (local-first)")
+    def _pm_error(message):
+        pm_parser.print_usage(sys.stderr)
+        print(f"{pm_parser.prog}: error: {message}", file=sys.stderr)
+        raise SystemExit(1)
+    pm_parser.error = _pm_error
+    pm_sub = pm_parser.add_subparsers(dest="pm_command", required=True,
+                                     parser_class=_PMArgumentParser)
+    pm.add_subcommands(pm_sub)
+
     # Workspace maintenance: compact, update, check/doctor, tune. Dry-run by
     # default; each engine lands in its own leaf (L2-L5).
     cli_workspace.add_subcommands(sub)
@@ -676,7 +697,11 @@ def main(argv=None):
     if "--playbook" in argv:
         print(Path(__file__).resolve().parents[1] / "PLAYBOOK.md")
         return 0
-    args = _bind_repo(build_parser().parse_args(argv))
+    try:
+        args = _bind_repo(build_parser().parse_args(argv))
+    except SystemExit as exc:
+        code = exc.code
+        return code if isinstance(code, int) else 2
     try:
         return args.func(args)
     except UsageError as exc:

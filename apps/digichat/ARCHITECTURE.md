@@ -1146,6 +1146,9 @@ key). Conversation state lives in Foundry; the client echoes the conversation
 id via `X-External-Conversation` / `data-conversation`. For ordinary
 `send` turns the adapter appends last-user text. Regen/edit use conversation
 item delete/create when available (#3475); otherwise the BFF returns 501.
+The Foundry adapter uses cached agent metadata to request web-search sources
+only when the agent declares a hosted web-search tool.
+
 Foundry maps `azure_ai_search` calls and returned chunks into standard
 tool / `source-*` / `data-status` parts. Generic MCP tools map the same way
 (#3861): `mcp_call` opens the started row (args as `toolInput`), and the
