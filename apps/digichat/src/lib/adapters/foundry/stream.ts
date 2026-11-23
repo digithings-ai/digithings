@@ -17,6 +17,7 @@
  * (duplicated answers, duplicated "Searching…" trace) are fixed here from the
  * start rather than ported — see mapFoundryEvent below.
  */
+import { readAgentSurface } from "./agent-surface";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AIProjectClient } from "@azure/ai-projects";
 import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
@@ -168,6 +169,7 @@ export interface OpenAIResponsesClientLike {
         conversation: string;
         input?: string | ReadonlyArray<{ role: "user"; content: string }>;
         stream: true;
+        include?: ReadonlyArray<typeof WEB_SEARCH_SOURCES_INCLUDE>;
       },
       options: {
         signal?: AbortSignal;
@@ -380,6 +382,8 @@ export function defaultOpenAIClientFactory(projectEndpoint: string): OpenAIRespo
 type FoundryServerEvent =
   | { type: "text-delta"; delta: string }
   | { type: "activity"; span: ActivitySpan }
+  /** One Foundry item that settles several rows (a turn's web searches). */
+  | { type: "activities"; spans: ActivitySpan[] }
   | { type: "done"; usage?: FoundryUsage; model?: string }
   | { type: "error"; message: string }
   /** The model deployment's per-minute token/request limit ended the turn mid-stream. */
@@ -478,14 +482,18 @@ const FILE_SEARCH_LABEL = "Searching knowledge base…";
  *   azure_ai_search_call_output  10   — `output` is JSON: {"documents":[{id,content}]}
  *   message                       4   — annotations → citations
  *
- * Two things that look like they should exist and do not:
+ * Two things that look like they should exist and do not, on that agent:
  *
  * - **`file_search_call` never fires for this agent.** It is wired to the
  *   `azure_ai_search` tool, so the file_search branches below are dead for
  *   tenanta. They are kept because a Foundry agent using the native
  *   file_search tool does emit them, and both shapes are legitimate.
- * - **There is no web-search tool.** "What is the latest news…" still routed
- *   to azure_ai_search. Do not render a web-search row that cannot happen.
+ * - **`web_search_call` does fire for an agent whose tool is web search.**
+ *   The call carries `action.query`, and `action.sources` when the request
+ *   includes `web_search_call.action.sources`; page titles land later as
+ *   `url_citation` annotations on the message. Each call becomes its own
+ *   `web_search` row, the same tool id digisearch's web search uses, settled
+ *   with its own pages when the message arrives.
  *
  * And the reason reasoning rows carry no text: the request echoes
  * `reasoning: {..., summary: null}`, and asking for one is refused —
@@ -501,6 +509,14 @@ const FILE_SEARCH_LABEL = "Searching knowledge base…";
 const SEARCH_TOOL = "azure_ai_search";
 const SEARCH_LABEL = "Searching the knowledge base…";
 const REASONING_LABEL = "Thinking";
+/** Same tool id digisearch emits, so the thread chain renders one search row. */
+const WEB_SEARCH_TOOL = "web_search";
+/**
+ * Asks Foundry for each web search's own result URLs. Without it a search
+ * reports only its query, and every search but the one the answer cites would
+ * settle as "no hits". Request it only for agents with hosted web search.
+ */
+const WEB_SEARCH_SOURCES_INCLUDE = "web_search_call.action.sources" as const;
 
 interface OutputItemDoneEvent extends FoundryStreamEvent {
   item?: {
@@ -521,10 +537,24 @@ interface OutputItemDoneEvent extends FoundryStreamEvent {
     /** reasoning: `{type, text}` parts — empty unless a summary is enabled. */
     summary?: unknown;
     status?: string;
+    /**
+     * `web_search_call`: what the model did. `search` carries the query and
+     * optional sources; `open_page` / `find_in_page` carry a URL.
+     */
+    action?: FoundryWebSearchAction;
     content?: Array<{
       annotations?: Array<{ type?: string; filename?: string; url?: string; title?: string }>;
     }>;
   };
+}
+
+interface FoundryWebSearchAction {
+  type?: string;
+  query?: string;
+  queries?: string[];
+  url?: string | null;
+  pattern?: string;
+  sources?: Array<{ url?: string }>;
 }
 
 /**
@@ -1018,6 +1048,162 @@ function callIdOf(item: { call_id?: string }): string | undefined {
   return typeof item.call_id === "string" && item.call_id.trim() ? item.call_id.trim() : undefined;
 }
 
+/** `web_search_call` correlates on its item `id` (`ws_…`); `call_id` is often absent. */
+function webSearchCallId(item: { id?: string; call_id?: string }): string | undefined {
+  return (
+    callIdOf(item) ?? (typeof item.id === "string" && item.id.trim() ? item.id.trim() : undefined)
+  );
+}
+
+function cleanText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+function webSearchQuery(action: FoundryWebSearchAction | undefined): string | undefined {
+  if (!action) return undefined;
+  const direct = cleanText(action.query);
+  if (direct) return direct;
+  for (const query of action.queries ?? []) {
+    const text = cleanText(query);
+    if (text) return text;
+  }
+  if (action.type === "open_page" || action.type === "find_in_page") {
+    return cleanText(action.url) ?? cleanText(action.pattern);
+  }
+  return undefined;
+}
+
+function webSearchToolInput(
+  action: FoundryWebSearchAction | undefined,
+  query: string | undefined,
+): Record<string, unknown> | undefined {
+  if (action?.type === "open_page") {
+    const url = cleanText(action.url);
+    return url ? { url } : undefined;
+  }
+  if (action?.type === "find_in_page") {
+    const url = cleanText(action.url);
+    const pattern = cleanText(action.pattern);
+    const input: Record<string, unknown> = {};
+    if (url) input.url = url;
+    if (pattern) input.pattern = pattern;
+    return Object.keys(input).length ? input : undefined;
+  }
+  if (!query) return undefined;
+  const input: Record<string, unknown> = { query };
+  const queries = (action?.queries ?? [])
+    .map((q) => cleanText(q))
+    .filter((q): q is string => Boolean(q));
+  if (queries.length > 1) input.queries = queries;
+  return input;
+}
+
+function webSearchSourceDocuments(action: FoundryWebSearchAction | undefined): ActivityDocument[] {
+  const docs: ActivityDocument[] = [];
+  const seen = new Set<string>();
+  const push = (url: string | undefined) => {
+    if (!url || seen.has(url)) return;
+    seen.add(url);
+    docs.push({ title: url, path: url, tier: "External" });
+  };
+  for (const source of action?.sources ?? []) push(cleanText(source.url));
+  if (action?.type === "open_page" || action?.type === "find_in_page") {
+    push(cleanText(action.url));
+  }
+  return docs;
+}
+
+function rememberWebSearch(state: FoundryMapState | undefined, pending: FoundryWebSearchPending): void {
+  if (!state) return;
+  (state.webSearches ??= []).push(pending);
+}
+
+function webSearchToolSpan(
+  status: "started" | "completed" | "failed",
+  pending: Pick<FoundryWebSearchPending, "callId" | "query" | "toolInput">,
+): FoundryServerEvent {
+  return {
+    type: "activity",
+    span: {
+      operation: "execute_tool",
+      toolName: WEB_SEARCH_TOOL,
+      status,
+      label: WEB_SEARCH_TOOL,
+      ...(pending.query ? { query: pending.query } : {}),
+      ...(pending.toolInput ? { toolInput: pending.toolInput } : {}),
+      ...(pending.callId ? { callId: pending.callId } : {}),
+    },
+  };
+}
+
+function webSearchRetrieveSpan(
+  pending: FoundryWebSearchPending,
+): Extract<FoundryServerEvent, { type: "activity" }> {
+  return {
+    type: "activity",
+    span: {
+      operation: "retrieve",
+      toolName: WEB_SEARCH_TOOL,
+      status: "completed",
+      label: "Sources",
+      documents: pending.sources,
+      ...(pending.query ? { query: pending.query } : {}),
+      ...(pending.toolInput ? { toolInput: pending.toolInput } : {}),
+      ...(pending.callId ? { callId: pending.callId } : {}),
+    },
+  };
+}
+
+/**
+ * Page titles arrive on the message, not on the call. Settle each still-open
+ * `web_search` row with its own sources, titled from the citations where they
+ * name the same page (External, same tier digisearch stamps on a web hit).
+ * A cited page no search reported (sources not returned) goes to the search
+ * that ran last. Returns null when this turn had no web search, so url
+ * citations keep their file_search mapping.
+ */
+function webSearchMessageSpan(
+  item: NonNullable<OutputItemDoneEvent["item"]>,
+  state: FoundryMapState | undefined,
+): FoundryServerEvent | null {
+  const searches = state?.webSearches;
+  if (!searches?.length) return null;
+  const waiting = searches.filter((call) => !call.documentsEmitted);
+  const last = waiting[waiting.length - 1];
+  if (!last) return null;
+
+  const citations: ActivityDocument[] = [];
+  const seen = new Set<string>();
+  for (const content of item.content ?? []) {
+    for (const annotation of content.annotations ?? []) {
+      if (annotation.type !== "url_citation") continue;
+      const path = cleanText(annotation.url);
+      if (!path || seen.has(path)) continue;
+      const title = cleanText(annotation.title) ?? path;
+      if (isOpaqueSearchCitation(title, path)) continue;
+      seen.add(path);
+      citations.push({ title, path, tier: "External" });
+    }
+  }
+  // Citation titles win over a bare source URL when both name the same page.
+  const titled = new Map(citations.map((doc) => [doc.path, doc]));
+  const unclaimed = new Map(titled);
+  for (const call of waiting) {
+    call.sources = call.sources.map((source) => titled.get(source.path) ?? source);
+    for (const source of call.sources) unclaimed.delete(source.path);
+  }
+  if (unclaimed.size) last.sources = [...last.sources, ...unclaimed.values()];
+  const settled = waiting.filter((call) => call.sources.length);
+  if (!settled.length) return null;
+  for (const call of waiting) call.documentsEmitted = true;
+  const spans = settled.map((call) => webSearchRetrieveSpan(call).span);
+  return spans.length === 1
+    ? { type: "activity", span: spans[0] }
+    : { type: "activities", spans };
+}
+
 /** The MCP server's error, as text the chat can show. */
 function mcpErrorText(error: unknown): string | undefined {
   if (typeof error === "string") return error.trim() ? sanitizeUpstreamMessage(error) : undefined;
@@ -1050,6 +1236,24 @@ export interface FoundryMapState {
    * display bug). The item's `.done` falls back to these and then drops them.
    */
   mcpArguments?: Map<string, StreamedMcpArguments>;
+  /**
+   * `web_search_call` items this turn, held until the message so each row
+   * settles with its own sources under the citations' page titles (source
+   * URLs are deduped on first write, so a bare URL sent early would stick).
+   * Digisearch's web search arrives as one retrieve; this is the Foundry
+   * shape of that.
+   */
+  webSearches?: FoundryWebSearchPending[];
+}
+
+interface FoundryWebSearchPending {
+  callId?: string;
+  query?: string;
+  toolInput?: Record<string, unknown>;
+  /** URLs from `action.sources` / open_page, title filled when a citation names one. */
+  sources: ActivityDocument[];
+  /** A retrieve span for this call is already on the wire. */
+  documentsEmitted: boolean;
 }
 
 interface StreamedMcpArguments {
@@ -1199,6 +1403,31 @@ function mapOutputItemDone(
     };
   }
 
+  if (item?.type === "web_search_call") {
+    const query = webSearchQuery(item.action);
+    const pending: FoundryWebSearchPending = {
+      callId: webSearchCallId(item),
+      query,
+      toolInput: webSearchToolInput(item.action, query),
+      sources: webSearchSourceDocuments(item.action),
+      documentsEmitted: false,
+    };
+    rememberWebSearch(state, pending);
+    if (item.status === "failed") {
+      pending.documentsEmitted = true;
+      return webSearchToolSpan("failed", pending);
+    }
+    const pageAction = item.action?.type === "open_page" || item.action?.type === "find_in_page";
+    if (pageAction && pending.sources.length) {
+      pending.documentsEmitted = true;
+      return webSearchRetrieveSpan(pending);
+    }
+    // A search query is the tool call. Its sources, titled from the message's
+    // citations, settle the same row when the message arrives, which is how
+    // digisearch web_search shows the query and the pages together.
+    return webSearchToolSpan("completed", pending);
+  }
+
   if (item?.type === "file_search_call") {
     const queries = item.queries ?? [];
     const query = queries[0];
@@ -1217,6 +1446,35 @@ function mapOutputItemDone(
     };
   }
   if (item?.type === "message") {
+    if (state?.webSearches?.length) {
+      const settled = webSearchMessageSpan(item, state);
+      if (settled) return settled;
+      // The web search already owns this turn's url citations. A second
+      // file_search row would be the same pages under the wrong tool.
+      if (state.sawSearchOutput) return null;
+      const files: ActivityDocument[] = [];
+      const seenFiles = new Set<string>();
+      for (const content of item.content ?? []) {
+        for (const annotation of content.annotations ?? []) {
+          if (annotation.type === "url_citation") continue;
+          const path = annotation.filename;
+          if (!path || seenFiles.has(path)) continue;
+          seenFiles.add(path);
+          files.push({ title: annotation.filename || path, path });
+        }
+      }
+      if (!files.length) return null;
+      return {
+        type: "activity",
+        span: {
+          operation: "retrieve",
+          toolName: "file_search",
+          status: "completed",
+          label: "Sources",
+          documents: files,
+        },
+      };
+    }
     // Two citation shapes share this event: Foundry's native file_search tool
     // annotates with `filename`, while the azure_ai_search tool emits
     // `{type: "url_citation", url, title}` with no filename at all. Handle both
@@ -1323,6 +1581,9 @@ export function mapFoundryEvent(
             label: name,
           },
         };
+      }
+      if (item?.type === "web_search_call") {
+        return webSearchToolSpan("started", { callId: webSearchCallId(item) });
       }
       // Reasoning is deliberately NOT opened here. At `.added` its text is
       // never present (it is not present at `.done` either, today), and an
@@ -1550,6 +1811,7 @@ export async function createFoundryStreamResponse(opts: {
   responseHeaders: Record<string, string>;
   activityDetail: ActivityDetail;
   signal?: AbortSignal;
+  readAgentSurface?: typeof readAgentSurface;
   openAIClientFactory?: (projectEndpoint: string) => OpenAIResponsesClientLike;
   responseLanguage?: string;
   /** Default `send`. Regen/edit mutate Foundry items then create with no new user input (#3475). */
@@ -1623,6 +1885,15 @@ export async function createFoundryStreamResponse(opts: {
     );
   }
 
+  const lookup = opts.readAgentSurface ?? (opts.openAIClientFactory ? undefined : readAgentSurface);
+  const surface = await lookup?.({
+    projectEndpoint: opts.projectEndpoint,
+    agentName: opts.agentName,
+  });
+  const hasWebSearch = surface?.tools.some(
+    ({ kind }) => kind === WEB_SEARCH_TOOL || kind === "web_search_preview",
+  );
+
   const message = applyLanguageDirective(lastUserMessageText(opts.messages), opts.responseLanguage);
   // Own message, not part of `message`: edit_last_user persists `message`,
   // and the tool query is the typed text. The instruction rides beside it.
@@ -1634,6 +1905,27 @@ export async function createFoundryStreamResponse(opts: {
       const textId = "assistant-main";
       let textOpen = false;
       const activityCtx = createActivityWriteContext();
+      // Foundry's own event carries unbounded upstream strings (a query
+      // list, citation titles/urls); the digigraph and relay providers
+      // cap theirs before writing (see chatActivitySpan) but this path
+      // built the span literal directly and never did. Route it through
+      // the same allowlist/cap the client applies on receipt, so an
+      // oversized or over-long upstream payload never reaches the wire
+      // in the first place.
+      const writeActivity = (raw: ActivitySpan) => {
+        const sanitized = sanitizeActivitySpan(raw);
+        const detailed = sanitized && applyActivityDetail(sanitized, opts.activityDetail);
+        const span =
+          detailed && opts.guard?.active && detailed.toolResult !== undefined
+            ? {
+                ...detailed,
+                toolResult: opts.guard.capToolPayload(
+                  detailed.toolResult,
+                ) as typeof detailed.toolResult,
+              }
+            : detailed;
+        if (span) writeStandardActivity(writer, span, activityCtx);
+      };
       const openText = () => {
         if (!textOpen) {
           writer.write({ type: "text-start", id: textId });
@@ -1735,7 +2027,10 @@ export async function createFoundryStreamResponse(opts: {
           const signal = extras?.signal ?? opts.signal;
           // The agent reference already refused per-call tool controls. A
           // follow-up that wanted tool_choice none says so in the input.
-          let requestParams = params;
+          let requestParams = {
+            ...params,
+            ...(hasWebSearch ? { include: [WEB_SEARCH_SOURCES_INCLUDE] } : {}),
+          };
           if (apiOverrideRefused && extras?.toolChoice && requestParams.input === undefined) {
             requestParams = { ...requestParams, input: TOOL_CAP_INSTRUCTION };
           }
@@ -1870,27 +2165,9 @@ export async function createFoundryStreamResponse(opts: {
               openText();
               writer.write({ type: "text-delta", id: textId, delta });
             } else if (mapped.type === "activity") {
-              // Foundry's own event carries unbounded upstream strings (a query
-              // list, citation titles/urls); the digigraph and relay providers
-              // cap theirs before writing (see chatActivitySpan) but this path
-              // built the span literal directly and never did. Route it through
-              // the same allowlist/cap the client applies on receipt, so an
-              // oversized or over-long upstream payload never reaches the wire
-              // in the first place.
-              const sanitized = sanitizeActivitySpan(mapped.span);
-              const detailed = sanitized && applyActivityDetail(sanitized, opts.activityDetail);
-              const span =
-                detailed && opts.guard?.active && detailed.toolResult !== undefined
-                  ? {
-                      ...detailed,
-                      toolResult: opts.guard.capToolPayload(
-                        detailed.toolResult,
-                      ) as typeof detailed.toolResult,
-                    }
-                  : detailed;
-              if (span) {
-                writeStandardActivity(writer, span, activityCtx);
-              }
+              writeActivity(mapped.span);
+            } else if (mapped.type === "activities") {
+              for (const span of mapped.spans) writeActivity(span);
             } else if (mapped.type === "rate-limit") {
               throw new FoundryRateLimitError(mapped.message);
             } else if (mapped.type === "error") {

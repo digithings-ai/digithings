@@ -3,7 +3,7 @@ import { DIGIQUANT_CHART } from "../../../packages/ui/src/components/finance-cha
 /** Web desk dark chrome.
  *  digiquant-web paints `bg-black` and overrides `--bg` / `--term-bg` to `#000`.
  *  Ink, mute, accent, and danger are the dark tokens. Hairlines are white at
- *  9% and 15% on that black, which a terminal cell has to store as hex.
+ *  12% and 15% on that black, which a terminal cell has to store as hex.
  *  Up and down are the kit chart scale (the canon pair), not a second red.
  */
 
@@ -23,7 +23,7 @@ export const DOWN = DIGIQUANT_CHART.candleDown;
 export const DANGER = "#E94959";
 /** Design package `--warn` (dark). The amber the dashboard badge uses for stale. */
 export const WARN = "#E0B341";
-export const HAIR = hairOnBlack(0.09);
+export const HAIR = hairOnBlack(0.12);
 export const HAIR_STRONG = hairOnBlack(0.15);
 /** Desk wash: white at 5% on the black canvas (`--term-fill`). */
 export const WASH = hairOnBlack(0.05);
