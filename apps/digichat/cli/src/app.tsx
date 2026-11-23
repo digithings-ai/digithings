@@ -44,7 +44,7 @@ export const DemoInkApp = () => {
     <AssistantRuntimeProvider runtime={runtime} config={config}>
       <Box flexDirection="column" padding={1}>
         <Box>
-          <Text bold color="cyan">
+          <Text bold>
             demo-agent
           </Text>
           <Text dimColor>{"  ~/acme-app"}</Text>
@@ -98,7 +98,7 @@ export const LiveInkApp = ({
     <AssistantRuntimeProvider runtime={runtime} config={config}>
       <Box flexDirection="column" padding={1}>
         <Box>
-          <Text bold color="cyan">
+          <Text bold>
             digichat
           </Text>
           <Text dimColor>{`  ${shortCwd()}`}</Text>

@@ -9,7 +9,7 @@
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DigivoiceWordmark, WORDMARK_ROWS } from "./wordmark";
-import { ACCENT, BG, CURSOR, DANGER, HAIR, INK, MUTE, SOFT, WARN } from "./theme";
+import { BG, CURSOR, DANGER, HAIR, INK, MUTE, SOFT, WARN } from "./theme";
 import {
   type Line,
   type Tone,
@@ -47,7 +47,7 @@ import {
   saveSetting,
 } from "./read";
 
-const TONE: Record<Tone, string> = { ink: INK, soft: SOFT, mute: MUTE, accent: ACCENT, danger: DANGER, warn: WARN };
+const TONE: Record<Tone, string> = { ink: INK, soft: SOFT, mute: MUTE, accent: INK, danger: DANGER, warn: WARN };
 
 const MENU_FALLBACK = [
   "Models (STT / TTS / rewrite)",
@@ -396,7 +396,7 @@ export function App() {
         <box width={rail} flexDirection="column" backgroundColor={BG} border={["right"]} borderColor={HAIR} paddingLeft={1}>
           <text fg={MUTE}>{clip("setup", rail - 2)}</text>
           {menuLines.map((line, i) => (
-            <text key={i} fg={ui.screen === "home" && i === ui.menuIndex ? ACCENT : toneOf(line.tone)}>
+            <text key={i} fg={ui.screen === "home" && i === ui.menuIndex ? INK : toneOf(line.tone)}>
               {clip(line.text, rail - 2)}
             </text>
           ))}
@@ -412,7 +412,7 @@ export function App() {
       </box>
 
       <box height={1} flexDirection="row" backgroundColor={BG} paddingLeft={2} paddingRight={2}>
-        <text fg={editing ? ACCENT : toneOf(statusLine.tone)}>
+        <text fg={editing ? INK : toneOf(statusLine.tone)}>
           {clip(editing ? `edit ${editKey} = ${editDraft}█` : `${statusLine.text}${note ? `  ·  ${note}` : ""}`, pane + rail)}
         </text>
       </box>

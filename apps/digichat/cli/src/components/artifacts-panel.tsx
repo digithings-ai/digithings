@@ -138,7 +138,7 @@ export function ArtifactsPanel({
   if (!available || !deps) {
     return (
       <Box flexDirection="column" marginTop={1}>
-        <Text bold color="cyan">
+        <Text bold>
           {ARTIFACT_TITLE}
         </Text>
         <Text>{UNAVAILABLE}</Text>
@@ -153,7 +153,7 @@ export function ArtifactsPanel({
   if (error) {
     return (
       <Box flexDirection="column" marginTop={1}>
-        <Text bold color="cyan">
+        <Text bold>
           {ARTIFACT_TITLE}
         </Text>
         <Text color="red">{LOAD_FAILED}</Text>
@@ -166,7 +166,7 @@ export function ArtifactsPanel({
   if (rows === null) {
     return (
       <Box flexDirection="column" marginTop={1}>
-        <Text bold color="cyan">
+        <Text bold>
           {ARTIFACT_TITLE}
         </Text>
         <Text>{LOADING}</Text>
@@ -176,7 +176,7 @@ export function ArtifactsPanel({
 
   return (
     <Box flexDirection="column" marginTop={1}>
-      <Text bold color="cyan">
+      <Text bold>
         {ARTIFACT_TITLE}
       </Text>
       {rows.length === 0 ? (
