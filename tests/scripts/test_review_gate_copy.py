@@ -13,6 +13,10 @@ current path, or if the legacy fallback is dropped.
 import importlib.util
 from pathlib import Path
 
+import pytest
+
+pytestmark = pytest.mark.unit
+
 REPO = Path(__file__).resolve().parents[2]
 VENDORED = REPO / ".digidev" / "gate.py"
 CANONICAL = REPO / "digidev" / "lib" / "gate.py"
