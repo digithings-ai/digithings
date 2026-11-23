@@ -103,21 +103,23 @@ def statuses(config: ReviewerConfig, owner: str, repo: str, head: object) -> dic
     """Fetch combined commit status for ``head``."""
     o = _owner_repo_segment("owner", owner)
     r = _owner_repo_segment("repo", repo)
-    _status, data = forge.get(
+    status, data = forge.get(
         config.forge_config,
         f"/api/v1/repos/{o}/{r}/commits/{head}/status",
     )
+    if status >= 400:
+        message = data.get("message") if isinstance(data, dict) else str(data)
+        raise ReviewError(status, message if message else f"HTTP {status}")
     if not isinstance(data, dict):
-        data = {}
+        raise ReviewError(status, "status document is not an object")
     raw_statuses = data.get("statuses")
     if not isinstance(raw_statuses, list):
-        raw_statuses = []
+        raise ReviewError(status, "status list is missing or not a list")
     normalised = []
     for item in raw_statuses:
-        if isinstance(item, dict):
-            normalised.append({"context": item.get("context"), "state": item.get("state")})
-        else:
-            normalised.append({"context": None, "state": None})
+        if not isinstance(item, dict):
+            raise ReviewError(status, "status entry is not an object")
+        normalised.append({"context": item.get("context"), "state": item.get("state")})
     return {"state": data.get("state"), "statuses": normalised}
 
 
@@ -129,6 +131,8 @@ def preflight(config: ReviewerConfig, owner: str, repo: str, number: int) -> dic
     st = statuses(config, owner, repo, head)
 
     bot_login = config.bot_login
+    if not bot_login:
+        raise ReviewError(400, "approval identity is not configured (bot_login)")
     approved = False
     for review in revs:
         if not isinstance(review, dict):
@@ -220,6 +224,8 @@ def merge(
 ) -> dict:
     """Merge (or dry-run) a pull request after preflight guards."""
     pf = preflight(config, owner, repo, number)
+    if (pf["head"] or "") != (head or ""):
+        raise ReviewError(409, f"head moved: live {pf['head']} != {head}")
     reasons = list(pf["reasons"])
     if pf["state"] != "open":
         reasons.append(f"pull state is {pf['state']}, not open")

@@ -116,11 +116,13 @@ def test_statuses_basic():
     assert res == {"state": "success", "statuses": [{"context": "ci", "state": "success"}]}
 
 
-def test_statuses_non_dict():
+def test_statuses_non_dict_fails_closed():
+    import pytest as _pytest
+
     t = _Router({"/commits/head1/status": (200, "nope")})
     cfg = _cfg(t)
-    res = reviewer.statuses(cfg, "o", "r", "head1")
-    assert res == {"state": None, "statuses": []}
+    with _pytest.raises(reviewer.ReviewError):
+        reviewer.statuses(cfg, "o", "r", "head1")
 
 
 def test_preflight_approved():
@@ -334,3 +336,44 @@ def test_review_error_http_500():
         assert exc.status == 500
     else:
         raise AssertionError("expected ReviewError")
+
+
+
+def test_merge_refuses_a_stale_head_even_on_dry_run():
+    import pytest as _pytest
+
+    t = _Router({
+        "/pulls/7/reviews": (200, [_review(commit_id="livehead")]),
+        "/commits/livehead/status": (200, _status_body()),
+        "/pulls/7": (200, _pull_body(head="livehead")),
+    })
+    cfg = _cfg(t, bot_login="bot")
+    for dry in (True, False):
+        with _pytest.raises(reviewer.ReviewError) as err:
+            reviewer.merge(cfg, "o", "r", 7, "stalehead", dry_run=dry)
+        assert err.value.status == 409 and "head moved" in str(err.value)
+    assert not [c for c in t.calls if c[0] == "POST"]
+
+
+def test_preflight_requires_a_configured_approval_identity():
+    import pytest as _pytest
+
+    t = _Router({
+        "/pulls/7/reviews": (200, [_review()]),
+        "/commits/head1/status": (200, _status_body()),
+        "/pulls/7": (200, _pull_body()),
+    })
+    cfg = _cfg(t)
+    with _pytest.raises(reviewer.ReviewError) as err:
+        reviewer.preflight(cfg, "o", "r", 7)
+    assert err.value.status == 400 and "bot_login" in str(err.value)
+
+
+def test_statuses_fail_closed_on_http_error_and_malformed_entries():
+    import pytest as _pytest
+
+    for status, payload in ((500, b'{"message": "nope"}'), (200, "[]"), (200, {"statuses": [1]})):
+        t = _Router({"/status": (status, payload)})
+        cfg = _cfg(t)
+        with _pytest.raises(reviewer.ReviewError):
+            reviewer.statuses(cfg, "o", "r", "h1")
