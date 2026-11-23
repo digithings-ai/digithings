@@ -33,21 +33,28 @@ SECRET_KEY = re.compile(
     re.IGNORECASE,
 )
 
-# Codex truncates its project document at this size without erroring, and Grok
-# truncates each rules file at a character count with only a warning. Grok's is
-# the smaller, so it binds first.
+# Codex truncates its project document at this size without erroring, Grok
+# truncates each rules file at a character count with only a warning, and Google
+# Antigravity truncates a rule file at a byte count on a line boundary. Grok's
+# is the smaller character count, so it binds first; the byte cap catches the
+# multibyte file a character count cannot.
 CODEX_MAX_BYTES = 32 * 1024
 GROK_MAX_CHARS = 10_000
+ANTIGRAVITY_MAX_BYTES = 24_000
 HUB_MAX_LINES = 150
+
+# Google Antigravity reads a customization root under any of four documented
+# spellings, so every table that names one names all four.
+ANTIGRAVITY_ROOTS = (".agents", ".agent", "_agents", "_agent")
 
 RULE_DIRS = (
     (".claude/rules/*.md", "paths"),
     (".cursor/rules/*.mdc", "globs"),
-    (".agents/rules/*.md", "trigger"),
+    *((f"{root}/rules/*.md", "trigger") for root in ANTIGRAVITY_ROOTS),
 )
 PIN_ROOTS = (
     "docs/agents", ".claude/agents", ".claude/rules", ".opencode/agent", ".cursor/rules",
-    ".agents/rules", ".agents/agents",
+    *(_dir for root in ANTIGRAVITY_ROOTS for _dir in (f"{root}/rules", f"{root}/agents")),
 )
 PIN_ROOT_FILES = ("CLAUDE.md", "AGENTS.md", "GEMINI.md")
 

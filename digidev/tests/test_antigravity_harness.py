@@ -63,12 +63,12 @@ class TestRegistration:
 
 
 class TestSurvey:
-    def test_the_three_roots_and_the_root_file_are_reported(self, repo):
-        for name in (".agents", ".agent", ".gemini"):
+    def test_the_four_roots_and_the_root_file_are_reported(self, repo):
+        for name in (".agents", ".agent", "_agents", "_agent", ".gemini"):
             (repo / name).mkdir(parents=True, exist_ok=True)
         write(repo, "GEMINI.md", "# Project\n")
         data = survey.facts(repo)
-        assert {".agents", ".agent", ".gemini"} <= set(data["harnesses"])
+        assert {".agents", ".agent", "_agents", "_agent", ".gemini"} <= set(data["harnesses"])
         assert "GEMINI.md" in data["markers"]
 
 
@@ -199,8 +199,115 @@ class TestProbes:
         assert {"GEMINI.md", "style.md", "helper.md"} <= pinned
 
 
+class TestAlternateRoots:
+    """The guide documents four workspace roots; each must be read like the first."""
+
+    ROOTS = (".agents", ".agent", "_agents", "_agent")
+
+    @pytest.mark.parametrize("root", ROOTS)
+    def test_its_mcp_config_is_a_project_row(self, home, repo, root):
+        write(repo, f"{root}/mcp_config.json", json.dumps({
+            "mcpServers": {"issues": {"command": "issues-server"}},
+        }))
+        rows = [
+            row for row in facts.connectors(repo, home=home)["items"]
+            if row["harness"] == "antigravity"
+        ]
+        assert [(row["kind"], row["name"], row["level"]) for row in rows] == [
+            ("mcp", "issues", "project"),
+        ]
+
+    @pytest.mark.parametrize("root", ROOTS)
+    def test_its_skills_are_read(self, home, repo, root):
+        write(repo, f"{root}/skills/tidy/SKILL.md", "---\nname: tidy\n---\n")
+        rows = [
+            row for row in facts.connectors(repo, home=home)["items"]
+            if row["kind"] == "skill" and row["harness"] == "antigravity"
+        ]
+        assert [(row["name"], row["level"]) for row in rows] == [("tidy", "project")]
+
+    @pytest.mark.parametrize("root", ROOTS)
+    def test_its_plugin_manifest_is_read(self, home, repo, root):
+        write(repo, f"{root}/plugins/demo/plugin.json", '{"name": "demo"}')
+        rows = [
+            row for row in facts.connectors(repo, home=home)["items"]
+            if row["kind"] == "plugin" and row["harness"] == "antigravity"
+        ]
+        assert [row["name"] for row in rows] == ["demo"]
+
+    @pytest.mark.parametrize("root", ROOTS)
+    def test_its_rule_is_audited_and_gated(self, repo, root):
+        write(repo, f"{root}/rules/style.md", "---\ntrigger: manual\n---\n# Style\n")
+        row = by_path(audit.audit(repo))[f"{root}/rules/style.md"]
+        assert row["rule"] is True
+        assert row["gate"] == "trigger"
+
+    @pytest.mark.parametrize("root", ROOTS)
+    def test_its_ungated_rule_is_probed(self, repo, root):
+        write(repo, f"{root}/rules/everything.md", "# Everything\n")
+        found = [
+            item for item in probes.gated(repo)
+            if item["path"].endswith("everything.md")
+        ]
+        assert found, "a rule with no trigger loads on every message"
+
+    @pytest.mark.parametrize("root", ROOTS)
+    def test_a_pin_in_its_agents_directory_is_reported(self, repo, root):
+        write(repo, f"{root}/agents/helper.md", "model: family-tier\n")
+        pinned = {pathlib.Path(item["path"]).name for item in probes.pins(repo)}
+        assert "helper.md" in pinned
+
+
+class TestRuleByteCap:
+    """Google Antigravity truncates a rule at a byte count, not a character count."""
+
+    # "€" is three bytes in UTF-8, so this text is under Grok's 10,000-character
+    # cap while over Antigravity's 24,000-byte one: the character check alone
+    # cannot report it, which is the point of the fixture.
+    MULTIBYTE = "€" * 8_500
+
+    def test_the_cap_is_the_documented_one(self):
+        assert probes.ANTIGRAVITY_MAX_BYTES == 24_000
+        assert probes.ANTIGRAVITY_ROOTS == (".agents", ".agent", "_agents", "_agent")
+
+    @pytest.mark.parametrize("root", TestAlternateRoots.ROOTS)
+    def test_a_multibyte_rule_past_the_byte_cap_is_reported(self, repo, root):
+        text = "---\ntrigger: manual\n---\n" + self.MULTIBYTE
+        write(repo, f"{root}/rules/big.md", text)
+        assert len(text) < probes.GROK_MAX_CHARS
+        assert len(text.encode("utf-8")) > probes.ANTIGRAVITY_MAX_BYTES
+        notes = by_path(audit.audit(repo))[f"{root}/rules/big.md"]["over_budget"]
+        assert any("Google Antigravity truncates at 24000" in note for note in notes), notes
+        assert not any("Grok" in note for note in notes), notes
+
+    def test_the_root_instruction_file_is_measured_too(self, repo):
+        write(repo, "GEMINI.md", self.MULTIBYTE)
+        notes = by_path(audit.audit(repo))["GEMINI.md"]["over_budget"]
+        assert any("Google Antigravity truncates at 24000" in note for note in notes), notes
+
+    def test_a_rule_under_the_cap_is_silent(self, repo):
+        write(repo, ".agents/rules/small.md", "---\ntrigger: manual\n---\n" + self.MULTIBYTE[:3_000])
+        assert by_path(audit.audit(repo))[".agents/rules/small.md"]["over_budget"] == []
+
+
+class TestDocumentedLimits:
+    def page(self, name):
+        return (ROOT / "objectives" / name).read_text(encoding="utf-8")
+
+    def test_the_connector_objective_names_the_registries_it_does_not_read(self):
+        text = self.page("connectors.md").lower()
+        for name in ("skills.json", "rules.json", "hooks.json"):
+            assert name in text, name
+        assert "not read" in text
+
+    def test_the_survey_objective_names_every_root(self):
+        text = self.page("survey.md")
+        for root in TestAlternateRoots.ROOTS:
+            assert root in text, root
+
+
 class TestActions:
-    @pytest.mark.parametrize("root", [".agents", ".agent", ".gemini"])
+    @pytest.mark.parametrize("root", [".agents", ".agent", "_agents", "_agent", ".gemini"])
     def test_a_machine_harness_root_is_never_written_by_a_plan(self, home, root):
         item = {
             "type": "write",

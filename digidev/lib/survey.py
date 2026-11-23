@@ -13,6 +13,8 @@ import os
 import subprocess
 from pathlib import Path
 
+from probes import ANTIGRAVITY_ROOTS
+
 SKIP_DIRS = {
     ".git", "node_modules", ".venv", "venv", "dist", "build", ".next", ".turbo",
     "__pycache__", ".mypy_cache", ".pytest_cache", "target", "vendor",
@@ -24,7 +26,8 @@ MARKERS = (
 )
 
 HARNESS_DIRS = (
-    ".claude", ".cursor", ".opencode", ".codex", ".grok", ".agents", ".agent", ".gemini",
+    ".claude", ".cursor", ".opencode", ".codex", ".grok", ".gemini",
+    *ANTIGRAVITY_ROOTS,
     ".github/copilot-instructions.md",
 )
 

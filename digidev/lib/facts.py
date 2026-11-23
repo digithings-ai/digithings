@@ -23,6 +23,8 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from probes import ANTIGRAVITY_ROOTS
+
 KINDS = ("forge", "identity", "connectors", "secrets")
 
 
@@ -387,8 +389,13 @@ PROJECT = (
     ("codex", ".codex/config.toml", "codex-toml", "mcp"),
     ("opencode", "opencode.json", "opencode", "mcp"),
     ("opencode", "opencode.jsonc", "opencode", "mcp"),
-    ("antigravity", ".agents/mcp_config.json", "mcp-json", "mcp"),
+    # One row per documented workspace root, so an alias config is not invisible.
+    *(("antigravity", f"{root}/mcp_config.json", "mcp-json", "mcp") for root in ANTIGRAVITY_ROOTS),
 )
+# Directory discovery only: a skill registered in `skills.json`, a rule in
+# `rules.json` or a hook in `hooks.json` is not read here. No harness has a rules
+# or hooks section in this module, so a registry parser is a cross-harness
+# feature rather than one more row; `connectors` says so in its evidence line.
 SKILL_DIRS = (
     ("claude", ".claude/skills"),
     ("codex", ".codex/skills"),
@@ -397,13 +404,13 @@ SKILL_DIRS = (
     ("agents", ".agents/skills"),
     # `.agents/skills` is the shared directory, and Antigravity reads it too, so
     # the same skill is listed under both its own name and the shared label.
-    ("antigravity", ".agents/skills"),
+    *(("antigravity", f"{root}/skills") for root in ANTIGRAVITY_ROOTS),
     ("antigravity", ".gemini/config/skills"),
 )
 # Plugin installs are a directory per plugin, so the directory name is the
 # plugin and the manifest only marks it as one.
 PLUGIN_DIRS = (
-    ("antigravity", ".agents/plugins"),
+    *(("antigravity", f"{root}/plugins") for root in ANTIGRAVITY_ROOTS),
     ("antigravity", ".gemini/config/plugins"),
 )
 LINE_COMMENT = re.compile(r'^\s*//.*$', re.MULTILINE)
