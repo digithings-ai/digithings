@@ -266,7 +266,7 @@ def anchors(text):
     return found
 
 
-def _link_problem(path, target):
+def _link_problem(path, target, root=None):
     """What is wrong with this link, or None when it resolves."""
     target = target.strip().strip("<>")
     if not target or target.startswith("/") or _SCHEME.match(target):
@@ -279,6 +279,11 @@ def _link_problem(path, target):
     destination = path
     if location:
         destination = Path(os.path.normpath(path.parent / location))
+        if root is not None:
+            try:
+                destination.relative_to(root)
+            except ValueError:
+                return None  # outside the workspace: not ours to read or judge
         if not destination.exists():
             return f"link target does not resolve: {target}"
 
@@ -294,14 +299,14 @@ def _link_problem(path, target):
     return None
 
 
-def check_links(files):
+def check_links(files, root=None):
     findings = []
     for relative, path in files:
         text = _read(path)
         if text is None:
             continue
         for number, target in _links(text):
-            problem = _link_problem(path, target)
+            problem = _link_problem(path, target, root)
             if problem:
                 findings.append(
                     _finding("links", relative, number, problem, fix=f"edit {relative}:{number}")
@@ -345,9 +350,13 @@ def _condition_path(text, base, root):
     paths = []
     for match in _PATHISH.finditer(text):
         token = (match.group(1) or match.group(2) or "").strip()
-        if not token or token.startswith("/") or _SCHEME.match(token):
+        if not token or token.startswith(("/", "#")) or _SCHEME.match(token):
             continue
         if " " in token or "\t" in token:
+            continue
+        # Only path-shaped tokens name files: `#123` is an issue, `check` a
+        # command. A path has a separator or a file suffix.
+        if "/" not in token and Path(token).suffix.lower() not in PATH_SUFFIXES:
             continue
         candidate = Path(os.path.normpath(base / token))
         try:
@@ -367,7 +376,7 @@ def check_stale(files, opts, root, today=None):
         text = _read(path)
         if text is None:
             continue
-        for number, line in enumerate(text.splitlines(), 1):
+        for number, line in _iter_prose_lines(text):
             lowered = line.lower()
             dated_rule = "revisit when" in lowered or "as of" in lowered
             if dated_rule:
@@ -519,6 +528,32 @@ def check_drift(cfg):
 # --- class 5: unsanctioned artefacts ----------------------------------------
 
 
+PATH_SUFFIXES = frozenset(
+    {".md", ".markdown", ".mdown", ".toml", ".json", ".yaml", ".yml", ".txt", ".py", ".cfg", ".ini"}
+)
+
+
+def _generated_claim(text):
+    """The marker a file claims in its header, or None.
+
+    A claim only counts when it is explicit: inside an HTML comment, or on a
+    line that starts with the marker phrase, within the first five lines.
+    Ordinary prose ("this section is automatically generated from the table")
+    is not a claim (review medium on L3).
+    """
+    for line in text.splitlines()[:5]:
+        lowered = line.strip().lower()
+        if lowered.startswith("<!--"):
+            for marker in GENERATED_MARKERS:
+                if marker in lowered:
+                    return marker
+            continue
+        for marker in GENERATED_MARKERS:
+            if lowered.startswith(marker):
+                return marker
+    return None
+
+
 def _declared_generated(relative, patterns):
     return _matches(relative, patterns)
 
@@ -534,8 +569,7 @@ def check_unsanctioned(files, cfg, opts):
         text = _read(path)
         if text is None:
             continue
-        lowered = text.lower()
-        marker = next((item for item in GENERATED_MARKERS if item in lowered), None)
+        marker = _generated_claim(text)
         if marker is None:
             continue
         findings.append(
@@ -569,7 +603,7 @@ def run(cfg, verbose=False, explain=False, today=None):
     files = instruction_set(cfg)
 
     findings = []
-    findings.extend(check_links(files))
+    findings.extend(check_links(files, cfg.root))
     findings.extend(check_stale(files, opts, cfg.root, today))
     findings.extend(check_budget(files, cfg))
     drift_findings, unavailable = check_drift(cfg)
