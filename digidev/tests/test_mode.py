@@ -254,8 +254,8 @@ def test_actor_default_is_unknown(state_file):
 
 
 def test_actor_from_env_then_flag_overrides(state_file, monkeypatch):
-    monkeypatch.setenv("DIGIDEV_ACTOR", "lane-7")
-    assert mode_mod.write_mode("auto").updated_by == "lane-7"
+    monkeypatch.setenv("DIGIDEV_ACTOR", "actor-7")
+    assert mode_mod.write_mode("auto").updated_by == "actor-7"
     assert mode_mod.write_mode("auto", actor="chris").updated_by == "chris"
 
 
@@ -348,8 +348,8 @@ def test_cli_set_prints_new_doc(home):
 
 
 def test_cli_set_actor_from_env(home):
-    res = cli(home, "set", "full", "--json", env={"DIGIDEV_ACTOR": "lane-3"})
-    assert json.loads(res.stdout)["updatedBy"] == "lane-3"
+    res = cli(home, "set", "full", "--json", env={"DIGIDEV_ACTOR": "actor-3"})
+    assert json.loads(res.stdout)["updatedBy"] == "actor-3"
 
 
 def test_cli_set_without_actor_is_unknown(home):
