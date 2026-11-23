@@ -607,6 +607,26 @@ def test_json_schema_is_stable_for_dry_and_apply(workspace):
     json.dumps(applied)
 
 
+def test_apply_uses_the_shipped_runner_when_none_is_injected(workspace, monkeypatch):
+    """The CLI passes no runner; apply must default to subprocess_runner (review blocker)."""
+    fake = fake_runner(behind=1)
+    calls = []
+
+    def shipped(cfg_, timeout=120):
+        def run(argv):
+            calls.append(list(argv))
+            return fake(argv)
+
+        return run
+
+    monkeypatch.setattr(update, "subprocess_runner", shipped)
+
+    applied = update.apply(load(workspace))
+
+    assert applied["mode"] == "apply"
+    assert ["git", "merge", "--ff-only", "--quiet", "local/develop"] in calls
+
+
 def test_json_findings_are_serializable_and_named(workspace):
     plan = update.plan(load(workspace), runner=fake_runner(behind=0))
     assert all({"kind", "file", "message"} <= set(item) for item in plan["findings"])

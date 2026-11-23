@@ -634,6 +634,8 @@ def _append_changelog(cfg, writer, lines):
 def apply(cfg, runner=None, writer=None, clock=None):
     """Back up, re-derive, fast-forward, and undo everything on any failure."""
     clock = clock or (lambda: datetime.now(timezone.utc))
+    # The CLI injects nothing: without this the merge below calls None.
+    runner = runner or subprocess_runner(cfg)
     resolved, state, findings, writes, skipped, _ = _build(cfg, runner, mode="apply")
     if state["state"] == "cannot-check":
         raise UpdateError(
