@@ -307,6 +307,15 @@ function fmtPctSigned(v: number | null, dp = 2): string {
   return `${sign}${Math.abs(v * 100).toFixed(dp)}%`;
 }
 
+/**
+ * A money figure, or the em dash when the payload carries no number. Hand-built
+ * payloads may omit the key entirely rather than set it to null; both mean
+ * "not reported" and neither may reach `toLocaleString`.
+ */
+function fmtMoneyOrDash(v: number | null | undefined, dp = 2): string {
+  return typeof v === "number" && Number.isFinite(v) ? `$${fmtUsd(v, dp)}` : DASH;
+}
+
 function toneOf(v: number | null): DocumentTone {
   if (v === null || v === 0) return undefined;
   return v > 0 ? "pos" : "neg";
@@ -558,9 +567,9 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
   // Exposure is measured data or nothing. A single book without a reported leg
   // count makes the combined count unknown too — never a zero.
   const totalLegs =
-    p.books.length === 0 || p.books.some((b) => b.legs === null)
+    p.books.length === 0 || p.books.some((b) => typeof b.legs !== "number")
       ? null
-      : p.books.reduce((a, b) => a + (b.legs ?? 0), 0);
+      : p.books.reduce((a, b) => a + (b.legs as number), 0);
 
   const kpis: DocumentKpi[] = [
     kpi("Book value", `$${fmtUsd(bookValue)}`, { sub: `sum of ${p.books.length} books` }),
@@ -571,7 +580,7 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
       sub: retPct === null ? undefined : `${fmtSignedUsd(bookValue - start)} USD`,
       tone: toneOf(retPct),
     }),
-    kpi("Gross exposure", p.gross_exposure_usd === null ? DASH : `$${fmtUsd(p.gross_exposure_usd)}`, {
+    kpi("Gross exposure", fmtMoneyOrDash(p.gross_exposure_usd), {
       sub: totalLegs === null ? DASH : `${totalLegs} leg${totalLegs === 1 ? "" : "s"}`,
     }),
     kpi("Strategies", String(p.books.length), { sub: "paper books" }),
@@ -608,8 +617,8 @@ export function buildPortfolioPage(p: TearsheetDocumentPortfolio): PortfolioPage
           `$${fmtUsd(b.equity)}`,
           fmtPctSigned(ret),
           fmtPctSigned(dd),
-          b.gross_usd === null ? DASH : `$${fmtUsd(b.gross_usd)}`,
-          b.legs === null ? DASH : String(b.legs),
+          b.gross_usd === null || b.gross_usd === undefined ? DASH : `$${fmtUsd(b.gross_usd)}`,
+          typeof b.legs === "number" ? String(b.legs) : DASH,
           String(b.trades),
           b.status,
         ],

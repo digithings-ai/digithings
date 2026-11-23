@@ -371,6 +371,24 @@ describe(`fromTearsheetData — exposure is measured data or ${"\u2014"}`, () =>
     expect(exposure.value).toBe("$0.00");
     expect(exposure.sub).toBe("0 legs");
   });
+
+  it("treats a payload that omits the exposure keys entirely as unreported", () => {
+    // The render fixture used to hand-write {"gross_usd": 0, "legs": 0}; a
+    // payload that simply has no such keys is the honest shape, and it must
+    // render the same dash as an explicit null rather than crash on undefined.
+    const payload = fromTearsheetData({ portfolio: portfolioJson(), books: [bookJson()] });
+    const stripped = {
+      ...payload.portfolio,
+      gross_exposure_usd: undefined,
+      books: payload.portfolio.books.map((b) => ({ ...b, gross_usd: undefined, legs: undefined })),
+    } as unknown as typeof payload.portfolio;
+    const page = buildPortfolioPage(stripped);
+    const exposure = page.kpis.find((k) => k.label === "Gross exposure")!;
+    expect(exposure.value).toBe("—");
+    expect(exposure.sub).toBe("—");
+    expect(page.strategyTable.rows[0].cells[4]).toBe("—");
+    expect(page.strategyTable.rows[0].cells[5]).toBe("—");
+  });
 });
 
 describe("buildPortfolioPage — combined series order", () => {
