@@ -2135,6 +2135,13 @@ unreadable config is probed as before.
 `features` (attachments/dictation/reasoning/…), `backend`, `tools.catalog`,
 `mcp.servers` (BFF URLs only), `gate`.
 
+A trial agent's display surface can discover MCP function names and descriptions
+from a credential-free Streamable HTTP server. Set
+`DIGICHAT_FOUNDRY_MCP_METADATA_URLS` to the comma-separated exact HTTPS URLs the
+deployment trusts for metadata; the URL must match the agent definition.
+The five-minute agent-surface cache also covers discovery. A discovery
+failure leaves the agent's declared server and allowlist visible.
+
 ### Granular chrome / features / models (additive)
 
 Which assistant-ui registry cards exist upstream and whether they are

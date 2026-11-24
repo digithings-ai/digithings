@@ -64,6 +64,20 @@ describe("agent surface menu rows", () => {
 });
 
 describe("parseAgentSurface", () => {
+  it("projects only the display fields of discovered MCP functions", () => {
+    const surface = parseAgentSurface({
+      tools: [],
+      mcp: [{
+        label: "datatap", name: "DataTap MCP", tools: [],
+        functions: [{ name: "List.Items", description: "List items", inputSchema: { type: "object" } }],
+      }],
+    });
+    expect(surface?.mcp).toEqual([{
+      label: "datatap", name: "DataTap MCP", tools: [],
+      functions: [{ name: "List.Items", description: "List items" }],
+    }]);
+  });
+
   it("keeps the rendered fields of a route body", () => {
     expect(parseAgentSurface(EVERYTHING)).toEqual(EVERYTHING);
   });

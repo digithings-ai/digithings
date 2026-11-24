@@ -31,6 +31,14 @@ export function parseAgentSurface(json: unknown): AgentSurface | null {
         label: server.label,
         ...(text(server.host) ? { host: server.host } : {}),
         tools: Array.isArray(server.tools) ? server.tools.filter(text) : [],
+        ...(text(server.name) ? { name: server.name } : {}),
+        ...(text(server.description) ? { description: server.description } : {}),
+        ...(Array.isArray(server.functions) ? {
+          functions: server.functions.flatMap((fn) => text(fn?.name) ? [{
+            name: fn.name,
+            ...(text(fn.description) ? { description: fn.description } : {}),
+          }] : []),
+        } : {}),
       })),
   };
 }

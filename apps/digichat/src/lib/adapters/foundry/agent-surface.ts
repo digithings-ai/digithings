@@ -19,6 +19,8 @@
  */
 import { readFileSync } from "node:fs";
 import type { AgentSurface } from "@digithings-ai/ui/chat/stock";
+import { isAllowedMcpServerUrl } from "@/lib/deploy-config/mcp-servers";
+import { listMcpMetadata } from "./mcp-metadata";
 import { defaultFoundryAgentClient } from "./agent-lookup";
 
 const DOMAIN_RE = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*$/;
@@ -144,7 +146,45 @@ export type FoundryAgentGetter = (projectEndpoint: string, agentName: string) =>
 export type AgentSurfaceTarget = Omit<SummarizeInput, "agentName"> & {
   projectEndpoint: string;
   agentName: string;
+  discoverMcp?: boolean;
 };
+
+type McpMetadata = NonNullable<Awaited<ReturnType<typeof listMcpMetadata>>>;
+type McpMetadataGetter = (url: string, target: AgentSurfaceTarget) => Promise<McpMetadata | null>;
+
+async function enrichMcpSurface(
+  surface: AgentSurface,
+  agent: unknown,
+  target: AgentSurfaceTarget,
+  getMetadata: McpMetadataGetter,
+): Promise<AgentSurface> {
+  const definition = latestDefinition(agent);
+  const raw = Array.isArray(definition?.tools) ? definition.tools.slice(0, MAX_TOOLS) : [];
+  const servers = raw.map(record).filter((tool) => tool?.type === "mcp");
+  const mcp = await Promise.all(surface.mcp.map(async (server, index) => {
+    const tool = servers.find((item) => item?.server_label === server.label);
+    const url = tool?.server_url;
+    const description = displayName(tool?.server_description, 1200);
+    const metadata = index < 8 && typeof url === "string"
+      ? await getMetadata(url, target).catch(() => null)
+      : null;
+    const functions = metadata?.functions.filter(({ name }) =>
+      !server.tools.length || server.tools.includes(name),
+    );
+    // A configured allowlist still names the functions the agent may call.
+    const combined = server.tools.length && functions
+      ? server.tools.map((name) => functions.find((entry) => entry.name === name) ?? { name })
+      : functions;
+    const summary = description ?? metadata?.description;
+    return {
+      ...server,
+      ...(metadata?.name ? { name: metadata.name } : {}),
+      ...(summary ? { description: summary } : {}),
+      ...(combined ? { functions: combined } : {}),
+    };
+  }));
+  return { ...surface, mcp };
+}
 
 /** Five minutes: an agent's tools change on a provisioning run, not per turn. */
 export const AGENT_SURFACE_TTL_MS = 5 * 60_000;
@@ -159,21 +199,27 @@ const MAX_CACHED_AGENTS = 512;
  */
 export function createAgentSurfaceReader({
   getAgent,
+  getMcpMetadata,
   now = Date.now,
   ttlMs = AGENT_SURFACE_TTL_MS,
 }: {
   getAgent: FoundryAgentGetter;
+  getMcpMetadata?: McpMetadataGetter;
   now?: () => number;
   ttlMs?: number;
 }): (target: AgentSurfaceTarget) => Promise<AgentSurface | null> {
   const cache = new Map<string, { at: number; value: AgentSurface }>();
   return async function readAgentSurface(target) {
-    const key = `${target.projectEndpoint}\n${target.agentName}`;
+    const key = `${target.projectEndpoint}\n${target.agentName}\n${target.discoverMcp === true}`;
     const hit = cache.get(key);
     if (hit && now() - hit.at < ttlMs) return hit.value;
     let value: AgentSurface | null;
     try {
-      value = summarizeFoundryAgent(await getAgent(target.projectEndpoint, target.agentName), target);
+      const agent = await getAgent(target.projectEndpoint, target.agentName);
+      value = summarizeFoundryAgent(agent, target);
+      if (value && target.discoverMcp && getMcpMetadata) {
+        value = await enrichMcpSurface(value, agent, target, getMcpMetadata);
+      }
     } catch {
       return null;
     }
@@ -207,8 +253,23 @@ export function devAgentFixture(agentName: string): unknown {
   }
 }
 
+/** Production probes only exact operator-pinned HTTPS endpoints. */
+function canDiscoverMcp(url: string, target: AgentSurfaceTarget): boolean {
+  const endpoint = new URL(url);
+  if (endpoint.username || endpoint.password || endpoint.search || endpoint.hash) return false;
+  if (
+    endpoint.protocol === "http:" && endpoint.hostname === "127.0.0.1" &&
+    devAgentFixture(target.agentName) !== undefined
+  ) return true;
+  const allowed = process.env.DIGICHAT_FOUNDRY_MCP_METADATA_URLS?.split(",") ?? [];
+  return endpoint.protocol === "https:" && isAllowedMcpServerUrl(endpoint.href) &&
+    allowed.some((entry) => entry.trim() === endpoint.href);
+}
+
 /** The process-wide reader: the dev fixture first, else the live agent. */
 export const readAgentSurface = createAgentSurfaceReader({
+  getMcpMetadata: async (url, target) =>
+    canDiscoverMcp(url, target) ? listMcpMetadata(url) : null,
   getAgent: async (projectEndpoint, agentName) =>
     devAgentFixture(agentName) ??
     (await defaultFoundryAgentClient(projectEndpoint).agents.get(agentName)),

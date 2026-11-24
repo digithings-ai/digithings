@@ -394,64 +394,62 @@ function agentToolLine(tool: AgentSurface["tools"][number]): string {
   return tool.detail ?? "";
 }
 
-/** An MCP server's tool names as a tree under its row. Display only. */
-function agentMcpToolRows(
+type AgentMcpDisclosure = {
+  expanded: ReadonlySet<string>;
+  toggle: (label: string) => void;
+};
+
+function agentMcpServerRows(
   server: AgentSurface["mcp"][number],
   view: "tools" | "mcp",
+  disclosure?: AgentMcpDisclosure,
 ): MenuRow[] {
-  return server.tools.map(
-    (name, i): MenuRow => ({
-      id: `agent-${view}::${server.label}::${name}`,
-      label: name,
-      branch: i === server.tools.length - 1 ? "last" : "mid",
-      value: "",
-      token: name,
-      activate: () => {},
-    }),
-  );
+  const functions = server.functions ?? server.tools.map((name) => ({ name, description: undefined }));
+  const expanded = disclosure?.expanded.has(server.label) ?? true;
+  const canExpand = Boolean(disclosure && functions.length);
+  const prefix = `agent-${view}::${server.label}`;
+  const header: MenuRow = {
+    id: prefix,
+    label: server.name ?? server.label,
+    detail: server.description,
+    value: view === "mcp" ? server.host ?? "" :
+      functions.length ? `${functions.length} tool${functions.length === 1 ? "" : "s"}` : "",
+    token: server.name ?? server.label,
+    ...(canExpand ? { expanded } : {}),
+    activate: () => { if (canExpand) disclosure?.toggle(server.label); },
+  };
+  if (!expanded) return [header];
+  return [header, ...functions.map((fn, index): MenuRow => ({
+    id: `${prefix}::${fn.name}`,
+    label: fn.name,
+    detail: fn.description,
+    branch: index === functions.length - 1 ? "last" : "mid",
+    value: "",
+    token: fn.name,
+    activate: () => {},
+  }))];
 }
 
-/**
- * `/tools` for an agent surface: each tool with its one line, then each MCP
- * server with its tool names. Nothing here toggles; the agent owns them.
- */
-export function agentSurfaceToolRows(surface: AgentSurface): MenuRow[] {
-  const rows: MenuRow[] = surface.tools.map(
-    (tool, i): MenuRow => ({
-      id: `agent-tools::${tool.kind}::${i}`,
-      label: tool.label,
-      value: agentToolLine(tool),
-      token: tool.label,
-      activate: () => {},
-    }),
-  );
-  for (const server of surface.mcp) {
-    rows.push({
-      id: `agent-tools::${server.label}`,
-      label: server.label,
-      value: server.tools.length
-        ? `${server.tools.length} tool${server.tools.length === 1 ? "" : "s"}`
-        : "",
-      token: server.label,
-      activate: () => {},
-    });
-    rows.push(...agentMcpToolRows(server, "tools"));
-  }
-  return rows;
+/** The agent owns the tools, so the menu only displays their metadata. */
+export function agentSurfaceToolRows(
+  surface: AgentSurface,
+  disclosure?: AgentMcpDisclosure,
+): MenuRow[] {
+  const rows: MenuRow[] = surface.tools.map((tool, i) => ({
+    id: `agent-tools::${tool.kind}::${i}`,
+    label: tool.label,
+    value: agentToolLine(tool),
+    token: tool.label,
+    activate: () => {},
+  }));
+  return rows.concat(surface.mcp.flatMap((server) => agentMcpServerRows(server, "tools", disclosure)));
 }
 
-/** `/mcp` for an agent surface: server label, URL host, tool names. No add or remove. */
-export function agentSurfaceMcpRows(surface: AgentSurface): MenuRow[] {
-  return surface.mcp.flatMap((server): MenuRow[] => [
-    {
-      id: `agent-mcp::${server.label}`,
-      label: server.label,
-      value: server.host ?? "",
-      token: server.label,
-      activate: () => {},
-    },
-    ...agentMcpToolRows(server, "mcp"),
-  ]);
+export function agentSurfaceMcpRows(
+  surface: AgentSurface,
+  disclosure?: AgentMcpDisclosure,
+): MenuRow[] {
+  return surface.mcp.flatMap((server) => agentMcpServerRows(server, "mcp", disclosure));
 }
 
 function initialView(kind: ComposerMenuKind): MenuView {
@@ -646,6 +644,16 @@ export function EmbedComposerMenu({
 
   const [view, setView] = useState<MenuView>(() => initialView(kind));
   const [cursor, setCursor] = useState(0);
+  const [expandedMcp, setExpandedMcp] = useState<ReadonlySet<string>>(() => new Set());
+  const agentMcpDisclosure = useMemo<AgentMcpDisclosure>(() => ({
+    expanded: expandedMcp,
+    toggle: (label) => setExpandedMcp((current) => {
+      const next = new Set(current);
+      if (next.has(label)) next.delete(label);
+      else next.add(label);
+      return next;
+    }),
+  }), [expandedMcp]);
   /** The page the cursor was last seeded for; a page change seeds it again. */
   const [seededView, setSeededView] = useState<MenuView | null>(null);
   const [providerPick, setProviderPick] = useState<BYOKProvider>(
@@ -1230,7 +1238,10 @@ export function EmbedComposerMenu({
     // empty panel. The install config list, including its `/` prefix, is a
     // second name source and is not used here.
     if (api.agentSurface || api.toolControl === "agent") {
-      return api.agentSurface ? agentSurfaceToolRows(api.agentSurface) : [];
+      const disclosure = api.trialCommands || api.agentSurface?.mcp.some((server) => server.functions)
+        ? agentMcpDisclosure
+        : undefined;
+      return api.agentSurface ? agentSurfaceToolRows(api.agentSurface, disclosure) : [];
     }
     if (!toolRows.length) {
       return [
@@ -1323,13 +1334,13 @@ export function EmbedComposerMenu({
           );
       return [group, ...subs, ...builtins];
     });
-  }, [api, kind, onClose, toggleTool, toolOnInput, toolRows]);
+  }, [agentMcpDisclosure, api, kind, onClose, toggleTool, toolOnInput, toolRows]);
 
   const mcpRows = useMemo((): MenuRow[] => {
     const readOnly = api.toolControl === "agent" || api.toolControl === "locked";
     const agent = api.toolControl === "agent";
     if (api.agentSurface) {
-      const surfaceRows = agentSurfaceMcpRows(api.agentSurface);
+      const surfaceRows = agentSurfaceMcpRows(api.agentSurface, api.trialCommands ? agentMcpDisclosure : undefined);
       return surfaceRows.length
         ? surfaceRows
         : [{ id: "mcp-none", label: "No MCP servers", value: "This agent", activate: () => {} }];
@@ -1378,7 +1389,7 @@ export function EmbedComposerMenu({
       });
     }
     return rows;
-  }, [api, mcpConfigs, toolRows]);
+  }, [agentMcpDisclosure, api, mcpConfigs, toolRows]);
 
   const mcpSuggestions = useMemo(
     () => (mcpDraft.source === "session" ? wellKnownMcpSuggestions(mcpDraft.id) : []),

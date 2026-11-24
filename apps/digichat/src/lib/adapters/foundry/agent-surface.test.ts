@@ -291,6 +291,29 @@ describe("createAgentSurfaceReader", () => {
     agentName: "digichat-dev",
   };
 
+  it("caches discovery while keeping functions separate from the agent allowlist", async () => {
+    const getAgent = vi.fn(async () => EVERYTHING);
+    const getMcpMetadata = vi.fn(async () => ({
+      name: "DataTap MCP",
+      description: "Search backup sources",
+      functions: [{ name: "Search.Content", description: "Find a matching item" }],
+    }));
+    const read = createAgentSurfaceReader({ getAgent, getMcpMetadata });
+    const trial = { ...target, discoverMcp: true };
+    const value = await read(trial);
+    expect(value?.mcp[0]).toMatchObject({
+      label: "datatap",
+      name: "DataTap MCP",
+      description: "Search backup sources",
+      tools: [],
+      functions: [{ name: "Search.Content", description: "Find a matching item" }],
+    });
+    expectNoLeak(value);
+    expect(await read(trial)).toEqual(value);
+    expect(getMcpMetadata).toHaveBeenCalledOnce();
+    expect(getMcpMetadata).toHaveBeenCalledWith("https://datatap-dev-mcp.azurewebsites.net/", trial);
+  });
+
   it("caches a read per agent for five minutes", async () => {
     let clock = 0;
     const getAgent = vi.fn(async () => WEBSITE);

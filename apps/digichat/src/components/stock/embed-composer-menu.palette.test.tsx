@@ -81,6 +81,37 @@ describe("composer palette sync", () => {
     document.body.replaceChildren();
   });
 
+  it("expands the agent MCP server to reveal exact function names and descriptions", async () => {
+    const api = prefs({
+      toolControl: "agent",
+      agentSurface: {
+        tools: [],
+        mcp: [{
+          label: "datatap",
+          name: "DataTap MCP",
+          description: "Search backup sources",
+          tools: [],
+          functions: [{ name: "Search.Content", description: "Find a matching item" }],
+        }],
+      },
+    });
+    const user = userEvent.setup();
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const server = screen.getByRole("menuitem", { name: /DataTap MCP/i });
+    expect(server.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText("Search.Content")).toBeNull();
+    await user.click(server);
+    expect(server.getAttribute("aria-expanded")).toBe("true");
+    await user.hover(screen.getByRole("menuitem", { name: /Search.Content/ }));
+    expect(screen.getByText("Find a matching item")).toBeTruthy();
+    await user.click(server);
+    expect(screen.queryByText("Search.Content")).toBeNull();
+  });
+
   it("toggles the trial scrollbar preference without closing the menu", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
@@ -206,7 +237,8 @@ describe("composer palette sync", () => {
       </EmbedChatPrefsProvider>,
     );
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
-    const fileSearch = screen.getByRole("menuitem", { name: "file_search" });
+    const fileSearch = screen.getByRole("menuitem", { name: /^file_search/ });
+    expect(fileSearch.hasAttribute("aria-checked")).toBe(false);
     expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
     await user.click(fileSearch);

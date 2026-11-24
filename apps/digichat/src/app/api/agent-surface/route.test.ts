@@ -81,6 +81,7 @@ describe("GET /api/agent-surface", () => {
     expect(readAgentSurface).toHaveBeenCalledWith({
       projectEndpoint: TRIALS_PROJECT,
       agentName: `trial-${TRIAL_ID}`,
+      discoverMcp: true,
       manifestMcpTools: {},
     });
   });

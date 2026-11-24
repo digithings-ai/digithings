@@ -38,6 +38,7 @@ function resolveTarget(req: Request): AgentSurfaceTarget | null {
       projectEndpoint: backend.projectEndpoint,
       agentName: renderTrialAgentName(backend.agentNameTemplate, trialId),
       manifestMcpTools: manifestMcpTools(deployment.mcp?.servers),
+      discoverMcp: true,
     };
   }
   const tenant = resolveVerifiedEmbedTenant(req);

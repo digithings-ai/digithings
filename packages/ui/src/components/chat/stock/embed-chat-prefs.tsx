@@ -217,13 +217,20 @@ export type AgentSurface = {
   /** Non-MCP tools. `kind` and `label` are the Foundry `type`, unchanged. */
   tools: ReadonlyArray<{ kind: string; label: string; detail?: string }>;
   /** MCP servers. `tools` is empty when the host could not name them. */
-  mcp: ReadonlyArray<{ label: string; host?: string; tools: readonly string[] }>;
+  mcp: ReadonlyArray<{
+    label: string;
+    name?: string;
+    description?: string;
+    host?: string;
+    tools: readonly string[];
+    functions?: ReadonlyArray<{ name: string; description?: string }>;
+  }>;
 };
 
 /** Tool and MCP totals the toolbar prints for an agent surface. */
 export function countAgentSurface(surface: AgentSurface): { tools: number; servers: number } {
   return {
-    tools: surface.tools.length + surface.mcp.reduce((sum, server) => sum + server.tools.length, 0),
+    tools: surface.tools.length + surface.mcp.reduce((sum, server) => sum + Math.max(server.tools.length, 1), 0),
     servers: surface.mcp.length,
   };
 }
