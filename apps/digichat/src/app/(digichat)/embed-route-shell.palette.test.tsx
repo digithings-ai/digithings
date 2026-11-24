@@ -95,6 +95,17 @@ describe("embed tenant palette first paint", () => {
     expect(html).toContain(":root[data-palette]{--embed-canvas:var(--bg)}");
   });
 
+  it("keeps the UA colour scheme off the root so the host ground shows through", async () => {
+    const { html } = await renderHtml();
+    // `color-scheme: dark` on html/body makes the UA paint its dark canvas
+    // base colour (#121212) behind a transparent root — a rectangle on a black
+    // host. The scheme belongs on the shell, where it only themes widgets.
+    expect(html).not.toContain("body{color-scheme");
+    expect(html).toContain(":root:root{color-scheme:light}");
+    expect(html).toContain(".dc-embed-shell{color-scheme:dark}");
+    expect(html).toContain(".dc-embed-shell{color-scheme:light}");
+  });
+
   it("keeps ?palette= ahead of the tenant default in the pin script", async () => {
     const { html } = await renderHtml({ palette: "dracula" });
     expect(html).toContain("get('palette')");

@@ -412,6 +412,52 @@ describe("chat thread column sits on the page canvas", () => {
 });
 
 /**
+ * The embed's ground is the host page's. Two things still painted a rectangle
+ * of their own after the canvas token went transparent: the 4% grain overlay
+ * (a noise layer is a layer) and the UA canvas base colour that `color-scheme`
+ * dark puts behind a transparent root. The grain is gated here; the scheme is
+ * asserted at the source in `embed-route-shell.palette.test.tsx`.
+ */
+describe("embed ground is the host's", () => {
+  const chromeCss = stripComments(
+    readFileSync(path.join(ROOT, "apps/digichat/src/styles/product-chrome.css"), "utf8"),
+  );
+
+  it("drops the grain where the ground is the host's and keeps it on a palette canvas", () => {
+    const gated = chromeCss.match(
+      /:root:not\(\[data-palette\]\)[^{]*\.dc-grain\s*\{[^}]*\}/,
+    )?.[0];
+    expect(gated, "grain gate rule").toBeTruthy();
+    expect(gated).toContain("display: none");
+    // The gate must key on the palette only: a palette embed still owns its
+    // canvas, so its grain must survive.
+    expect(gated).toContain("[data-skin-canvas=\"1\"]");
+  });
+  it("clears the thread's own paint, not the token, so panels inside it stay opaque", () => {
+    const threadRule = chromeCss.match(
+      /:root\[data-theme\][^{]*\[data-thread-skin="digichat"\]\.digichat-thread\s*\{[^}]*\}/,
+    )?.[0];
+    expect(threadRule, "embed thread rule").toBeTruthy();
+    expect(threadRule).toContain("background-color: transparent");
+    // Dropping the paint means clearing background-color on the one element
+    // that paints. Clearing `--term-bg` instead would also reach the dialogs
+    // and popovers nested in the thread (the attachment viewer paints
+    // `var(--term-bg)`), and an opaque panel must stay opaque over a host
+    // ground the embed cannot see.
+    expect(chromeCss).not.toMatch(/\.dc-embed-shell[^{]*\{[^}]*--term-bg:\s*transparent/);
+    expect(chromeCss).not.toMatch(/digichat-thread\s*\{[^}]*--term-bg:\s*transparent/);
+    // Only the composer row loses its fill; message cards and code blocks
+    // keep the `--surface` they paint with.
+    const footerRule = chromeCss.match(
+      /\.digichat-thread__footer\s*\{[^}]*\}/,
+    )?.[0];
+    expect(footerRule, "embed footer rule").toBeTruthy();
+    expect(footerRule).toContain("--surface: transparent");
+    expect(footerRule).toContain("--composer-bg: transparent");
+  });
+});
+
+/**
  * The command palette and the composer (settings) menu sit inside that
  * footer, so they inherit its cleared tokens. Their background is var(--bg),
  * which made both menus see-through on the top-level tenantb page in every
@@ -774,7 +820,7 @@ describe("digichat pinned embed shell canvas", () => {
     else document.documentElement.removeAttribute("data-palette");
     const style = document.createElement("style");
     style.textContent =
-      ':root{--embed-canvas:#f1f0eb}:root[data-theme="dark"]{--embed-canvas:#121417}:root[data-theme="light"]{--embed-canvas:#f1f0eb}:root[data-palette]{--embed-canvas:var(--bg)}';
+      ':root{--embed-canvas:transparent}:root[data-palette]{--embed-canvas:var(--bg)}';
     document.head.appendChild(style);
     const maps = cascade(chatRules, [document.documentElement]);
     style.remove();
