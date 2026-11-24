@@ -22,7 +22,7 @@ from typing import Any
 
 from digisearch.core.evidence_metadata import normalize_metadata_for_chroma
 from digisearch.core.filter_apply import chunk_metadata_matches
-from digisearch.core.models import Chunk, Query, Result
+from digisearch.core.models import MAX_TOP_K, Chunk, Query, Result
 from digisearch.core.workspace_filter import chunk_matches_workspace
 from digisearch.embedding.providers.minilm import get_default_minilm_embedder
 from digisearch.indexes.backends.backend_errors import SearchBackendError
@@ -31,7 +31,6 @@ from digisearch.indexes.base import DigiIndex
 logger = logging.getLogger(__name__)
 
 DEFAULT_SQLITE_PATH = ".digisearch/index.sqlite3"
-MAX_TOP_K = 100
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS chunks (
@@ -61,6 +60,35 @@ def _db_path(path: str | Path | None) -> Path:
     if workspace:
         return Path(workspace).expanduser() / ".digisearch" / "index.sqlite3"
     return Path(DEFAULT_SQLITE_PATH)
+
+
+def sqlite_collection_count(index_name: str, db_path: str | Path | None = None) -> int | None:
+    """Read-only chunk count for *index_name* without creating or writing a DB file.
+
+    Returns ``0`` when the SQLite file or ``chunks`` table does not exist yet,
+    or ``None`` if the file cannot be read.
+    """
+    path = _db_path(db_path)
+    if not path.is_file():
+        return 0
+    try:
+        conn = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+        try:
+            row = conn.execute(
+                "SELECT COUNT(*) FROM chunks WHERE collection = ?",
+                (index_name,),
+            ).fetchone()
+            return int(row[0]) if row else 0
+        finally:
+            conn.close()
+    except sqlite3.OperationalError as exc:
+        if "no such table" in str(exc).lower():
+            return 0
+        logger.debug("sqlite read-only occupancy check failed for %r: %s", index_name, exc)
+        return None
+    except (OSError, sqlite3.Error) as exc:
+        logger.debug("sqlite read-only occupancy check failed for %r: %s", index_name, exc)
+        return None
 
 
 def _encode(embedding: list[float]) -> bytes:

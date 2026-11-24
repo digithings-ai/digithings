@@ -5,14 +5,10 @@ from __future__ import annotations
 from importlib.metadata import PackageNotFoundError
 from importlib.metadata import version as _package_version
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import typer
 
-from digisearch.indexes.backends.sqlite_exact import MAX_TOP_K
-
-if TYPE_CHECKING:
-    from digisearch.core.models import SearchResponse
+from digisearch.core.models import MAX_TOP_K
 
 app = typer.Typer(help="digisearch – RAG, document search for Digi ecosystem")
 
@@ -166,32 +162,6 @@ def discover_crossref(
     typer.echo(yaml.safe_dump({"metadata": meta}, default_flow_style=False, allow_unicode=True))
 
 
-def _index_is_empty(index_name: str, response: SearchResponse) -> bool | None:
-    """Return True if the index has 0 chunks (empty/unknown), False if populated, None if unknown."""
-    from digisearch.backend_require import _env_truthy
-    from digisearch.core.standard_hits import BACKEND_SQLITE, BACKEND_STUB
-    from digisearch.search._stub import _sqlite_backend_for, get_stub_index
-    from digisearch.tenant_index_scope import parse_index_list
-
-    backend = response.backend
-    try:
-        names = response.index_names or parse_index_list(index_name or "default")
-    except ValueError:
-        return None
-    if backend == BACKEND_STUB:
-        stub = get_stub_index()
-        return all(not stub.get(name) for name in names)
-    if backend == BACKEND_SQLITE:
-        try:
-            return all(_sqlite_backend_for(name).count() == 0 for name in names)  # type: ignore[attr-defined]
-        except Exception:
-            return None
-    if backend == "multi" and _env_truthy("DIGISEARCH_ALLOW_STUB"):
-        stub = get_stub_index()
-        return all(not stub.get(name) for name in names)
-    return None
-
-
 @app.command()
 def query(
     index: str = typer.Option("default", "--index", "-i"),
@@ -202,7 +172,7 @@ def query(
     """Run a search query."""
     from digisearch.core.models import Query
     from digisearch.embedding.factory import normalize_query_mode
-    from digisearch.search._stub import query_index
+    from digisearch.search import query_index, response_indexes_are_empty
 
     try:
         mode = normalize_query_mode(mode)
@@ -212,7 +182,7 @@ def query(
     q = Query(text=text, top_k=top_k, mode=mode)
     response = query_index(q, index_name=index)
     if not response.results:
-        if _index_is_empty(index, response):
+        if response_indexes_are_empty(response) is True:
             typer.echo(
                 f"No results for {text!r} in index {index!r} (index is empty or unknown).",
                 err=True,

@@ -10,14 +10,14 @@ Covers digithings#62 acceptance defects:
 
 from __future__ import annotations
 
+import asyncio
 import importlib.metadata
 import json
 from pathlib import Path
 
 import pytest
 from digisearch.cli import app as cli_app
-from digisearch.core.models import Chunk
-from digisearch.indexes.backends.sqlite_exact import MAX_TOP_K
+from digisearch.core.models import MAX_TOP_K, Chunk, SearchResponse
 from digisearch.research_ingest import RESEARCH_INDEX_NAME
 from digisearch.search._stub import _SQLITE_BACKENDS, _stub_add_chunks, get_stub_index
 from typer.testing import CliRunner
@@ -318,3 +318,263 @@ def test_cli_query_populated_index_with_hits_keeps_stderr_empty(
         assert result.stderr == ""
     finally:
         stub.pop(idx, None)
+
+
+# --- Review fixes: real MCP wire dispatch (raw validation + schema bounds) ---
+
+_WIRE_INVALID_TOP_K = [True, False, "2", 2.0, 2.5, None, 0, -1, MAX_TOP_K + 1]
+
+
+def _extract_mcp_result(raw_return: object) -> object:
+    if isinstance(raw_return, tuple) and len(raw_return) == 2 and isinstance(raw_return[1], dict):
+        return raw_return[1].get("result")
+    return raw_return
+
+
+@pytest.mark.parametrize("bad_top_k", _WIRE_INVALID_TOP_K, ids=lambda v: f"{type(v).__name__}-{v}")
+def test_mcp_wire_semantic_rejects_raw_invalid_top_k_without_calling_backend(
+    _stub_env: None, monkeypatch: pytest.MonkeyPatch, bad_top_k: object
+) -> None:
+    called = False
+
+    def _boom(*args: object, **kwargs: object) -> object:
+        nonlocal called
+        called = True
+        raise AssertionError("query_index must not be called on invalid top_k")
+
+    monkeypatch.setattr(mcp_server, "query_index", _boom)
+    raw = asyncio.run(mcp_server.mcp.call_tool("semantic", {"text": "solar", "top_k": bad_top_k}))
+    out = _extract_mcp_result(raw)
+    assert isinstance(out, str)
+    assert out.startswith("[digisearch query error:")
+    assert "top_k" in out and "1" in out and str(MAX_TOP_K) in out
+    assert not called
+
+
+@pytest.mark.parametrize("bad_top_k", _WIRE_INVALID_TOP_K, ids=lambda v: f"{type(v).__name__}-{v}")
+def test_mcp_wire_search_strategies_rejects_raw_invalid_top_k_without_calling_backend(
+    _stub_env: None, monkeypatch: pytest.MonkeyPatch, bad_top_k: object
+) -> None:
+    called = False
+
+    def _boom(*args: object, **kwargs: object) -> object:
+        nonlocal called
+        called = True
+        raise AssertionError("_search_strategies_impl must not be called on invalid top_k")
+
+    monkeypatch.setattr(mcp_server, "_search_strategies_impl", _boom)
+    raw = asyncio.run(
+        mcp_server.mcp.call_tool("search_strategies", {"query": "solar", "top_k": bad_top_k})
+    )
+    out = _extract_mcp_result(raw)
+    assert isinstance(out, list) and len(out) == 1
+    assert isinstance(out[0], dict) and "error" in out[0]
+    assert (
+        "top_k" in out[0]["error"] and "1" in out[0]["error"] and str(MAX_TOP_K) in out[0]["error"]
+    )
+    assert not called
+
+
+@pytest.mark.parametrize("bad_top_k", _WIRE_INVALID_TOP_K, ids=lambda v: f"{type(v).__name__}-{v}")
+def test_mcp_wire_research_turn_rejects_raw_invalid_top_k_without_calling_backend(
+    _stub_env: None, monkeypatch: pytest.MonkeyPatch, bad_top_k: object
+) -> None:
+    called = False
+
+    def _boom(*args: object, **kwargs: object) -> object:
+        nonlocal called
+        called = True
+        raise AssertionError("_run_research_turn must not be called on invalid top_k")
+
+    monkeypatch.setattr(mcp_server, "_run_research_turn", _boom)
+    raw = asyncio.run(
+        mcp_server.mcp.call_tool("research_turn", {"user_message": "solar", "top_k": bad_top_k})
+    )
+    out = _extract_mcp_result(raw)
+    assert isinstance(out, str)
+    payload = json.loads(out)
+    assert "error" in payload
+    assert (
+        "top_k" in payload["error"]
+        and "1" in payload["error"]
+        and str(MAX_TOP_K) in payload["error"]
+    )
+    assert not called
+
+
+def test_mcp_wire_valid_paths_and_advertised_top_k_schemas(
+    seeded_stub_index: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tools = {t.name: t for t in asyncio.run(mcp_server.mcp.list_tools())}
+    for name in ("semantic", "search_strategies", "research_turn"):
+        assert name in tools
+        prop = tools[name].inputSchema["properties"]["top_k"]
+        assert prop.get("type") == "integer"
+        assert prop.get("minimum") == 1
+        assert prop.get("maximum") == MAX_TOP_K
+        assert prop.get("default") == 10
+
+    sem_raw = asyncio.run(
+        mcp_server.mcp.call_tool(
+            "semantic", {"text": "solar", "index_name": seeded_stub_index, "top_k": 1}
+        )
+    )
+    assert "solar panels" in str(_extract_mcp_result(sem_raw))
+
+    strat_raw = asyncio.run(
+        mcp_server.mcp.call_tool(
+            "search_strategies", {"query": "solar", "index_name": seeded_stub_index, "top_k": 1}
+        )
+    )
+    strat_out = _extract_mcp_result(strat_raw)
+    assert isinstance(strat_out, list) and len(strat_out) == 1
+    assert "error" not in strat_out[0]
+
+    monkeypatch.setattr(
+        mcp_server, "_run_research_turn", lambda payload: {"ok": True, "top_k": payload["top_k"]}
+    )
+    rt_raw = asyncio.run(
+        mcp_server.mcp.call_tool(
+            "research_turn", {"user_message": "solar", "index_name": seeded_stub_index, "top_k": 3}
+        )
+    )
+    assert json.loads(str(_extract_mcp_result(rt_raw))) == {"ok": True, "top_k": 3}
+
+
+# --- Review fixes: fan-out occupancy & read-only SQLite inspection -----------
+
+
+def test_cli_query_empty_sqlite_fanout_prints_empty_notice(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    db_file = tmp_path / "fanout_empty.sqlite3"
+    monkeypatch.setenv("DIGISEARCH_ALLOW_STUB", "0")
+    monkeypatch.setenv("DIGISEARCH_INDEX_BACKEND", "sqlite")
+    monkeypatch.setenv("DIGISEARCH_SQLITE_PATH", str(db_file))
+    monkeypatch.setattr(
+        "digisearch.search._stub._resolved_embedding_provider",
+        lambda: _FixedEmbedder(),
+    )
+    try:
+        res = runner.invoke(
+            cli_app,
+            ["query", "--index", "empty-a,empty-b", "--text", "revenue growth"],
+        )
+        assert res.exit_code == 0, res.output
+        assert res.stdout == ""
+        lines = res.stderr.strip().splitlines()
+        assert len(lines) == 1
+        assert "empty-a,empty-b" in lines[0]
+        assert "empty or unknown" in lines[0]
+    finally:
+        for key in list(_SQLITE_BACKENDS):
+            if key[0] == str(db_file):
+                backend = _SQLITE_BACKENDS.pop(key)
+                close_fn = getattr(backend, "close", None)
+                if callable(close_fn):
+                    close_fn()
+
+
+def test_cli_query_populated_no_hit_fanout_prints_generic_notice(
+    seeded_stub_index: str,
+) -> None:
+    empty_idx = "fanout_empty_sibling"
+    stub = get_stub_index()
+    stub.pop(empty_idx, None)
+    try:
+        res = runner.invoke(
+            cli_app,
+            ["query", "--index", f"{seeded_stub_index},{empty_idx}", "--text", "zzzznomatch"],
+        )
+        assert res.exit_code == 0, res.output
+        assert res.stdout == ""
+        lines = res.stderr.strip().splitlines()
+        assert len(lines) == 1
+        assert "No results" in lines[0]
+        assert "empty or unknown" not in lines[0]
+    finally:
+        stub.pop(empty_idx, None)
+
+
+def test_cli_query_remote_and_mixed_fanout_never_claim_empty(
+    _stub_env: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import digisearch.search._stub as stub_mod
+
+    # 1. All-remote fan-out even when DIGISEARCH_ALLOW_STUB=1
+    monkeypatch.setattr(
+        stub_mod,
+        "_backends",
+        [lambda q, name: SearchResponse(results=[], backend="azure")],
+    )
+    remote_res = runner.invoke(
+        cli_app, ["query", "--index", "remote-a,remote-b", "--text", "revenue"]
+    )
+    assert remote_res.exit_code == 0, remote_res.output
+    assert remote_res.stdout == ""
+    remote_lines = remote_res.stderr.strip().splitlines()
+    assert len(remote_lines) == 1
+    assert "No results" in remote_lines[0]
+    assert "empty or unknown" not in remote_lines[0]
+
+    # 2. Mixed fan-out: one empty local stub leg + one remote leg -> generic notice
+    monkeypatch.setattr(
+        stub_mod,
+        "_backends",
+        [
+            lambda q, name: (
+                SearchResponse(results=[], backend="azure") if name == "remote-b" else None
+            )
+        ],
+    )
+    mixed_res = runner.invoke(
+        cli_app, ["query", "--index", "empty-local,remote-b", "--text", "revenue"]
+    )
+    assert mixed_res.exit_code == 0, mixed_res.output
+    assert mixed_res.stdout == ""
+    mixed_lines = mixed_res.stderr.strip().splitlines()
+    assert len(mixed_lines) == 1
+    assert "No results" in mixed_lines[0]
+    assert "empty or unknown" not in mixed_lines[0]
+
+
+def test_response_indexes_are_empty_does_not_create_sqlite_file(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from digisearch.search import response_indexes_are_empty
+
+    missing_db = tmp_path / "uncreated_dir" / "index.sqlite3"
+    monkeypatch.setenv("DIGISEARCH_SQLITE_PATH", str(missing_db))
+    resp = SearchResponse(
+        results=[],
+        backend="sqlite",
+        index_names=["empty-a"],
+        index_backends={"empty-a": "sqlite"},
+    )
+    assert response_indexes_are_empty(resp) is True
+    assert not missing_db.exists()
+    assert not missing_db.parent.exists()
+
+
+def test_response_indexes_are_empty_handles_unreadable_sqlite_gracefully(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    from digisearch.search import response_indexes_are_empty
+
+    corrupt_db = tmp_path / "corrupt.sqlite3"
+    corrupt_db.write_bytes(b"not a valid sqlite database")
+    monkeypatch.setenv("DIGISEARCH_SQLITE_PATH", str(corrupt_db))
+    resp = SearchResponse(
+        results=[],
+        backend="sqlite",
+        index_names=["empty-a"],
+        index_backends={"empty-a": "sqlite"},
+    )
+    assert response_indexes_are_empty(resp) is None
+
+
+def test_neutral_max_top_k_exported_from_core_models() -> None:
+    from digisearch.core import models as core_models
+    from digisearch.indexes.backends import sqlite_exact
+
+    assert core_models.MAX_TOP_K == sqlite_exact.MAX_TOP_K == MAX_TOP_K == 100

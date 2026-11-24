@@ -5,6 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any
 
+#: Public adapter upper bound for ``top_k`` across CLI, MCP, and HTTP requests.
+MAX_TOP_K = 100
+
 
 @dataclass
 class Segment:
@@ -105,6 +108,10 @@ class SearchResponse:
     #: (``backend="multi"``). ``None`` when the response was built outside
     #: ``query_index`` (e.g. directly by a backend).
     index_names: list[str] | None = None
+    #: Per-index backend id that answered each leg (``{index_name: backend_id}``).
+    #: Preserves per-leg backend identity across ``backend="multi"`` fan-out so
+    #: callers can inspect occupancy only on backends that actually served each leg.
+    index_backends: dict[str, str | None] | None = None
 
 
 # Backward-compatibility aliases (prefer Document, Chunk, Query, Result in new code).
