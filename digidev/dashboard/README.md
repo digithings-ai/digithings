@@ -8,9 +8,12 @@ Pages are single, self-contained `file://` documents with **zero requests**:
 no build step, no framework, no external assets and no storage. Open a page
 directly in a browser.
 
-Tests run with `npm test` from `digidev/` (Vitest; the dashboard is the only
-suite it includes). `theme/contrast.test.mjs` is a separate `node:test` script:
-run it with plain `node`.
+Tests run with `npm test` from `digidev/`. That command runs the Vitest suite
+over `dashboard/**/*.test.ts` and then `dashboard/theme/contrast.test.mjs`,
+which is a `node:test` script and is chained as
+`node dashboard/theme/contrast.test.mjs` so it is not a file nothing executes.
+It reports its source-dependent checks as skipped when the palette registry
+and design-token sources are absent.
 
 **Private data stays local.** The end-of-day report rendered by
 `.digidev-workspace/tools/eod_report.py` contains private priorities and is

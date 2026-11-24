@@ -13,7 +13,7 @@
     "digidev": "bin/digidev.js"
   },
   "scripts": {
-    "test": "vitest run"
+    "test": "vitest run && node dashboard/theme/contrast.test.mjs"
   },
   "files": [
     "bin",
