@@ -46,7 +46,7 @@ Total chunks: 1
 ...
 ```
 
-Each hit prints as `[rank] score=<cosine, 2 decimals> <first 200 characters of the chunk>...`; the trailing `...` is always printed, even when the chunk is shorter than 200 characters. `ingest` takes a file or a directory; `ingest-batch` takes a directory.
+Each hit prints as `[rank] score=<relevance, 2 decimals> <first 200 characters of the chunk>...` (for SQLite, `score` is `(1 + cosine) / 2` in `[0, 1]`, not raw cosine); the trailing `...` is always printed, even when the chunk is shorter than 200 characters. `ingest` takes a file or a directory; `ingest-batch` takes a directory.
 
 ## Configuration
 
@@ -66,7 +66,7 @@ curl -s localhost:8002/health    # {"status":"ok","service":"digisearch"}
 curl -s localhost:8002/healthz   # {"ok":true}
 ```
 
-`/health` and `/healthz` need no auth and are exempt from rate limiting. Both are liveness probes: they do not probe the index backend. Every other route requires a bearer token; for example `POST /query` without one returns `401 {"code":"unauthorized","message":"Bearer token required"}`. `serve` binds `0.0.0.0`. The OpenAPI schema is at `/openapi.json`.
+`/health` and `/healthz` need no auth and are exempt from rate limiting. Both are liveness probes: they do not probe the index backend. Every other route requires a bearer token. With digikey auth configured (`DIGIKEY_JWKS_URL` or `DIGIKEY_PUBLIC_KEY_PEM`), `POST /query` without one returns `401 {"code":"unauthorized","message":"Bearer token required"}`; with auth unconfigured (the bare `digisearch serve` command above), it returns `503 {"code":"auth_not_configured","message":"Set DIGIKEY_JWKS_URL or DIGIKEY_PUBLIC_KEY_PEM for JWT verification"}`. `serve` binds `0.0.0.0`. The OpenAPI schema is at `/openapi.json`.
 
 ## MCP
 
@@ -89,6 +89,6 @@ Current behaviour of the CLI:
 
 - There is no `--version` flag and no `health` subcommand; both exit 2. Use `curl` against `/health` on a running server.
 - `query --top-k` is not validated: `0` and negative values are accepted and return no hits.
-- A query with no hits prints nothing and exits 0, the same as an unknown index.
+- A query with no hits (for example an empty or unknown index, or the substring stub with no match) prints nothing and exits 0. The default SQLite backend has no relevance floor: a populated index always returns the top-K nearest chunks, so an off-topic query still prints low-score hits.
 - `index inspect` reads the in-memory stub index, not the configured backend, so it does not list SQLite contents. `index build` is a no-op placeholder that prints guidance.
 - The package metadata still points at `ARCHITECTURE.md` as its readme.
