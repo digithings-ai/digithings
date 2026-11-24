@@ -10,6 +10,8 @@ import json
 import os
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
+from importlib import resources
+from importlib.resources.abc import Traversable
 from pathlib import Path
 from typing import Any, Literal
 from urllib.request import urlopen
@@ -133,22 +135,32 @@ STT_CATALOG: tuple[CatalogModel, ...] = (
 )
 
 #: digivoice/AGENTS.md-equivalent note: the rewrite catalog's model ids, filenames
-#: and huggingface URLs live in ``config/digivoice-rewrite-models.json``, not here
-#: (#5029 — no provider/model id as a string literal in production code). Edit that
-#: file to add, remove or re-default a rewrite model.
+#: and huggingface URLs live in ``digivoice/src/digivoice/data/digivoice-rewrite-models.json``,
+#: not here (#5029 — no provider/model id as a string literal in production code). Edit that
+#: file to add, remove or re-default a rewrite model. ``config/digivoice-rewrite-models.json``
+#: is the same file for the repository tools that read ``DIGI_CONFIG_PATH``; a test in
+#: ``tests/dvo/test_packaging.py`` fails if the two copies ever differ.
 _REWRITE_CATALOG_FILENAME = "digivoice-rewrite-models.json"
 
+#: Shipped inside the package so an installed wheel carries it: the repository ``config/``
+#: directory is not part of the wheel, and resolving it from ``__file__`` returned the
+#: install prefix instead (every command, ``--version`` included, died at import).
+_REWRITE_CATALOG_DATA_DIR = "data"
 
-def _resolve_rewrite_catalog_path() -> Path:
-    """Where the rewrite-model catalog lives: ``DIGI_CONFIG_PATH`` override, else repo ``config/``.
 
-    Same convention as digigraph's ``model-policy.json`` resolution: this file is
-    required, so resolution must not depend on the process's working directory.
+def _resolve_rewrite_catalog() -> Traversable:
+    """Where the rewrite-model catalog lives: ``DIGI_CONFIG_PATH`` override, else the package.
+
+    Same convention as digigraph's ``model-policy.json`` resolution. The default is the
+    catalog shipped inside this package, read through ``importlib.resources`` so it resolves
+    in an editable checkout and in an installed wheel alike — resolution must not depend on
+    the process's working directory or on a repository layout that an install does not have.
     """
     override = os.environ.get("DIGI_CONFIG_PATH")
     if override:
         return Path(override) / _REWRITE_CATALOG_FILENAME
-    return Path(__file__).resolve().parents[3] / "config" / _REWRITE_CATALOG_FILENAME
+    package = resources.files("digivoice")
+    return package / _REWRITE_CATALOG_DATA_DIR / _REWRITE_CATALOG_FILENAME
 
 
 def _parse_rewrite_entry(raw: object) -> tuple[CatalogModel, bool]:
@@ -171,12 +183,14 @@ def _parse_rewrite_entry(raw: object) -> tuple[CatalogModel, bool]:
     return model, bool(raw.get("default", False))
 
 
-def _load_rewrite_catalog(path: Path) -> tuple[tuple[CatalogModel, ...], CatalogModel]:
+def _load_rewrite_catalog(path: Traversable) -> tuple[tuple[CatalogModel, ...], CatalogModel]:
     """The rewrite catalog and its default entry, read from *path*.
 
-    Fail-loud: this is what setup offers for the local rewrite model, so a missing,
-    malformed, or mis-defaulted config file must not silently narrow or empty it
-    (the opposite of a telemetry-only config, which can degrade to nothing).
+    *path* is a ``Traversable``: a ``Path`` when ``DIGI_CONFIG_PATH`` overrides the
+    directory, otherwise the packaged file. Fail-loud: this is what setup offers for the
+    local rewrite model, so a missing, malformed, or mis-defaulted config file must not
+    silently narrow or empty it (the opposite of a telemetry-only config, which can degrade
+    to nothing).
     """
     if not path.is_file():
         raise FileNotFoundError(f"digivoice rewrite-model catalog not found at {path}")
@@ -206,14 +220,14 @@ def _load_rewrite_catalog(path: Path) -> tuple[tuple[CatalogModel, ...], Catalog
     return tuple(models), default
 
 
-REWRITE_CATALOG, _DEFAULT_REWRITE_MODEL = _load_rewrite_catalog(_resolve_rewrite_catalog_path())
+REWRITE_CATALOG, _DEFAULT_REWRITE_MODEL = _load_rewrite_catalog(_resolve_rewrite_catalog())
 
 
 def default_rewrite_model() -> CatalogModel:
     """The rewrite model setup preselects and downloads by default.
 
-    Read from ``config/digivoice-rewrite-models.json`` at import time — the single
-    source for what ``digivoice.settings.LOCAL_REWRITE_MODEL_FILE`` and
+    Read from the packaged ``data/digivoice-rewrite-models.json`` at import time — the
+    single source for what ``digivoice.settings.LOCAL_REWRITE_MODEL_FILE`` and
     ``digivoice.rewrite.LOCAL_REWRITE_MODEL_URL`` both resolve to.
     """
     return _DEFAULT_REWRITE_MODEL
