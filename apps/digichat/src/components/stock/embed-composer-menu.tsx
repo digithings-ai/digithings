@@ -522,6 +522,17 @@ function composerHost(): HTMLElement | null {
  * 6px track/thumb is painted instead. It follows scroll position, keyboard
  * scrolling and list changes, and can be dragged.
  */
+function createRequestCounter() {
+  let id = 0;
+  return {
+    next: () => ++id,
+    isCurrent: (token: number) => token === id,
+    invalidate: () => {
+      id += 1;
+    },
+  };
+}
+
 export function EmbedComposerMenu({
   kind,
   models,
@@ -559,12 +570,12 @@ export function EmbedComposerMenu({
    * "the composer holds slash text" flag: ordinary text typed before a
    * button opened the menu is not slash text and is never touched.
    */
-  const providerRequestIdRef = useRef(0);
+  const [providerReq] = useState(createRequestCounter);
   const dismiss = useCallback(() => {
-    providerRequestIdRef.current += 1;
+    providerReq.invalidate();
     if (api.composerDraftBound && api.paletteFromDraft) api.setComposerDraft?.("");
     onClose();
-  }, [api, onClose]);
+  }, [api, onClose, providerReq]);
   /**
    * The menu may write command text into the composer (the echo of the
    * highlighted option, the pane command of a row it enters) only while the
@@ -691,21 +702,21 @@ export function EmbedComposerMenu({
   }, [mcpDraft]);
 
   const invalidateProviderRequests = useCallback(() => {
-    providerRequestIdRef.current += 1;
+    providerReq.invalidate();
     setProviderPending(false);
-  }, []);
+  }, [providerReq]);
 
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
-      providerRequestIdRef.current += 1;
+      providerReq.invalidate();
     };
-  }, []);
+  }, [providerReq]);
 
   useEffect(() => {
-    providerRequestIdRef.current += 1;
-  }, [openKey]);
+    providerReq.invalidate();
+  }, [openKey, providerReq]);
 
   if (appliedOpen !== openKey) {
     setAppliedOpen(openKey);
@@ -1434,11 +1445,11 @@ export function EmbedComposerMenu({
         setView("provider-model");
         return;
       }
-      const requestId = ++providerRequestIdRef.current;
+      const requestId = providerReq.next();
       setProviderPending(true);
       setProviderError(null);
       const result = await pingByokKey(keyDraft, providerPick, model);
-      if (!aliveRef.current || providerRequestIdRef.current !== requestId) return;
+      if (!aliveRef.current || !providerReq.isCurrent(requestId)) return;
       setProviderPending(false);
       const refuse = byokActivationGate(result);
       if (refuse) {
@@ -1448,7 +1459,7 @@ export function EmbedComposerMenu({
       onActivateProvider(keyDraft.trim(), providerPick, model.trim());
       dismiss();
     },
-    [dismiss, keyDraft, onActivateProvider, providerPick],
+    [dismiss, keyDraft, onActivateProvider, providerPick, providerReq],
   );
 
   const submitProviderKey = useCallback(() => {
@@ -1465,15 +1476,15 @@ export function EmbedComposerMenu({
     setView("provider-model");
     setCustomModel(false);
     if (wantsProviderKeyPing(providerPick)) {
-      const requestId = ++providerRequestIdRef.current;
+      const requestId = providerReq.next();
       setProviderPending(true);
       void pingByokKey(keyDraft, providerPick, "", { requireModel: false }).then((result) => {
-        if (!aliveRef.current || providerRequestIdRef.current !== requestId) return;
+        if (!aliveRef.current || !providerReq.isCurrent(requestId)) return;
         setProviderPending(false);
         if (result.ok && result.models?.length) setLiveModels(result.models);
       });
     }
-  }, [activateProvider, keyDraft, providerPick]);
+  }, [activateProvider, keyDraft, providerPick, providerReq]);
 
   const providerRows = useMemo((): MenuRow[] => {
     // The house backend is a provider choice too: selecting it drops any BYOK
@@ -1630,9 +1641,9 @@ export function EmbedComposerMenu({
     let seed = cursorOnCurrentRow(shown);
     if (view === "provider" && (from === "provider-key" || from === "provider-model")) {
       // Back from a provider form: land on the provider the user opened, not
-      // on the one that happens to be connected.
-      const picked = providerRows.findIndex((row) => row.id === providerPick);
-      if (picked >= 0) seed = picked;
+      // on the one that happens to be connected (index 0 is HOUSE_BACKEND_ID).
+      const picked = PROVIDER_MENU_ORDER.indexOf(providerPick);
+      if (picked >= 0) seed = picked + 1;
     }
     setCursor(seed);
   }
