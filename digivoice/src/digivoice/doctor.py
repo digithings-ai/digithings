@@ -136,7 +136,9 @@ def _hammerspoon_check(home: Path, paths: VoicePaths, probe: CommandProbe) -> Do
     return DoctorCheck(
         id="hammerspoon",
         status="missing",
-        detail=(f"no adapter at {user_dir} or {data_dir} (copy digivoice/hammerspoon there)"),
+        detail=(
+            f"no adapter at {user_dir} or {data_dir} (run digivoice install, or copy data/hammerspoon there)"
+        ),
     )
 
 
@@ -225,7 +227,7 @@ def doctor_checks(
             status="info",
             detail=(
                 "Mic and Accessibility prompts are not probed. dict degrades to "
-                "stdout when a paste is denied. See digivoice/hammerspoon/README.md "
+                "stdout when a paste is denied. See data/hammerspoon/README.md "
                 "for Mic + Accessibility TCC on macOS."
             ),
         ),

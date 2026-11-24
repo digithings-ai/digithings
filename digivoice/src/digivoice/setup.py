@@ -640,7 +640,10 @@ def _show_hotkeys(stdout: TextIO | None = None, stdin: TextIO | None = None) -> 
     ]
     for name, doc in HOTKEYS_DOCS.items():
         body.append(f"  {name}: {doc}")
-    body += ["", "  See digivoice/hammerspoon/README.md for Mic + Accessibility TCC."]
+    body += [
+        "",
+        "  See data/hammerspoon/README.md in the digivoice package for Mic + Accessibility TCC.",
+    ]
     if _is_tty(stdin):
         _write_info_frame(stdout, "— Hotkeys (read-only docs) —", body)
         return

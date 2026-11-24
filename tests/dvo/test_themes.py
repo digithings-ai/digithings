@@ -22,7 +22,7 @@ from digivoice.themes import (
 pytestmark = pytest.mark.unit
 
 ROOT = Path(__file__).resolve().parents[2]
-REGISTRY = ROOT / "digivoice" / "hammerspoon" / "theme_registry.json"
+REGISTRY = ROOT / "digivoice" / "src" / "digivoice" / "data" / "hammerspoon" / "theme_registry.json"
 LUA = next(
     (found for name in ("lua5.4", "lua5.3", "lua") if (found := shutil.which(name))),
     None,
@@ -114,7 +114,7 @@ def test_terminal_settings_lists_theme_mode_and_palette() -> None:
 @pytest.mark.skipif(LUA is None, reason="no lua interpreter on PATH")
 def test_lua_banner_reads_the_same_dracula_ground() -> None:
     script = f"""
-    local core = dofile("{ROOT / "digivoice" / "hammerspoon" / "banner_core.lua"}")
+    local core = dofile("{ROOT / "digivoice" / "src" / "digivoice" / "data" / "hammerspoon" / "banner_core.lua"}")
     local colors = core.theme_colors("dark", "dracula")
     assert(math.abs(colors.bg.red - 0x1d / 255) < 0.002)
     assert(math.abs(colors.bg.green - 0x1e / 255) < 0.002)

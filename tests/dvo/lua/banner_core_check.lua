@@ -1,4 +1,4 @@
--- Pure-logic checks for digivoice/hammerspoon/banner_core.lua. Env: ADAPTER_DIR.
+-- Pure-logic checks for digivoice/src/digivoice/data/hammerspoon/banner_core.lua. Env: ADAPTER_DIR.
 local core = dofile(os.getenv("ADAPTER_DIR") .. "/banner_core.lua")
 
 local function eq(a, b, msg)
