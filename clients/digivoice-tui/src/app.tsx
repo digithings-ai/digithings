@@ -8,7 +8,7 @@
  */
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DigivoiceWordmark, WORDMARK_ROWS } from "./wordmark";
+import { DigivoiceWordmark } from "./wordmark";
 import { BG, CURSOR, DANGER, HAIR, INK, MUTE, SOFT, WARN } from "./theme";
 import {
   type Line,
@@ -20,7 +20,7 @@ import {
   dotRow,
   headingLine,
   keyHints,
-  menuRows,
+  menuWindow,
   resultRow,
   spinnerFrame,
   statusRow,
@@ -31,6 +31,7 @@ import {
   type Row,
   type Screen,
   type UiState,
+  MENU_FALLBACK,
   reduceKey,
   uiFromStart,
 } from "./keys";
@@ -46,36 +47,51 @@ import {
   readStatus,
   saveSetting,
 } from "./read";
+import { chromeRows, isCompact } from "./frame";
 
 const TONE: Record<Tone, string> = { ink: INK, soft: SOFT, mute: MUTE, accent: INK, danger: DANGER, warn: WARN };
 
-const MENU_FALLBACK = [
-  "Models (STT / TTS / rewrite)",
-  "Features (paste, banner)",
-  "Hotkeys (docs)",
-  "Hardware recommendations (#4939 hook)",
-  "Review & save",
-  "Doctor (run health checks)",
-  "Quit",
-];
-
-const MODEL_FALLBACK = [
-  "stt_model",
-  "tts_voice",
+/**
+ * Fallback field groups, used only when the CLI payload is absent. The live
+ * groups come from `setup_public_dict` (`model_fields`, `postprocess_fields`,
+ * `feature_fields`); these mirror them so the panes are not blank without a CLI.
+ */
+const MODEL_FALLBACK = ["stt_model", "tts_voice"];
+const POSTPROCESS_FALLBACK = [
   "rewrite_enabled",
   "rewrite_preset",
   "rewrite_model",
   "rewrite_runner",
   "rewrite_auto_route",
+  "rewrite_app_routes",
   "rewrite_timeout_seconds",
 ];
-const FEATURE_FALLBACK = ["paste_on_stop", "live_banner", "banner_position", "banner_density", "banner_animations"];
+// Mirrors FEATURE_FIELDS in digivoice/src/digivoice/setup.py. banner_density is
+// not in it: digivoice ignores that key (settings.py _IGNORED_SETTING_KEYS), so
+// this pane used to offer a control that wrote a value nothing reads.
+const FEATURE_FALLBACK = [
+  "paste_on_stop",
+  "word_detection",
+  "spelling_detection",
+  "live_banner",
+  "banner_position",
+  "banner_animations",
+  "theme_mode",
+  "theme_palette",
+];
 
-const BOOL_KEYS = new Set(["rewrite_enabled", "rewrite_auto_route", "paste_on_stop", "live_banner", "banner_animations"]);
-const CYCLE_KEYS = new Set(["banner_position", "banner_density", "rewrite_preset", "rewrite_runner"]);
+const BOOL_KEYS = new Set([
+  "rewrite_enabled",
+  "rewrite_auto_route",
+  "paste_on_stop",
+  "word_detection",
+  "spelling_detection",
+  "live_banner",
+  "banner_animations",
+]);
+const CYCLE_KEYS = new Set(["banner_position", "rewrite_preset", "rewrite_runner"]);
 const CYCLES: Record<string, string[]> = {
   banner_position: ["top-center", "top-left", "top-right", "bottom-center", "bottom-left", "bottom-right", "center"],
-  banner_density: ["mini", "peek", "full"],
   rewrite_preset: ["none", "email", "sms", "professional", "coding", "blog"],
   rewrite_runner: ["auto", "ollama", "llama.cpp"],
 };
@@ -95,6 +111,8 @@ function screenTitle(screen: Screen): string {
   switch (screen) {
     case "models":
       return "Models";
+    case "postprocess":
+      return "Post-process";
     case "features":
       return "Features";
     case "hotkeys":
@@ -157,6 +175,7 @@ export function App() {
 
   const menu = setup?.setup_menu?.length ? setup.setup_menu : MENU_FALLBACK;
   const modelFields = setup?.model_fields?.length ? setup.model_fields : MODEL_FALLBACK;
+  const postprocessFields = setup?.postprocess_fields?.length ? setup.postprocess_fields : POSTPROCESS_FALLBACK;
   const featureFields = setup?.feature_fields?.length ? setup.feature_fields : FEATURE_FALLBACK;
 
   const rows: Row[] = useMemo(() => {
@@ -164,6 +183,8 @@ export function App() {
     switch (ui.screen) {
       case "models":
         return [...modelFields.map(edit), { id: "back", kind: "back" }];
+      case "postprocess":
+        return [...postprocessFields.map(edit), { id: "back", kind: "back" }];
       case "features":
         return [...featureFields.map(edit), { id: "back", kind: "back" }];
       case "doctor":
@@ -174,7 +195,7 @@ export function App() {
       default:
         return [{ id: "back", kind: "back" }];
     }
-  }, [ui.screen, modelFields, featureFields]);
+  }, [ui.screen, modelFields, postprocessFields, featureFields]);
 
   const ctx: KeyCtx = useMemo(() => ({ menu, rows }), [menu, rows]);
 
@@ -292,8 +313,13 @@ export function App() {
 
   const rail = Math.min(34, Math.max(22, Math.floor(width * 0.3)));
   const pane = Math.max(8, width - rail - 4);
-  const wordmarkRows = WORDMARK_ROWS;
-  const bodyHeight = Math.max(6, height - wordmarkRows - 5);
+  // The wordmark and credit footer are dropped on a short terminal, where they
+  // would push the rail past its box (that overflow is what made the focused
+  // item unreadable at 40x15). chromeRows() is shared with the frame exporter so
+  // the recorded crop and this paint cannot disagree about the chrome height.
+  const compact = isCompact(height);
+  const chrome = chromeRows(height);
+  const bodyHeight = Math.max(3, height - chrome.header - chrome.footer);
 
   const toneOf = (t: Tone) => TONE[t];
   const Row = ({ line, selected }: { line: Line; selected: boolean }) => (
@@ -301,7 +327,7 @@ export function App() {
   );
 
   const settings = setup?.settings ?? {};
-  const menuLines = menuRows(menu, ui.menuIndex, rail - 2);
+  const menuLines = menuWindow(menu, ui.menuIndex, rail - 2, Math.max(1, bodyHeight - 2));
   const content: Line[] = [];
 
   if (ui.screen === "home") {
@@ -320,8 +346,8 @@ export function App() {
     content.push(headingLine("Hardware", pane));
     content.push({ text: `  ${setup?.hardware.pointer ?? "see epic #4939 / CHR-853"}`, tone: "mute" });
     for (const tier of setup?.hardware.tiers ?? []) content.push({ text: `  ${tier.tier}: ${tier.model} — ${tier.note}`, tone: "soft" });
-  } else if (ui.screen === "models" || ui.screen === "features") {
-    const keys = ui.screen === "models" ? modelFields : featureFields;
+  } else if (ui.screen === "models" || ui.screen === "postprocess" || ui.screen === "features") {
+    const keys = ui.screen === "models" ? modelFields : ui.screen === "postprocess" ? postprocessFields : featureFields;
     const body = keys.map((k) => dotRow(k, fmtValue(settings[k]), Math.max(8, pane - 4)));
     content.push(...cardLines(screenTitle(ui.screen), body, pane));
     content.push({ text: "", tone: "ink" });
@@ -385,7 +411,7 @@ export function App() {
 
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={BG}>
-      <DigivoiceWordmark cols={width} />
+      {compact ? null : <DigivoiceWordmark cols={width} />}
 
       <box height={1} flexDirection="row" backgroundColor={BG} paddingLeft={2} paddingRight={2}>
         <text fg={INK}>{clip(`digivoice setup`, Math.floor(pane / 2))}</text>
@@ -395,8 +421,11 @@ export function App() {
       <box flexGrow={1} flexDirection="row" backgroundColor={BG}>
         <box width={rail} flexDirection="column" backgroundColor={BG} border={["right"]} borderColor={HAIR} paddingLeft={1}>
           <text fg={MUTE}>{clip("setup", rail - 2)}</text>
+          {/* The selected row carries its own marker and tone (menuRows), so the
+              paint must not re-derive the highlight from the window index: once
+              the rail scrolls, line i is no longer menu item i. */}
           {menuLines.map((line, i) => (
-            <text key={i} fg={ui.screen === "home" && i === ui.menuIndex ? INK : toneOf(line.tone)}>
+            <text key={i} fg={toneOf(line.tone)}>
               {clip(line.text, rail - 2)}
             </text>
           ))}
@@ -422,15 +451,17 @@ export function App() {
             editing
               ? "Enter save  ·  Esc cancel"
               : ui.screen === "home"
-                ? "↑↓ move  ·  Enter select  ·  Esc back  ·  q quit"
-                : "↑↓ move  ·  Enter act  ·  ←→ cycle  ·  Esc back  ·  h history  ·  q quit",
+                ? "↑↓ / Tab move  ·  Enter select  ·  q quit"
+                : "↑↓ / Tab move  ·  Enter act  ·  ←→ cycle  ·  Esc back  ·  h history  ·  q quit",
             pane + rail,
           )}
         </text>
       </box>
-      <box height={2} flexDirection="column" backgroundColor={BG} border={["top"]} borderColor={HAIR} paddingLeft={2} paddingRight={2}>
-        <text fg={MUTE}>{clip(center(CREDIT, width - 4), width - 4)}</text>
-      </box>
+      {compact ? null : (
+        <box height={2} flexDirection="column" backgroundColor={BG} border={["top"]} borderColor={HAIR} paddingLeft={2} paddingRight={2}>
+          <text fg={MUTE}>{clip(center(CREDIT, width - 4), width - 4)}</text>
+        </box>
+      )}
     </box>
   );
 }

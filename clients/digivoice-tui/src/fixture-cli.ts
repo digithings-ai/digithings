@@ -7,22 +7,36 @@
  * client resolves its CLI prefix when it spawns (`src/read.ts`), so setting
  * DIGIVOICE_BIN before the app module loads is enough.
  */
+/**
+ * The settings the real CLI dumps at the top level. `settings_public_dict` in
+ * digivoice/src/digivoice/settings.py returns `settings.model_dump()` with
+ * `paths`, `hotkeys`, `presets` and `rewrite_model_hint` added as siblings, and
+ * the client reads that flat shape (`stripMeta` in read.ts). This fixture used
+ * to nest everything under a `settings` key, so every pane value read
+ * "(unset)" — the golden frame only cropped the home card, which shows paths.
+ */
+const SETTINGS = {
+  stt_model: "ggml-base.en",
+  tts_voice: "auto",
+  rewrite_enabled: true,
+  rewrite_preset: "email",
+  rewrite_model: "llama3.2",
+  rewrite_runner: "auto",
+  rewrite_auto_route: true,
+  rewrite_app_routes: { mail: "email", messages: "sms" },
+  rewrite_timeout_seconds: 30,
+  paste_on_stop: true,
+  word_detection: true,
+  spelling_detection: false,
+  live_banner: true,
+  banner_position: "top-center",
+  banner_animations: true,
+  theme_mode: "dark",
+  theme_palette: "digithings",
+};
+
 const SETUP = {
-  settings: {
-    stt_model: "ggml-base.en",
-    tts_voice: "auto",
-    rewrite_enabled: true,
-    rewrite_preset: "email",
-    rewrite_model: "llama3.2",
-    rewrite_runner: "auto",
-    rewrite_auto_route: true,
-    rewrite_timeout_seconds: 30,
-    paste_on_stop: true,
-    live_banner: true,
-    banner_position: "top-center",
-    banner_density: "peek",
-    banner_animations: true,
-  },
+  ...SETTINGS,
   paths: {
     data_dir: "/tmp/digivoice",
     models_dir: "/tmp/digivoice/models",
@@ -33,9 +47,15 @@ const SETUP = {
   hotkeys: { dict_toggle: "right-option", speak_selection: "right-option+s", cancel: "escape" },
   presets: { email: "professional email", sms: "short text" },
   rewrite_model_hint: "llama3.2",
-  setup_menu: ["Models (STT / TTS / rewrite)", "Features (paste, banner)", "Hotkeys (docs)", "Hardware recommendations", "Review & save", "Doctor (run health checks)", "Quit"],
-  model_fields: ["stt_model", "tts_voice", "rewrite_enabled", "rewrite_preset", "rewrite_model", "rewrite_runner", "rewrite_auto_route", "rewrite_timeout_seconds"],
-  feature_fields: ["paste_on_stop", "live_banner", "banner_position", "banner_density", "banner_animations"],
+  // Mirrors `SETUP_MENU`, `MODEL_FIELDS`, `POSTPROCESS_FIELDS` and
+  // `FEATURE_FIELDS` in digivoice/src/digivoice/setup.py. It had drifted: it
+  // still advertised "Models (STT / TTS / rewrite)" with no Post-process entry,
+  // which is the menu the old index-coupled rail mis-routed. A fixture that
+  // disagrees with the CLI it stands in for bakes the bug into the golden frame.
+  setup_menu: ["Models (STT / TTS)", "Post-process (rewrite + auto-route)", "Features (paste, banner, detection)", "Hotkeys (docs)", "Review & save", "Doctor (run health checks)", "Quit"],
+  model_fields: ["stt_model", "tts_voice"],
+  postprocess_fields: ["rewrite_enabled", "rewrite_preset", "rewrite_model", "rewrite_runner", "rewrite_auto_route", "rewrite_app_routes", "rewrite_timeout_seconds"],
+  feature_fields: ["paste_on_stop", "word_detection", "spelling_detection", "live_banner", "banner_position", "banner_animations", "theme_mode", "theme_palette"],
   hardware_recommendations: {
     tiers: [{ tier: "cpu", model: "ggml-base.en", note: "default" }],
     pointer: "see epic #4939",
@@ -67,7 +87,7 @@ if (args[0] === "status") {
 }
 
 if (args[0] === "settings" && args.includes("--json")) {
-  process.stdout.write(JSON.stringify(SETUP.settings));
+  process.stdout.write(JSON.stringify(SETTINGS));
   process.exit(0);
 }
 
