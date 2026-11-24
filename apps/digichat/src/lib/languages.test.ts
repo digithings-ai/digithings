@@ -5,6 +5,7 @@ import {
   LANGUAGES,
   detectBrowserLanguageCode,
   languageEnglishName,
+  languageMenuDescription,
   languageMenuRowLabel,
   matchLanguageQuery,
   resolveLanguageCode,
@@ -98,5 +99,14 @@ describe("languageMenuRowLabel", () => {
     expect(languageMenuRowLabel("fr")).toBe("fr · Français — French");
     expect(languageMenuRowLabel("ja")).toBe("ja · 日本語 — Japanese");
     expect(languageMenuRowLabel("en")).toBe("en · English");
+  });
+});
+
+describe("languageMenuDescription", () => {
+  it("formats English · Native for right-hand description (or English when identical)", () => {
+    expect(languageMenuDescription("nl")).toBe("Dutch · Nederlands");
+    expect(languageMenuDescription("fr")).toBe("French · Français");
+    expect(languageMenuDescription("ja")).toBe("Japanese · 日本語");
+    expect(languageMenuDescription("en")).toBe("English");
   });
 });

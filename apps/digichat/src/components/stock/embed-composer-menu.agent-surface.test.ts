@@ -28,7 +28,7 @@ const shape = (rows: ReturnType<typeof agentSurfaceToolRows>) =>
 describe("agent surface menu rows", () => {
   it("lists the website agent's one tool with its one line", () => {
     expect(shape(agentSurfaceToolRows(WEBSITE))).toEqual([
-      { label: "azure_ai_search", value: "" },
+      { label: "/azure_ai_search", value: "" },
     ]);
     expect(agentSurfaceMcpRows(WEBSITE)).toEqual([]);
   });
@@ -36,19 +36,19 @@ describe("agent surface menu rows", () => {
   it("renders a built-in without a description as a single plain row with no placeholder", () => {
     const rows = agentSurfaceToolRows(WEBSITE);
     expect(rows.map(({ label, plain, detail, expanded }) => ({ label, plain, detail, expanded }))).toEqual([
-      { label: "azure_ai_search", plain: true, detail: undefined, expanded: undefined },
+      { label: "/azure_ai_search", plain: true, detail: undefined, expanded: undefined },
     ]);
   });
 
   it("lists an Everything trial's tools, then each MCP server with its tool tree", () => {
     expect(shape(agentSurfaceToolRows(EVERYTHING))).toEqual([
-      { label: "web_search", value: "datatap.stream" },
-      { label: "datatap", value: "2 tools" },
+      { label: "/web_search", value: "datatap.stream" },
+      { label: "/datatap", value: "2 tools" },
       { label: "list_connections", value: "", branch: "mid" },
       { label: "search_content", value: "", branch: "last" },
     ]);
     expect(shape(agentSurfaceMcpRows(EVERYTHING))).toEqual([
-      { label: "datatap", value: "datatap-dev-mcp.azurewebsites.net" },
+      { label: "/datatap", value: "datatap-dev-mcp.azurewebsites.net" },
       { label: "list_connections", value: "", branch: "mid" },
       { label: "search_content", value: "", branch: "last" },
     ]);
@@ -59,7 +59,7 @@ describe("agent surface menu rows", () => {
       tools: [],
       mcp: [{ label: "datatap", tools: [] }],
     });
-    expect(shape(rows)).toEqual([{ label: "datatap", value: "" }]);
+    expect(shape(rows)).toEqual([{ label: "/datatap", value: "" }]);
   });
 
   it("is display only: no row toggles, so none renders as a checkbox", () => {

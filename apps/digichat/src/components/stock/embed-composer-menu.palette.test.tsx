@@ -121,10 +121,54 @@ describe("composer palette sync", () => {
       </EmbedChatPrefsProvider>,
     );
     expect(screen.getByRole("menu", { name: "/language" })).toBeTruthy();
-    expect(screen.getByRole("menuitemradio", { name: "nl · Nederlands — Dutch" })).toBeTruthy();
-    expect(screen.getByRole("menuitemradio", { name: "en · English" })).toBeTruthy();
+    const nlRow = screen.getByRole("menuitemradio", { name: /\/nl/i });
+    expect(nlRow.querySelector("span.flex-1")?.textContent).toBe("/nl");
+    expect(nlRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("Dutch · Nederlands");
+    const enRow = screen.getByRole("menuitemradio", { name: /\/en/i });
+    expect(enRow.querySelector("span.flex-1")?.textContent).toBe("/en");
+    expect(enRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("English");
     await user.click(screen.getByRole("menuitem", { name: "Back" }));
     expect(api.setComposerDraft).toHaveBeenCalledWith("/");
+  });
+
+  it("shows short /value labels without parent command across theme, view, and tools submenus (B3/B4)", () => {
+    const themeApi = prefs({ themes: ["datatap-light", "datatap-dark"] });
+    const { unmount: unmountTheme } = render(
+      <EmbedChatPrefsProvider value={themeApi}>
+        <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const darkRow = screen.getByRole("menuitemradio", { name: /\/datatap-dark/i });
+    expect(darkRow.querySelector("span.flex-1")?.textContent).toBe("/datatap-dark");
+    expect(darkRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("datatap · dark");
+    unmountTheme();
+
+    const viewApi = prefs({ trialCommands: true });
+    const { unmount: unmountView } = render(
+      <EmbedChatPrefsProvider value={viewApi}>
+        <EmbedComposerMenu kind="view" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const quietRow = screen.getByRole("menuitemradio", { name: /\/quiet/i });
+    expect(quietRow.querySelector("span.flex-1")?.textContent).toBe("/quiet");
+    expect(quietRow.querySelector("[data-slot='palette-value']")?.textContent).toBeTruthy();
+    unmountView();
+
+    const toolsApi = prefs({
+      toolControl: "agent",
+      trialCommands: true,
+      agentSurface: {
+        tools: [{ kind: "web_search_preview", label: "web_search_preview" }],
+        mcp: [{ label: "datatap_mcp", tools: ["list_connections"] }],
+      },
+    });
+    render(
+      <EmbedChatPrefsProvider value={toolsApi}>
+        <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const wsRow = screen.getByRole("menuitem", { name: /\/web_search_preview/ });
+    expect(wsRow.querySelector("span.flex-1")?.textContent).toBe("/web_search_preview");
   });
 
   it("opens the /scrollbar submenu and selects auto without closing the menu", async () => {
@@ -190,8 +234,8 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="language" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitemradio", { name: /en · English/i })).toBeTruthy();
-    expect(screen.queryByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i })).toBeNull();
+    expect(screen.getByRole("menuitemradio", { name: /\/en English/i })).toBeTruthy();
+    expect(screen.queryByRole("menuitemradio", { name: /\/nl/i })).toBeNull();
 
     api.paletteQuery = "";
     document.body.replaceChildren();
@@ -202,7 +246,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="language" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    await user.click(screen.getByRole("menuitemradio", { name: /en · English/i }));
+    await user.click(screen.getByRole("menuitemradio", { name: /\/en English/i }));
     expect(open.setLanguage).toHaveBeenCalledWith("en");
     expect(open.setComposerDraft).toHaveBeenCalledWith("/language English");
   });
@@ -255,9 +299,9 @@ describe("composer palette sync", () => {
       </EmbedChatPrefsProvider>,
     );
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
-    const fileSearch = screen.getByRole("menuitem", { name: /^file_search/ });
+    const fileSearch = screen.getByRole("menuitem", { name: /^\/file_search/ });
     expect(fileSearch.hasAttribute("aria-checked")).toBe(false);
-    expect(screen.getByRole("menuitem", { name: /^records(?: |$)/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^\/records(?: |$)/ })).toBeTruthy();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
     await user.click(fileSearch);
     expect(api.setExtraTool).not.toHaveBeenCalled();
@@ -269,7 +313,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="mcp" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitem", { name: /^records(?: |$)/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^\/records(?: |$)/ })).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
   });

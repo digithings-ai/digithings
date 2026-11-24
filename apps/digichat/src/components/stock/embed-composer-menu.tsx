@@ -64,7 +64,7 @@ import {
   parseMcpSeed,
   type SessionMcpConfig,
 } from "@/components/stock/embed-mcp-flow";
-import { languageEnglishName, languageMenuRowLabel } from "@/lib/languages";
+import { languageEnglishName, languageMenuDescription } from "@/lib/languages";
 import {
   applyThemePick,
   allowedThemeSteps,
@@ -431,7 +431,7 @@ function agentMcpServerRows(
   return agentFunctionRows(
     {
       id: `agent-${view}::${server.label}`,
-      label: server.label,
+      label: slashName(server.label),
       ...(description ? { detail: description, hoverDetail: true } : { plain: true }),
       value:
         view === "mcp"
@@ -440,6 +440,7 @@ function agentMcpServerRows(
             ? `${functions.length} tool${functions.length === 1 ? "" : "s"}`
             : "",
       token: server.label,
+      aliases: [slashName(server.label)],
       activate: () => {},
     },
     functions,
@@ -453,10 +454,11 @@ export function agentSurfaceToolRows(surface: AgentSurface): MenuRow[] {
     const description = tool.description?.trim() || undefined;
     return {
       id: `agent-tools::${tool.kind}::${i}`,
-      label: name,
+      label: slashName(name),
       value: agentToolLine(tool),
       ...(description ? { detail: description, hoverDetail: true } : { plain: true }),
       token: name,
+      aliases: [slashName(name)],
       activate: () => {},
     };
   });
@@ -817,7 +819,6 @@ export function EmbedComposerMenu({
         .filter((command) => !(privateOn && command.id === "export"))
         .map((command) => {
           const node = NODE_BY_ID[command.id];
-          const prefs = committedChatPrefs(api);
           const checks: Record<string, boolean | undefined> = {
             private: privateOn,
           };
@@ -867,14 +868,14 @@ export function EmbedComposerMenu({
       languages.map((o) => {
         const selected = committedChatPrefs(api).language === o.value;
         const english = languageEnglishName(o.value);
-        const label = languageMenuRowLabel(o.value, o.native);
-        const aliases = [o.value, o.label, o.native, english].filter(
+        const description = languageMenuDescription(o.value, o.native);
+        const aliases = [o.value, slashName(o.value), o.label, o.native, english].filter(
           (a, i, arr) => Boolean(a) && arr.indexOf(a) === i,
         );
         return {
           id: o.value,
-          label,
-          value: "",
+          label: slashName(o.value),
+          value: description,
           checked: selected,
           exclusive: true,
           insert: optionDraft("/language", api.trialCommands ? o.value : o.label),
@@ -1018,7 +1019,7 @@ export function EmbedComposerMenu({
     (): MenuRow[] =>
       EFFORTS.map((id) => ({
         id,
-        label: slashName(`effort ${id}`),
+        label: slashName(id),
         value: "",
         checked: committedChatPrefs(api).effort === id,
         exclusive: true,
@@ -1036,7 +1037,7 @@ export function EmbedComposerMenu({
     (): MenuRow[] =>
       SEARCH_ENGINES.map((id) => ({
         id,
-        label: slashName(`search-engine ${id}`),
+        label: slashName(id),
         value: SEARCH_ENGINE_LABELS[id] ?? "",
         checked: (committedChatPrefs(api).searchEngine || "auto") === id,
         exclusive: true,
@@ -1054,7 +1055,7 @@ export function EmbedComposerMenu({
     (): MenuRow[] =>
       VIEW_MODES.map((id) => ({
         id,
-        label: slashName(`view ${id}`),
+        label: slashName(id),
         value: VIEW_LABELS[id],
         checked: committedChatPrefs(api).view === id,
         exclusive: true,
@@ -1099,7 +1100,7 @@ export function EmbedComposerMenu({
     (): MenuRow[] =>
       TRACE_DENSITIES.map((id) => ({
         id,
-        label: slashName(`density ${id}`),
+        label: slashName(id),
         value: TRACE_DENSITY_LABELS[id],
         checked: committedChatPrefs(api).density === id,
         exclusive: true,
@@ -1121,15 +1122,13 @@ export function EmbedComposerMenu({
     const current = matchThemeStep(state.preference, state.palette, state.resolved);
     return allowedThemeSteps(api.themes).map((step) => ({
       id: step.id,
-      label: slashName(`theme ${step.palette} ${step.mode}`),
-      value: api.themes && step.palette === "datatap"
-        ? `${step.palette}-${step.mode}`
-        : step.label,
+      label: slashName(`${step.palette}-${step.mode}`),
+      value: step.label,
       checked: current.id === step.id,
       exclusive: true,
       insert: slashName(`theme ${step.palette} ${step.mode}`),
       token: `${step.palette} ${step.mode}`,
-      ...(api.themes ? { aliases: [`${step.palette}-${step.mode}`, step.mode] } : {}),
+      aliases: [`${step.palette}-${step.mode}`, step.mode, step.palette],
       preview: { kind: "theme", preference: step.mode, palette: step.palette },
       commits: true,
       activate: () => {
@@ -1150,7 +1149,7 @@ export function EmbedComposerMenu({
     (): MenuRow[] =>
       THINKING_MODES.map((id) => ({
         id,
-        label: slashName(`thinking ${id}`),
+        label: slashName(id),
         value: THINKING_LABELS[id] ?? "",
         checked: committedChatPrefs(api).thinking === id,
         exclusive: true,

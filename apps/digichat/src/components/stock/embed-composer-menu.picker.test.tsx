@@ -196,13 +196,13 @@ describe("EmbedComposerMenu exclusive pickers", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const english = await screen.findByRole("menuitemradio", { name: /en · English/i });
+    const english = await screen.findByRole("menuitemradio", { name: /\/en English/i });
     expect(english).toHaveAttribute("aria-checked", "true");
     expect(english.textContent).not.toMatch(/\bon\b/i);
     expect(isCursorRow(english)).toBe(true);
     expect(hasDiamond(english)).toBe(true);
 
-    const dutch = screen.getByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i });
+    const dutch = screen.getByRole("menuitemradio", { name: /\/nl Dutch · Nederlands/i });
     await user.click(dutch);
     expect(api.setLanguage).toHaveBeenCalledWith("nl");
     // A setting pick keeps the menu open on the same page.
@@ -219,10 +219,10 @@ describe("EmbedComposerMenu exclusive pickers", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const auto = await screen.findByRole("menuitemradio", { name: /search-engine auto/i });
+    const auto = await screen.findByRole("menuitemradio", { name: /^\/auto\b/i });
     expect(auto).toHaveAttribute("aria-checked", "true");
 
-    const exa = screen.getByRole("menuitemradio", { name: /search-engine exa/i });
+    const exa = screen.getByRole("menuitemradio", { name: /^\/exa\b/i });
     await user.click(exa);
     expect(api.setSearchEngine).toHaveBeenCalledWith("exa");
     // A setting pick keeps the menu open on the same page.
@@ -241,7 +241,7 @@ describe("EmbedComposerMenu exclusive pickers", () => {
     // on this page is a level the product renamed away (#6034 renamed
     // compact/detailed to quiet/verbose, #6079 retired hidden).
     const offered = (await screen.findAllByRole("menuitemradio")).map(
-      (row) => /\/view\s+([a-z]+)/.exec(row.textContent ?? "")?.[1],
+      (row) => /^\/([a-z]+)/.exec(row.textContent ?? "")?.[1],
     );
     expect(offered).toEqual([...VIEW_MODES]);
 
@@ -258,10 +258,10 @@ describe("EmbedComposerMenu exclusive pickers", () => {
       expect(wording.trim()).not.toBe("");
 
       const row = await screen.findByRole("menuitemradio", {
-        name: new RegExp(`^/view ${level}`, "i"),
+        name: new RegExp(`^/${level}\\b`, "i"),
       });
       const cells = Array.from(row.children) as HTMLElement[];
-      const label = cells.find((cell) => cell.textContent?.trim() === `/view ${level}`);
+      const label = cells.find((cell) => cell.textContent?.trim() === `/${level}`);
       expect(label).toBeDefined();
       // The description cell is the other cell that truncates. The label cell
       // is excluded, so a label that grows a `truncate` of its own cannot
@@ -314,9 +314,9 @@ describe("EmbedComposerMenu exclusive pickers", () => {
 
     await user.click(await screen.findByRole("menuitem", { name: /\/theme/ }));
 
-    const current = await screen.findByRole("menuitemradio", { name: /\/theme default dark/i });
+    const current = await screen.findByRole("menuitemradio", { name: /\/default-dark/i });
     expect(current).toHaveAttribute("aria-checked", "true");
-    const aura = screen.getByRole("menuitemradio", { name: /\/theme aura dark/i });
+    const aura = screen.getByRole("menuitemradio", { name: /\/aura-dark/i });
     await user.click(aura);
 
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
@@ -357,9 +357,9 @@ describe("EmbedComposerMenu exclusive pickers", () => {
 
     await user.click(await screen.findByRole("menuitem", { name: /\/theme/ }));
     // Opens on the tenant's own theme (light here), not on dt-theme.
-    const current = await screen.findByRole("menuitemradio", { name: /\/theme default light/i });
+    const current = await screen.findByRole("menuitemradio", { name: /\/default-light/i });
     expect(current).toHaveAttribute("aria-checked", "true");
-    await user.click(screen.getByRole("menuitemradio", { name: /\/theme aura dark/i }));
+    await user.click(screen.getByRole("menuitemradio", { name: /\/aura-dark/i }));
 
     expect(setTheme).toHaveBeenCalledWith("dark", "aura");
     expect(store.size).toBe(0);
@@ -385,7 +385,7 @@ describe("EmbedComposerMenu exclusive pickers", () => {
     );
 
     await user.click(await screen.findByRole("menuitem", { name: /\/theme/ }));
-    await user.click(await screen.findByRole("menuitemradio", { name: /\/theme default light/i }));
+    await user.click(await screen.findByRole("menuitemradio", { name: /\/default-light/i }));
 
     // "auto" is how an embed clears the pick (embedThemePick("auto") is null).
     expect(setTheme).toHaveBeenCalledTimes(1);
@@ -826,12 +826,12 @@ describe("EmbedComposerMenu current value", () => {
     // The root opens the page; the page owns the cursor from there on.
     await user.click(await screen.findByRole("menuitem", { name: /\/view/ }));
 
-    const balanced = await screen.findByRole("menuitemradio", { name: /\/view balanced/ });
+    const balanced = await screen.findByRole("menuitemradio", { name: /^\/balanced\b/ });
     expect(isCursorRow(balanced)).toBe(true);
     // `quiet` is a level that is not the current value, so it carries no
     // cursor. It was `hidden` before #6079 retired that level; the assertion
     // is the same, on a level the ladder still has.
-    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /\/view quiet/ }))).toBe(false);
+    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /^\/quiet\b/ }))).toBe(false);
 
     await user.keyboard("{Enter}");
     expect(api.setView).toHaveBeenCalledWith("balanced");
@@ -853,9 +853,9 @@ describe("EmbedComposerMenu current value", () => {
     await user.click(await screen.findByRole("menuitem", { name: /\/effort/ }));
 
     // The effort is "medium", the second row: the cursor is not the top one.
-    const medium = await screen.findByRole("menuitemradio", { name: /\/effort medium/ });
+    const medium = await screen.findByRole("menuitemradio", { name: /^\/medium\b/ });
     expect(isCursorRow(medium)).toBe(true);
-    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /\/effort low/ }))).toBe(false);
+    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /^\/low\b/ }))).toBe(false);
 
     await user.keyboard("{Enter}");
     expect(api.setEffort).toHaveBeenCalledWith("medium");
@@ -879,9 +879,9 @@ describe("EmbedComposerMenu current value", () => {
     );
 
     const rows = await screen.findAllByRole("menuitemradio");
-    expect(rows.map((row) => row.textContent?.trim().slice(0, 2))).toEqual(["en", "fr"]);
-    expect(screen.queryByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i })).toBeNull();
-    await user.click(screen.getByRole("menuitemradio", { name: /fr · Français — French/i }));
+    expect(rows.map((row) => row.querySelector("span.flex-1")?.textContent)).toEqual(["/en", "/fr"]);
+    expect(screen.queryByRole("menuitemradio", { name: /\/nl\b/i })).toBeNull();
+    await user.click(screen.getByRole("menuitemradio", { name: /\/fr French · Français/i }));
     expect(api.setLanguage).toHaveBeenCalledWith("fr");
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -899,7 +899,7 @@ describe("EmbedComposerMenu current value", () => {
     const rows = await screen.findAllByRole("menuitemradio");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveAttribute("aria-checked", "true");
-    expect(screen.queryByRole("menuitemradio", { name: /en · English/i })).toBeNull();
+    expect(screen.queryByRole("menuitemradio", { name: /\/en\b/i })).toBeNull();
   });
 
   it("opens /language on the language that is set", async () => {
@@ -912,9 +912,9 @@ describe("EmbedComposerMenu current value", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const dutch = await screen.findByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i });
+    const dutch = await screen.findByRole("menuitemradio", { name: /\/nl Dutch · Nederlands/i });
     expect(isCursorRow(dutch)).toBe(true);
-    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /en · English/i }))).toBe(false);
+    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /\/en English/i }))).toBe(false);
 
     await user.keyboard("{Enter}");
     expect(api.setLanguage).toHaveBeenCalledWith("nl");
@@ -931,9 +931,9 @@ describe("EmbedComposerMenu current value", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const collapsed = await screen.findByRole("menuitemradio", { name: /thinking collapsed/i });
+    const collapsed = await screen.findByRole("menuitemradio", { name: /^\/collapsed\b/i });
     expect(isCursorRow(collapsed)).toBe(true);
-    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /thinking auto/i }))).toBe(false);
+    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /^\/auto\b/i }))).toBe(false);
 
     await user.keyboard("{Enter}");
     expect(api.setThinking).toHaveBeenCalledWith("collapsed");
@@ -950,9 +950,9 @@ describe("EmbedComposerMenu current value", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const exa = await screen.findByRole("menuitemradio", { name: /search-engine exa/i });
+    const exa = await screen.findByRole("menuitemradio", { name: /^\/exa\b/i });
     expect(isCursorRow(exa)).toBe(true);
-    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /search-engine auto/i }))).toBe(false);
+    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /^\/auto\b/i }))).toBe(false);
 
     await user.keyboard("{Enter}");
     expect(api.setSearchEngine).toHaveBeenCalledWith("exa");

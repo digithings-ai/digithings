@@ -191,6 +191,20 @@ export function languageEnglishName(code: string): string {
 }
 
 /**
+ * `/language` submenu right-hand description: `English · Native` (or `English`
+ * when the native name already matches the English name).
+ */
+export function languageMenuDescription(code: string, nativeOverride?: string): string {
+  const row = LANGUAGES.find((l) => l.code === code);
+  const english = languageEnglishName(code);
+  const native = nativeOverride ?? row?.native ?? english;
+  if (foldLangKey(native) === foldLangKey(english)) {
+    return english;
+  }
+  return `${english} · ${native}`;
+}
+
+/**
  * `/language` submenu row label: `code · Native — English` (or `code · Native`
  * when the native name already matches the English name, e.g. `en · English`).
  */
