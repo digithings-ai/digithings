@@ -35,10 +35,6 @@ button{font:inherit;color:inherit}
 .bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--s5);height:var(--bar);padding:0 var(--gut);background:var(--bg);border-bottom:1px solid var(--hair)}
 .brand{display:inline-flex;align-items:center;min-height:32px;color:var(--ink);text-decoration:none}
 .brand svg{display:block;height:16px;width:auto}
-.tabs{display:flex;height:100%}
-.tabs a{display:flex;align-items:center;height:100%;padding:0 var(--s4);color:var(--soft);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
-.tabs a:hover{color:var(--ink)}
-.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
 .grow{flex:1}
 .await-link{display:inline-flex;align-items:center;gap:var(--s3);min-height:32px;padding:0 var(--s3);color:var(--warn);text-decoration:none;border:1px solid var(--warn);white-space:nowrap}
 .asof{color:var(--mute);font-size:var(--fs-0);white-space:nowrap}
@@ -63,9 +59,9 @@ kbd{font:inherit}
 .pop-h b{font-size:var(--fs-2)}
 dl.keys{display:grid;grid-template-columns:5rem 1fr;gap:var(--s2) var(--s3);font-size:var(--fs-1)}
 dl.keys dt{color:var(--accent-text);font-weight:700}
-/* narrow: row one = wordmark, badge, theme swatch; row two = full-width tabs */
+/* narrow: one row = wordmark, badge, theme swatch */
 @media (max-width:760px){
-:root{--gut:var(--s4);--bar:85px}
+:root{--gut:var(--s4)}
 .bar{flex-wrap:wrap;height:auto;gap:0 var(--s3);padding:var(--s2) var(--s3) 0}
 .grow{display:none}
 .brand{order:1}
@@ -75,8 +71,6 @@ dl.keys dt{color:var(--accent-text);font-weight:700}
 .asof{display:none}
 #tname{display:none}
 .sw{width:32px}
-.tabs{order:4;width:100%;height:44px;margin-top:var(--s2)}
-.tabs a{flex:1;justify-content:center;padding:0}
 #themes,#help{inset:calc(var(--bar) + 4px) var(--s3) auto var(--s3);width:auto}
 }
 @media (prefers-reduced-motion:no-preference){.theme-btn,.tabs a{transition:background-color .12s,border-color .12s,color .12s}}
@@ -150,20 +144,15 @@ applyTheme(new URLSearchParams(location.search).get("theme") ?? defaultTheme(), 
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<a class="brand" data-nav href="board.html" aria-label="digidev"><svg viewBox="0 0 61 10" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M0 0h6v1h-6zM9 0h7v1h-7zM19 0h5v1h-5zM27 0h7v1h-7zM36 0h6v1h-6zM45 0h7v1h-7zM54 0h2v1h-2zM59 0h2v1h-2zM0 1h7v1h-7zM9 1h7v1h-7zM18 1h7v1h-7zM27 1h7v1h-7zM36 1h7v1h-7zM45 1h7v1h-7zM54 1h2v1h-2zM59 1h2v1h-2zM0 2h2v1h-2zM5 2h2v1h-2zM11 2h2v1h-2zM18 2h2v1h-2zM29 2h2v1h-2zM36 2h2v1h-2zM41 2h2v1h-2zM45 2h2v1h-2zM54 2h2v1h-2zM59 2h2v1h-2zM0 3h2v1h-2zM5 3h2v1h-2zM11 3h2v1h-2zM18 3h2v1h-2zM29 3h2v1h-2zM36 3h2v1h-2zM41 3h2v1h-2zM45 3h2v1h-2zM54 3h2v1h-2zM59 3h2v1h-2zM0 4h2v1h-2zM5 4h2v1h-2zM11 4h2v1h-2zM18 4h2v1h-2zM22 4h3v1h-3zM29 4h2v1h-2zM36 4h2v1h-2zM41 4h2v1h-2zM45 4h6v1h-6zM54 4h2v1h-2zM59 4h2v1h-2zM0 5h2v1h-2zM5 5h2v1h-2zM11 5h2v1h-2zM18 5h2v1h-2zM22 5h3v1h-3zM29 5h2v1h-2zM36 5h2v1h-2zM41 5h2v1h-2zM45 5h6v1h-6zM54 5h2v1h-2zM59 5h2v1h-2zM0 6h2v1h-2zM5 6h2v1h-2zM11 6h2v1h-2zM18 6h2v1h-2zM23 6h2v1h-2zM29 6h2v1h-2zM36 6h2v1h-2zM41 6h2v1h-2zM45 6h2v1h-2zM54 6h2v1h-2zM59 6h2v1h-2zM0 7h2v1h-2zM5 7h2v1h-2zM11 7h2v1h-2zM18 7h2v1h-2zM23 7h2v1h-2zM29 7h2v1h-2zM36 7h2v1h-2zM41 7h2v1h-2zM45 7h2v1h-2zM54 7h2v1h-2zM59 7h2v1h-2zM0 8h7v1h-7zM9 8h7v1h-7zM18 8h7v1h-7zM27 8h7v1h-7zM36 8h7v1h-7zM45 8h7v1h-7zM55 8h5v1h-5zM0 9h6v1h-6zM9 9h7v1h-7zM19 9h5v1h-5zM27 9h7v1h-7zM36 9h6v1h-6zM45 9h7v1h-7zM56 9h3v1h-3z" fill="currentColor"/></svg></a>
-<nav class="tabs" aria-label="Pages">
-<a data-nav href="board.html">Board</a>
-<a data-nav href="lane.html">Lane</a>
-<a data-nav href="open-items.html">Open items</a>
-</nav>
+<a class="brand" data-nav href="shell.html" aria-label="digidev"><svg viewBox="0 0 61 10" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M0 0h6v1h-6zM9 0h7v1h-7zM19 0h5v1h-5zM27 0h7v1h-7zM36 0h6v1h-6zM45 0h7v1h-7zM54 0h2v1h-2zM59 0h2v1h-2zM0 1h7v1h-7zM9 1h7v1h-7zM18 1h7v1h-7zM27 1h7v1h-7zM36 1h7v1h-7zM45 1h7v1h-7zM54 1h2v1h-2zM59 1h2v1h-2zM0 2h2v1h-2zM5 2h2v1h-2zM11 2h2v1h-2zM18 2h2v1h-2zM29 2h2v1h-2zM36 2h2v1h-2zM41 2h2v1h-2zM45 2h2v1h-2zM54 2h2v1h-2zM59 2h2v1h-2zM0 3h2v1h-2zM5 3h2v1h-2zM11 3h2v1h-2zM18 3h2v1h-2zM29 3h2v1h-2zM36 3h2v1h-2zM41 3h2v1h-2zM45 3h2v1h-2zM54 3h2v1h-2zM59 3h2v1h-2zM0 4h2v1h-2zM5 4h2v1h-2zM11 4h2v1h-2zM18 4h2v1h-2zM22 4h3v1h-3zM29 4h2v1h-2zM36 4h2v1h-2zM41 4h2v1h-2zM45 4h6v1h-6zM54 4h2v1h-2zM59 4h2v1h-2zM0 5h2v1h-2zM5 5h2v1h-2zM11 5h2v1h-2zM18 5h2v1h-2zM22 5h3v1h-3zM29 5h2v1h-2zM36 5h2v1h-2zM41 5h2v1h-2zM45 5h6v1h-6zM54 5h2v1h-2zM59 5h2v1h-2zM0 6h2v1h-2zM5 6h2v1h-2zM11 6h2v1h-2zM18 6h2v1h-2zM23 6h2v1h-2zM29 6h2v1h-2zM36 6h2v1h-2zM41 6h2v1h-2zM45 6h2v1h-2zM54 6h2v1h-2zM59 6h2v1h-2zM0 7h2v1h-2zM5 7h2v1h-2zM11 7h2v1h-2zM18 7h2v1h-2zM23 7h2v1h-2zM29 7h2v1h-2zM36 7h2v1h-2zM41 7h2v1h-2zM45 7h2v1h-2zM54 7h2v1h-2zM59 7h2v1h-2zM0 8h7v1h-7zM9 8h7v1h-7zM18 8h7v1h-7zM27 8h7v1h-7zM36 8h7v1h-7zM45 8h7v1h-7zM55 8h5v1h-5zM0 9h6v1h-6zM9 9h7v1h-7zM19 9h5v1h-5zM27 9h7v1h-7zM36 9h6v1h-6zM45 9h7v1h-7zM56 9h3v1h-3z" fill="currentColor"/></svg></a>
 <span class="grow"></span>
-<a class="await-link" data-nav href="open-items.html"><i class="dot await" aria-hidden="true"></i>4 awaiting you</a>
+<span class="await-link"><i class="dot await" aria-hidden="true"></i>4 awaiting you</span>
 <span class="asof">fixture · 19 Nov 06:00</span>
 <button class="theme-btn" popovertarget="themes" aria-label="Theme: change palette" title="Theme (t)"><span class="sw" aria-hidden="true"><i></i><i></i><i></i></span><span id="tname">default · dark</span></button>
 </header>
 <main id="main" tabindex="-1">
 <h1 class="sr">digidev dashboard shell</h1>
-<p class="soft">Shell preview — the board, lane and open items pages are not built yet.</p>
+<p class="soft">Shell preview of the top bar, theme palette and keyboard shortcuts.</p>
 <p class="muted small">Press <kbd>?</kbd> for keyboard shortcuts.</p>
 </main>
 <div id="themes" popover aria-label="Theme palette">
@@ -172,7 +161,6 @@ applyTheme(new URLSearchParams(location.search).get("theme") ?? defaultTheme(), 
 <div id="help" popover aria-label="Keyboard shortcuts">
 <div class="pop-h"><b>Keyboard</b></div>
 <dl class="keys">
-<dt>1 2 3</dt><dd>Board, Lane, Open items</dd>
 <dt>t</dt><dd>Open the theme palette</dd>
 <dt>T</dt><dd>Next theme (Shift+t)</dd>
 <dt>j k</dt><dd>Next, previous card</dd>
@@ -184,9 +172,6 @@ applyTheme(new URLSearchParams(location.search).get("theme") ?? defaultTheme(), 
 </dl>
 </div>
 <script id="shell-body">const KEY_ACTIONS = {
-  "1": "page:board",
-  "2": "page:lane",
-  "3": "page:open-items",
   "t": "theme:open",
   "T": "theme:next",
   "j": "card:next",
@@ -236,14 +221,6 @@ function createKeyDispatcher() {
 const themesPop = document.getElementById("themes");
 const helpPop = document.getElementById("help");
 const keys = createKeyDispatcher();
-function navigate(page) {
-  const u = new URL(page, location.href);
-  u.searchParams.set("theme", cur);
-  location.href = u.pathname.split("/").pop() + u.search + u.hash;
-}
-keys.register("page:board", () => navigate("board.html"));
-keys.register("page:lane", () => navigate("lane.html"));
-keys.register("page:open-items", () => navigate("open-items.html"));
 keys.register("theme:open", () => themesPop.togglePopover());
 keys.register("theme:next", () => cycleTheme(1));
 keys.register("help:toggle", () => helpPop.togglePopover());
