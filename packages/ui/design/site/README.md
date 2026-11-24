@@ -211,11 +211,11 @@ fixed date column + title row. CSS-only — rendering the data shape into
 markup is left to the consumer (vanilla template string or React `.map()`),
 same division of responsibility as TrustStrip.
 
-**Data shape** (`{ date, version?, title, href, tag? }[]`) — see
-[`../changelog-example.json`](../changelog-example.json) for a worked
-example and [`../releases.json`](../releases.json) for the live tagged
-digichat / digiskills feed the marketing `/changelog` pages consume.
-The vanilla smoke page that used to render this band was removed.
+**Data shape** (`{ date, version?, title, href, tag? }[]`) — the rows below
+show the markup it produces, and [`../releases.json`](../releases.json) is the
+live tagged digichat / digiskills feed the marketing `/changelog` pages
+consume. The vanilla smoke page that used to render this band, and the
+`changelog-example.json` beside it, were removed with the vanilla demos.
 This primitive doesn't fetch or own data, only the markup/CSS contract.
 
 ```html
@@ -537,8 +537,8 @@ overlay); the optional dismiss button persists a per-`id` dismissal in
 special handling. `href` is scheme-guarded (relative / `#` / `http(s)` / `mailto`
 only) and all text is escaped before insertion.
 
-**Content shape** (`announcement.json` or inline; see
-[`../announcement-example.json`](../announcement-example.json)):
+**Content shape** (`announcement.json` or inline — the JSON below is the whole
+shape; the old `announcement-example.json` was removed with the vanilla demos):
 
 ```json
 { "enabled": true, "id": "2026-07-launch", "text": "…", "href": "/blog/launch", "linkLabel": "Read more" }

@@ -161,7 +161,7 @@ All three adapters (`IBAdapterStub`, `AlpacaAdapterStub`, `QuantConnectAdapterSt
 
 ## 3. API Surface
 
-REST endpoints, MCP hosting (scope `digiquant:backtest`, Worker-native `DigiQuantMcpAgent`), the CLI, and market-data reads are in [API surface](docs/architecture/api-surface.md). The public hostname stays in that file so it is not counted twice.
+REST endpoints, MCP hosting (scope `digiquant:backtest`, Worker-native `DigiQuantMcpAgent`), the CLI, and market-data reads.
 
 ## 4. Data Model
 
@@ -328,7 +328,7 @@ The `TypedDict` passed through the internal LangGraph pipeline:
 
 ## 5. Internal Architecture
 
-The LangGraph pipeline, the strategy registry, the SDCA engine, and the market-data clients are in [Internal architecture](docs/architecture/internal-architecture.md).
+The LangGraph pipeline, the strategy registry, the SDCA engine, and the market-data clients.
 
 ## 6. Security Analysis
 
@@ -402,7 +402,7 @@ Strategy registrations are ephemeral — they exist only in the process memory o
 
 The in-process backtest job table (`_backtest_jobs`) has a documented 5-minute TTL but no active cleanup task. Jobs accumulate until the process restarts.
 
-The digiquant strategy store (#1064; see [§ digiquant Data Layer](docs/architecture/data-layer.md#digiquant-data-layer--strategy-store--shared-data-1064)) now provides the durable substrate for per-strategy config, fitted calibration, trades, tearsheets, and live signals. Wiring `service_run_backtest` / the Slapper recompute job to persist canonical run records there (strategy git sha, params hash, data fingerprint) is the remaining step toward reproducible `run_id`s — tracked by #1067/#1068.
+The digiquant strategy store (#1064) now provides the durable substrate for per-strategy config, fitted calibration, trades, tearsheets, and live signals. Wiring `service_run_backtest` / the Slapper recompute job to persist canonical run records there (strategy git sha, params hash, data fingerprint) is the remaining step toward reproducible `run_id`s — tracked by #1067/#1068.
 
 ---
 
@@ -717,19 +717,19 @@ All HTTP request bodies are typed with Pydantic v2 models using `ConfigDict(extr
 
 ## research + portfolio Sub-graphs (ADR-0009 + ADR-0015 + ADR-0020)
 
-Research and portfolio sub-graphs, evidence bundles, and the lineage ledger are in [Research and portfolio](docs/architecture/research-portfolio.md).
+Research and portfolio sub-graphs, evidence bundles, and the lineage ledger.
 
 ## digiquant Data Layer — Strategy Store + Shared Data (#1064)
 
-The strategy store and shared market-data tables are in [Data layer](docs/architecture/data-layer.md).
+The strategy store and shared market-data tables.
 
 ## digisearch Integration (#199)
 
-How digiquant calls digisearch is in [digisearch integration](docs/architecture/digisearch-integration.md).
+How digiquant calls digisearch.
 
 ## Run health telemetry — `run_diagnostics` (#1736)
 
-Per-attempt run diagnostics are in [Run health](docs/architecture/run-health.md).
+Per-attempt run diagnostics (`run_diagnostics`).
 
 ## Stage contracts (ADR-0030)
 
@@ -747,19 +747,19 @@ Plan: `docs/plans/adr-0030/README.md`. Decision: ADR-0030.
 
 ## execution contracts
 
-Broker adapters, the credential vault, and the execution router are in [Execution contracts](docs/architecture/execution-contracts.md).
+Broker adapters, the credential vault, and the execution router.
 
 ## Notifications (email v0)
 
-Email notification v0 is in [Notifications](docs/architecture/notifications.md).
+Email notification v0.
 
 ## Billing (T2)
 
-Billing v0 is in [Billing](docs/architecture/billing.md).
+Billing v0.
 
 ## Overlay runs
 
-Overlay runs are in [Overlay runs](docs/architecture/overlay-runs.md).
+Overlay runs.
 
 
 ### Explicit shared D1 persistence (#58)

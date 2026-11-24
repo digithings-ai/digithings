@@ -43,10 +43,17 @@ LINK_RE = re.compile(r"!?\[[^\]]*]\(([^)]+)\)")
 
 FENCE_RE = re.compile(r"^```.*?^```", re.MULTILINE | re.DOTALL)
 
+# Inline code spans, matched by their opening run of backticks so a double
+# backtick span closes on a double backtick rather than on the first one. A
+# link written inside a span is not rendered as a link, so it is not a target
+# to resolve: `digivault/ARCHITECTURE.md` documents the checker by writing
+# `[text](path)`, and that sample is prose about the syntax, not a file.
+INLINE_CODE_RE = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", re.DOTALL)
 
-def _strip_fenced_code(text: str) -> str:
-    """Remove fenced code blocks so sample markdown in plans is not link-checked."""
-    return FENCE_RE.sub("", text)
+
+def _strip_code(text: str) -> str:
+    """Remove fenced blocks and inline code spans so samples are not link-checked."""
+    return INLINE_CODE_RE.sub("", FENCE_RE.sub("", text))
 
 
 def _is_excluded(rel_posix: str) -> bool:
@@ -152,6 +159,11 @@ def _collect_markdown_files() -> list[Path]:
             if name.startswith("DIGI") and name.endswith(".md"):
                 out.append(p)
                 continue
+            # Module and app docs: the pages a visitor opens first, and
+            # previously invisible to this check (#395).
+            if name in {"README.md", "ARCHITECTURE.md"} and len(parts) >= 2:
+                out.append(p)
+                continue
     # Build output and vendored checkouts hold a copy of component docs
     # (AGENTS.md among them), and the relative links inside a copy do not
     # resolve from the copy's own location — so `npm run build` in
@@ -194,7 +206,7 @@ def main() -> int:
     files = _collect_markdown_files()
     errors: list[str] = []
     for md in files:
-        text = _strip_fenced_code(md.read_text(encoding="utf-8", errors="replace"))
+        text = _strip_code(md.read_text(encoding="utf-8", errors="replace"))
         rel_md = md.relative_to(REPO_ROOT).as_posix()
         for m in LINK_RE.finditer(text):
             raw = m.group(1)

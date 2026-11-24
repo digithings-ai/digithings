@@ -1,12 +1,12 @@
 # portfolio — thesis-aware portfolio loop
 
 portfolio consumes a research [`DigestPayload`](../../research/snapshot.py) from
-[research](../research/) and runs **thesis–commit**: market thesis review → exploration → vehicle map →
+[research](../../research/) and runs **thesis–commit**: market thesis review → exploration → vehicle map →
 opportunity screener → unified asset analyst → PM↔analyst deliberation → PM direction →
 deterministic risk sizing → **`commit_run`** terminal booking.
 
 See [ADR-0015](../../../../../docs/adr/0015-atlas-vs-hermes.md) and
-[ADR-0020](../../../../../docs/adr/0020-dashboard-mvp-daily-delta.md). Full topology:
+[ADR-0020](../../../../../docs/adr/0020-olympus-mvp-daily-delta.md). Full topology:
 [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
 ## Phases (live graph — thesis–commit)

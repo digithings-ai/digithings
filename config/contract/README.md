@@ -3,7 +3,7 @@
 Self-host stack contract: **services, ports, env, secrets, bindings** in one
 source of truth, plus the generators and the acceptance check built on it.
 
-Created by [REF-2769](../../issues). Adding a wrangler var, a binding or a
+Created for REF-2769. Adding a wrangler var, a binding or a
 compose interpolation without a contract entry is now a **CI failure**.
 
 ## Files

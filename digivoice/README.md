@@ -1,6 +1,6 @@
 # digivoice
 
-Local speech tools for digithings. Mac-first command line for dictation (whisper.cpp), speech (Piper), and an append-only session history. Any terminal can call it. Sample Hammerspoon hotkeys live under [`hammerspoon/`](hammerspoon/) — not inside the Python package core.
+Local speech tools for digithings. Mac-first command line for dictation (whisper.cpp), speech (Piper), and an append-only session history. Any terminal can call it. Sample Hammerspoon hotkeys live under [`src/digivoice/data/hammerspoon/`](src/digivoice/data/hammerspoon/) — not inside the Python package core.
 
 Speech stays on the machine. digivoice does not call a cloud STT or TTS service, and it does not depend on Super Whisper. OpenCode's `@renjfk/opencode-voice` plugin is optional convenience only.
 
