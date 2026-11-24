@@ -108,7 +108,7 @@ type ComposerMenuRowProps = Omit<ComponentPropsWithoutRef<"button">, "children" 
 
 export function ComposerMenuRow({
   label, value, detail, detailId, alwaysShowDetail, detailVisible, plain, selected, checked, checkbox, exclusive,
-  expanded, showToggleMark, monospace, branch, ...button
+  expanded, showToggleMark, monospace, branch, onMouseLeave, ...button
 }: ComposerMenuRowProps) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -153,7 +153,10 @@ export function ComposerMenuRow({
     </>
   );
   return (
-    <div className="flex flex-col">
+    <div
+      className="flex flex-col"
+      onMouseLeave={onMouseLeave as ComponentPropsWithoutRef<"div">["onMouseLeave"]}
+    >
       {plain ? (
         <div
           id={button.id}
@@ -167,7 +170,6 @@ export function ComposerMenuRow({
           data-slot="composer-menu-row"
           className="flex w-full items-center gap-2 px-2 py-1 text-start text-sm outline-none"
           onMouseEnter={button.onMouseEnter as ComponentPropsWithoutRef<"div">["onMouseEnter"]}
-          onMouseLeave={button.onMouseLeave as ComponentPropsWithoutRef<"div">["onMouseLeave"]}
           onMouseMove={button.onMouseMove as ComponentPropsWithoutRef<"div">["onMouseMove"]}
           onPointerDown={button.onPointerDown as ComponentPropsWithoutRef<"div">["onPointerDown"]}
           onClick={button.onClick as ComponentPropsWithoutRef<"div">["onClick"]}
