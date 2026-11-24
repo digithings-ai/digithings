@@ -87,6 +87,7 @@ DOCS_PREFIXES: tuple[str, ...] = (
     ".github/",
     ".forgejo/",
     "openwiki/",
+    "openspec/",
 )
 
 DOCS_ROOT_NAMES: frozenset[str] = frozenset(
