@@ -160,6 +160,20 @@ def test_digivoice_config_runs_its_consumer_suite_with_code():
     assert paths == ["tests/dvo", "digidev/tests"]
 
 
+def test_openspec_specs_are_docs_for_unit():
+    """Spec prose has no Python suite; #332: it failed closed and skipped the whole light job."""
+    mode, paths, unmapped = ua.classify(
+        ["openspec/specs/digikey/api/spec.md", "openspec/changes/add-route/specs/x/spec.md"]
+    )
+    assert mode == "docs"
+    assert paths == []
+    assert unmapped == []
+
+    # The trailing slash is the map's contract: a lookalike prefix stays fail-closed.
+    mode, paths, unmapped = ua.classify(["openspecish/notes.md"])
+    assert (mode, paths, unmapped) == ("unmapped", [], ["openspecish/notes.md"])
+
+
 def test_other_unmapped_paths_stay_fail_closed():
     mode, paths, unmapped = ua.classify(["mystery/widget.ts"])
     assert mode == "unmapped"
