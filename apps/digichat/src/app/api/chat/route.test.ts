@@ -4447,10 +4447,10 @@ describe("POST /api/chat limits", () => {
       return [{ id: "1", role: "user", parts: [{ type: "text", text: "hi" }] }];
     }
 
-    function chatRequest(body: Record<string, unknown>) {
+    function chatRequest(body: Record<string, unknown>, headers?: Record<string, string>) {
       return new Request("http://localhost/api/chat", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: new Headers({ "content-type": "application/json", ...headers }),
         body: JSON.stringify(body),
       });
     }
@@ -4515,6 +4515,60 @@ describe("POST /api/chat limits", () => {
         agentName?: string;
       };
       expect(call?.agentName).toBe(expected);
+    });
+
+    it("rejects malformed and unregistered trial conversation IDs before passing them to Foundry", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      for (const [id, status, error] of [
+        ["bad/id", 400, "invalid_conversation_id"],
+        ["conv_unknown", 403, "trial_conversation_forbidden"],
+      ] as const) {
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }, {
+          "x-external-conversation": id,
+        }));
+        expect(res.status).toBe(status);
+        expect(await res.json()).toMatchObject({ error });
+      }
+      expect(hasFoundryAgent).not.toHaveBeenCalled();
+      expect(createFoundryStreamResponse).not.toHaveBeenCalled();
+    });
+
+    it("continues a Foundry-created conversation only for the same trial and visitor", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      const conversationId = "conv_owned";
+      vi.mocked(createFoundryStreamResponse).mockImplementationOnce(async (options) => {
+        options.onConversationCreated?.(conversationId);
+        return new Response("foundry", { headers: options.responseHeaders });
+      });
+
+      const trial = { messages: messages(), trialId: TRIAL_ID };
+      const first = await POST(chatRequest(trial));
+      expect(first.status).toBe(200);
+      await first.text();
+      const setCookie = first.headers.get("set-cookie");
+      expect(setCookie).toMatch(/; HttpOnly; SameSite=Lax/);
+      const cookie = setCookie?.split(";")[0] ?? "";
+
+      const continuation = { "x-external-conversation": conversationId, cookie };
+      const next = await POST(chatRequest(trial, continuation));
+      expect(next.status).toBe(200);
+      await next.text();
+      expect(createFoundryStreamResponse).toHaveBeenLastCalledWith(expect.objectContaining({
+        conversationId,
+      }));
+
+      const otherTrial = await POST(chatRequest(
+        { ...trial, trialId: "0".repeat(32) },
+        continuation,
+      ));
+      expect(otherTrial.status).toBe(403);
+
+      const anotherBrowser = await POST(chatRequest(trial, {
+        ...continuation,
+        cookie: "digichat-trial-visitor=00000000-0000-4000-8000-000000000000",
+      }));
+      expect(anotherBrowser.status).toBe(403);
+      expect(createFoundryStreamResponse).toHaveBeenCalledTimes(2);
     });
 
     it("c. 404s when Foundry does not know the rendered agent", async () => {

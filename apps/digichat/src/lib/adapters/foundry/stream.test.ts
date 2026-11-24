@@ -534,17 +534,20 @@ describe("createFoundryStreamResponse", () => {
       { type: "response.completed" },
     ]);
 
+    const createdIds: string[] = [];
     const res = await createFoundryStreamResponse({
       projectEndpoint: "https://proj.example.com",
       agentName: "digichat",
       messages: [userMessage("hello?")],
       conversationId: null,
+      onConversationCreated: (id) => createdIds.push(id),
       responseHeaders: { "X-Request-Id": "rid-1" },
       activityDetail: "full",
       openAIClientFactory: () => client,
     });
     const out = await drain(res);
 
+    expect(createdIds).toEqual(["conv_9"]);
     expect(out).toContain('"type":"data-conversation"');
     expect(out).not.toContain('"type":"data-externalConversation"');
     expect(out).toContain('"conversationId":"conv_9"');

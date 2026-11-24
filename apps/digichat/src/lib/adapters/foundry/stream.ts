@@ -1812,6 +1812,8 @@ export async function createFoundryStreamResponse(opts: {
   agentName: string;
   messages: UIMessage[];
   conversationId: string | null;
+  /** Called for an upstream-created ID before it is exposed to the browser. */
+  onConversationCreated?: (id: string) => void;
   responseHeaders: Record<string, string>;
   activityDetail: ActivityDetail;
   signal?: AbortSignal;
@@ -1965,6 +1967,7 @@ export async function createFoundryStreamResponse(opts: {
         if (!conversationId) {
           const conversation = await openai.conversations.create();
           conversationId = conversation.id;
+          opts.onConversationCreated?.(conversationId);
           writer.write({
             type: CONVERSATION_PART_TYPE,
             id: "foundry-conversation",

@@ -90,6 +90,13 @@ import {
 import { isMutatingTurnMode, parseDigiTurnMode } from "@/lib/turn-mode";
 import { uiMessagesForUpstream } from "@/lib/ui-stream-parts";
 import { registerSession } from "@/lib/session-links";
+import {
+  isTrialConversationId,
+  ownsTrialConversation,
+  rememberTrialConversation,
+  trialVisitorCookie,
+  trialVisitorId,
+} from "@/lib/trial-conversations";
 
 // #4753: the boot-retry budget in adapters/digithings/stream.ts runs up to
 // ~250s (stack portReady 180s + instanceGet 60s + margin). The route must
@@ -318,12 +325,35 @@ export async function POST(req: Request) {
   // backend or agent is ever substituted. The template is config, not client
   // input, so the agent name is chosen server-side; the client only supplies
   // the 32-hex id.
+  const conversationHeader = req.headers.get("x-external-conversation");
+  const externalConversation = conversationHeader?.trim() || null;
   let trialAgentName: string | undefined;
+  let trialConversationScope: string | undefined;
+  let newTrialVisitorId: string | undefined;
   if (trialId) {
     if (!backend || !isFoundryConfig(backend) || !backend.agentNameTemplate) {
       return trialNotFoundResponse();
     }
     trialAgentName = renderTrialAgentName(backend.agentNameTemplate, trialId);
+    // The anonymous owner is shared across all visitors. Bind those turns to
+    // a server-issued browser cookie as well as to the deployment and trial.
+    const anonymous = ownerUserSub === "embed:anonymous";
+    const visitorId = anonymous ? trialVisitorId(req) : undefined;
+    if (anonymous && !visitorId && conversationHeader === null) {
+      newTrialVisitorId = crypto.randomUUID();
+    }
+    trialConversationScope = JSON.stringify([
+      tenantSlug, backend.projectEndpoint, trialId, trialAgentName, ownerUserSub,
+      visitorId ?? newTrialVisitorId,
+    ]);
+    if (conversationHeader !== null) {
+      if (!externalConversation || !isTrialConversationId(externalConversation)) {
+        return jsonError(400, "invalid_conversation_id", "Invalid Foundry conversation ID.");
+      }
+      if (!ownsTrialConversation(externalConversation, trialConversationScope)) {
+        return jsonError(403, "trial_conversation_forbidden", "Start a new chat to continue this trial.");
+      }
+    }
     try {
       const known = await hasFoundryAgent(backend.projectEndpoint, trialAgentName);
       if (!known) {
@@ -510,15 +540,13 @@ export async function POST(req: Request) {
     }
   }
 
-  const externalConversation = req.headers.get("x-external-conversation")?.trim() || null;
-
   // The artifact blob route keys link lifetime on the conversation id, because
   // that is what the path carries. Register the conversation here so a token
   // bound by the artifacts POST can validate. Re-registering the same id is
   // idempotent, so a render or poll does not kill a link the user is holding;
   // a reload mints a new conversation id, the old one is never re-registered,
   // and its links stop resolving with no TTL anywhere.
-  if (externalConversation) {
+  if (externalConversation && !trialId) {
     registerSession(externalConversation, ownerUserSub);
   }
   const runLockKey = externalConversation
@@ -754,6 +782,8 @@ export async function POST(req: Request) {
     // configured exact agent is used, exactly as before 2.7.1.
     const agentName = trialAgentName ?? foundryBackend.agentName;
     if (!agentName) return trialNotFoundResponse();
+    if (newTrialVisitorId) responseHeaders["Set-Cookie"] = trialVisitorCookie(req, newTrialVisitorId);
+    const scope = trialConversationScope;
     let foundryRes: Response;
     try {
       foundryRes = await createFoundryStreamResponse({
@@ -761,6 +791,7 @@ export async function POST(req: Request) {
         agentName,
         messages,
         conversationId: externalConversation,
+        onConversationCreated: scope ? (id) => rememberTrialConversation(id, scope) : undefined,
         responseHeaders,
         activityDetail,
         signal: req.signal,
