@@ -88,6 +88,13 @@ jobs:
           uv run --frozen --no-sync ruff check \
             digibase/src digibot/src digigraph/src digiquant/src \
             digisearch/src digitrace/src digidev tests
+      # `make doc-check`: every relative link in docs/, the root docs, the module
+      # AGENTS.md/CLAUDE.md files and the DIGI*.md pages must resolve. Nothing ran
+      # it before (#402) — the pre-split `docs.yml` was deleted and the light job
+      # only described it in a comment — so six broken references reached develop
+      # (#394). python3 and git only; no install needed.
+      - name: Doc links
+        run: python3 scripts/check_doc_links.py
       - name: Private terms
         env:
           R0_PRIVATE_TERMS: ${{ secrets.R0_PRIVATE_TERMS }}

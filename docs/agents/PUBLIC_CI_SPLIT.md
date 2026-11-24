@@ -16,7 +16,7 @@ Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.
 | Old (pre-split Public CI job) | Forgejo light | GitHub full |
 |---|---|---|
 | `scope` | `scope` | `scope` |
-| `lint` | `lint` (+ cheap `check_example_credentials.py`) | `lint` |
+| `lint` | `lint` (+ cheap `check_example_credentials.py`, `check_doc_links.py`) | `lint` (+ `check_doc_links.py`) |
 | `secrets` (gitleaks + PII + example-credential) | — (example-credential only, in lint) | `secrets` |
 | `unit` (full) | — | `unit` |
 | _(new)_ `unit-affected` | `unit-affected` via `scripts/ci/unit_affected.py` (fail-closed map) | — |
@@ -25,7 +25,10 @@ Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.
 | `licence` | — | `licence` |
 | `gate` | `gate` (light aggregate) | `gate` (full) |
 
-Nothing was deleted: every pre-split check still runs on the GitHub full suite (or, for example-credential, also on light lint).
+Nothing was deleted: every pre-split check still runs on the GitHub full suite (or, for
+example-credential, only on light lint). The doc-link check was the exception — the pre-split
+`docs.yml` was deleted and nothing replaced it, so it ran nowhere until #402 gave it a step in
+both lint jobs.
 
 ## unit-affected
 
