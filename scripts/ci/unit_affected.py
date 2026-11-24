@@ -67,6 +67,9 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("config/contract/generated/compose.env", ("tests/scripts",)),
     # Root Makefile: its test targets are guarded by tests/scripts (#280).
     ("Makefile", ("tests/scripts",)),
+    # tests/scripts/test_gitignore_knowledge_policy.py asserts .gitignore's
+    # confidential-data and scratch rules, so an edit there is not docs-only.
+    (".gitignore", ("tests/scripts",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
     # No Python unit suites here: the JS apps and packages are covered by the
     # web lane's own CI, and the stack config is exercised by tests/config on
