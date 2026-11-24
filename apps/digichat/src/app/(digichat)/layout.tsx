@@ -42,10 +42,9 @@ const defaultMetadata: Metadata = {
 };
 
 export function generateMetadata(): Metadata {
-  const favicon = deployChrome()?.favicon;
-  return favicon
-    ? { ...defaultMetadata, icons: { icon: [{ url: p(favicon) }] } }
-    : defaultMetadata;
+  // A deployment favicon is emitted once, by the layout's <head> below. Passing
+  // it through `icons` as well made the browser end up with two identical tags.
+  return deployChrome()?.favicon ? { ...defaultMetadata, icons: null } : defaultMetadata;
 }
 
 // Pre-paint companion to the shared themeInitScript: mirror [data-theme] onto
@@ -97,7 +96,7 @@ export default async function RootLayout({
           frame. The embed route's own pin scripts run later, in <body>. */}
       <head>
         <script id="digichat-theme-init" dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        {chrome?.favicon ? null : (
+        {chrome?.favicon ? <link rel="icon" href={p(chrome.favicon)} /> : (
           <script id="digichat-favicon-theme" dangerouslySetInnerHTML={{ __html: faviconInit }} />
         )}
         <script
