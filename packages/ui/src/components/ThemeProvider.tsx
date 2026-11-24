@@ -26,6 +26,7 @@ import {
   applyDocumentTheme,
   matchThemeStep,
   nextThemeStep,
+  readDocumentDefaultTheme,
   readPaintedTheme,
   readThemeState,
   PALETTE_STORAGE_KEY,
@@ -173,8 +174,10 @@ export function ThemeProvider({
     const mq = matchMedia("(prefers-color-scheme: light)");
     const onOS = () => {
       // As before this provider existed: a stored mode means a choice was
-      // made, so the OS does not override it.
+      // made, so the OS does not override it. A deployment that pins a default
+      // mode (data-theme-default) also ignores OS flips until the user picks.
       if (readThemeState().preference !== "auto") return;
+      if (readDocumentDefaultTheme() !== null) return;
       // Repaint only; the OS changing is not a choice to store.
       setResolved(
         applyDocumentTheme("auto", readPaintedTheme().palette, undefined, { persist: false }),

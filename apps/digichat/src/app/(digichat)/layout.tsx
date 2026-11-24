@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { fontVariables } from "@/app/fonts";
 import "./globals.css";
 import { faviconThemeScript, themeInitScript } from "@digithings-ai/ui";
+import { themeColorFor } from "@digithings-ai/ui/theme";
 import { p } from "@/lib/base-path";
 import { PUBLIC_ORIGIN } from "@/lib/public-origin";
 import { auth } from "@/auth";
@@ -63,6 +64,43 @@ function deployChrome() {
   }
 }
 
+/**
+ * Pre-paint override for deployments with a fixed theme allowlist (e.g.
+ * DataTap trials): when the visitor has no stored `dt-theme`, paint the
+ * deployment's configured mode and palette instead of following the OS dark
+ * scheme. An explicit stored `dt-theme` choice still persists.
+ */
+function buildFixedDefaultThemeScript(
+  defaultMode: "light" | "dark",
+  defaultPalette: string | undefined,
+): string {
+  const pal = defaultPalette && defaultPalette !== "default" ? defaultPalette : "default";
+  const lightColor = themeColorFor(pal, "light");
+  const darkColor = themeColorFor(pal, "dark");
+  return (
+    "try{" +
+    "var e=document.documentElement;" +
+    "var s=localStorage.getItem('dt-theme');" +
+    "var t=(s==='light'||s==='dark')?s:" +
+    JSON.stringify(defaultMode) +
+    ";" +
+    "e.setAttribute('data-theme',t);" +
+    (pal !== "default"
+      ? "var p=localStorage.getItem('dt-palette');" +
+        "if(!p||p==='default'){e.setAttribute('data-palette'," +
+        JSON.stringify(pal) +
+        ");}"
+      : "") +
+    "var m=document.querySelector('meta[name=\"theme-color\"]');" +
+    "if(m){m.setAttribute('content',t==='light'?" +
+    JSON.stringify(lightColor) +
+    ":" +
+    JSON.stringify(darkColor) +
+    ");}" +
+    "}catch(err){}"
+  );
+}
+
 export default async function RootLayout({
   children,
 }: Readonly<{
@@ -74,6 +112,10 @@ export default async function RootLayout({
     !!process.env.DIGICHAT_LOCAL_AUTH_KEY?.trim();
   const chrome = deployChrome();
   const theme = chrome?.theme === "light" ? "light" : "dark";
+  const hasFixedDefaultTheme = Boolean(chrome?.themes?.length);
+  const fixedDefaultThemeScript = hasFixedDefaultTheme
+    ? buildFixedDefaultThemeScript(theme, chrome?.palette)
+    : null;
   // data-theme + className are the SSR/no-JS defaults from chrome.theme;
   // themeInitScript may re-point from dt-theme / prefers-color-scheme.
   // suppressHydrationWarning: those scripts legitimately flip this element's
@@ -82,6 +124,7 @@ export default async function RootLayout({
     <html
       lang="en"
       data-theme={theme}
+      {...(hasFixedDefaultTheme ? { "data-theme-default": theme } : {})}
       suppressHydrationWarning
       className={`${fontVariables} ${theme === "light" ? "light" : "dark"} h-full antialiased`}
     >
@@ -99,6 +142,12 @@ export default async function RootLayout({
         {chrome?.favicon ? <link rel="icon" href={p(chrome.favicon)} /> : (
           <script id="digichat-favicon-theme" dangerouslySetInnerHTML={{ __html: faviconInit }} />
         )}
+        {fixedDefaultThemeScript ? (
+          <script
+            id="digichat-theme-default"
+            dangerouslySetInnerHTML={{ __html: fixedDefaultThemeScript }}
+          />
+        ) : null}
         <script
           id="digichat-theme-class-sync"
           dangerouslySetInnerHTML={{ __html: themeClassSyncScript }}
