@@ -65,6 +65,7 @@ import {
 } from "@/components/stock/embed-mcp-flow";
 import {
   applyThemePick,
+  allowedThemeSteps,
   buildProductSlashCommands,
   currentThemeState,
   previewThemePick,
@@ -96,7 +97,7 @@ import {
 import { listenMcpOAuthResult, startMcpOAuth } from "@/components/stock/embed-mcp-oauth";
 import { THINKING_MODES, VIEW_MODES } from "@/lib/view-modes";
 import { TRACE_DENSITIES, TRACE_DENSITY_LABELS } from "@digithings-ai/ui/chat/trace-spacing";
-import { matchThemeStep, themeCycle } from "@digithings-ai/ui/theme";
+import { matchThemeStep } from "@digithings-ai/ui/theme";
 
 export type ComposerMenuKind =
   | "settings"
@@ -814,6 +815,13 @@ export function EmbedComposerMenu({
         .filter((command) => !(privateOn && command.id === "export"))
         .map((command) => {
           const node = NODE_BY_ID[command.id];
+          const prefs = committedChatPrefs(api);
+          const checks: Record<string, boolean | undefined> = {
+            toolbar: prefs.toolbar,
+            scrollbar: prefs.scrollbars === "always",
+            private: privateOn,
+          };
+          const checked = api.trialCommands ? checks[command.id] : undefined;
           const draft = node ? paneDraftForId(command.id) : null;
           const look = slashRowPreview(command.id, committedChatPrefs(api));
           return {
@@ -823,6 +831,7 @@ export function EmbedComposerMenu({
             ...(look ? { preview: { kind: "prefs" as const, patch: look } } : {}),
             ...(command.description ? { detail: command.description } : {}),
             ...(draft ? { insert: draft } : {}),
+            ...(checked !== undefined ? { checked, commits: true } : {}),
             activate: node
               ? () => {
                   if (api.composerDraftBound && draft) api.setComposerDraft?.(draft);
@@ -830,6 +839,7 @@ export function EmbedComposerMenu({
                 }
               : () => {
                   command.execute();
+                  if (checked !== undefined) return;
                   if (api.composerDraftBound) api.setComposerDraft?.("");
                   onClose();
                 },
@@ -1106,10 +1116,12 @@ export function EmbedComposerMenu({
     // still the chosen theme.
     const state = themeBase ?? currentThemeState(api);
     const current = matchThemeStep(state.preference, state.palette, state.resolved);
-    return themeCycle().map((step) => ({
+    return allowedThemeSteps(api.themes).map((step) => ({
       id: step.id,
       label: slashName(`theme ${step.palette} ${step.mode}`),
-      value: step.label,
+      value: api.themes && step.palette === "datatap"
+        ? (step.mode === "light" ? "DataTap Light" : "DataTap Dark")
+        : step.label,
       checked: current.id === step.id,
       exclusive: true,
       insert: slashName(`theme ${step.palette} ${step.mode}`),
@@ -2198,31 +2210,35 @@ export function EmbedComposerMenu({
           ) : null}
           {view === "help" ? (
             <div className="flex flex-col gap-2 px-3 py-2 text-xs leading-relaxed" data-embed-help>
-              <p className="text-ink-mute">
-                Ask about tenantb policies, procedures and help articles, search internal notes, or
-                check live support tickets.
-              </p>
-              <div className="flex flex-col gap-1">
-                <span className="text-ink-mute text-[11px] uppercase tracking-wide">
-                  Try asking
-                </span>
-                <span>How do I raise a support ticket?</span>
-                <span>What is our data retention policy?</span>
-                <span>Summarise my open support tickets.</span>
-              </div>
+              {!api.contactEmail ? (
+                <>
+                  <p className="text-ink-mute">
+                    Ask about tenantb policies, procedures and help articles, search internal notes, or
+                    check live support tickets.
+                  </p>
+                  <div className="flex flex-col gap-1">
+                    <span className="text-ink-mute text-[11px] uppercase tracking-wide">Try asking</span>
+                    <span>How do I raise a support ticket?</span>
+                    <span>What is our data retention policy?</span>
+                    <span>Summarise my open support tickets.</span>
+                  </div>
+                </>
+              ) : null}
               <div className="flex flex-col gap-1">
                 <span className="text-ink-mute text-[11px] uppercase tracking-wide">
                   Commands
                 </span>
                 <span className="font-mono">
-                  /models · /language · /tools · /mcp · /settings · /theme · /new
+                  {api.contactEmail
+                    ? mainRows.map((row) => row.label).join(" · ")
+                    : "/models · /language · /tools · /mcp · /settings · /theme · /new"}
                 </span>
               </div>
               <span className="text-ink-mute">Enter sends · Shift+Enter adds a line</span>
               <span>
                 Need a person?{" "}
-                <a className="underline underline-offset-2" href="mailto:contact@digithings.ai">
-                  contact@digithings.ai
+                <a className="underline underline-offset-2" href={`mailto:${api.contactEmail ?? "contact@digithings.ai"}`}>
+                  {api.contactEmail ?? "contact@digithings.ai"}
                 </a>
               </span>
             </div>

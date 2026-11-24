@@ -236,6 +236,7 @@ function HomeStockClientSingle({
 }) {
   const sessionKey = userId ? `app:${userId}` : "app:anon";
   const redoRef = useRef<() => void>(() => {});
+  const runtimeRef = useRef<AssistantRuntime | null>(null);
   // REF-2882 DoD 4: this shell has no session store, so the panel opens in its
   // "no session" state rather than silently listing nothing.
   const [artifactsOpen, setArtifactsOpen] = useState(false);
@@ -246,8 +247,10 @@ function HomeStockClientSingle({
     deps: { ...PREFS_DEPS, onOpenArtifacts: openArtifacts },
     sessionKey,
     hasSessions: false,
-    hasArtifacts: true,
-    newThread: () => {},
+    hasArtifacts: clientConfig.features.artifacts !== false,
+    newThread: () => {
+      if (trialId) void runtimeRef.current?.threads.switchToNewThread();
+    },
     redo: () => {
       redoRef.current();
     },
@@ -267,6 +270,10 @@ function HomeStockClientSingle({
     undefined,
     trialId,
   );
+  useEffect(() => {
+    runtimeRef.current = runtime;
+    return () => { runtimeRef.current = null; };
+  }, [runtime]);
 
   const mode = clientConfig.chrome.mode;
 
@@ -282,20 +289,27 @@ function HomeStockClientSingle({
       >
         <SiteRails mode={mode} skin={clientConfig.chrome.skin} />
         <PresentationFrame mode={mode} clientConfig={clientConfig}>
-          <ProductStockShell
-            runtime={runtime}
-            clientConfig={clientConfig}
-            persistence="none"
-            sessionKey={sessionKey}
-            headerSlot={null}
-            onWebSearchChange={prefs.setWebSearch}
-          />
+          <div className="flex h-full min-h-0 w-full flex-1">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <ProductStockShell
+                runtime={runtime}
+                clientConfig={clientConfig}
+                persistence="none"
+                sessionKey={sessionKey}
+                headerSlot={null}
+                onWebSearchChange={prefs.setWebSearch}
+              />
+            </div>
+            {clientConfig.features.artifacts !== false ? (
+                <ArtifactsPanel
+                  conversationId={null}
+                  open={artifactsOpen}
+                  onClose={() => setArtifactsOpen(false)}
+                />
+            ) : null}
+          </div>
         </PresentationFrame>
-        <ArtifactsPanel
-          conversationId={null}
-          open={artifactsOpen}
-          onClose={() => setArtifactsOpen(false)}
-        />
+
       </div>
     </StockChatPrefsHost>
   );
@@ -326,8 +340,10 @@ function HomeStockClientMemory({
     deps: { ...PREFS_DEPS, onOpenArtifacts: openArtifacts },
     sessionKey,
     hasSessions: true,
-    hasArtifacts: true,
-    newThread: () => {},
+    hasArtifacts: clientConfig.features.artifacts !== false,
+    newThread: () => {
+      if (trialId) void runtimeRef.current?.threads.switchToNewThread();
+    },
     redo: () => {
       const mainId = runtimeRef.current?.threads.getState().mainThreadId;
       if (!mainId) return;
@@ -408,21 +424,28 @@ function HomeStockClientMemory({
       >
         <SiteRails mode={mode} skin={clientConfig.chrome.skin} />
         <PresentationFrame mode={mode} clientConfig={clientConfig}>
-          <ProductStockShell
-            runtime={runtime}
-            clientConfig={clientConfig}
-            persistence="memory"
-            sessionKey={sessionKey}
-            sideSlot={<MemoryThreadListSidebar />}
-            headerSlot={null}
-            onWebSearchChange={prefs.setWebSearch}
-          />
+          <div className="flex h-full min-h-0 w-full flex-1">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <ProductStockShell
+                runtime={runtime}
+                clientConfig={clientConfig}
+                persistence="memory"
+                sessionKey={sessionKey}
+                sideSlot={<MemoryThreadListSidebar />}
+                headerSlot={null}
+                onWebSearchChange={prefs.setWebSearch}
+              />
+            </div>
+            {clientConfig.features.artifacts !== false ? (
+                <ArtifactsPanel
+                  conversationId={artifactsConversation}
+                  open={artifactsConversation !== null}
+                  onClose={() => setArtifactsConversation(null)}
+                />
+            ) : null}
+          </div>
         </PresentationFrame>
-        <ArtifactsPanel
-          conversationId={artifactsConversation}
-          open={artifactsConversation !== null}
-          onClose={() => setArtifactsConversation(null)}
-        />
+
       </div>
     </StockChatPrefsHost>
   );

@@ -60,6 +60,7 @@ import {
 
 export type DigichatClientFeatures = {
   attachments: boolean;
+  artifacts?: boolean;
   dictation: boolean;
   speech: boolean;
   view: ViewMode;
@@ -87,6 +88,8 @@ export type DigichatClientChrome = {
   scroll: { mode: "follow" | "free" };
   skin: ThreadSkin;
   title?: string;
+  contactEmail?: string;
+  themes?: string[];
   /** Omitted keeps the house backend label; empty string hides the badge. */
   providerLabel?: string;
   /** Foundry agent slot. Omitted keeps the default wording; empty string hides it. */
@@ -299,6 +302,8 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
       scroll: { mode: dep.chrome.scroll?.mode ?? "follow" },
       skin: dep.chrome.skin ?? DEFAULT_THREAD_SKIN,
       title: dep.chrome.title,
+      ...(dep.chrome.contactEmail ? { contactEmail: dep.chrome.contactEmail } : {}),
+      ...(dep.chrome.themes ? { themes: dep.chrome.themes } : {}),
       providerLabel: dep.chrome.providerLabel,
       ...(dep.chrome.agentLabel !== undefined ? { agentLabel: dep.chrome.agentLabel } : {}),
       welcome: welcomeTitle(dep.chrome.welcome),

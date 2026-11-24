@@ -65,6 +65,10 @@ export type StockChatPrefsConfig = {
   scroll?: { mode: "follow" | "free" };
   tenantAllowsWeb: boolean;
   showByok: boolean;
+  contactEmail?: string;
+  themes?: readonly string[];
+  /** The stateless trial command surface. */
+  trialCommands?: boolean;
   /**
    * The backend that serves this chat, as a display label. The host owns
    * the provider vocabulary; absent means unknown.
@@ -401,6 +405,9 @@ export function useStockChatPrefs({
       undo: () => {},
       redo,
       toolControl: config.toolControl,
+      contactEmail: config.contactEmail,
+      themes: config.themes,
+      trialCommands: config.trialCommands,
       paletteQuery,
       setComposerDraft,
       bindComposerDraft,
@@ -442,6 +449,9 @@ export function useStockChatPrefs({
       deps.defaultLanguageCode,
       deps.onOpenSessions,
       config.toolControl,
+      config.contactEmail,
+      config.themes,
+      config.trialCommands,
       config.availableModels,
       paletteQuery,
       setComposerDraft,

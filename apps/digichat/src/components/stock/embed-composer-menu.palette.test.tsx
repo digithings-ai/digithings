@@ -81,6 +81,33 @@ describe("composer palette sync", () => {
     document.body.replaceChildren();
   });
 
+  it("toggles the trial scrollbar preference without closing the menu", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const api = prefs({ trialCommands: true });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="settings" onClose={onClose} />
+      </EmbedChatPrefsProvider>,
+    );
+    await user.click(screen.getByRole("menuitemcheckbox", { name: /scrollbar/i }));
+    expect(api.setScrollbars).toHaveBeenCalledWith("auto");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("lists only the deployment themes when an allowlist is configured", () => {
+    const api = prefs({ themes: ["datatap-light", "datatap-dark"] });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const rows = screen.getAllByRole("menuitemradio");
+    expect(rows).toHaveLength(2);
+    expect(screen.getByRole("menuitemradio", { name: /datatap light/i })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /datatap dark/i })).toBeTruthy();
+  });
+
   it("flips scroll follow/free from the main palette, naming the state it switches to", async () => {
     const user = userEvent.setup();
     const api = prefs();

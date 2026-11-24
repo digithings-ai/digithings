@@ -131,6 +131,8 @@ export function toStockChatPrefsConfig(
     catalog: clientConfig.tools.catalog,
     servers: clientConfig.mcp.servers,
     defaultLanguage: clientConfig.chrome.defaultLanguage,
+    contactEmail: clientConfig.chrome.contactEmail,
+    themes: clientConfig.chrome.themes,
     defaultModel: clientConfig.models.default,
     availableModels: clientConfig.models.available,
     modelPicker: clientConfig.models.picker,
@@ -177,6 +179,7 @@ export function withTrialAgentSurface(
 ): StockChatPrefsConfig {
   return {
     ...config,
+    trialCommands: true,
     showContextMeter: contextMeterEnabled(clientConfig.gate.showContextMeter, clientConfig.slug),
     agentLabel: agentSlotLabel(
       clientConfig.backendType,

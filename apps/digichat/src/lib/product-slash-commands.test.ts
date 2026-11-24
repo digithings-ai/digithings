@@ -148,6 +148,19 @@ describe("catalogForceTool", () => {
 });
 
 describe("buildProductSlashCommands", () => {
+  it("offers languages only inside the trial language submenu", () => {
+    const rows = buildProductSlashCommands(api({ trialCommands: true }));
+    expect(rows.map((row) => row.id)).toContain("language");
+    expect(rows.map((row) => row.id)).not.toContain("dutch");
+  });
+
+  it("keeps trial reset commands and hides unsupported undo, copy and compact", () => {
+    const rows = buildProductSlashCommands(api({ trialCommands: true }));
+    const ids = rows.map((row) => row.id);
+    expect(ids).toEqual(expect.arrayContaining(["new", "clear"]));
+    for (const id of ["undo", "copy", "compact"]) expect(ids).not.toContain(id);
+  });
+
   it("includes catalog tools, mcp, models, and featured languages without per-row icons", () => {
     const cmds = buildProductSlashCommands(api({ allowUserMcp: true }));
     const ids = cmds.map((c) => c.id);

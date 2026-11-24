@@ -224,6 +224,15 @@ describe("/theme", () => {
     expect(localStorage.getItem("dt-palette")).toBeNull();
   });
 
+  it("applies only an allowed theme from typed commands", () => {
+    const prefs = api({ themes: ["datatap-light", "datatap-dark"] });
+    executeSlashDef(theme!, "dracula dark", prefs);
+    expect(localStorage.getItem("dt-palette")).toBeNull();
+    executeSlashDef(theme!, "dark", prefs);
+    expect(localStorage.getItem("dt-palette")).toBe("datatap");
+    expect(localStorage.getItem("dt-theme")).toBe("dark");
+  });
+
   it("hides the command and ignores it when the embed pins the theme", () => {
     const openTheme = vi.fn();
     const locked = api({ themeLocked: true, openTheme });

@@ -353,6 +353,10 @@ export type EmbedChatPrefsApi = {
    * app leaves this unset.
    */
   themeLocked?: boolean;
+  contactEmail?: string;
+  themes?: readonly string[];
+  /** The stateless trial command surface. */
+  trialCommands?: boolean;
   /**
    * Model ids this chat offers (the picker's list). The model's
    * session_set_model is checked against it, so a pick the server would

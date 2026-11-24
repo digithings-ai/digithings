@@ -168,7 +168,7 @@ export function useSkinSlashPalette({
       ...prefs,
       newThread: () => {
         prefs.newThread();
-        aui.threads.switchToNewThread();
+        if (!prefs.trialCommands) aui.threads.switchToNewThread();
       },
     };
   }, [prefs, aui]);
@@ -356,7 +356,9 @@ export function useSkinSlashPalette({
         }
         if (action.kind === "run") {
           event.preventDefault();
-          if (action.command.id === "copy") copyExport.copy();
+          if (action.command.id === "copy") {
+            if (!slashPrefs.trialCommands) copyExport.copy();
+          }
           else if (action.command.id === "export") {
             applyExportSlash(action.arg, document, {
               html: () => copyExport.exportConversation("html"),

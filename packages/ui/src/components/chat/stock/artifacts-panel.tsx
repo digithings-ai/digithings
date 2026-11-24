@@ -161,7 +161,7 @@ export function ArtifactsPanel({
 
   return (
     <div
-      className="aui-artifacts-panel border-hair bg-surface-2 fixed inset-y-0 end-0 z-50 flex w-full max-w-sm flex-col border-s"
+      className="aui-artifacts-panel border-hair bg-background flex w-1/2 max-w-sm shrink-0 flex-col border-s"
       data-artifacts-panel=""
       role="dialog"
       aria-label="Session artifacts"

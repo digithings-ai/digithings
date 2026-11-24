@@ -269,6 +269,12 @@ export const ChromeSchema = z
     skin: ThreadSkinInputSchema.default(DEFAULT_THREAD_SKIN),
     launcher: LauncherSchema.optional(),
     title: z.string().optional(),
+    contactEmail: z.string().email().optional(),
+    favicon: z.string().regex(/^\/icons\/[a-z0-9][a-z0-9._-]*\.(?:svg|ico|png)$/i).optional(),
+    themes: z.array(z.string().refine((value) => {
+      const match = /^(.*)-(light|dark)$/.exec(value);
+      return !!match && (match[1] === "default" || isPaletteId(match[1]));
+    }, "unknown theme")).min(1).optional(),
     /**
      * Name shown in the composer toolbar for the running backend. Omitted
      * keeps the house label; an empty string hides the badge (white-label
@@ -394,6 +400,7 @@ export const FeaturesSchema = z.preprocess(
        * `models.allowPicker` in new configs.
        */
       modelPicker: z.boolean().default(false),
+      artifacts: z.boolean().optional(),
       branchPicker: z.boolean().default(true),
       pageContext: PageContextModeSchema.default("visible"),
       /**

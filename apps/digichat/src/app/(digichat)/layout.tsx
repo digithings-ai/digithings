@@ -18,7 +18,7 @@ const faviconInit = faviconThemeScript({
   touchLight: p("/icons/digi-app-touch-light.png"),
 });
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
   // Absolute og:image / twitter:image (see lib/public-origin.ts).
   metadataBase: PUBLIC_ORIGIN,
   title: "digichat · digithings",
@@ -41,6 +41,13 @@ export const metadata: Metadata = {
   },
 };
 
+export function generateMetadata(): Metadata {
+  const favicon = deployChrome()?.favicon;
+  return favicon
+    ? { ...defaultMetadata, icons: { icon: [{ url: p(favicon) }] } }
+    : defaultMetadata;
+}
+
 // Pre-paint companion to the shared themeInitScript: mirror [data-theme] onto
 // the .dark/.light classes, because the Tailwind `dark:` variant
 // (@custom-variant in globals.css) and the /embed wrapper key off classes.
@@ -49,13 +56,11 @@ export const metadata: Metadata = {
 const themeClassSyncScript =
   "try{var e=document.documentElement,l=e.getAttribute('data-theme')==='light';e.classList.toggle('light',l);e.classList.toggle('dark',!l)}catch(t){}";
 
-function deployChromeTheme(): "dark" | "light" {
+function deployChrome() {
   try {
-    return getPrimaryDeployment(getDigichatConfig())?.chrome.theme === "light"
-      ? "light"
-      : "dark";
+    return getPrimaryDeployment(getDigichatConfig())?.chrome;
   } catch {
-    return "dark";
+    return undefined;
   }
 }
 
@@ -68,7 +73,8 @@ export default async function RootLayout({
   const localBootstrapEnabled =
     process.env.NODE_ENV !== "production" &&
     !!process.env.DIGICHAT_LOCAL_AUTH_KEY?.trim();
-  const theme = deployChromeTheme();
+  const chrome = deployChrome();
+  const theme = chrome?.theme === "light" ? "light" : "dark";
   // data-theme + className are the SSR/no-JS defaults from chrome.theme;
   // themeInitScript may re-point from dt-theme / prefers-color-scheme.
   // suppressHydrationWarning: those scripts legitimately flip this element's
@@ -91,7 +97,9 @@ export default async function RootLayout({
           frame. The embed route's own pin scripts run later, in <body>. */}
       <head>
         <script id="digichat-theme-init" dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <script id="digichat-favicon-theme" dangerouslySetInnerHTML={{ __html: faviconInit }} />
+        {chrome?.favicon ? null : (
+          <script id="digichat-favicon-theme" dangerouslySetInnerHTML={{ __html: faviconInit }} />
+        )}
         <script
           id="digichat-theme-class-sync"
           dangerouslySetInnerHTML={{ __html: themeClassSyncScript }}
