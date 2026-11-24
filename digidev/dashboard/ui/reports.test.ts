@@ -221,8 +221,10 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // listed. Matching is at element level — each text node's exact trimmed text
 // (whitespace runs collapsed, nothing else changed) and the five attributes that
 // put a string in front of a reader (alt, title, aria-label, value,
-// placeholder). There is no token splitting, no capitalisation rule and no
-// structural exception list.
+// placeholder). An iframe's srcdoc is markup rather than a string, so its value
+// is parsed and that SAME extraction runs over it, frame inside frame, until a
+// depth cap that fails the test instead of stopping. There is no token
+// splitting, no capitalisation rule and no structural exception list.
 //
 // The hole this replaces is exactly why there is no token allowlist. Two shapes
 // passed the old guard on head 9096f9cb9d: `<p>Next plc</p>` inside the sample
@@ -377,7 +379,71 @@ const VACUOUS_REASON = /^(n\/?a|todo|tbd|reason|because|sample|text|content|boil
 // included: an id in data-id is not rendered sample content.
 const SAMPLE_ATTRS = ['alt', 'title', 'aria-label', 'value', 'placeholder'];
 
+// `srcdoc` is the one attribute whose value is not a string but a whole document
+// the browser renders. It is therefore not extracted as a string: the value is
+// parsed and the SAME extraction runs over it, so a declared-string failure, a
+// missing declaration and the denylist all apply to it with no second list.
+const SRCDOC_ATTR =
+  /(?:^|\s)srcdoc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
+
+// A frame inside a frame is still one rendered page, so recursion is bounded
+// rather than unbounded. Hitting the cap FAILS the test (see extract below):
+// stopping quietly at the cap would be an escape hatch for anything nested
+// deeper, which is the whole class of hole this guard exists to close. Plain
+// markup nests only twice (a double-quoted srcdoc can hold a single-quoted one,
+// and no further), and deeper nesting written with entities such as &quot;
+// extracts as one opaque string that is still undeclared and still fails, so the
+// cap is defence in depth: it is proven by lowering it in a mutation, not by a
+// fixture.
+const MAX_SRCDOC_DEPTH = 4;
+
 type SampleString = { value: string; line: number };
+type Token = { text: string; index: number };
+
+// Tokens of an HTML fragment: text runs and tags. The tag scan is quote-aware so
+// a '>' inside a quoted attribute value does not end the tag — srcdoc's value is
+// markup, so a naive <[^>]*> scan would cut the tag at the first inner '>' and
+// read the rest of the value as if it were page text. Comments and entities are
+// left exactly as written: an escaped spelling is a different string, not a safe
+// one (the entity test below depends on that).
+const tokens = (src: string): Token[] => {
+  const out: Token[] = [];
+  let i = 0;
+  while (i < src.length) {
+    if (src[i] !== '<') {
+      const next = src.indexOf('<', i);
+      const end = next === -1 ? src.length : next;
+      out.push({ text: src.slice(i, end), index: i });
+      i = end;
+      continue;
+    }
+    let j = i + 1;
+    let quote = '';
+    let afterEq = false;
+    while (j < src.length) {
+      const c = src[j];
+      if (quote) {
+        if (c === quote) quote = '';
+      } else if (c === '>') {
+        j += 1;
+        break;
+      } else if (c === '=') {
+        afterEq = true;
+      } else if (c === '"' || c === "'") {
+        // A quote only opens a value directly after '=', so an apostrophe in
+        // unquoted text cannot swallow the rest of the document.
+        if (afterEq) quote = c;
+        afterEq = false;
+      } else if (!/\s/.test(c)) {
+        afterEq = false;
+      }
+      j += 1;
+    }
+    out.push({ text: src.slice(i, j), index: i });
+    i = j;
+  }
+  return out;
+};
 
 // Every string the sample region of `file` renders, in document order, with the
 // page line it comes from so a failure names file:line. `source` is the page text
@@ -413,28 +479,47 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
   const region = html
     .slice(start, close)
     .replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '));
-  const lineAt = (offset: number): number => html.slice(0, start + offset).split('\n').length;
+  // Absolute page offsets, so a string inside a nested frame still reports the
+  // line of the page a reader would open.
+  const lineAt = (abs: number): number => html.slice(0, abs).split('\n').length;
   const out: SampleString[] = [];
-  const record = (raw: string, offset: number): void => {
+  const record = (raw: string, abs: number): void => {
     // Exact trimmed text: whitespace runs become one space, every other
     // character is compared as rendered. A name is not made safe by wrapping the
     // line, and an entity spelling is simply a different, undeclared string.
     const value = raw.replace(/\s+/g, ' ').trim();
-    if (value) out.push({ value, line: lineAt(offset) });
+    if (value) out.push({ value, line: lineAt(abs) });
   };
   const attrRe = new RegExp(
     `\\b(${SAMPLE_ATTRS.join('|')})\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>` + '`' + `]+))`,
     'gi',
   );
-  for (const m of region.matchAll(/<[^>]*>|[^<]+/g)) {
-    if (!m[0].startsWith('<')) {
-      record(m[0], m.index!);
-      continue;
+  // One extraction, applied at every level. `depth` counts frames, not elements:
+  // the page is 0, its srcdoc is 1, that frame's srcdoc is 2. Past the cap the
+  // guard fails instead of returning a partial list, because a silent stop is an
+  // escape hatch for exactly the content that renders to a reader.
+  const extract = (src: string, base: number, depth: number): void => {
+    for (const tok of tokens(src)) {
+      if (!tok.text.startsWith('<')) {
+        record(tok.text, base + tok.index);
+        continue;
+      }
+      for (const a of tok.text.matchAll(attrRe)) {
+        record(a[2] ?? a[3] ?? a[4] ?? '', base + tok.index + a.index!);
+      }
+      const sd = SRCDOC_ATTR.exec(tok.text);
+      if (!sd) continue;
+      const inner = sd[1] ?? sd[2] ?? sd[3] ?? '';
+      if (!inner.trim()) continue;
+      expect(
+        depth + 1,
+        `${file}:${lineAt(base + tok.index + sd.index)}: srcdoc nested deeper than ` +
+          `${MAX_SRCDOC_DEPTH} frames — raise MAX_SRCDOC_DEPTH deliberately, do not skip the frame`,
+      ).toBeLessThanOrEqual(MAX_SRCDOC_DEPTH);
+      extract(inner, base + tok.index + sd.index!, depth + 1);
     }
-    for (const a of m[0].matchAll(attrRe)) {
-      record(a[2] ?? a[3] ?? a[4] ?? '', m.index! + a.index!);
-    }
-  }
+  };
+  extract(region, start, 0);
   return out;
 };
 
@@ -498,6 +583,64 @@ describe('the fictional samples are declared exactly, not token-allowlisted', ()
         expect(entry.reason.trim(), `${file}: "${entry.text}" reason is vacuous`).not.toMatch(VACUOUS_REASON);
       }
     }
+  });
+
+  // Every injection here adds one element inside the marked region of the real
+  // page, so the guard is driven by the same mutation a reader would see.
+  const inject = (markup: string): string => {
+    const html = read(PAGE);
+    const injected = html.replace('</main>', `  ${markup}\n</main>`);
+    expect(injected, 'injection point missing').not.toBe(html);
+    return injected;
+  };
+
+  // No committed fixture page carries an iframe today, so without this fixture
+  // the srcdoc branch would be present but never executed — and a path no test
+  // runs is not a guard. Both strings are already declared, so this proves the
+  // frame's content is EXTRACTED (a rejection alone would not).
+  it('extracts text and named attributes from an iframe srcdoc, not just the frame tag', () => {
+    const injected = inject(
+      `<iframe srcdoc="<p>Shipped today</p><img alt='Example track'>"></iframe>`,
+    );
+    const strings = sampleStrings('ui/reports.html', injected).map((s) => s.value);
+    expect(strings, 'srcdoc text node not extracted').toContain('Shipped today');
+    expect(strings, 'srcdoc attribute not extracted').toContain('Example track');
+    expect(describeUndeclared(undeclaredStrings('ui/reports.html', injected))).toBe('');
+  });
+
+  // srcdoc is rendered as a page: the name is in no outer text node and in no
+  // attribute a reader sees, so nothing but extracting the frame finds it. Both
+  // spellings are here because only the escaped one passed the old guard.
+  it('rejects a real company name placed in an iframe srcdoc', () => {
+    for (const markup of [
+      `<iframe srcdoc="Next plc"></iframe>`,
+      `<iframe srcdoc="&lt;p&gt;Next plc&lt;/p&gt;"></iframe>`,
+    ]) {
+      const failures = undeclaredStrings('ui/reports.html', inject(markup));
+      expect(describeUndeclared(failures), `a name in srcdoc must not pass: ${markup}`).toContain(
+        'Next plc',
+      );
+    }
+  });
+
+  it('rejects an undeclared lower-case word inside srcdoc text', () => {
+    const failures = undeclaredStrings(
+      'ui/reports.html',
+      inject(`<iframe srcdoc="<p>A fictional line about sequoia work</p>"></iframe>`),
+    );
+    expect(describeUndeclared(failures), 'a lower-case real word in srcdoc must not pass').toContain(
+      'sequoia',
+    );
+  });
+
+  it('reaches a name in a frame nested two srcdoc levels deep', () => {
+    const injected = inject(
+      `<iframe srcdoc="<iframe srcdoc='<p>Next plc</p>'></iframe>"></iframe>`,
+    );
+    const failures = undeclaredStrings('ui/reports.html', injected);
+    expect(describeUndeclared(failures), 'a nested frame must not hide a name').toContain(
+      'Next plc',
+    );
   });
 
   // Two shapes that passed the token allowlist on head 9096f9cb9d, where a
