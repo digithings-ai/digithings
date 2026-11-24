@@ -39,7 +39,7 @@ Not verified: the separate skills prompt (`npx skills add mickadesign/fluid-func
 | Primitives | Radix **or Base UI** flavours | Base UI first (`@base-ui/react`), Radix in one file | **aligned** — take the `base/` flavour |
 | Styling | cva + Tailwind tokens | cva + clsx + tailwind-merge | same |
 | Motion | `motion/react` v12, springs | `motion` v12 via `src/motion/primitives.tsx` | **same library, different rules** |
-| Type | Inter variable **with the `opsz` axis** | `--font-stack-sans: var(--font-sans-face, "Inter")` | same face, **missing `opsz`** |
+| Type | Inter variable **with the `opsz` axis** | Geist Mono alone — `--font-sans` is aliased to `--font-stack-mono` | **different face** — ours is mono, so their `opsz` trick has no job here |
 | Distribution | shadcn CLI, `@/` alias, `--overwrite` | own package layout, `src/styles/*.css` | **incompatible install path** |
 
 Two consequences:
@@ -56,7 +56,7 @@ Four of their "System" pages address gaps that are ours, and none of them is a c
 1. **Fluid hover** — one `useFluidHover` hook plus one moving highlight element per list. Each row registers its rect; the highlight springs between rows on pointer move, `nearest` mode lights the closest row so padding and gaps never go dark, and `gapClick` routes a dead-space click to the lit row. Rows read a shared `activeStore` so a pointer move re-renders two rows, not the list. **We have no equivalent**: `grep` finds the word "fluid" only in prose. This is the single most transferable idea in the library — it is what makes their menus feel unlike shadcn.
 2. **An eight-level surface ladder.** Ours has two (`--surface`, `--surface-2`). Theirs is `Elevated`, which reads the current substrate from context, computes `min(substrate + offset, 8)` and re-provides it, so a popover inside a dialog keeps climbing instead of re-declaring its elevation; `shadowLevel` pins the shadow so a dropdown does not get heavier the deeper it nests. Our 2-level ladder is the reason our nested dialogs/sheets/selects currently all sit on the same plane.
 3. **A two-step size ladder** — 36px default, 28px compact, across buttons, inputs, selects, tabs, table rows, banner, card, chat. One `SizeProvider` pins a subtree; `useSize()` returns a *type-scale map* (gap, control, text, icon px), so compact is a full scale swap and not just a shorter box. We have per-component sizes and no shared ladder.
-4. **Reflow-free weight animation.** Labels change weight without changing width — which needs Inter loaded with `opsz` as well as `wght`. We already use Inter; we do not load `opsz`. Cheap to adopt, and it is what makes their hover states settle rather than twitch.
+4. **Reflow-free weight animation.** Labels change weight without changing width. They get this by loading Inter with `opsz` as well as `wght`. **We get it for free and differently:** our face is Geist Mono, where every glyph has the same advance width, so a weight change cannot reflow a label no matter which axes are loaded. Nothing to adopt — it is a property of being monospaced. (An earlier revision of this note claimed "we already use Inter, we do not load `opsz`". That was wrong: no digiweb surface paints Inter. See hard rule 2 in `design-memory.md`.)
 
 ---
 
@@ -84,10 +84,11 @@ Scope: digithings (site + console), digiquant (fintech app), DigiDev dashboard (
 
 ## 5. What I would take, in order, if Chris wants any of it
 
-1. **`opsz` on Inter** — one line in the font loader, no component risk, unlocks weight animation everywhere.
-2. **The fluid-hover primitive** — one hook + one highlight element, retrofitted onto our existing menus, command palette and table rows. No new component, large perceived-quality change. Needs a token decision (springs added next to our durations).
-3. **Surface ladder 2 → 8** — the change with the widest blast radius. It alters every nested popover/dialog/sheet, so it needs its own spec and a visual round, not a port.
-4. **One vertical slice, not ten components** — Calendar + DatePicker behind a real digiquant period selector, or ColorPicker behind the dashboard theme tool. One slice proves the port discipline (tokens, springs, notice) before anyone ports the rest.
+*Withdrawn: "`opsz` on Inter". It rested on the claim that we already load Inter. We do not — no digiweb surface paints it, and `--font-sans` is aliased to the mono stack. On a monospaced face a weight change cannot reflow, so the benefit it promised is already ours. Corrected 2026-11-24.*
+
+1. **The fluid-hover primitive** — one hook + one highlight element, retrofitted onto our existing menus, command palette and table rows. No new component, large perceived-quality change. Needs a token decision (springs added next to our durations).
+2. **Surface ladder 2 → 8** — the change with the widest blast radius. It alters every nested popover/dialog/sheet, so it needs its own spec and a visual round, not a port.
+3. **One vertical slice, not ten components** — Calendar + DatePicker behind a real digiquant period selector, or ColorPicker behind the dashboard theme tool. One slice proves the port discipline (tokens, springs, notice) before anyone ports the rest.
 
 ## 6. What this does **not** authorise
 
@@ -120,6 +121,7 @@ All captured 2026-11-24 02:11–02:14Z, headless Chromium, 1440×900 viewport, f
 
 - Licence read from the GitHub API and the raw `LICENSE` file, not from site copy — the site itself does not state a licence.
 - Component docs read as Markdown (`/docs/<name>.md`), which the site serves deliberately for this purpose; props and mechanisms in §4 come from those pages, not from the screenshots.
-- Our own gap list comes from an inventory of `packages/ui` at `/Users/chrisstefan/Code/digithings/packages/ui` (v0.3.0, 111 exports / 34 families). **Note:** `@digithings-ai/ui` lives in the **digithings** monorepo, not in `digithings-web` — a check of the export surface, not of intent.
+- Our own gap list comes from an inventory of `packages/ui` (v0.3.0, 111 exports / 34 families). **Note:** `@digithings-ai/ui` lives in the **digithings** monorepo, not in `digithings-web` — a check of the export surface, not of intent.
 - The site's bot protection (Cloudflare) returned `403 This request was blocked` on two of the first captures and once on retry; those two were re-captured with content assertions until each page's own heading was present, so no blocked-page screenshot ships here. Every other capture was verified by page title.
-- **Not verified:** the skills repo's licence (separate from the component repo); whether their Base UI flavour's peer ranges match ours exactly; and our own font loader's current axes — I read the token default (`Inter`) but did not open the app-level `next/font` call.
+- **Checked 2026-11-24, the earlier negative resolved:** I read the token default and then the app-level `next/font` calls. `apps/digiweb/app/layout.tsx` loads Geist via `geist/font/*` plus seven specimen faces for the live type switcher — **no Inter**. `packages/ui/design/tokens.css` aliases `--font-sans` to `--font-stack-mono`. Inter *is* still loaded on three digichat route groups (`(digichat)`, `(baseline)`, `(devkit)`), which is a conformance bug against the Geist-Mono-only rule, filed as digithings#370, not something this note introduces.
+- **Still not verified:** the skills repo's licence (separate from the component repo) and whether their Base UI flavour's peer ranges match ours exactly.

@@ -13,6 +13,21 @@ Stats: 56 resources mapped · 27 in the core stack, all free · 2 connected unpa
 - **Near-black note (now superseded):** the map records that Anthropic frontend-design and Impeccable flag near-black + one accent + mono labels as "AI tells", and that the digithings near-black look was deliberate, so every taste skill must read our taste.md first. Chris's 2026-11-23 pure-grounds direction (`#000`/`#fff`) supersedes the near-black preference — taste.md must be updated in the tokens PR, not treated as a generic-tell correction.
 - **Adapt, never clone:** our tokens, Geist Mono, lowercase digi* names, official logos only; never a source's palette or hero.
 
+## Hard rules — read before any port
+1. **Never run a registry CLI against `packages/ui`.** `npx shadcn add …` writes to
+   `@/components/ui/*`, and `--overwrite` **replaces same-named files**. We ship
+   same-named `button`, `dialog`, `select`, `tabs` and eight more, so a single
+   `--overwrite` deletes our Button. Read the registry source and port it by
+   hand into our layout — no CLI, no `@/` alias, no `components.json`.
+2. **The face is Geist Mono, alone.** A source built on Inter, Geist Sans or a
+   custom sans is not a type match: take its layout, density and motion, never
+   its family. `tokens.css` aliases `--font-sans` to the mono stack; there is no
+   second face on any surface.
+3. **Ports carry their notice.** The mechanism is under DECISION (one
+   `THIRD_PARTY_NOTICES` in the `@digithings-ai/ui` tarball plus a header on each
+   ported file). Do not port third-party source until it is answered; our own
+   code needs no per-file header.
+
 ## Core stack (free first) — what to reach for by job
 1. **Brand source of truth:** our own DESIGN.md (google-labs-code format) + taste.md, built from the Linear, Vercel, x.ai and OpenCode DESIGN.md files in awesome-design-md + the brand kit. (This `library/` directory is that file tree.)
 2. **Reference intake:** awesome-design-md, CodeRef (~1,900 DESIGN.md library, coderef.xyz/design-md), getdesign.md, recent.design (ex-Godly), Land-book, Saaspo dark-mode pages, Arche dark landing pages, Component Gallery, design.how directories (90 systems / 40 UI libs / 17 icon sets) — captured with Playwright into `refs/`.
@@ -54,8 +69,8 @@ https://www.fluidfunctionalism.com/ · https://github.com/mickadesign/fluid-func
 Full note: [`refs/fluidfunctionalism.md`](refs/fluidfunctionalism.md). The 14 screenshots are not committed; §7 of that note records the capture command and where the captures live.
 
 - **Licence: MIT**, Copyright (c) 2026 Micka Touillaud — read from the GitHub API and the raw `LICENSE`, not site copy (the site states none). **Direct porting and commercial use are permitted.** The condition: the copyright + permission notice must ship in copies and substantial portions, i.e. a `NOTICE`/third-party file **inside the published `@digithings-ai/ui` tarball** plus a header on ported files. Our "root LICENSE is enough, no per-file headers" rule covers our own Apache-2.0 code and does not cover third-party MIT source — decided before anyone ports, not after.
-- **Fit:** Tailwind v4 (same), Base UI flavour (ours is Base UI first — take the `base/` flavour), `motion` v12 (same library, springs vs our durations), Inter (same face — we do not load the `opsz` axis).
-- **Do not install it with the shadcn CLI.** `--overwrite` replaces same-named files and our `button`, `dialog`, `select`, `tabs` + 8 more are same-named. Port by reading source.
+- **Fit:** Tailwind v4 (same), Base UI flavour (ours is Base UI first — take the `base/` flavour), `motion` v12 (same library, springs vs our durations). **Type is not a fit:** their body face is Inter with an `opsz` axis; ours is Geist Mono alone (`--font-sans` aliases the mono stack). Take their layout and motion, not their family — and note that on a monospaced face a weight change cannot reflow, so the `opsz` trick they need is unnecessary here.
+- **Do not install it with the shadcn CLI.** `--overwrite` replaces same-named files and our `button`, `dialog`, `select`, `tabs` + 8 more are same-named. Port by reading source. (Hard rule 1 above; the checklist enforces it.)
 - **Worth more than the ten components is the system:** the fluid-hover primitive (one highlight element springing between rows, `nearest` so gaps never go dark — we have no equivalent), an 8-level surface ladder against our 2, a 36/28 size ladder against none, and reflow-free weight animation that needs only `opsz`.
 - Ten components mapped to named gaps: Sidebar, ColorPicker, Calendar, DatePicker, Combobox, Banner, DataTable, InputGroup, AskUserQuestions, Accordion — highest value Sidebar / ColorPicker / Calendar+DatePicker.
 - **Reference only. No UI change, no dependency, no CLI run, nothing touched in `packages/ui`** without a DECISION.

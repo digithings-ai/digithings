@@ -25,7 +25,7 @@ Three consequences, stated plainly because they are the part people skip:
 | We own | We never own |
 |---|---|
 | Tokens (`packages/ui/design/tokens.css`, `motion.json`) | Component internals: focus traps, roving focus, collision handling, ARIA wiring |
-| Type: Geist Mono, Inter stack, scale and weight rules | A date grid, a virtualiser, a table sort model |
+| Type: Geist Mono alone, scale and weight rules | A date grid, a virtualiser, a table sort model |
 | Grounds (`#000` / `#fff`), surface ladder, accent budget | Drag maths, ranges, keyboard cell navigation |
 | Motion budget and the ease/spring vocabulary | Spring solver, enter/exit orchestration library |
 | `taste.md`, the "still forbidden" list | Icon paths (use the official file) |

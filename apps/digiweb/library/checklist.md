@@ -5,6 +5,7 @@
 - [ ] The source's licence was read, not assumed, and recorded in `design-memory.md`'s Library index; ported source carries its notice (see `need-to-source.md` §6.2).
 - [ ] The adaptation is token-level only (colour, radius, space, type, motion). Any rewrite of a sourced component's internals means the wrong source was chosen.
 - [ ] The source version or commit is pinned in the lock file.
+- [ ] **No registry CLI was run against this repo.** No `npx shadcn add …`, no `components.json`, no `@/components/ui/*` output. `--overwrite` replaces same-named files and we ship same-named `button`, `dialog`, `select`, `tabs` + 8 more — a CLI run is a data-loss event, not an install. Port by reading the registry source (`design-memory.md`, hard rule 1).
 
 ## Brand
 - [ ] Product names exactly as the profile spells them (digithings: all lowercase).

@@ -26,8 +26,9 @@ Dark and light are both defined; the names are stable across the two.
 --hair          rgba(255,255,255,.12) / rgba(0,0,0,.10)
 --ink           #ECEEF0 / #14181B
 --ink-soft  --ink-mute                meta and micro-caps
---font-stack-mono                     Geist Mono — chrome, display, numbers
---font-stack-sans                     Inter — body copy only
+--font-stack-mono                     Geist Mono — the only face: chrome, display, body, numbers
+--font-stack-sans                     legacy fallback — survives for surfaces that still set
+                                      --font-sans-face; no surface here paints with it
 ```
 
 Motion is in the same file (`--ease`, `--duration-*`); its budget is in
@@ -38,8 +39,18 @@ Motion is in the same file (`--ease`, `--duration-*`); its budget is in
 1. **A hex in a component is a bug.** If the value you want is missing, add it
    to `tokens.css` with a name — do not inline it.
 2. **Zero radius, one hairline, no shadow.** Depth is `--hair`, never a blur.
-3. **Type is mono-first.** Chrome, labels and numbers are `--font-stack-mono`;
-   body copy is the one place Inter appears. Display weight stays 400.
+3. **One face: Geist Mono.** Chrome, labels, numbers *and body copy* are
+   `--font-stack-mono`; `tokens.css` aliases `--font-sans` to it, so there is no
+   second family to justify. Display weight stays 400 — size carries the
+   hierarchy. A second face in a diff is the bug, not a style choice.
+   *The one exception, and it is not a precedent:* `app/layout.tsx` loads seven
+   specimen faces (Fraunces, the IBM Plex trio, Newsreader, JetBrains Mono,
+   Bricolage) for the type-suite switcher. The default suite keeps the surface
+   on Geist Mono (`app/globals.css` pins all three font tokens to it), but
+   `components/type-store.ts` sets `--font-sans` / `--font-display` /
+   `--font-mono` inline while a non-default suite is active, and the choice
+   persists. That is a specimen control on the design site, not a licence to
+   paint another family on a product surface.
 4. **Numbers are tabular.** Anything that can change width is
    `font-variant-numeric: tabular-nums`.
 5. **Colour is money, and state.** Green and red mean a number moved; the
