@@ -44,7 +44,7 @@ Licence values below and in the index were read from the package registry or rep
 
 ## 4. Lookup table — need → first choice → fallback
 
-This table is the canonical version. **Fluid Functionalism appears nowhere in it** — Chris ruled it reference-only on 2026-11-24 (no port, no dependency, no CLI run); its write-up and screenshots stay in `design-memory.md` §B and [`refs/fluidfunctionalism.md`](./refs/fluidfunctionalism.md) as a map of our gaps, not a shopping list.
+This table is the canonical version. [`component-sourcing-lookup.png`](./component-sourcing-lookup.png) is the same rows rendered as one sheet — for a glance, a brief or a PR body; if the two disagree, this table is right. **Fluid Functionalism appears nowhere in it** — Chris ruled it reference-only on 2026-11-24 (no port, no dependency, no CLI run); its write-up and screenshots stay in `design-memory.md` §B and [`refs/fluidfunctionalism.md`](./refs/fluidfunctionalism.md) as a map of our gaps, not a shopping list.
 
 | Component need | First choice | Fallback | Never |
 |---|---|---|---|

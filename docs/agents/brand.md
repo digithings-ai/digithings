@@ -24,6 +24,14 @@ with a live witness and a specimen in the real tile grammar. `/foundations` is t
 `/components` the kit index, and `/rtl` the direction proof. Read it before restyling a surface, and
 change it only by changing the live code it documents.
 
+**Read [`packages/ui/design-library/README.md`](../../packages/ui/design-library/README.md)
+before adding or restyling a component.** It is the one-page entry point; the
+details load on demand. The standing rule is **source components, don't build
+them** — the need → source lookup is
+[`component-sourcing.md`](../../packages/ui/design-library/component-sourcing.md)
+(one-page sheet: `component-sourcing-lookup.png`). Every UI brief names its
+sources and every UI PR body carries a `Sourced from:` line.
+
 The backlog of elements still to absorb is
 [`docs/design/live-ui-inventory.md`](../design/live-ui-inventory.md) — every shipped surface, with
 what digiweb already carries marked. And pointer cursors are kit-level here: an app-local `cursor-*`

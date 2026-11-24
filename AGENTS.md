@@ -22,6 +22,7 @@ Both adapters are generated from `agents.yml` + `agents/sources/` by
 | Commands, services, ports | [`docs/agents/commands.md`](docs/agents/commands.md) | running anything |
 | Naming | [`docs/agents/naming.md`](docs/agents/naming.md) | prose, docs, commits, PRs |
 | Brand and design | [`docs/agents/brand.md`](docs/agents/brand.md) | a mark or a surface |
+| Design library — what to source, how | [`packages/ui/design-library/README.md`](packages/ui/design-library/README.md) | any UI work, or picking a component |
 | Direction (vision / roadmap) | [`README.md`](README.md), [`docs/`](docs/) | choosing what to build next |
 
 ## Working mode and seats
