@@ -119,6 +119,10 @@ export function resolveEmbedSeededTenant(
   return { seeded: seededCfg, urlTheme };
 }
 
+const LOCAL_COMPACTION_BACKENDS: ReadonlySet<DigichatClientConfig["backendType"]> = new Set([
+  "digigraph", "openai-completions", "openai-responses", "anthropic", "google-vertex",
+]);
+
 /**
  * Narrow prefs config shared by the two StockChatPrefsHost call sites
  * (home-stock-client Single/Memory and baseline-client). Previously two
@@ -133,8 +137,12 @@ export function toStockChatPrefsConfig(
     defaultLanguage: clientConfig.chrome.defaultLanguage,
     contactEmail: clientConfig.chrome.contactEmail,
     themes: clientConfig.chrome.themes,
-    localCompaction: clientConfig.features.localCompaction === true &&
-      clientConfig.chrome.skin === "digichat" && clientConfig.backendType === "digigraph",
+    // On by default wherever the client resends the whole thread. Foundry and
+    // the thread-owning protocols keep their history server-side, so a local
+    // cut there would only change what is drawn. `false` opts a deployment out.
+    localCompaction: clientConfig.features.localCompaction !== false &&
+      clientConfig.chrome.skin === "digichat" &&
+      LOCAL_COMPACTION_BACKENDS.has(clientConfig.backendType),
     defaultModel: clientConfig.models.default,
     availableModels: clientConfig.models.available,
     modelPicker: clientConfig.models.picker,

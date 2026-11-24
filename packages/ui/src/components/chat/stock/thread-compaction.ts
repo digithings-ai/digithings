@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const COMPACTION_PROGRESS_MS = 200;
+// Long enough for the progress step to be seen; the cut itself is instant.
+const COMPACTION_PROGRESS_MS = 700;
 
 /** Keep the on-screen transcript and send only turns after its latest divider. */
 export function useThreadCompaction(enabled: boolean | undefined) {

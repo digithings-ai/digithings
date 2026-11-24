@@ -2172,7 +2172,7 @@ part-driven vs chrome-driven is indexed in digiweb
 | `chrome.favicon` | local `/icons/…` path | Tab icon for the primary deployment. Omit for the house icons. |
 | `chrome.themes` | list of palette-mode IDs | Limits the theme menu and typed theme selections. Omit for the full palette cycle. |
 | `features.artifacts` | bool | Set false to hide the product chat’s artifact command and panel. Omit for the existing product default. |
-| `features.localCompaction` | bool | Opt in on product digigraph chats using the digichat skin. `/compact` retains the transcript and starts subsequent requests after a local divider. Stateless Foundry trials hide the command. |
+| `features.localCompaction` | bool | On by default for digichat-skin deployments whose backend resends the whole thread (`digigraph`, `openai-completions`, `openai-responses`, `anthropic`, `google-vertex`); `false` opts out. `/compact` shows a "Compacting…" step, then a labelled divider. It posts no summary and triggers no reply. Later requests send only the turns after the divider, and the transcript above it stays on screen, dimmed. The cut is session-local, so a reload resends the full history. Foundry (trials included) and the thread-owning protocols hide the command because their history lives server-side. |
 | `features.attachments` | bool | Default **true** (composer attach). Product / tenant / dashboard YAML set false. |
 | `gate.showLanguageSelector` | bool | Reserved; language chrome is not mounted on the stock baseline |
 | `cli.enabled` | bool (default `false`) | Documents / gates the Ink CLI (see below) |
