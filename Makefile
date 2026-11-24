@@ -89,6 +89,25 @@ test-e2e:
 doc-check:
 	python3 scripts/check_doc_links.py
 
+# The `secrets` job in .github/workflows/public-ci.yml, run by hand: the same
+# scanner, the same config, and the same range a pull request is scanned over
+# (the commits your branch adds, not the repository's whole history — other
+# branches' old commits are not what your push publishes).
+# BASE is the branch you are based on; `make secrets-scan BASE=local/develop`
+# for a checkout whose remote is not `origin`.
+BASE ?= origin/develop
+secrets-scan:
+	@command -v gitleaks >/dev/null 2>&1 || { \
+	  echo "gitleaks not installed. Install with:  brew install gitleaks  (or: go install github.com/gitleaks/gitleaks/v8@latest)"; \
+	  exit 127; \
+	}
+	@git rev-parse --verify --quiet "$(BASE)^{commit}" >/dev/null || { \
+	  echo "BASE=$(BASE) does not resolve to a commit, so the range would be empty and the scan would pass without looking at anything. Set BASE to the branch you are based on."; \
+	  exit 2; \
+	}
+	gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-banner \
+	  --log-opts="--no-merges $(BASE)..HEAD"
+
 # digidev quality gate over the staged diff (requires a prior review record).
 review-gate:
 	python3 .digidev/gate.py

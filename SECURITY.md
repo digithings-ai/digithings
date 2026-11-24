@@ -164,31 +164,15 @@ checksum (supply-chain hardening), and the job fails on any finding.
   commit range. Configuration lives at [`.gitleaks.toml`](.gitleaks.toml) and
   extends the default ruleset (AWS, GCP, Azure, GitHub, generic API keys,
   PEM private keys, JWTs).
-- **Local reproduction.** `make secrets-scan` runs the same config against
-  the working tree. Install gitleaks via `brew install gitleaks` or
-  `go install github.com/gitleaks/gitleaks/v8@latest`.
-- **Local pre-push guard.** `make hooks-install` installs
-  `scripts/hooks/pre-push.sh`, which runs the same config over the commits a
-  push would add. When `gitleaks` or `.gitleaks.toml` is unavailable the hook
-  **refuses the push** instead of skipping the scan: the GitHub workflow covers
-  pull requests and pushes to `main` only, so a topic-branch push would
-  otherwise leave unscanned. The installer asks the same question before it replaces the hook:
-  with no `gitleaks` on `PATH` it refuses and leaves the installed hook alone,
-  because `make agents-init` reinstalls this shared hook on every start and a
-  generator must not be what turns a machine that cannot scan into one that
-  cannot push. `PRE_PUSH_SKIP_GITLEAKS=1` skips the scan for one push and prints
-  the refs it did not scan — for synthetic fixtures and machines that cannot
-  install the binary, not for a push you believe is clean.
-- **Secret-list drift.** `make secrets-audit` matches every `secrets.*` read under
-  `.github/` against each level a name can live at — repo secret, repo variable, org
-  secret, environment secret — and reports `dead` (a repo secret nothing reads),
-  `not repo-level` (defined at another level), `unresolved` (defined nowhere, so Actions
-  substitutes an empty string), `repo-over-org` (defined at both, where the repo copy
-  silently wins) and `env-over-repo` (defined at both, where a job that declares that
-  environment reads the environment copy). `--strict` exits non-zero on `dead`;
-  `--strict-unresolved` does the same for `unresolved`. Both refuse to pass when a level
-  could not be read. Passing `--secrets-file` keeps the whole run offline. It is a local
-  check, not a CI gate.
+- **Local reproduction.** `make secrets-scan` runs the same scanner and config
+  over the commits your branch adds over `BASE` (default `origin/develop`) —
+  the range the pull-request lane scans, so it finds what that lane would find
+  and not what other branches' old commits carry. Install gitleaks via
+  `brew install gitleaks` or `go install github.com/gitleaks/gitleaks/v8@latest`.
+- **No client-side hook.** This repository ships no pre-push hook, so a push
+  is not scanned locally and the scan happens when the branch becomes a pull
+  request. Run `make secrets-scan` yourself before pushing a branch you are
+  unsure about; it is the same scanner and config the job uses.
 - **Allowlist policy.** Top-level and `docs/**/*.md` markdown, and
   `scripts/claude-hooks/fixtures/` are allowlisted because they only contain
   placeholder values, fake/ephemeral fixtures, or vendor-published example

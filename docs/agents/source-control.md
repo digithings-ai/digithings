@@ -105,8 +105,9 @@ branches from the fetched remote base, and refuses a `module/*` base that is
 behind `develop`. `WORKTREE_TASK_OFFLINE=1` and
 `WORKTREE_TASK_ALLOW_STALE_MODULE=1` are loud detours.
 
-Branch names must match [`BRANCHING.md`](../../BRANCHING.md), enforced by
-`scripts/hooks/pre-push.sh` (`make hooks-install`).
+Branch names must follow [`BRANCHING.md`](../../BRANCHING.md). Nothing in this
+repository blocks a push on the name, so a name that misses is fixed before the
+merge.
 
 ## Merging
 

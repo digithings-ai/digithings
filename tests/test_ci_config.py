@@ -171,6 +171,46 @@ def test_the_light_lint_job_does_not_sync_the_workspace() -> None:
     )
 
 
+def _makefile_recipe(target: str) -> str:
+    lines = (REPO_ROOT / "Makefile").read_text(encoding="utf-8").splitlines()
+    start = lines.index(f"{target}:")
+    recipe = []
+    for line in lines[start + 1 :]:
+        if not line.startswith("\t"):
+            break
+        recipe.append(line.strip())
+    return " ".join(recipe)
+
+
+def test_secrets_scan_target_mirrors_the_ci_scan() -> None:
+    # `make secrets-scan` exists to answer the question the `secrets` job asks
+    # (#414): same scanner, same config, same commit range. If it drifts - a
+    # different config, or the whole history instead of the pull-request range -
+    # a green local run stops meaning anything.
+    recipe = _makefile_recipe("secrets-scan")
+    assert "--config .gitleaks.toml" in recipe, recipe
+    data = yaml.safe_load(
+        (REPO_ROOT / ".github/workflows/public-ci.yml").read_text(encoding="utf-8")
+    )
+    runs = [
+        step["run"]
+        for step in data["jobs"]["secrets"]["steps"]
+        if isinstance(step, dict) and isinstance(step.get("run"), str)
+    ]
+    ci = next(run for run in runs if "gitleaks detect" in run)
+    assert "--no-merges" in ci and "..HEAD" in ci, f"the CI PR lane is a range: {ci}"
+    assert "--no-merges" in recipe and "..HEAD" in recipe, recipe
+
+
+def test_secrets_scan_refuses_a_base_it_cannot_resolve() -> None:
+    # Measured while writing #414: with an unparsable BASE, gitleaks logs
+    # "stderr is not empty", scans 0 commits and exits 0, so the target printed
+    # "no leaks found" for a typo. It has to resolve BASE itself and stop.
+    recipe = _makefile_recipe("secrets-scan")
+    assert "git rev-parse --verify" in recipe, recipe
+    assert "exit 2" in recipe, recipe
+
+
 def test_doc_check_target_runs_the_script_ci_runs() -> None:
     # The Makefile target and the CI steps must invoke the same script, or
     # `make doc-check` green stops meaning "CI will be green".
