@@ -365,7 +365,7 @@ export function App() {
       : ["digivoice not reachable"];
     content.push(...cardLines("Hotkeys (read-only docs)", body, pane));
     content.push({ text: "", tone: "ink" });
-    content.push({ text: "  Hotkeys live in digivoice/hammerspoon/, not the package.", tone: "mute" });
+    content.push({ text: "  Hotkeys ship inside the package (data/hammerspoon/); nothing imports them.", tone: "mute" });
   } else if (ui.screen === "hardware") {
     content.push(headingLine("Hardware recommendations", pane));
     content.push({ text: `  ${setup?.hardware.pointer ?? "See epic #4939 / CHR-853 — catalog not rebuilt here."}`, tone: "soft" });

@@ -503,7 +503,7 @@ DigiVoice ids in `dt-palette`. The existing light/dark toggle advances one
 stop: default dark, default light, then each palette in dark and then light.
 `/theme` is one entry in the existing slash list and uses that same list.
 The tables are generated from
-`digivoice/hammerspoon/theme_registry.json` by
+`digivoice/src/digivoice/data/hammerspoon/theme_registry.json` by
 `scripts/generate_platform_palettes.py` (`packages/ui/design/palettes.css`,
 `palette-registry.ts`, `themeInit.ts`). `default` leaves `tokens.css` in
 charge. The dashboard keeps its own provider and never writes `dt-palette`.
