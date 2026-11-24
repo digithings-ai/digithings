@@ -620,6 +620,9 @@ export function EmbedComposerMenu({
 
   const [view, setView] = useState<MenuView>(() => initialView(kind));
   const [cursor, setCursor] = useState(0);
+  const [hoveredDetailId, setHoveredDetailId] = useState<string | null>(null);
+  const [focusedDetailId, setFocusedDetailId] = useState<string | null>(null);
+  const [touchDetailId, setTouchDetailId] = useState<string | null>(null);
   /** The page the cursor was last seeded for; a page change seeds it again. */
   const [seededView, setSeededView] = useState<MenuView | null>(null);
   const [providerPick, setProviderPick] = useState<BYOKProvider>(
@@ -1610,6 +1613,9 @@ export function EmbedComposerMenu({
       if (picked >= 0) seed = picked + 1;
     }
     setCursor(seed);
+    setHoveredDetailId(null);
+    setFocusedDetailId(null);
+    setTouchDetailId(null);
   }
   const filterKey = `${view}\0${paletteFilter}`;
   const [appliedFilter, setAppliedFilter] = useState(filterKey);
@@ -2258,6 +2264,10 @@ export function EmbedComposerMenu({
                 if (row.heading) {
                   return <ComposerMenuHeading key={row.id} label={row.label} value={row.value} />;
                 }
+                const isTouchOnly = () =>
+                  typeof window !== "undefined" &&
+                  typeof window.matchMedia === "function" &&
+                  window.matchMedia("(hover: none)").matches;
                 return (
                   <ComposerMenuRow
                     key={row.id}
@@ -2266,7 +2276,15 @@ export function EmbedComposerMenu({
                     value={row.value}
                     detail={row.detail}
                     detailId={`${menuDescBase}-desc-${index}`}
+                    detailVisible={
+                      row.hoverDetail
+                        ? hoveredDetailId === row.id ||
+                          focusedDetailId === row.id ||
+                          touchDetailId === row.id
+                        : undefined
+                    }
                     plain={row.plain}
+                    tabIndex={row.hoverDetail ? 0 : undefined}
                     selected={index === cursor}
                     checked={row.checked}
                     checkbox={typeof row.checked === "boolean" && (view === "main" || view === "tools")}
@@ -2280,11 +2298,35 @@ export function EmbedComposerMenu({
                     onMouseEnter={() => {
                       if (!api.trialCommands) echoArmed.current = true;
                       setCursor(index);
+                      if (row.hoverDetail) setHoveredDetailId(row.id);
+                    }}
+                    onMouseLeave={() => {
+                      if (row.hoverDetail) {
+                        setHoveredDetailId((cur) => (cur === row.id ? null : cur));
+                      }
+                    }}
+                    onFocus={(event) => {
+                      setCursor(index);
+                      if (row.hoverDetail) {
+                        setFocusedDetailId(row.id);
+                        event.currentTarget.scrollIntoView?.({ block: "nearest" });
+                      }
+                    }}
+                    onBlur={() => {
+                      if (row.hoverDetail) {
+                        setFocusedDetailId((cur) => (cur === row.id ? null : cur));
+                      }
                     }}
                     onPointerDown={(event) => {
                       rowPointer.current = event.pointerType;
                     }}
                     onClick={() => {
+                      if (row.hoverDetail) {
+                        if (rowPointer.current === "touch" || isTouchOnly()) {
+                          setTouchDetailId((cur) => (cur === row.id ? null : row.id));
+                        }
+                        return;
+                      }
                       // The first tap selects a row and exposes its details.
                       if (rowPointer.current === "touch" && index !== cursor &&
                         !(api.trialCommands && row.expanded !== undefined)) {

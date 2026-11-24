@@ -188,7 +188,7 @@ export function ComposerMenuRow({
           aria-describedby={showDetail ? detailId : undefined}
           data-cursor={selected ? "true" : undefined}
           data-slot="composer-menu-row"
-          className="flex w-full cursor-pointer items-center gap-2 px-2 py-1 text-start text-sm outline-none"
+          className="flex w-full cursor-pointer items-center gap-2 px-2 py-1 text-start text-sm outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-current"
           ref={ref as RefObject<HTMLButtonElement>}
         >
           {inner}

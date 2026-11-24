@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { EmbedComposerMenu } from "./embed-composer-menu";
 import {
@@ -219,5 +219,146 @@ describe("read-only tools / MCP rows — Req 1 (no empty dropdown) & Req 3 (full
     expect(body).not.toBeNull();
     expect(body?.className).toMatch(/overflow-y-auto/);
     expect(body?.className).toMatch(/max-h-/);
+  });
+});
+
+describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touch tap, keyboard nav)", () => {
+  beforeEach(mountHost);
+  afterEach(() => {
+    document.body.replaceChildren();
+    vi.restoreAllMocks();
+  });
+
+  it("hides descriptions initially, reveals on hover, wires aria-describedby, and hides on mouse leave", async () => {
+    const user = userEvent.setup();
+    const api = prefs({
+      toolControl: "agent",
+      trialCommands: true,
+      agentSurface: MIXED_SURFACE,
+    });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+
+    const fnRow = screen.getByRole("menuitem", { name: /list_connections/ });
+    expect(screen.queryByText("List configured backup connections.")).toBeNull();
+    expect(fnRow.getAttribute("aria-describedby")).toBeNull();
+
+    await user.hover(fnRow);
+    const desc = screen.getByText("List configured backup connections.");
+    expect(desc).toBeTruthy();
+    expect(fnRow.getAttribute("aria-describedby")).toBe(desc.id);
+
+    await user.unhover(fnRow);
+    expect(screen.queryByText("List configured backup connections.")).toBeNull();
+    expect(fnRow.getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("reveals description on keyboard focus (tabIndex=0) with aria-describedby and hides on blur", () => {
+    const api = prefs({
+      toolControl: "agent",
+      trialCommands: true,
+      agentSurface: MIXED_SURFACE,
+    });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+
+    const builtin = screen.getByRole("menuitem", { name: /web_search_preview/ });
+    expect(builtin.getAttribute("tabindex")).toBe("0");
+    expect(screen.queryByText("Search public web pages for current facts.")).toBeNull();
+
+    fireEvent.focus(builtin);
+    const desc = screen.getByText("Search public web pages for current facts.");
+    expect(desc).toBeTruthy();
+    expect(builtin.getAttribute("aria-describedby")).toBe(desc.id);
+
+    fireEvent.blur(builtin);
+    expect(screen.queryByText("Search public web pages for current facts.")).toBeNull();
+    expect(builtin.getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("does not toggle description on desktop click, but toggles on touch tap when hover is none", async () => {
+    const user = userEvent.setup();
+    const api = prefs({
+      toolControl: "agent",
+      trialCommands: true,
+      agentSurface: MIXED_SURFACE,
+    });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+
+    const fnRow = screen.getByRole("menuitem", { name: /search_content/ });
+    // Desktop click (after mouse leaves) does not stick description open
+    fireEvent.pointerDown(fnRow, { pointerType: "mouse" });
+    fireEvent.click(fnRow);
+    expect(screen.queryByText("Search indexed files across connectors.")).toBeNull();
+
+    // Touch tap toggles description on and off
+    fireEvent.pointerDown(fnRow, { pointerType: "touch" });
+    fireEvent.click(fnRow);
+    expect(screen.getByText("Search indexed files across connectors.")).toBeTruthy();
+
+    fireEvent.pointerDown(fnRow, { pointerType: "touch" });
+    fireEvent.click(fnRow);
+    expect(screen.queryByText("Search indexed files across connectors.")).toBeNull();
+
+    // Also works under matchMedia('(hover: none)')
+    vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+      matches: query === "(hover: none)",
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    await user.click(fnRow);
+    expect(screen.getByText("Search indexed files across connectors.")).toBeTruthy();
+  });
+
+  it("keeps arrow navigation, Left back, and Escape close working with focusable description rows", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const api = prefs({
+      toolControl: "agent",
+      trialCommands: true,
+      paletteFromDraft: true,
+      agentSurface: MIXED_SURFACE,
+    });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="tools" onClose={onClose} />
+      </EmbedChatPrefsProvider>,
+    );
+
+    const rows = Array.from(
+      document.querySelectorAll<HTMLElement>(
+        "[data-embed-composer-menu] [data-slot='composer-menu-row']:not([data-composer-menu-back])",
+      ),
+    );
+    expect(rows[0]?.getAttribute("data-cursor")).toBe("true");
+
+    await user.keyboard("{ArrowDown}");
+    expect(rows[1]?.getAttribute("data-cursor")).toBe("true");
+
+    // Focusing a row syncs cursor without breaking subsequent arrow navigation
+    fireEvent.focus(rows[2]!);
+    expect(rows[2]?.getAttribute("data-cursor")).toBe("true");
+    await user.keyboard("{ArrowDown}");
+    expect(rows[3]?.getAttribute("data-cursor")).toBe("true");
+
+    // Escape still closes the whole menu
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(api.setComposerDraft).toHaveBeenCalledWith("");
   });
 });
