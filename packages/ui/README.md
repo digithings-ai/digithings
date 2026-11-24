@@ -87,4 +87,26 @@ module-level directives (#329) — while `dist/index.js` has none. `react` and
 `react-dom` are peers; `@assistant-ui/react` is a peer because the chat entries
 import it.
 
+Two more settings are needed on a fresh Next.js app, and neither failure names
+its own cause:
+
+- **`moduleResolution: "bundler"`** in `tsconfig.json` (`node16` and `nodenext`
+  also work). The export map has no `main`, so the legacy `node` resolution
+  cannot resolve the subpaths at all.
+- **`declare module "*.css";`** in a `.d.ts` the app includes. Every CSS entry
+  in the subpath map is a side-effect import; without the declaration the build
+  stops with `Cannot find module or type declarations for side-effect import of
+  '@digithings-ai/ui/styles/brand-wordmark.css'`. The package ships its own
+  declaration at `src/components/chat/gallery-thread/css.d.ts`, but nothing in
+  the export map or a `types` field pulls it into a consumer's program, so the
+  app still needs one of its own.
+
+Release QA verified the published `@digithings-ai/ui@0.3.0` tarball in a
+separate environment: installed into an empty Next 15.5.29 / React 19 app,
+`next build` exited 0 with four static pages, and the emitted stylesheet still
+carried `--brand-wordmark`. This was not re-run in this repository. Import the
+export key — `@digithings-ai/ui/styles/brand-wordmark.css` — rather than
+reaching for that path on disk: the key resolves to `./src/styles/…`, and that
+directory does not exist.
+
 Tests: `npm test --workspace @digithings-ai/ui`.
