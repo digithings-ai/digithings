@@ -68,6 +68,15 @@ def allowed(path: str, line: str) -> bool:
     )
 
 
+def scanned_paths() -> list[str]:
+    """Tracked files the check is meant to cover."""
+    return [
+        rel
+        for rel in tracked_files()
+        if not any(part in SKIP_DIRS for part in Path(rel).parts)
+    ]
+
+
 def read_text(rel: str) -> str | None:
     full = ROOT / rel
     try:
@@ -84,11 +93,28 @@ def read_text(rel: str) -> str | None:
         return None
 
 
+def oversized_files() -> list[tuple[int, str]]:
+    """Tracked files the scan cap cannot cover, largest first.
+
+    The cap keeps the scan fast; it must never become a place a legacy key can
+    hide. ``test_no_tracked_file_exceeds_the_scan_cap`` asserts this is empty,
+    so adding a file above the cap fails the check until the file is split or
+    ``MAX_BYTES`` is raised in the same change.
+    """
+    found: list[tuple[int, str]] = []
+    for rel in scanned_paths():
+        try:
+            size = (ROOT / rel).stat().st_size
+        except OSError:
+            continue
+        if size > MAX_BYTES:
+            found.append((size, rel))
+    return sorted(found, reverse=True)
+
+
 def violations() -> list[str]:
     found: list[str] = []
-    for rel in tracked_files():
-        if any(part in SKIP_DIRS for part in Path(rel).parts):
-            continue
+    for rel in scanned_paths():
         text = read_text(rel)
         if text is None:
             continue
@@ -96,6 +122,18 @@ def violations() -> list[str]:
             if PATTERN.search(line) and not allowed(rel, line):
                 found.append(f"{rel}:{number}: {line.strip()[:120]}")
     return found
+
+
+def test_no_tracked_file_exceeds_the_scan_cap() -> None:
+    """A file above the cap would leave the sweep without a result."""
+    oversized = oversized_files()
+    assert not oversized, (
+        f"{len(oversized)} tracked file(s) are larger than the {MAX_BYTES:,}-byte "
+        "scan cap, so the check cannot see inside them. Split the file, or raise "
+        "MAX_BYTES in the same change that adds it and say why in the pull "
+        "request — do not leave it uncovered:\n"
+        + "\n".join(f"{size:>12,} bytes  {rel}" for size, rel in oversized)
+    )
 
 
 def test_no_legacy_issue_keys_outside_the_allowlist() -> None:
