@@ -50,7 +50,9 @@ import {
 } from "@digithings-ai/ui/chat/boot-signal";
 import type { DigichatClientConfig, DigichatClientFeatures } from "@/lib/deploy-config";
 import { DEFAULT_CLIENT_CONFIG } from "@/lib/deploy-config";
-import { applyDeployedPalette } from "@/lib/palette-prefs";
+import { applyDeployedPalette, readEffectiveThemeState } from "@/lib/palette-prefs";
+import { allowedThemeSteps } from "@/lib/product-slash-commands";
+import { applyDocumentTheme } from "@digithings-ai/ui/theme";
 import {
   effectiveReasoningMode,
   effectiveToolCallsMode,
@@ -184,7 +186,13 @@ export function ProductStockShell({
 
   useEffect(() => {
     applyDeployedPalette(cfg.chrome.palette);
-  }, [cfg.chrome.palette]);
+    if (!cfg.chrome.themes || document.documentElement.dataset.themePin === "1") return;
+    const state = readEffectiveThemeState();
+    const steps = allowedThemeSteps(cfg.chrome.themes);
+    if (steps.some(({ palette, mode }) => palette === state.palette && mode === state.resolved)) return;
+    const fallback = steps.find(({ mode }) => mode === state.resolved) ?? steps[0];
+    if (fallback) applyDocumentTheme(fallback.mode, fallback.palette, document, { persist: false });
+  }, [cfg.chrome.palette, cfg.chrome.themes]);
 
   // Boot animation lifecycle: sweep, park after BOOT_MIN_MS, fade, unmount.
   // A document that already settled (soft navigation, warm container) starts

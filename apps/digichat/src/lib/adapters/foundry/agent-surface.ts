@@ -100,7 +100,7 @@ export function summarizeFoundryAgent(agent: unknown, input: SummarizeInput = {}
   const definition = latestDefinition(agent);
   if (!definition) return null;
   const model = displayName(definition.model);
-  const tools: Array<{ kind: string; label: string; detail?: string }> = [];
+  const tools: AgentSurface["tools"][number][] = [];
   const mcp: Array<{ label: string; host?: string; tools: string[] }> = [];
   const rawTools = Array.isArray(definition.tools) ? definition.tools.slice(0, MAX_TOOLS) : [];
   for (const entry of rawTools) {
@@ -126,7 +126,16 @@ export function summarizeFoundryAgent(agent: unknown, input: SummarizeInput = {}
       .filter((domain) => DOMAIN_RE.test(domain))
       .slice(0, MAX_DOMAINS);
     if (domains.length) detail = domains.join(", ");
-    tools.push({ kind: type, label: type, ...(detail ? { detail } : {}) });
+    const fn = type === "function" ? record(tool.function) ?? tool : undefined;
+    const functionName = displayName(fn?.name);
+    const description = displayName(fn?.description ?? tool.description, 1200);
+    tools.push({
+      kind: type,
+      label: type,
+      ...(detail ? { detail } : {}),
+      ...(functionName ? { functionName } : {}),
+      ...(description ? { description } : {}),
+    });
   }
   const ownName = record(agent)?.name;
   const name = [ownName, input.agentName]
@@ -178,7 +187,6 @@ async function enrichMcpSurface(
     const summary = description ?? metadata?.description;
     return {
       ...server,
-      ...(metadata?.name ? { name: metadata.name } : {}),
       ...(summary ? { description: summary } : {}),
       ...(combined ? { functions: combined } : {}),
     };
@@ -267,10 +275,62 @@ function canDiscoverMcp(url: string, target: AgentSurfaceTarget): boolean {
 }
 
 /** The process-wide reader: the dev fixture first, else the live agent. */
-export const readAgentSurface = createAgentSurfaceReader({
+const readCachedAgentSurface = createAgentSurfaceReader({
   getMcpMetadata: async (url, target) =>
     canDiscoverMcp(url, target) ? listMcpMetadata(url) : null,
   getAgent: async (projectEndpoint, agentName) =>
     devAgentFixture(agentName) ??
     (await defaultFoundryAgentClient(projectEndpoint).agents.get(agentName)),
 });
+
+type DisplayFunction = NonNullable<AgentSurface["mcp"][number]["functions"]>[number];
+type ObservedListing = { at: number; functions: DisplayFunction[] };
+const observedListings = new Map<string, Map<string, ObservedListing>>();
+const agentKey = (target: Pick<AgentSurfaceTarget, "projectEndpoint" | "agentName">) =>
+  `${target.projectEndpoint}\n${target.agentName}`;
+
+/** A Foundry-managed MCP connection can list tools without exposing its key. */
+export function rememberFoundryMcpListing(
+  target: Pick<AgentSurfaceTarget, "projectEndpoint" | "agentName">,
+  value: unknown,
+): boolean {
+  const item = record(value);
+  const label = displayName(item?.server_label);
+  if (item?.type !== "mcp_list_tools" || !label || !Array.isArray(item.tools)) return false;
+  const functions = new Map<string, DisplayFunction>();
+  for (const raw of item.tools.slice(0, MAX_MCP_TOOLS)) {
+    const tool = record(raw);
+    const name = displayName(tool?.name);
+    const description = displayName(tool?.description, 1200);
+    if (name) functions.set(name, { name, ...(description ? { description } : {}) });
+  }
+  const key = agentKey(target);
+  const servers = observedListings.get(key) ?? new Map<string, ObservedListing>();
+  if (servers.size >= 8 && !servers.has(label)) return false;
+  servers.set(label, { at: Date.now(), functions: [...functions.values()] });
+  observedListings.delete(key);
+  observedListings.set(key, servers);
+  if (observedListings.size > MAX_CACHED_AGENTS) {
+    const oldest = observedListings.keys().next().value;
+    if (oldest !== undefined) observedListings.delete(oldest);
+  }
+  return true;
+}
+
+export async function readAgentSurface(target: AgentSurfaceTarget): Promise<AgentSurface | null> {
+  const surface = await readCachedAgentSurface(target);
+  if (!surface || !target.discoverMcp) return surface;
+  const observed = observedListings.get(agentKey(target));
+  if (!observed) return surface;
+  return {
+    ...surface,
+    mcp: surface.mcp.map((server) => {
+      const listing = observed.get(server.label);
+      if (!listing || Date.now() - listing.at >= AGENT_SURFACE_TTL_MS) return server;
+      const functions = server.tools.length
+        ? server.tools.map((name) => listing.functions.find((entry) => entry.name === name) ?? { name })
+        : listing.functions;
+      return { ...server, functions };
+    }),
+  };
+}

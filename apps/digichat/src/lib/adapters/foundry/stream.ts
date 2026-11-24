@@ -17,7 +17,7 @@
  * (duplicated answers, duplicated "Searching…" trace) are fixed here from the
  * start rather than ported — see mapFoundryEvent below.
  */
-import { readAgentSurface } from "./agent-surface";
+import { readAgentSurface, rememberFoundryMcpListing } from "./agent-surface";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AIProjectClient } from "@azure/ai-projects";
 import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
@@ -1814,6 +1814,7 @@ export async function createFoundryStreamResponse(opts: {
   readAgentSurface?: typeof readAgentSurface;
   openAIClientFactory?: (projectEndpoint: string) => OpenAIResponsesClientLike;
   responseLanguage?: string;
+  trialMcpDiscovery?: boolean;
   /** Default `send`. Regen/edit mutate Foundry items then create with no new user input (#3475). */
   turnMode?: DigiTurnMode;
   /**
@@ -2136,6 +2137,12 @@ export async function createFoundryStreamResponse(opts: {
           abortCap: () => void,
         ): Promise<"cap" | "done"> => {
           for await (const event of responseStream) {
+            if (
+              opts.trialMcpDiscovery && event.type === "response.output_item.done" &&
+              rememberFoundryMcpListing(opts, (event as OutputItemDoneEvent).item)
+            ) {
+              writer.write({ type: "data-agent-surface-refresh", data: null, transient: true });
+            }
             const sight = toolCap !== undefined ? toolCalls.observe(event) : "ignore";
             if (
               mode === "capped" &&

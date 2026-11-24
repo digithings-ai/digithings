@@ -18,12 +18,16 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type CSSProperties,
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import { createPortal } from "react-dom";
 import { Button, Input, Label } from "@digithings-ai/ui/ui";
+import {
+  ComposerMenuHeading,
+  ComposerMenuRow,
+  ComposerMenuShell,
+  ComposerMenuSuggestion,
+} from "@digithings-ai/ui/chat/composer-menu";
 import {
   EXPORT_CHOICES,
   nextPaletteIndex,
@@ -55,12 +59,9 @@ import {
   MCP_AUTH,
   MCP_ID_RE,
   mcpConfigJson,
-  mcpMenuSummaryFromConfigs,
   mcpStatus,
   mcpStatusLabel,
   parseMcpSeed,
-  serverRowLabel,
-  toolsMenuSummary,
   type SessionMcpConfig,
 } from "@/components/stock/embed-mcp-flow";
 import {
@@ -74,7 +75,6 @@ import {
   tenantLanguageCodes,
   subscribePrivateMode,
 } from "@/lib/product-slash-commands";
-import { languageDisplayName } from "@/lib/languages";
 import {
   byokRequiresModel,
   validateBYOKKey,
@@ -163,6 +163,7 @@ export type MenuRow = {
   branch?: "mid" | "last";
   /** Collapsible provider header: whether its children are shown. */
   expanded?: boolean;
+  showDetail?: boolean;
   /**
    * /models path tree: the rails of the enclosing folders (`│  ` or three
    * spaces each), drawn before the branch glyph of a nested row.
@@ -377,14 +378,6 @@ const THINKING_LABELS: Record<string, string> = {
   open: "Open",
 };
 
-// digichat-local composer menu rows (not the kit DropdownMenu). These carry
-// their own pointer cursor because the kit owns no equivalent row.
-const MCP_SUGGEST_ROW_CLASS =
-  "hover:bg-surface-2/50 flex w-full cursor-pointer items-baseline justify-between gap-4 rounded-none px-3 py-1.5 text-start text-sm outline-none outline-offset-[-1px]"; // canon-allow: digichat-local composer menu; kit owns no equivalent
-
-const MENU_ROW_CLASS =
-  "flex w-full cursor-pointer items-center gap-2 px-2 py-1 text-start text-sm outline-none"; // canon-allow: digichat-local composer menu; kit owns no equivalent
-
 function slashName(id: string): string {
   return id.startsWith("/") ? id : `/${id}`;
 }
@@ -394,60 +387,93 @@ function agentToolLine(tool: AgentSurface["tools"][number]): string {
   return tool.detail ?? "";
 }
 
-type AgentMcpDisclosure = {
+type AgentToolDisclosure = {
   expanded: ReadonlySet<string>;
   toggle: (label: string) => void;
 };
 
-function agentMcpServerRows(
-  server: AgentSurface["mcp"][number],
-  view: "tools" | "mcp",
-  disclosure?: AgentMcpDisclosure,
+type AgentFunction = { name: string; description?: string };
+
+function agentFunctionRows(
+  header: MenuRow,
+  functions: readonly AgentFunction[],
+  disclosure?: AgentToolDisclosure,
 ): MenuRow[] {
-  const functions = server.functions ?? server.tools.map((name) => ({ name, description: undefined }));
-  const expanded = disclosure?.expanded.has(server.label) ?? true;
-  const canExpand = Boolean(disclosure && functions.length);
-  const prefix = `agent-${view}::${server.label}`;
-  const header: MenuRow = {
-    id: prefix,
-    label: server.name ?? server.label,
-    detail: server.description,
-    value: view === "mcp" ? server.host ?? "" :
-      functions.length ? `${functions.length} tool${functions.length === 1 ? "" : "s"}` : "",
-    token: server.name ?? server.label,
-    ...(canExpand ? { expanded } : {}),
-    activate: () => { if (canExpand) disclosure?.toggle(server.label); },
-  };
-  if (!expanded) return [header];
-  return [header, ...functions.map((fn, index): MenuRow => ({
-    id: `${prefix}::${fn.name}`,
+  const expanded = disclosure?.expanded.has(header.id) ?? true;
+  const rows: MenuRow[] = [{
+    ...header,
+    ...(disclosure ? {
+      expanded,
+      activate: () => disclosure.toggle(header.id),
+    } : {}),
+  }];
+  if (!expanded) return rows;
+  if (disclosure && functions.length === 0) {
+    return [...rows, {
+      id: `${header.id}::unavailable`,
+      label: "No functions reported",
+      value: "",
+      heading: true,
+      activate: () => {},
+    }];
+  }
+  return rows.concat(functions.map((fn, index): MenuRow => ({
+    id: `${header.id}::${fn.name}`,
     label: fn.name,
     detail: fn.description,
+    showDetail: Boolean(disclosure),
     branch: index === functions.length - 1 ? "last" : "mid",
     value: "",
     token: fn.name,
     activate: () => {},
-  }))];
+  })));
+}
+
+function agentMcpServerRows(
+  server: AgentSurface["mcp"][number],
+  view: "tools" | "mcp",
+  disclosure?: AgentToolDisclosure,
+): MenuRow[] {
+  const functions = server.functions ?? server.tools.map((name) => ({ name }));
+  return agentFunctionRows({
+    id: `agent-${view}::${server.label}`,
+    label: server.label,
+    detail: server.description,
+    showDetail: Boolean(disclosure),
+    value: view === "mcp" ? server.host ?? "" :
+      functions.length ? `${functions.length} tool${functions.length === 1 ? "" : "s"}` : "",
+    token: server.label,
+    activate: () => {},
+  }, functions, disclosure);
 }
 
 /** The agent owns the tools, so the menu only displays their metadata. */
 export function agentSurfaceToolRows(
   surface: AgentSurface,
-  disclosure?: AgentMcpDisclosure,
+  disclosure?: AgentToolDisclosure,
 ): MenuRow[] {
-  const rows: MenuRow[] = surface.tools.map((tool, i) => ({
-    id: `agent-tools::${tool.kind}::${i}`,
-    label: tool.label,
-    value: agentToolLine(tool),
-    token: tool.label,
-    activate: () => {},
-  }));
+  const rows = surface.tools.flatMap((tool, i) => {
+    const header: MenuRow = {
+      id: `agent-tools::${tool.kind}::${i}`,
+      label: disclosure ? tool.functionName ?? tool.label : tool.label,
+      value: agentToolLine(tool),
+      token: disclosure ? tool.functionName ?? tool.label : tool.label,
+      activate: () => {},
+    };
+    // Foundry exposes each built-in as a single callable tool.
+    return disclosure
+      ? agentFunctionRows(header, [{
+        name: tool.functionName ?? tool.label,
+        description: tool.description ?? tool.detail,
+      }], disclosure)
+      : [header];
+  });
   return rows.concat(surface.mcp.flatMap((server) => agentMcpServerRows(server, "tools", disclosure)));
 }
 
 export function agentSurfaceMcpRows(
   surface: AgentSurface,
-  disclosure?: AgentMcpDisclosure,
+  disclosure?: AgentToolDisclosure,
 ): MenuRow[] {
   return surface.mcp.flatMap((server) => agentMcpServerRows(server, "mcp", disclosure));
 }
@@ -490,69 +516,6 @@ function composerHost(): HTMLElement | null {
  * 6px track/thumb is painted instead. It follows scroll position, keyboard
  * scrolling and list changes, and can be dragged.
  */
-function MenuScrollbar({ targetRef }: { targetRef: React.RefObject<HTMLDivElement | null> }) {
-  const [thumb, setThumb] = useState<{ top: number; height: number } | null>(null);
-
-  useEffect(() => {
-    const el = targetRef.current;
-    if (!el) return;
-    const update = () => {
-      const { scrollTop, scrollHeight, clientHeight } = el;
-      if (scrollHeight <= clientHeight + 1) {
-        setThumb(null);
-        return;
-      }
-      const height = Math.max(12, Math.round((clientHeight / scrollHeight) * clientHeight));
-      const maxTop = clientHeight - height;
-      const maxScroll = scrollHeight - clientHeight;
-      setThumb({
-        top: maxScroll > 0 ? Math.round((scrollTop / maxScroll) * maxTop) : 0,
-        height,
-      });
-    };
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
-    observer?.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      observer?.disconnect();
-    };
-  }, [targetRef]);
-
-  if (!thumb) return null;
-
-  const startDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const el = targetRef.current;
-    if (!el) return;
-    event.preventDefault();
-    const startY = event.clientY;
-    const startScroll = el.scrollTop;
-    const maxScroll = el.scrollHeight - el.clientHeight;
-    const track = el.clientHeight - thumb.height;
-    const move = (e: PointerEvent) => {
-      if (track <= 0) return;
-      el.scrollTop = startScroll + ((e.clientY - startY) / track) * maxScroll;
-    };
-    const end = () => {
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", end);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", end, { once: true });
-  };
-
-  return (
-    <div className="dc-composer-menu-scroll" aria-hidden>
-      <div
-        className="dc-composer-menu-thumb"
-        style={{ top: thumb.top, height: thumb.height }}
-        onPointerDown={startDrag}
-      />
-    </div>
-  );
-}
-
 export function EmbedComposerMenu({
   kind,
   models,
@@ -592,10 +555,10 @@ export function EmbedComposerMenu({
   const measureMenuRoom = useCallback(() => {
     const anchor = menuRootRef.current?.parentElement;
     if (!anchor) return;
-    const hint = 32; // footer hint row under the list
+    const hint = api.trialCommands ? 60 : 32; // header and keyboard hints
     const room = Math.floor(anchor.getBoundingClientRect().top - 12 - hint);
     setMenuRoom(Math.max(128, room));
-  }, []);
+  }, [api.trialCommands]);
   // No deps: the menu mounts and unmounts with the trigger, so measure after
   // every commit (a same-value set bails out) and again on resize.
   useLayoutEffect(() => {
@@ -644,16 +607,16 @@ export function EmbedComposerMenu({
 
   const [view, setView] = useState<MenuView>(() => initialView(kind));
   const [cursor, setCursor] = useState(0);
-  const [expandedMcp, setExpandedMcp] = useState<ReadonlySet<string>>(() => new Set());
-  const agentMcpDisclosure = useMemo<AgentMcpDisclosure>(() => ({
-    expanded: expandedMcp,
-    toggle: (label) => setExpandedMcp((current) => {
+  const [expandedAgentTools, setExpandedAgentTools] = useState<ReadonlySet<string>>(() => new Set());
+  const agentToolDisclosure = useMemo<AgentToolDisclosure>(() => ({
+    expanded: expandedAgentTools,
+    toggle: (label) => setExpandedAgentTools((current) => {
       const next = new Set(current);
       if (next.has(label)) next.delete(label);
       else next.add(label);
       return next;
     }),
-  }), [expandedMcp]);
+  }), [expandedAgentTools]);
   /** The page the cursor was last seeded for; a page change seeds it again. */
   const [seededView, setSeededView] = useState<MenuView | null>(null);
   const [providerPick, setProviderPick] = useState<BYOKProvider>(
@@ -835,6 +798,7 @@ export function EmbedComposerMenu({
           return {
             id: command.id,
             label: command.label ?? `/${command.id}`,
+            ...(api.trialCommands ? { token: command.label?.replace(/^\//, "") ?? command.id } : {}),
             value: command.value ?? "",
             ...(look ? { preview: { kind: "prefs" as const, patch: look } } : {}),
             ...(command.description ? { detail: command.description } : {}),
@@ -877,13 +841,13 @@ export function EmbedComposerMenu({
         const native = o.native !== o.label ? o.native : "";
         return {
           id: o.value,
-          label: `${o.value}  ${o.label}`,
-          value: native,
+          label: api.trialCommands ? o.value : `${o.value}  ${o.label}`,
+          value: api.trialCommands ? "" : native,
           checked: selected,
           exclusive: true,
-          insert: optionDraft("/language", o.label),
-          token: o.label,
-          ...(native ? { aliases: [native] } : {}),
+          insert: optionDraft("/language", api.trialCommands ? o.value : o.label),
+          token: api.trialCommands ? o.value : o.label,
+          aliases: api.trialCommands ? [o.label, o.native] : native ? [native] : undefined,
           commits: true,
           activate: () => {
             api.setLanguage(o.value);
@@ -1128,12 +1092,13 @@ export function EmbedComposerMenu({
       id: step.id,
       label: slashName(`theme ${step.palette} ${step.mode}`),
       value: api.themes && step.palette === "datatap"
-        ? (step.mode === "light" ? "DataTap Light" : "DataTap Dark")
+        ? `${step.palette}-${step.mode}`
         : step.label,
       checked: current.id === step.id,
       exclusive: true,
       insert: slashName(`theme ${step.palette} ${step.mode}`),
       token: `${step.palette} ${step.mode}`,
+      ...(api.themes ? { aliases: [`${step.palette}-${step.mode}`, step.mode] } : {}),
       preview: { kind: "theme", preference: step.mode, palette: step.palette },
       commits: true,
       activate: () => {
@@ -1238,9 +1203,7 @@ export function EmbedComposerMenu({
     // empty panel. The install config list, including its `/` prefix, is a
     // second name source and is not used here.
     if (api.agentSurface || api.toolControl === "agent") {
-      const disclosure = api.trialCommands || api.agentSurface?.mcp.some((server) => server.functions)
-        ? agentMcpDisclosure
-        : undefined;
+      const disclosure = api.trialCommands ? agentToolDisclosure : undefined;
       return api.agentSurface ? agentSurfaceToolRows(api.agentSurface, disclosure) : [];
     }
     if (!toolRows.length) {
@@ -1334,13 +1297,13 @@ export function EmbedComposerMenu({
           );
       return [group, ...subs, ...builtins];
     });
-  }, [agentMcpDisclosure, api, kind, onClose, toggleTool, toolOnInput, toolRows]);
+  }, [agentToolDisclosure, api, kind, onClose, toggleTool, toolOnInput, toolRows]);
 
   const mcpRows = useMemo((): MenuRow[] => {
     const readOnly = api.toolControl === "agent" || api.toolControl === "locked";
     const agent = api.toolControl === "agent";
     if (api.agentSurface) {
-      const surfaceRows = agentSurfaceMcpRows(api.agentSurface, api.trialCommands ? agentMcpDisclosure : undefined);
+      const surfaceRows = agentSurfaceMcpRows(api.agentSurface, api.trialCommands ? agentToolDisclosure : undefined);
       return surfaceRows.length
         ? surfaceRows
         : [{ id: "mcp-none", label: "No MCP servers", value: "This agent", activate: () => {} }];
@@ -1389,7 +1352,7 @@ export function EmbedComposerMenu({
       });
     }
     return rows;
-  }, [agentMcpDisclosure, api, mcpConfigs, toolRows]);
+  }, [agentToolDisclosure, api, mcpConfigs, toolRows]);
 
   const mcpSuggestions = useMemo(
     () => (mcpDraft.source === "session" ? wellKnownMcpSuggestions(mcpDraft.id) : []),
@@ -1556,7 +1519,7 @@ export function EmbedComposerMenu({
                                     ? exportRows
                                     : modelRows;
   const paletteFilter =
-    view === "main" ||
+    (view === "main" && !api.trialCommands) ||
     view === "help" ||
     view === "mcp-edit" ||
     view === "provider-key" ||
@@ -1677,7 +1640,8 @@ export function EmbedComposerMenu({
     const parent = MENU_PARENT[view];
     if (!parent) {
       if (api.composerDraftBound && kind === "settings") {
-        api.setComposerDraft?.("/settings");
+        api.setComposerDraft?.(api.trialCommands ? "" : "/settings");
+        if (api.trialCommands) onClose();
         return;
       }
       onClose();
@@ -1685,7 +1649,7 @@ export function EmbedComposerMenu({
     }
     const back = PANE_BACK_TOKEN[view];
     if (parent === "main" && api.composerDraftBound && back) {
-      api.setComposerDraft?.(back);
+      api.setComposerDraft?.(api.trialCommands ? "/" : back);
       return;
     }
     if (view === "mcp-edit") {
@@ -1697,6 +1661,18 @@ export function EmbedComposerMenu({
     // provider row the user drilled into).
     setView(parent);
   }, [api, customModel, kind, onClose, view]);
+
+  useEffect(() => {
+    if (!api.trialCommands) return;
+    const dismissOutsideComposer = (event: PointerEvent) => {
+      const host = menuRootRef.current?.parentElement;
+      if (!host || !(event.target instanceof Node) || host.contains(event.target)) return;
+      if (api.composerDraftBound) api.setComposerDraft?.("");
+      onClose();
+    };
+    document.addEventListener("pointerdown", dismissOutsideComposer);
+    return () => document.removeEventListener("pointerdown", dismissOutsideComposer);
+  }, [api, onClose]);
 
   useEffect(() => {
     if (view === "provider-key") keyInputRef.current?.focus();
@@ -1716,7 +1692,7 @@ export function EmbedComposerMenu({
         return;
       }
       // mcp-edit owns its keys (id-list arrows/Enter, auth radios). Do not steal them.
-      if (formPage) return;
+      if (formPage || (api.trialCommands && view === "help")) return;
       if (event.key === "ArrowDown") {
         event.preventDefault();
         event.stopPropagation();
@@ -1759,12 +1735,13 @@ export function EmbedComposerMenu({
         return;
       }
       if (event.key === "Enter") {
+        if (event.target instanceof HTMLElement && event.target.closest("[data-composer-menu-back]")) return;
         event.preventDefault();
         event.stopPropagation();
         runRow(shown[cursor]);
       }
     },
-    [closeMcpIdDropdown, cursor, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
+    [api.trialCommands, closeMcpIdDropdown, cursor, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
   );
 
   useEffect(() => {
@@ -1858,7 +1835,7 @@ export function EmbedComposerMenu({
                     const index = mcpSuggestions.findIndex((s) => s.id === row.id);
                     const highlighted = index === mcpSuggestIndex;
                     return (
-                      <button
+                      <ComposerMenuSuggestion
                         key={row.id}
                         id={`mcp-suggest-${row.id}`}
                         type="button"
@@ -1867,7 +1844,7 @@ export function EmbedComposerMenu({
                         aria-label={row.id}
                         aria-selected={highlighted}
                         data-cursor={highlighted ? "true" : undefined}
-                        className={`${MCP_SUGGEST_ROW_CLASS} ${highlighted ? "bg-surface-2/50" : ""}`}
+                        highlighted={highlighted}
                         ref={(node) => {
                           if (!highlighted || !node) return;
                           const root = node.closest("[data-mcp-id-dropdown]");
@@ -1886,7 +1863,7 @@ export function EmbedComposerMenu({
                         <span className="text-ink-mute min-w-0 truncate text-right text-xs">
                           {wellKnownMcpHost(row.url) || row.auth}
                         </span>
-                      </button>
+                      </ComposerMenuSuggestion>
                     );
                   })}
                 </div>
@@ -1898,21 +1875,16 @@ export function EmbedComposerMenu({
       : null;
 
   const body = (
-    <div
-      ref={menuRootRef}
-      className="dc-composer-menu aui-composer-trigger-popover absolute inset-x-0 bottom-full z-50 mb-1 w-full overflow-hidden rounded-none border"
-      style={menuRoom === null ? undefined : ({ "--dc-menu-room": `${menuRoom}px` } as CSSProperties)}
-      data-thread-skin="digichat"
-      data-embed-settings
-      data-embed-composer-menu
-      role={formView ? "dialog" : "menu"}
-      aria-label={title}
+    <ComposerMenuShell
+      rootRef={menuRootRef}
+      bodyRef={menuBodyRef}
+      room={menuRoom}
+      title={title}
+      form={formView || (api.trialCommands === true && view === "help")}
+      canNavigate={canNavigate}
+      explicitHeader={api.trialCommands}
+      onBack={view !== "main" ? goBack : undefined}
     >
-      <div className="relative min-h-0">
-        <div
-          ref={menuBodyRef}
-          className="dc-composer-menu-body flex max-h-[min(50vh,22rem,var(--dc-menu-room,22rem))] flex-col overflow-y-auto pt-0.5 pb-1.5"
-        >
           {view === "provider-key" ? (
             <Label className="flex flex-col items-stretch gap-1 px-3 py-1.5" htmlFor={keyFormId}>
               <span className="text-ink-mute text-xs">Paste API key, then Enter</span>
@@ -2260,52 +2232,38 @@ export function EmbedComposerMenu({
           view !== "help"
             ? shown.map((row, index) => {
                 if (row.heading) {
-                  return (
-                    <div
-                      key={row.id}
-                      role="presentation"
-                      className="text-ink-mute flex items-baseline gap-2 px-2 pt-2 pb-0.5 text-[11px] uppercase tracking-wide"
-                    >
-                      <span>{row.label}</span>
-                      {row.value ? (
-                        <span className="normal-case tracking-normal">{row.value}</span>
-                      ) : null}
-                    </div>
-                  );
+                  return <ComposerMenuHeading key={row.id} label={row.label} value={row.value} />;
                 }
-                const toggle =
-                  typeof row.checked === "boolean" && (view === "main" || view === "tools");
-                const exclusive = Boolean(row.exclusive);
-                const selected = index === cursor;
-                const detailId = row.detail ? `${menuDescBase}-desc-${index}` : undefined;
                 return (
-                  <div key={row.id} className="flex flex-col">
-                  <button
+                  <ComposerMenuRow
+                    key={row.id}
                     id={`dc-menu-${row.id}`}
-                    type="button"
-                    role={toggle ? "menuitemcheckbox" : exclusive ? "menuitemradio" : "menuitem"}
-                    aria-checked={typeof row.checked === "boolean" ? row.checked : undefined}
-                    aria-expanded={typeof row.expanded === "boolean" ? row.expanded : undefined}
-                    aria-selected={selected}
-                    aria-describedby={selected ? detailId : undefined}
+                    label={row.label}
+                    value={row.value}
+                    detail={row.detail}
+                    detailId={`${menuDescBase}-desc-${index}`}
+                    alwaysShowDetail={row.showDetail}
+                    selected={index === cursor}
+                    checked={row.checked}
+                    checkbox={typeof row.checked === "boolean" && (view === "main" || view === "tools")}
+                    exclusive={row.exclusive}
+                    expanded={row.expanded}
+                    showToggleMark={api.trialCommands}
+                    monospace={api.trialCommands || view === "tools" || view === "models"}
+                    branch={row.branch ? (row.treePrefix ?? "") + treeBranchGlyph(row.branch) : undefined}
                     aria-label={row.ariaLabel}
-                    data-cursor={selected ? "true" : undefined}
-                    data-slot="composer-menu-row"
-                    className={MENU_ROW_CLASS}
-                    ref={(node) => {
-                      if (selected) node?.scrollIntoView({ block: "nearest" });
-                    }}
+                    aria-selected={api.trialCommands ? undefined : index === cursor}
                     onMouseEnter={() => {
-                      echoArmed.current = true;
+                      if (!api.trialCommands) echoArmed.current = true;
                       setCursor(index);
                     }}
                     onPointerDown={(event) => {
                       rowPointer.current = event.pointerType;
                     }}
                     onClick={() => {
-                      // A phone has no hover, so the first tap selects the row
-                      // and shows its sentence. The next tap runs it.
-                      if (rowPointer.current === "touch" && !selected) {
+                      // The first tap selects a row and exposes its details.
+                      if (rowPointer.current === "touch" && index !== cursor &&
+                        !(api.trialCommands && row.expanded !== undefined)) {
                         echoArmed.current = true;
                         setCursor(index);
                         return;
@@ -2313,62 +2271,7 @@ export function EmbedComposerMenu({
                       runRow(row);
                     }}
                     onKeyDown={(e) => onRowKey(e, index)}
-                  >
-                    {/* The cursor row is marked by the lighter background on
-                        every page (data-cursor, styled per skin), the same as
-                        the slash palette; the value mark stays on the right. */}
-                    {row.branch ? (
-                      <span
-                        data-slot="tools-tree-branch"
-                        className="text-ink-mute shrink-0 ps-3 font-mono whitespace-pre"
-                        aria-hidden
-                      >
-                        {(row.treePrefix ?? "") + treeBranchGlyph(row.branch)}
-                      </span>
-                    ) : null}
-                    <span
-                      className={
-                        view === "tools" || view === "models"
-                          ? "min-w-0 flex-1 font-mono font-medium break-words [overflow-wrap:anywhere]"
-                          : "min-w-0 flex-1 font-medium break-words [overflow-wrap:anywhere]"
-                      }
-                    >
-                      {row.label}
-                    </span>
-                    {row.value || (exclusive && row.checked) ? (
-                      <span
-                        data-slot="palette-value"
-                        className="text-ink-mute ml-auto flex min-w-0 max-w-[45%] items-center justify-end gap-2 truncate text-right text-xs"
-                      >
-                        {row.value ? <span className="truncate">{row.value}</span> : null}
-                        {exclusive && row.checked ? (
-                          <span
-                            data-slot="dropdown-menu-radio-item-indicator"
-                            className="inline-flex shrink-0"
-                          >
-                            <span className="aui-menu-mark inline-flex shrink-0" aria-hidden>
-                              {[0, 1, 0, 1, 1, 1, 0, 1, 0].map((on, cell) => (
-                                <span
-                                  key={cell}
-                                  className={on ? "aui-menu-mark-cell is-on" : "aui-menu-mark-cell"}
-                                />
-                              ))}
-                            </span>
-                          </span>
-                        ) : null}
-                      </span>
-                    ) : null}
-                  </button>
-                  {selected && row.detail ? (
-                    <p
-                      id={detailId}
-                      data-slot="palette-detail"
-                      className="text-ink-mute truncate px-2 pb-1 text-xs leading-tight"
-                    >
-                      {row.detail}
-                    </p>
-                  ) : null}
-                  </div>
+                  />
                 );
               })
             : null}
@@ -2380,13 +2283,7 @@ export function EmbedComposerMenu({
               {providerError}
             </p>
           ) : null}
-        </div>
-        <MenuScrollbar targetRef={menuBodyRef} />
-      </div>
-      <div className="text-ink-mute px-3 py-1 font-mono text-[0.68rem]">
-        {title} · {canNavigate ? "↑↓ navigate · ⏎/→ submit · " : ""}esc/← back
-      </div>
-    </div>
+    </ComposerMenuShell>
   );
 
   const host = composerHost();

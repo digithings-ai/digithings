@@ -213,13 +213,13 @@ export function slashSubmitAction(raw: string, extra?: readonly SlashDef[]): Sla
 }
 
 export function visibilityFromPrefs(api: EmbedChatPrefsApi): SlashVisibility {
-  const hasMcp = api.allowUserMcp || api.mcpServers.length > 0 || Boolean(api.agentSurface?.mcp.length);
+  const hasMcp = api.allowUserMcp || api.mcpServers.length > 0 || !!(api.trialCommands && api.agentSurface?.mcp.length);
   const hasTools =
     api.hasDigisearch ||
     api.hasVault ||
     api.tenantAllowsWeb ||
     api.catalogTools.length > 0 ||
-    Boolean(api.agentSurface?.tools.length) ||
+    !!(api.trialCommands && api.agentSurface?.tools.length) ||
     hasMcp;
   return {
     webSearch: api.tenantAllowsWeb,
@@ -340,7 +340,7 @@ export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashC
   for (const def of [...SLASH_COMMANDS, ...extra]) {
     // A locked tool surface keeps the tenant's engine (the chat API ignores a
     // visitor pick there too), so the picker is not offered.
-    if (def.id === "search-engine" && (!vis.webSearch || api.toolControl === "locked" || api.toolControl === "agent")) continue;
+    if (def.id === "search-engine" && (!vis.webSearch || api.toolControl === "locked" || (api.trialCommands && api.toolControl === "agent"))) continue;
     if (def.id === "byok" && vis.byok === false) continue;
     if (def.id === "sessions" && vis.sessions !== true) continue;
     if (def.id === "artifacts" && vis.artifacts !== true) continue;
@@ -359,7 +359,9 @@ export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashC
     else if (def.id === "density") value = prefs.density;
     else if (def.id === "theme") {
       const state = currentThemeState(api);
-      value = matchThemeStep(state.preference, state.palette, state.resolved).label;
+      value = api.themes
+        ? `${state.palette}-${state.resolved}`
+        : matchThemeStep(state.preference, state.palette, state.resolved).label;
     } else if (def.id === "thinking") value = prefs.thinking;
     else if (def.id === "lang") value = prefs.language;
     else if (def.id === "models") value = modelChoiceValue(prefs.model);

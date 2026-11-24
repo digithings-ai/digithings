@@ -84,11 +84,11 @@ describe("composer palette sync", () => {
   it("expands the agent MCP server to reveal exact function names and descriptions", async () => {
     const api = prefs({
       toolControl: "agent",
+      trialCommands: true,
       agentSurface: {
-        tools: [],
+        tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
         mcp: [{
-          label: "datatap",
-          name: "DataTap MCP",
+          label: "datatap_mcp",
           description: "Search backup sources",
           tools: [],
           functions: [{ name: "Search.Content", description: "Find a matching item" }],
@@ -101,7 +101,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    const server = screen.getByRole("menuitem", { name: /DataTap MCP/i });
+    const server = screen.getByRole("menuitem", { name: /datatap_mcp/ });
     expect(server.getAttribute("aria-expanded")).toBe("false");
     expect(screen.queryByText("Search.Content")).toBeNull();
     await user.click(server);
@@ -110,6 +110,26 @@ describe("composer palette sync", () => {
     expect(screen.getByText("Find a matching item")).toBeTruthy();
     await user.click(server);
     expect(screen.queryByText("Search.Content")).toBeNull();
+    const builtin = screen.getByRole("menuitem", { name: "azure_ai_search" });
+    expect(builtin.getAttribute("aria-expanded")).toBe("false");
+    await user.click(builtin);
+    expect(builtin.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getAllByRole("menuitem", { name: "azure_ai_search" })).toHaveLength(2);
+    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+  });
+
+  it("uses one accessible pane shell with a back control on trial submenus", async () => {
+    const user = userEvent.setup();
+    const api = prefs({ trialCommands: true });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="language" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    expect(screen.getByRole("menu", { name: "/language" })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: "nl" })).toBeTruthy();
+    await user.click(screen.getByRole("menuitem", { name: "Back" }));
+    expect(api.setComposerDraft).toHaveBeenCalledWith("/");
   });
 
   it("toggles the trial scrollbar preference without closing the menu", async () => {
@@ -135,8 +155,8 @@ describe("composer palette sync", () => {
     );
     const rows = screen.getAllByRole("menuitemradio");
     expect(rows).toHaveLength(2);
-    expect(screen.getByRole("menuitemradio", { name: /datatap light/i })).toBeTruthy();
-    expect(screen.getByRole("menuitemradio", { name: /datatap dark/i })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /datatap-light/i })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /datatap-dark/i })).toBeTruthy();
   });
 
   it("flips scroll follow/free from the main palette, naming the state it switches to", async () => {
@@ -239,7 +259,7 @@ describe("composer palette sync", () => {
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
     const fileSearch = screen.getByRole("menuitem", { name: /^file_search/ });
     expect(fileSearch.hasAttribute("aria-checked")).toBe(false);
-    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^records(?: |$)/ })).toBeTruthy();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
     await user.click(fileSearch);
     expect(api.setExtraTool).not.toHaveBeenCalled();
@@ -251,7 +271,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="mcp" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^records(?: |$)/ })).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
   });

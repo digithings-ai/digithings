@@ -215,11 +215,16 @@ export type AgentSurface = {
   /** The agent's model deployment, for the context meter's window. */
   model?: string;
   /** Non-MCP tools. `kind` and `label` are the Foundry `type`, unchanged. */
-  tools: ReadonlyArray<{ kind: string; label: string; detail?: string }>;
+  tools: ReadonlyArray<{
+    kind: string;
+    label: string;
+    detail?: string;
+    description?: string;
+    functionName?: string;
+  }>;
   /** MCP servers. `tools` is empty when the host could not name them. */
   mcp: ReadonlyArray<{
     label: string;
-    name?: string;
     description?: string;
     host?: string;
     tools: readonly string[];
@@ -387,6 +392,10 @@ export type EmbedChatPrefsApi = {
   openArtifacts: () => void;
   newThread: () => void;
   compactThread: () => void | Promise<void>;
+  beginLocalCompaction?: (getAnchor: () => string | undefined) => void;
+  bindLocalCompaction?: (run: () => void) => () => void;
+  compactingAfter?: string;
+  compactionDividers?: ReadonlySet<string>;
   undo: () => void;
   redo: () => void;
   /**

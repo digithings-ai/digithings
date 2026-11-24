@@ -6,6 +6,8 @@ import {
   AGENT_SURFACE_TTL_MS,
   createAgentSurfaceReader,
   devAgentFixture,
+  readAgentSurface,
+  rememberFoundryMcpListing,
   summarizeFoundryAgent,
 } from "./agent-surface";
 
@@ -294,7 +296,6 @@ describe("createAgentSurfaceReader", () => {
   it("caches discovery while keeping functions separate from the agent allowlist", async () => {
     const getAgent = vi.fn(async () => EVERYTHING);
     const getMcpMetadata = vi.fn(async () => ({
-      name: "DataTap MCP",
       description: "Search backup sources",
       functions: [{ name: "Search.Content", description: "Find a matching item" }],
     }));
@@ -303,7 +304,6 @@ describe("createAgentSurfaceReader", () => {
     const value = await read(trial);
     expect(value?.mcp[0]).toMatchObject({
       label: "datatap",
-      name: "DataTap MCP",
       description: "Search backup sources",
       tools: [],
       functions: [{ name: "Search.Content", description: "Find a matching item" }],
@@ -361,6 +361,25 @@ describe("devAgentFixture", () => {
     writeFileSync(path, JSON.stringify({ "trial-fixture": EVERYTHING }));
     return path;
   };
+
+  it("uses Foundry's observed functions for a server that needs Foundry-managed auth", async () => {
+    const target = {
+      projectEndpoint: "https://example.test",
+      agentName: "trial-fixture",
+      discoverMcp: true,
+    };
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("DIGICHAT_DEV_AGENT_FIXTURES", fixtureFile());
+    vi.stubEnv("DIGICHAT_FOUNDRY_MCP_METADATA_URLS", "");
+    expect((await readAgentSurface(target))?.mcp[0]?.functions).toBeUndefined();
+    expect(rememberFoundryMcpListing(target, {
+      type: "mcp_list_tools", server_label: "datatap",
+      tools: [{ name: "List.Items", description: "List items", input_schema: { private: "SECRET" } }],
+    })).toBe(true);
+    const value = await readAgentSurface(target);
+    expect(value?.mcp[0]?.functions).toEqual([{ name: "List.Items", description: "List items" }]);
+    expectNoLeak(value);
+  });
 
   it("serves a listed agent from the file outside production", () => {
     vi.stubEnv("NODE_ENV", "development");

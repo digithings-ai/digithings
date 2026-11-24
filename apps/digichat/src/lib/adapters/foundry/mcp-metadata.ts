@@ -52,7 +52,6 @@ export async function listMcpMetadata(url: string) {
       }
       if (result.nextCursor === undefined) {
         return {
-          name: label(object(hello.serverInfo)?.name, 256),
           description: detail(hello.instructions),
           functions: [...functions.values()],
         };

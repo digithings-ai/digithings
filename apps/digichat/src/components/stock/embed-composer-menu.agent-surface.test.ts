@@ -68,12 +68,12 @@ describe("parseAgentSurface", () => {
     const surface = parseAgentSurface({
       tools: [],
       mcp: [{
-        label: "datatap", name: "DataTap MCP", tools: [],
+        label: "datatap", tools: [],
         functions: [{ name: "List.Items", description: "List items", inputSchema: { type: "object" } }],
       }],
     });
     expect(surface?.mcp).toEqual([{
-      label: "datatap", name: "DataTap MCP", tools: [],
+      label: "datatap", tools: [],
       functions: [{ name: "List.Items", description: "List items" }],
     }]);
   });
