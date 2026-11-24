@@ -233,12 +233,15 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // decide it would be the same escape hatch this guard exists to close.
 // Text can also reach the page with no text node behind it: CSS `content:`
 // strings are collected from every <style> element and every inline style
-// attribute (see contentStrings below), and <title> is collected as
-// document.title because the head is now inside the walk. srcdoc's value is
-// markup rather than a string, so it is parsed and the SAME walk runs over it,
-// frame inside frame, to a depth cap that fails the test instead of stopping.
-// <script> subtrees are code and are not executed, so they are skipped; a
-// page-level assertion is the loud guard for that gap (see the note there).
+// attribute (see contentStrings below), a `content: attr(x)` reference is
+// resolved by collecting x's value from every element that has one (see
+// contentAttrRefs below), and <title> is collected as document.title because
+// the head is inside the walk. srcdoc's value is markup rather than a string, so
+// it is parsed and the SAME walk runs over it, frame inside frame, to a depth cap
+// that fails the test instead of stopping. <script> subtrees are code and are not
+// executed, so their text is never walked; instead the page's whole script list
+// is compared against a declared one, so a script added later fails (see
+// SCRIPT_SURFACE).
 // Comments are not text nodes and never reach the walk. There is no token
 // splitting, no capitalisation rule and no structural exception list.
 //
@@ -461,22 +464,42 @@ const RENDERED_ATTRS = [
 // declaration and the denylist all apply to it with no second list.
 const SRCDOC_ATTR = 'srcdoc';
 
-// <script> text is code and is never executed, so it is not sample content.
-// <style> is handled separately: its text is CSS, but its `content:` strings are
-// rendered, so those (and only those) are collected from it.
+// A script is code and this guard never executes a page, so a script's text is
+// never walked. What is checkable is that the page carries exactly the scripts
+// it declares: an added script is how text gets rendered while staying outside
+// the walk, which is the hole this list closes. The one script on reports.html
+// is additionally pinned byte-for-byte by the canonical STYLE/SCRIPT test, so a
+// same-id script whose text changed is owned there rather than here.
 const SCRIPT_TAG = 'script';
+const SCRIPT_SURFACE: Record<string, string[]> = {
+  'ui/reports.html': ['reports-script'],
+  'ui/card.html': [''],
+};
 
-// CSS `content:` puts text on the page with no text node behind it. Only the
-// string payload ("…" / '…') is text: `none` and `normal` render nothing, and
-// `counter()`/`attr()` render a counter or an attribute value rather than a
-// string in the stylesheet — a mechanism, not text this guard could compare —
-// so those forms are ignored rather than turned into a bogus sample string.
+// CSS `content:` puts text on the page with no text node behind it. The string
+// payload ("…" / '…') is text and is compared directly; `none` and `normal`
+// render nothing; `counter()` renders a number and is not comparable.
 const contentStrings = (css: string): string[] => {
   const out: string[] = [];
   for (const decl of css.matchAll(/(?:^|[;{\s])content\s*:\s*([^;}]*)/gi)) {
     for (const str of decl[1].matchAll(/"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g)) {
       out.push(str[1] ?? str[2] ?? '');
     }
+  }
+  return out;
+};
+
+// `content: attr(id)` renders an attribute value, so the rendered text is in the
+// document and not in the stylesheet — ignoring it leaves a name that reaches a
+// reader without ever entering the walk. Resolving which element a selector
+// targets is out of reach of a static check, so the fail-closed direction is
+// taken instead: the referenced attribute's value is collected from every
+// element that carries one. Over-collecting can only make the guard noisy, which
+// is fixed by declaring the string; under-collecting is the hole this replaces.
+const contentAttrRefs = (css: string): string[] => {
+  const out: string[] = [];
+  for (const decl of css.matchAll(/(?:^|[;{\s])content\s*:\s*([^;}]*)/gi)) {
+    for (const ref of decl[1].matchAll(/\battr\(\s*([-\w]+)/gi)) out.push(ref[1]);
   }
   return out;
 };
@@ -521,6 +544,10 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
     `${file}: "${selector}" matched ${matches.length} nodes, not one — a region selector that can match two is a hole`,
   ).toBe(1);
   const out: SampleString[] = [];
+  // Collected during the walk and resolved after it: a `content: attr()`
+  // reference is document-wide, and the script surface is compared as a list.
+  const attrRefs = new Set<string>();
+  const scripts: string[] = [];
   // Best effort: a decoded entity or a collapsed whitespace run is not verbatim
   // in the source, and then the file stands alone in the message.
   const lineOf = (value: string): number => {
@@ -548,10 +575,15 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
     const name = element.localName.toLowerCase();
     // A script is code, and executing a page inside this guard would turn a
     // static check into a runtime with an unbounded covered surface. Its text is
-    // therefore never walked; the script gap is closed at page level instead.
-    if (name === SCRIPT_TAG) return;
+    // therefore never walked; which scripts may exist is asserted after the walk.
+    if (name === SCRIPT_TAG) {
+      scripts.push(element.getAttribute('id') ?? '');
+      return;
+    }
     if (name === 'style') {
-      for (const value of contentStrings(element.textContent ?? '')) record(value);
+      const css = element.textContent ?? '';
+      for (const value of contentStrings(css)) record(value);
+      for (const ref of contentAttrRefs(css)) attrRefs.add(ref);
       return;
     }
     // document.title is the page's own name and is shown in the tab, so it is
@@ -576,6 +608,7 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
       // `content:` payloads are text.
       if (attrName === 'style') {
         for (const value of contentStrings(attr.value)) record(value);
+        for (const ref of contentAttrRefs(attr.value)) attrRefs.add(ref);
         continue;
       }
       if (
@@ -590,6 +623,21 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
   };
   expect(doc.documentElement, `${file}: parsed page has no document element`).toBeTruthy();
   walk(doc.documentElement, 0);
+  // A page carries only the scripts it declares. A script that is added later is
+  // exactly how text gets rendered without ever entering the walk, so the whole
+  // list is compared rather than counted: the id names what changed.
+  expect(
+    scripts,
+    `${file}: page carries scripts ${JSON.stringify(scripts)}, declared ${JSON.stringify(
+      SCRIPT_SURFACE[file],
+    )} — a script renders text this walk never sees`,
+  ).toEqual(SCRIPT_SURFACE[file]);
+  // Resolved last, because a `content: attr()` reference is document-wide.
+  for (const ref of attrRefs) {
+    for (const element of Array.from(doc.querySelectorAll(`[${ref}]`))) {
+      record(element.getAttribute(ref) ?? '');
+    }
+  }
   return out;
 };
 
