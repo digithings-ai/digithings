@@ -84,7 +84,8 @@ test-baseline:
 test-e2e:
 	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest -v -m e2e --tb=short
 
-# Internal markdown links (agent-facing docs). Same check as CI workflow docs.yml.
+# Internal markdown links (agent-facing docs). Runs in the light `lint` job
+# (.forgejo/workflows/public-ci-light.yml); there is no `docs.yml` workflow.
 doc-check:
 	python3 scripts/check_doc_links.py
 

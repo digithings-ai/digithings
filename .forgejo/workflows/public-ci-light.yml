@@ -139,6 +139,16 @@ jobs:
             digisearch/src digitrace/src digidev tests
       - name: Example-credential guard (cheap; stays local)
         run: python3 scripts/check_example_credentials.py
+      # `make doc-check`. Every relative link in docs/, the root docs, the
+      # module AGENTS.md/CLAUDE.md files and the DIGI*.md pages must resolve.
+      # Nothing ran it before (#402): this job's header comment listed "doc
+      # links" among the per-file checks, and Makefile's doc-check target named
+      # a `docs.yml` workflow that was deleted with the pre-split monorepo, so
+      # six broken references sat on develop until a human happened to read
+      # them (#394). Same script the Makefile target runs, so the two cannot
+      # drift.
+      - name: Doc links
+        run: python3 scripts/check_doc_links.py
       - name: Private terms
         env:
           R0_PRIVATE_TERMS: ${{ secrets.R0_PRIVATE_TERMS }}

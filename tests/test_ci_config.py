@@ -1,4 +1,4 @@
-"""Guards on the public CI workflow and its path-filter source (#212).
+"""Guards on the public CI workflow and its path-filter source (#212, #402).
 
 Two coverage holes prompted these tests:
 
@@ -9,6 +9,11 @@ Two coverage holes prompted these tests:
 * ``scripts/ci_paths.yaml`` pointed the ``digifetch`` filter at
   ``.github/workflows/test-digifetch.yml``, a workflow that does not exist in
   this repository.
+
+A third (#402): ``scripts/check_doc_links.py`` had a Makefile target and two
+workflow comments describing it, but no workflow ran it — the pre-split
+``docs.yml`` was deleted and nothing replaced it, so six broken references sat
+on develop until a human read them (#394).
 
 The file is read as data, so the tests fail if a later edit drops one of the
 steps or re-adds a dead workflow path instead of that going unnoticed.
@@ -32,6 +37,7 @@ pytestmark = pytest.mark.unit
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "public-ci.yml"
+LIGHT_WORKFLOW = REPO_ROOT / ".forgejo" / "workflows" / "public-ci-light.yml"
 CI_PATHS = REPO_ROOT / "scripts" / "ci_paths.yaml"
 
 # Package path -> the test runner the step must invoke. The two vitest
@@ -105,4 +111,43 @@ def test_digifetch_filter_names_no_missing_workflow() -> None:
     ]
     assert not missing, (
         f"the digifetch filter points at workflow files that do not exist: {missing}"
+    )
+
+
+@pytest.mark.parametrize(
+    "workflow",
+    [WORKFLOW, LIGHT_WORKFLOW],
+    ids=["github-full", "forgejo-light"],
+)
+def test_lint_job_runs_the_doc_link_check(workflow: Path) -> None:
+    # #402: the check, its Makefile target and two workflow *comments* existed;
+    # no workflow ran it, so broken internal links reached develop unnoticed
+    # (#394). A comment is not coverage, so this asserts on the run steps.
+    data = yaml.safe_load(workflow.read_text(encoding="utf-8"))
+    assert isinstance(data, dict), f"{workflow.name}: expected a workflow mapping"
+    steps = data["jobs"]["lint"]["steps"]
+    assert isinstance(steps, list), f"{workflow.name}: expected a lint step list"
+    runs = [
+        step["run"]
+        for step in steps
+        if isinstance(step, dict) and isinstance(step.get("run"), str)
+    ]
+    assert any("scripts/check_doc_links.py" in run for run in runs), (
+        f"{workflow.name}: the lint job does not run scripts/check_doc_links.py, "
+        "so a broken internal doc link reaches develop unnoticed"
+    )
+
+
+def test_doc_check_target_runs_the_script_ci_runs() -> None:
+    # The Makefile target and the CI steps must invoke the same script, or
+    # `make doc-check` green stops meaning "CI will be green".
+    lines = (REPO_ROOT / "Makefile").read_text(encoding="utf-8").splitlines()
+    start = lines.index("doc-check:")
+    recipe = []
+    for line in lines[start + 1 :]:
+        if not line.startswith("\t"):
+            break
+        recipe.append(line.strip())
+    assert any("scripts/check_doc_links.py" in line for line in recipe), (
+        f"the doc-check recipe does not run scripts/check_doc_links.py: {recipe!r}"
     )
