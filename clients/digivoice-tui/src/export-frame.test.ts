@@ -3,7 +3,8 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import { captureSetupPane, waitForSetupFrame } from "./capture";
+import { captureSetupPane, LOADED_MARK, waitForSetupFrame } from "./capture";
+import { cardLines } from "./chrome";
 import { DEFAULT_OUT, parseArgs } from "./export-frame";
 
 const ARTIFACT = resolve(dirname(import.meta.dir), "fixtures/digivoice-tui.json");
@@ -94,13 +95,13 @@ test(
 );
 
 test("the wait polls until the CLI answers instead of recording the error screen", async () => {
-  // The app paints "not reachable" until its first read lands. A fixed settle
-  // wait recorded that error screen in the local-ci pool, where six steps share
+  // The app paints a placeholder until its first read lands. A fixed settle
+  // wait recorded that placeholder in the local-ci pool, where six steps share
   // the host; this pins the poll.
   const frames = [
-    "digivoice CLI not reachable\ndata: —",
-    "digivoice CLI not reachable\ndata: —",
-    "DigiVoice · local speech config\ndata: /tmp/digivoice",
+    "digivoice CLI not reachable\nDigiVoice · lo\ndata: —",
+    "digivoice CLI not reachable\nDigiVoice · lo\ndata: —",
+    "DigiVoice · lo\nsettings: /tmp\ndata: /tmp",
   ];
   let passes = 0;
   const frame = await waitForSetupFrame(
@@ -112,8 +113,66 @@ test("the wait polls until the CLI answers instead of recording the error screen
     },
     { attempts: 5, delayMs: 1 },
   );
-  expect(frame).toContain("/tmp/digivoice");
+  expect(frame).toContain("/tmp");
   expect(passes).toBe(2);
+});
+
+test("the wait does not treat a placeholder as the setup, even with the header", async () => {
+  // The defect this guard had: `DigiVoice` is painted by the placeholder card
+  // too, and at a 40-column terminal the pane is 14 columns, so the card body
+  // is clipped to `settings: (` / `data: —` and the phrase "not reachable" is
+  // cut off the footer. A predicate looking for the header — or for the error
+  // text — therefore passes on a screen that has no data. Loading and the
+  // placeholder must not be separable by a clipped word.
+  const placeholder = [
+    "DigiVoice · lo",
+    "settings: (",
+    "data: —",
+    "  digivoice C",
+  ].join("\n");
+  let passes = 0;
+  await expect(
+    waitForSetupFrame(
+      {
+        capture: () => placeholder,
+        refresh: async () => {
+          passes += 1;
+        },
+      },
+      { attempts: 3, delayMs: 1 },
+    ),
+  ).rejects.toThrow(/3 settle passes/);
+  expect(passes).toBe(3);
+});
+
+test("the loaded mark survives the clipped card and the placeholder never paints it", () => {
+  // Pinned to the width the narrowest supported preview records at: a 40-column
+  // terminal leaves a 14-column main pane (`app.tsx:314-315`), and `cardLines`
+  // clips a body line to `width - 4`, i.e. 10 characters.
+  const NARROW_PANE = 14;
+  const render = (body: string[]) =>
+    cardLines("digivoice", body, NARROW_PANE)
+      .map((line) => line.text)
+      .join("\n");
+  const loaded = render([
+    "DigiVoice · local speech config",
+    "settings: /tmp/digivoice/settings.json",
+    "data: /tmp/digivoice",
+  ]);
+  const placeholder = render([
+    "DigiVoice · local speech config",
+    "settings: (digivoice not reachable)",
+    "data: —",
+  ]);
+  expect(loaded).toContain(LOADED_MARK);
+  expect(placeholder).not.toContain(LOADED_MARK);
+  // The reason the header alone was not a guard: both screens paint it.
+  expect(loaded).toContain("DigiVoice");
+  expect(placeholder).toContain("DigiVoice");
+  // And the reason the old predicate failed at this width: the phrase it looked
+  // for is clipped out of the 10-character card body, so the poll returned on
+  // its first pass with the placeholder on screen.
+  expect(placeholder).not.toContain("not reachable");
 });
 
 test("the wait fails when the CLI never answers", async () => {

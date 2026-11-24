@@ -31,11 +31,24 @@ process.env.DIGI_REDUCED_MOTION = "1";
 /** The pane the exporter records: the setup screen. */
 export const DEFAULT_PATH = "/setup";
 
-/** The client paints this when it cannot reach its CLI. */
-const UNREACHABLE = "not reachable";
-
 /** The header the setup pane paints; the crop proves it is the right screen. */
 const PANE_MARK = "DigiVoice";
+
+/**
+ * Text the home card paints only after the fixture CLI has answered: the data
+ * directory. The card prints `data: —` until `readSetup()` resolves, so this
+ * mark cannot be satisfied by the placeholder.
+ *
+ * `PANE_MARK` can be: the card header paints `DigiVoice` whether or not the CLI
+ * answered, so on its own it proves which screen was cropped, not that the
+ * screen has data. That was the guard's defect — a placeholder frame passed it.
+ *
+ * The mark is deliberately short. `cardLines` clips its body to `width - 4`, and
+ * the main pane at a 40-column terminal is 14 columns wide, so the body holds 10
+ * characters: `data: /tmp`. A longer mark (`data: /tmp/digivoice`) would be
+ * clipped away at exactly the size a narrow preview records.
+ */
+export const LOADED_MARK = "data: /";
 
 /** How many settle passes to give the fixture CLI's answer before the capture gives up. */
 const SETTLE_ATTEMPTS = 200;
@@ -61,6 +74,13 @@ export type FrameSource = {
  * a fixed 500 ms wait passed alone and recorded the error screen in the local-ci
  * pool, where six steps share the host and the CLI's answer lands later.
  *
+ * The poll waits for `LOADED_MARK` rather than for that error line to disappear.
+ * The card body and the footer are clipped to the pane, which is 14 columns at a
+ * 40-column terminal, so the phrase "not reachable" is not on the screen at all
+ * and a predicate searching for it passes on the placeholder — the same hole that
+ * let a placeholder frame through. The loaded mark is short enough to survive the
+ * clip.
+ *
  * The source is injected so the wait itself is testable without a child process.
  */
 export async function waitForSetupFrame(
@@ -70,12 +90,12 @@ export async function waitForSetupFrame(
   const attempts = options.attempts ?? SETTLE_ATTEMPTS;
   const delayMs = options.delayMs ?? SETTLE_DELAY_MS;
   let frame = source.capture();
-  for (let attempt = 0; attempt < attempts && frame.includes(UNREACHABLE); attempt += 1) {
+  for (let attempt = 0; attempt < attempts && !frame.includes(LOADED_MARK); attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, delayMs));
     await source.refresh();
     frame = source.capture();
   }
-  if (frame.includes(UNREACHABLE)) {
+  if (!frame.includes(LOADED_MARK)) {
     throw new Error(
       `the digivoice setup did not load from the fixture CLI after ${attempts} settle passes`,
     );
@@ -118,9 +138,16 @@ export async function captureSetupPane(options?: {
     setup = await testRender(<App />, { width, height });
     const captured = await settledFrame(setup);
     const cropped = cropMainPane(captured, { railCols: railColumns(width), height });
-    // A frame without the setup header recorded a loading or error screen.
+    // A frame without the setup header recorded a loading or error screen, and
+    // one without the loaded mark recorded the placeholder card: the header is
+    // painted either way, so both marks are checked.
     if (!cropped.frame.includes(PANE_MARK)) {
       throw new Error("the captured frame does not show the digivoice setup");
+    }
+    if (!cropped.frame.includes(LOADED_MARK)) {
+      throw new Error(
+        "the captured setup pane does not show the fixture CLI's answer (data: —)",
+      );
     }
     return makeRecordedFrame({
       source: TUI_SOURCE,
