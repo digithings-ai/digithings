@@ -1350,5 +1350,53 @@ class ClosureNoticeTests(unittest.TestCase):
         self.assertEqual(report["images"]["x"]["release_acceptance"]["reason"], "notice-evidence")
 
 
+class ScopedNameKeyTests(unittest.TestCase):
+    """Scoped npm packages were impossible to record before #96.
+
+    ``@img/sharp-libvips-linux-x64@1.3.4`` carries two ``@``, so the old
+    ``key.count("@") == 1`` rule rejected every scoped package as malformed. That is a
+    parsing bug, not a licence judgement: splitting on the last ``@`` makes the name
+    ``@img/sharp-libvips-linux-x64`` and the version ``1.3.4``.
+    """
+
+    def _record(self) -> dict:
+        return {
+            "ecosystem": "npm",
+            "class": "not-shipped",
+            "tier_if_shipped": "C",
+            "artifact_sha256": "a" * 64,
+            "necessity_record": "ci/licence-gate/evidence/sharp.md",
+            "notice_id": None,
+            "rationale": "optional dependency of next; not installed in the shipped image",
+        }
+
+    def test_scoped_name_is_accepted(self) -> None:
+        table = lg._tier_table(
+            {"@img/sharp-libvips-linux-x64@1.3.4": self._record()},
+            "not_shipped",
+            "not-shipped",
+            frozenset(),
+            frozenset(),
+        )
+        self.assertEqual(list(table), ["@img/sharp-libvips-linux-x64@1.3.4"])
+
+    def test_unscoped_name_still_parses(self) -> None:
+        table = lg._tier_table(
+            {"sharp@0.35.5": self._record()},
+            "not_shipped",
+            "not-shipped",
+            frozenset(),
+            frozenset(),
+        )
+        self.assertEqual(list(table), ["sharp@0.35.5"])
+
+    def test_key_without_version_is_still_rejected(self) -> None:
+        for key in ("sharp", "@img/sharp-libvips-linux-x64", "@img/@1.3.4"):
+            with self.assertRaises(lg.GateInputError):
+                lg._tier_table(
+                    {key: self._record()}, "not_shipped", "not-shipped", frozenset(), frozenset()
+                )
+
+
 if __name__ == "__main__":
     unittest.main()

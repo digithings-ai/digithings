@@ -49,6 +49,12 @@ if (serverBasePath !== clientBasePath) {
 const nextConfig: NextConfig = {
   experimental: { agentUpgrade: "security" },
   output: "standalone",
+  // sharp/libvips is an optional dependency of next, and the prebuilt
+  // `@img/sharp-libvips-*` binaries bundle imagequant (GPL-3.0-or-later,
+  // digithings#96). Nothing in this app uses next/image and the image build
+  // installs with --omit=optional, so the optimiser must never be reached:
+  // fail closed rather than pull a GPL libvips into a shipped artifact.
+  images: { unoptimized: true },
   // Separate `next dev` lock when previewing a second config (e.g. a baked skin YAML)
   // without stopping the dogfood server on :3005.
   distDir: process.env.DIGICHAT_DIST_DIR || ".next",

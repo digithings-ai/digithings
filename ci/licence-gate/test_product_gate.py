@@ -69,7 +69,7 @@ class PolicyFileTests(unittest.TestCase):
         indexed = {(entry["name"], entry["version"]): entry for entry in notices["entries"]}
         for table in (lg.TIER_B_ACCEPTANCES, lg.INTERIM_ACCEPTANCES):
             for key, record in table.items():
-                name, version = key.split("@")
+                name, version = key.rsplit("@", 1)
                 entry = indexed.get((name, version))
                 self.assertIsNotNone(entry, f"no notice entry for {key}")
                 self.assertTrue(lg.valid_notice_entry(entry), key)
@@ -77,7 +77,7 @@ class PolicyFileTests(unittest.TestCase):
         for key, record in lg.NOT_SHIPPED.items():
             if not record.get("notice_id"):
                 continue
-            name, version = key.split("@")
+            name, version = key.rsplit("@", 1)
             entry = indexed.get((name, version))
             self.assertIsNotNone(entry, f"no notice entry for {key}")
             self.assertEqual(entry["artifact_sha256"], record["artifact_sha256"], key)
