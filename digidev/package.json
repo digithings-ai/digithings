@@ -12,6 +12,9 @@
   "bin": {
     "digidev": "bin/digidev.js"
   },
+  "scripts": {
+    "test": "vitest run"
+  },
   "files": [
     "bin",
     "lib",
@@ -32,6 +35,9 @@
   ],
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "vitest": "^4.1.0"
   },
   "publishConfig": {
     "access": "public"
