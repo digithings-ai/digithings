@@ -1,7 +1,7 @@
 {
   "binding": "candidate_sha is the git blob oid of uv.lock. lock_sha256 is the sha256 of the uv.lock bytes. The runner compares both to the checkout.",
-  "candidate_sha": "c20482640bbe2f5f926a5200dd1fb096a34fdb78",
-  "lock_sha256": "76b052546531079c2bbe0798ae5856d907a0816a2eaaa3b0096ccdf3f3e6bc93",
+  "candidate_sha": "0a3da2419524a7c4b7653faa90769ea2050ed326",
+  "lock_sha256": "30986c7c7668f64800b90588928073f7b85522e776901d90b17cbbd978c38968",
   "packages": [
     {
       "name": "@adobe/css-tools",

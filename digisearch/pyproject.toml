@@ -83,7 +83,8 @@ embedding-multilingual = ["onnxruntime>=1.17", "tokenizers>=0.21", "huggingface_
 # LicenseRef-NVIDIA-SOFTWARE-LICENSE. Still optional-extra-only: rerank/all
 # stay forbidden published extras, so no default image or install ships it.
 # Restricted to Linux because cuda-bindings publishes no macOS wheel and torch
-# only requires it on Linux.
+# only requires it on Linux, so the rerank/all extras no longer pull
+# cuda-bindings on Windows either.
 rerank = ["sentence-transformers>=3.0", "cuda-bindings>=13.4.1; sys_platform == 'linux'"]
 azure = ["azure-search-documents>=11.4", "azure-core>=1.0"]
 # Optional RetrievalBackend implementations (#402). pgvector uses an existing
