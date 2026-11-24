@@ -3,7 +3,7 @@
  * results arrive from the model stream and nothing bounds their length, so
  * the repair must never see an unbounded string: a long whitespace run used
  * to cost a quadratic scan and froze the render thread (CodeQL
- * js/polynomial-redos, alert 196, DIG-4818). Longer text is shown raw, never
+ * js/polynomial-redos, alert 196, REF-4818). Longer text is shown raw, never
  * cut.
  *
  * The cap guards the repair path only. Valid JSON of any size still goes

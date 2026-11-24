@@ -99,7 +99,7 @@ def jwt_context(
     # The tenant comes from the signed claim only (claims_to_context). A token
     # with no tenant claim has no tenant: the unsigned X-Digi-Tenant /
     # X-Digichat-Tenant headers are never read here, so a caller cannot name a
-    # tenant it does not hold (#2303, DIG-3585). Services that scope tenant data
+    # tenant it does not hold (#2303, REF-3585). Services that scope tenant data
     # (digigraph corpus routing, digivault prefixes, digisearch indexes) therefore
     # fail closed for such a token.
     return ctx
@@ -207,7 +207,7 @@ def digisearch_path_scopes(method: str, path: str) -> list[str] | None:
         return ["digisearch:query"]
     if path == "/azure_status":
         return ["digisearch:query"]
-    # DIG-1177: the screening path gets its own scope. It must not ride the
+    # REF-1177: the screening path gets its own scope. It must not ride the
     # digisearch:query fallthrough below, and it is not auth-exempt: the caller
     # has to hold digisearch:screen explicitly.
     if path == "/internal/art9/screen":

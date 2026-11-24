@@ -1,4 +1,4 @@
-"""Health-gate tests for the local self-host stack (DIG-2775, S7).
+"""Health-gate tests for the local self-host stack (REF-2775, S7).
 
 The load-bearing property is that the gate can FAIL. Every assertion about a
 green gate is paired with a server that answers wrong, so a regression that
@@ -113,7 +113,7 @@ def test_a_dead_port_fails_rather_than_erroring():
     assert report.results[0].status == contracts.FAILED
 
 
-# --- a refused knob fails the gate and sends no request (DIG-4911) -----------
+# --- a refused knob fails the gate and sends no request (REF-4911) -----------
 
 
 def test_a_refused_port_never_opens_a_connection(monkeypatch):
@@ -128,7 +128,7 @@ def test_a_refused_port_never_opens_a_connection(monkeypatch):
         raise AssertionError("the gate opened a connection for a refused knob")
 
     # The seam is the probe opener, not ``urllib.request.urlopen``: the opener
-    # is what carries the empty proxy map and the redirect refusal (DIG-4991),
+    # is what carries the empty proxy map and the redirect refusal (REF-4991),
     # so patching the module function would leave the real transport in place
     # and this arm would prove nothing.
     monkeypatch.setattr(health._OPENER, "open", _no_network)
@@ -371,7 +371,7 @@ def test_roundtrip_probe_fails_on_a_successful_but_empty_read():
     assert "204" in report.results[0].detail
 
 
-# --- DIG-4905: a port knob that is not a port fails the check, loudly -------
+# --- REF-4905: a port knob that is not a port fails the check, loudly -------
 
 
 def test_a_port_knob_that_is_not_a_port_fails_the_check():
@@ -531,7 +531,7 @@ def test_a_row_the_catalogue_cannot_read_fails_instead_of_crashing():
     assert _names(report.failed) == ("broken",)
 
 
-# --- the transport is part of the probe (DIG-4991) ---------------------------
+# --- the transport is part of the probe (REF-4991) ---------------------------
 #
 # A probe is only as trustworthy as where it goes. The gate validates the URL
 # it resolves, but the URL is not the whole journey: a redirect moves the

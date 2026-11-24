@@ -29,11 +29,11 @@ COPY digifetch/src ./digifetch/src
 COPY digibot/pyproject.toml digibot/ARCHITECTURE.md ./digibot/
 COPY digibot/src ./digibot/src
 
-# Workspace metadata only: digillm is deliberately not installed (DIG-1407), but
+# Workspace metadata only: digillm is deliberately not installed (REF-1407), but
 # uv's frozen export still needs the member's pyproject to parse the workspace.
 COPY digillm/pyproject.toml digillm/ARCHITECTURE.md ./digillm/
 
-# digillm is deliberately NOT a sibling here (DIG-1407): the board ruled that the
+# digillm is deliberately NOT a sibling here (REF-1407): the board ruled that the
 # deployed image does not need the remote embedding path, and digillm's hard deps would
 # drag openai in and make that path importable for the first time. The web-research /
 # websets call sites into digillm.client (web/answer.py, web/structured.py,

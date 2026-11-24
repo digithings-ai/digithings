@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tell the operator that the branch they are pushing has gone stale.
 
-DIG-1579, implementing prevention step 3 of ``docs/ops/branch-hygiene-policy.md``
+REF-1579, implementing prevention step 3 of ``docs/ops/branch-hygiene-policy.md``
 (§ 6, item 3). That section asks for "a non-blocking warning when a branch being
 pushed is older than 10 days, so an agent gets told at push time instead of at
 deletion time". § 6, item 1 measures the same problem from the other end: with
@@ -9,7 +9,7 @@ deletion time". § 6, item 1 measures the same problem from the other end: with
 the disposal work is what this warning exists to make unnecessary.
 
 This module is the lookup and ``scripts/hooks/pre-push.sh`` is the gate — the
-same split ``scripts/branch_restart_check.py`` already uses for the DIG-1589
+same split ``scripts/branch_restart_check.py`` already uses for the REF-1589
 duplicate-work guard. Two properties are not negotiable, so they are stated here
 rather than left to the caller:
 

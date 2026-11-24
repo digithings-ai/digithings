@@ -1,5 +1,5 @@
 {
-  "note": "Read-only snapshot of the review evidence on the seven PRs that carried the canned 'cutover slice' review on 20 Oct 2026, as the GitHub API served it. Test data for DIG-4631: it decides nothing and is never sent anywhere.",
+  "note": "Read-only snapshot of the review evidence on the seven PRs that carried the canned 'cutover slice' review on 20 Oct 2026, as the GitHub API served it. Test data for REF-4631: it decides nothing and is never sent anywhere.",
   "captured_at": "2026-10-20T13:35:00Z",
   "repo": "digithings-ai/digithings",
   "prs": [

@@ -52,7 +52,7 @@ def _register_subgroups() -> None:
     main.add_command(_web_search_group)
     main.add_command(_policy_replay_group)
 
-    # Repo-split 1.2 (DIG-3691): SDCA subcommands (sdca-stage0,
+    # Repo-split 1.2 (REF-3691): SDCA subcommands (sdca-stage0,
     # sdca-optimize-curve) register through the ``digiquant.cli`` entry-point
     # group. Fail-closed (warn-and-skip).
     try:
@@ -179,7 +179,7 @@ def optimize(
     from digiquant import plugin as _plugin
     from digiquant.paths import resolve_under_data_root
 
-    # Repo-split 1.2 (DIG-3691): `digiquant.optimize` is R1. The command stays
+    # Repo-split 1.2 (REF-3691): `digiquant.optimize` is R1. The command stays
     # in R0 because it is the documented public surface; the implementation
     # arrives through the plugin, and its absence is a clear usage error rather
     # than an ImportError traceback.

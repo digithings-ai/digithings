@@ -92,7 +92,7 @@ class TestBitviewClient:
     def test_rejects_cache_dir_outside_data_root(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        # DIG-4057 batch B: the cache sink is confined to DIGIQUANT_DATA_ROOT.
+        # REF-4057 batch B: the cache sink is confined to DIGIQUANT_DATA_ROOT.
         monkeypatch.setenv("DIGIQUANT_DATA_ROOT", str(tmp_path / "root"))
         session = FakeSession(body=[mvrv_slice()])
         client = BitviewClient(session=session, cache_dir=tmp_path / "outside")

@@ -60,9 +60,9 @@ class WorkflowState(TypedDict, total=False):
     research_system_prompt_override: str | None
     # Tenant map lockSessionControls: hide model/MCP/tool session controls.
     lock_session_controls: bool
-    # Tenant map digisearchTools: tool name -> {index, description} (DIG-3269).
+    # Tenant map digisearchTools: tool name -> {index, description} (REF-3269).
     digisearch_tools: dict[str, dict[str, str]] | None
-    # Tenant skill documents (DIG-2637): the pack directory (tenant slug) the ids
+    # Tenant skill documents (REF-2637): the pack directory (tenant slug) the ids
     # are read from and the ids this tenant may read. Must be declared here — see
     # the digisearch_index comment above; same LangGraph dropped-key pitfall.
     skill_pack: str | None

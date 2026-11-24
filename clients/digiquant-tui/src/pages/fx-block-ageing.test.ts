@@ -4,7 +4,7 @@ import { fxBlockLines, fxInk, fxPaneStatus, fxTone } from "./fx";
 import { shapeLines } from "./shape";
 
 /**
- * Criterion 2 of DIG-183: ageing one FX block and leaving the rest green "looks
+ * Criterion 2 of REF-183: ageing one FX block and leaving the rest green "looks
  * fixed and is worse than not ageing". So these tests drive every named block
  * through the same two calls `FxBlock` makes — `fxBlockLines` then `fxTone` — so
  * a block that stops carrying a run date fails on its own row rather than
@@ -124,7 +124,7 @@ describe("fx-sessions cannot read healthy", () => {
   // `/fx/sessions` is a static skeleton: `sessions()` in dashboard-api takes no
   // database and returns three hardcoded rows with null state. There is no run to
   // age and no value to show. Rendering three rows of dashes in green ink is the
-  // same false claim DIG-183 exists to kill, just with less content behind it.
+  // same false claim REF-183 exists to kill, just with less content behind it.
   const sessionsTone = (now: string, rows = payload["fx-sessions"].sessions) => {
     const result = envelope(null, "static-sessions");
     return fxTone(result, fxBlockLines("fx-sessions", result, { sessions: rows }), { now, data: null });
@@ -151,7 +151,7 @@ describe("fx-sessions cannot read healthy", () => {
 });
 
 // ---------------------------------------------------------------------------
-// QA follow-ups on the fx-sessions change (DIG-2104, verdict on DIG-2071).
+// QA follow-ups on the fx-sessions change (REF-2104, verdict on REF-2071).
 // ---------------------------------------------------------------------------
 
 type SessionRow = { session: string; state: string | null; note: string | null };
@@ -182,13 +182,13 @@ const sessionsBlock = (rows: SessionRow[], asOf: string | null = null) => {
 
 describe("fx-sessions names the cause, not the absence", () => {
   test("an unprovisioned block reads `no state yet`", () => {
-    // Client QA (DIG-2071) picked this string. `sessions()` in dashboard-api has no
+    // Client QA (REF-2071) picked this string. `sessions()` in dashboard-api has no
     // table behind it, the same as the flags, paper and directives blocks. It chose
     // `no state yet` over `no session state` and over `sessions not provisioned`:
     // the sibling panes match their header noun exactly (`no pairs`, `no levels`,
     // `no sessions`), so a second noun and the word `state` both add a fault reading
-    // the pane does not have. The full reasoning is on DIG-2071, verdict comment
-    // 2026-10-07; DIG-2104 carries the change request itself.
+    // the pane does not have. The full reasoning is on REF-2071, verdict comment
+    // 2026-10-07; REF-2104 carries the change request itself.
     const { lines } = sessionsBlock(SKELETON);
     expect(body(lines)).toEqual(["no state yet"]);
   });

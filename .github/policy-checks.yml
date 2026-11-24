@@ -1,7 +1,7 @@
 # Policy-check inventory — the declared list of which CI checks are policy
 # checks, and what each one's merge-gate enforcement is meant to be.
 #
-# Read by `scripts/check_required_policy_checks.py` (DIG-1982), which reconciles
+# Read by `scripts/check_required_policy_checks.py` (REF-1982), which reconciles
 # three sets:
 #
 #   1. this inventory  vs  the jobs the workflows actually define
@@ -12,7 +12,7 @@
 #
 # WHY THIS FILE EXISTS INSTEAD OF MATCHING JOB NAMES
 #
-# DIG-1952 asked the guard to "enumerate every .github/workflows/*.yml job whose
+# REF-1952 asked the guard to "enumerate every .github/workflows/*.yml job whose
 # name matches a required-policy check". That is guessing. A job called `score`
 # is a policy check; a job called `npm-audit` may be one. Name patterns cannot
 # tell those apart and will be wrong the first time someone names a lane
@@ -36,7 +36,7 @@
 #   other-branch  A policy check that gates a different branch (main), not
 #                 develop. Its develop-reachability does not apply.
 #
-# OWNERSHIP (DIG-2237)
+# OWNERSHIP (REF-2237)
 #
 # `advisory` used to require only a free-text `reason`, and nothing ever checked
 # the reason was still true or that anyone was on the hook. An entry that was
@@ -63,11 +63,11 @@
 # accepted gap went with it.
 #
 # `scripts/check_required_policy_checks.py` reports `advisory` and
-# `other-branch` entries as ungated policy checks: that is the DIG-1952 class of
-# bug, found and priced, not hidden. Closing them is DIG-1952 child B — a
+# `other-branch` entries as ungated policy checks: that is the REF-1952 class of
+# bug, found and priced, not hidden. Closing them is REF-1952 child B — a
 # human-only repo-settings write, deliberately sequenced behind this detector.
 
-# COMPLETENESS (DIG-2237)
+# COMPLETENESS (REF-2237)
 #
 # `tracked_workflows` is an allowlist, and the guard reads every other
 # `*.yml`/`*.yaml` in this directory too. A workflow that produces a live or
@@ -112,7 +112,7 @@ checks:
 
   # ── PR-triggered, run and report, gate nothing ──────────────────────────────
   #
-  # These four are the drift DIG-1952 is about: the check runs, it goes red, and
+  # These four are the drift REF-1952 is about: the check runs, it goes red, and
   # the merge proceeds anyway. They are listed here so the guard can prove each
   # one still exists and still reports — and so the ungated ones are visible in
   # one file instead of inferred from 66 workflows.
@@ -122,21 +122,21 @@ checks:
     job: scan
     enforcement: advisory
     owner: Security
-    issue: DIG-1952
+    issue: REF-1952
     review_by: 2027-04-13
     reason: >-
       Secret scanning, and the highest-value check in this file. The old
       workflow-level `paths-ignore` of `**.md` and `docs/**` is gone (removed
       so the check reports on every PR), so requiring it would no longer stall
       docs-only PRs — but it is still required nowhere, so it stays advisory
-      until DIG-1952 child B sequences the branch-protection write.
+      until REF-1952 child B sequences the branch-protection write.
 
   - context: All agent-task issues in TSV with real phase and valid model
     workflow: ci-pr-hygiene.yml
     job: coverage
     enforcement: advisory
     owner: DevOps
-    issue: DIG-1952
+    issue: REF-1952
     review_by: 2027-04-13
     reason: >-
       Agent-task TSV coverage. Deliberately ungated: the issue-linkage check
@@ -149,7 +149,7 @@ checks:
     job: lint-pr-title
     enforcement: advisory
     owner: DevOps
-    issue: DIG-1952
+    issue: REF-1952
     review_by: 2027-04-13
     reason: >-
       Conventional-commit title lint for PRs into develop. Squash merges use the
@@ -252,9 +252,9 @@ checks:
       right: develop requires the stable `Required checks passed` name, because
       a job that does not report on every PR can never be required (GitHub
       blocks forever on a status that never arrives). The job landed with
-      DIG-4577 without this entry and without its `needs:` line, so develop's
+      REF-4577 without this entry and without its `needs:` line, so develop's
       own "Verify needs list covers every job in this file" step and
-      `check_required_policy_checks.py` were both failing before DIG-4717
+      `check_required_policy_checks.py` were both failing before REF-4717
       landed; both are fixed here.
 
   - context: Supabase usage freeze (exit in progress)
@@ -264,7 +264,7 @@ checks:
     owner: DevOps
     gated_by: Required checks passed
     reason: >-
-      DIG-2887 S0. Pull-request only, folded into `Required checks passed` (in
+      REF-2887 S0. Pull-request only, folded into `Required checks passed` (in
       its `needs:`), where a failure blocks the merge, same shape as the R0
       baseline growth guard above. Retired with the Supabase exit, when the
       baseline is empty.
@@ -283,14 +283,14 @@ checks:
       every PR can never be required (GitHub blocks forever on a status that
       never arrives). The check itself cannot read the live secret listings
       from a workflow, so it compares the workflow reads against the committed
-      names-only manifest `.github/secret-names.json`; see DIG-4717.
+      names-only manifest `.github/secret-names.json`; see REF-4717.
 
   - context: Workflow secret references (PR reporter)
     workflow: security-workflow-secret-refs.yml
     job: check
     enforcement: advisory
     owner: DevOps
-    issue: DIG-1952
+    issue: REF-1952
     known_gap: >-
       Accepted while ungated: `security-workflow-secret-refs.yml` carries a
       workflow-level `paths` filter on the workflow tree, the manifest and the
@@ -300,16 +300,16 @@ checks:
       it the moment this entry enters develop's required set, at which point
       the same filter becomes a `policy.stall`, not a known gap.
     reason: >-
-      The live reporter for the DIG-4717 check: every `secrets.NAME` read under
+      The live reporter for the REF-4717 check: every `secrets.NAME` read under
       `.github/workflows/` is checked against the committed names-only manifest
       `.github/secret-names.json`, and a read that no level defines fails the
       job. It is path-filtered on the workflow tree, the manifest and the
       script, so it cannot be a required context - GitHub blocks a merge
       forever on a status that never arrives - and adding it to
       `.github/required-contexts.txt` is a human-only repo-settings write
-      (DIG-1952 child B), so it stays advisory. It exists as its own workflow
+      (REF-1952 child B), so it stays advisory. It exists as its own workflow
       because ci.yml is disabled on GitHub by the cost lock of 2026-10-14
-      (DIG-4364): a lane inside ci.yml reports nothing today. The same
+      (REF-4364): a lane inside ci.yml reports nothing today. The same
       command runs as the `workflow-secret-refs` lane in ci.yml, and that copy
       is the one that gates a merge once CI is re-enabled.
 

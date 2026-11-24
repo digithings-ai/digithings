@@ -13,7 +13,7 @@ import { getPageById } from "./pages";
 import { defaultDocsHostUi } from "./host-ui";
 
 /**
- * DIG-6110: chat-aui.css emits the stock skin's `bg-surface-2` utility only
+ * REF-6110: chat-aui.css emits the stock skin's `bg-surface-2` utility only
  * inside the stock thread and its portals. The docs page's "Ask … Assistant"
  * call to action is a stock outline Button rendered by the host page, outside
  * the thread, and asks for surface-2 on hover, when expanded and (dark) at
@@ -209,7 +209,7 @@ function setup(markup: string, mode: Mode, state: State): Element {
 const MODES: Mode[] = ["light", "dark"];
 const STATES: State[] = ["rest", "hover", "expanded"];
 
-describe("docs page CTA keeps no surface-2 fill outside the stock thread (DIG-6110)", () => {
+describe("docs page CTA keeps no surface-2 fill outside the stock thread (REF-6110)", () => {
   let rules: Rule[] = [];
   let docsPage = "";
 

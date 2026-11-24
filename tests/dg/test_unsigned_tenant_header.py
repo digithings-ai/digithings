@@ -1,4 +1,4 @@
-"""digigraph never takes the tenant from the unsigned X-Digi-Tenant header (DIG-3585).
+"""digigraph never takes the tenant from the unsigned X-Digi-Tenant header (REF-3585).
 
 The tenant that selects a mapped corpus, research prompt, session lock, per-index
 tools and skills comes from the signed JWT claim only. A token with no tenant

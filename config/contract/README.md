@@ -3,7 +3,7 @@
 Self-host stack contract: **services, ports, env, secrets, bindings** in one
 source of truth, plus the generators and the acceptance check built on it.
 
-Created by [DIG-2769](../../issues). Adding a wrangler var, a binding or a
+Created by [REF-2769](../../issues). Adding a wrangler var, a binding or a
 compose interpolation without a contract entry is now a **CI failure**.
 
 ## Files
@@ -71,7 +71,7 @@ reproduce. Instead `generated/env.example` is the contract-derived skeleton and
 the checker proves every **live** assignment in the hand-curated file maps to
 the contract — a stronger property than regenerating it.
 
-## S1 additions (DIG-2759): variant identity + inventory
+## S1 additions (REF-2759): variant identity + inventory
 
 - `variants.yaml` — variant identity (`DT_VARIANT` / `DT_TARGET` /
   `DT_BASE_URL`) plus verified hosted routes. Nothing else defines these:

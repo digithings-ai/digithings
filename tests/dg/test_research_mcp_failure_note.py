@@ -1,4 +1,4 @@
-"""The note that tells the model an integration is unreachable (DIG-5187)."""
+"""The note that tells the model an integration is unreachable (REF-5187)."""
 
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ def test_mcp_failure_note_keeps_the_reason_out_of_the_prompt() -> None:
 
 # --- The turn path: the note only exists if the wiring exists --------------
 #
-# The two tests below are the acceptance of DIG-5187 on the request path. A
+# The two tests below are the acceptance of REF-5187 on the request path. A
 # server that cannot be listed must reach the model as an outage, and a healthy
 # server must leave the turn byte-identical. They fail if the note is not
 # prepended to the user message, and if the failure is read before the listing

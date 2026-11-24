@@ -1,7 +1,7 @@
 """Art. 9 ingestion registry: categories, declared scope, refusal floor.
 
-Leaf L0 of DIG-1070. This module holds the shared registry that the Art. 9
-filter consults. It performs **no detection** — that is leaf L1 (DIG-1071) — and
+Leaf L0 of REF-1070. This module holds the shared registry that the Art. 9
+filter consults. It performs **no detection** — that is leaf L1 (REF-1071) — and
 it is **not mounted** anywhere; `digibase` is a library.
 
 The load-bearing test in this file is
@@ -233,8 +233,8 @@ def test_module_exposes_no_public_name_outside_the_registry_surface() -> None:
 
     The set stays exact, so the guard keeps its teeth: a name that is *not*
     declared here still fails. `CONTROL_PLANE_PREFIXES`/`CONTROL_PLANE_ROUTES`
-    joined it in leaf 12a (DIG-1174) because the `plan` document §1.2/§8 on
-    DIG-1065 amends the art9 surface with exactly those two names. They are
+    joined it in leaf 12a (REF-1174) because the `plan` document §1.2/§8 on
+    REF-1065 amends the art9 surface with exactly those two names. They are
     registry data of the same shape as `INGEST_ROUTES` and, being read-only
     mappings, cannot flip behaviour — which is what this guard is about. A
     lowercase constant or a runtime switch would still fail here.

@@ -675,7 +675,7 @@ def book_portfolio(
             }
         )
 
-    # DIG-2816: reconcile the committed book against ``position_events`` BEFORE it is
+    # REF-2816: reconcile the committed book against ``position_events`` BEFORE it is
     # persisted. ``positions.weight_pct`` is a drift-carrying actual; the ledger holds
     # the operator's intended target, so anchoring here is what makes the committed book
     # and the ledger describe the same thing. A book holding a ticker the ledger EXITed

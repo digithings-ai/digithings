@@ -86,7 +86,7 @@ def render_url_table(checks: Sequence[Check], config: Mapping[str, str], profile
             # A knob that is not a port is not a row that is unconfigured: it
             # is a row whose URL was refused, and the reason says so. No URL
             # is printed for it: the default one would show a reachable
-            # address for a probe that never runs (DIG-4911).
+            # address for a probe that never runs (REF-4911).
             rows.append(
                 (
                     check.name,

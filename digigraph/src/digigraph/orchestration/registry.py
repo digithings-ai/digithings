@@ -84,7 +84,7 @@ class ToolContext:
     workflow_id: str | None = None
     # Optional digivault path prefix for multi-tenant corpus isolation.
     vault_path_prefix: str | None = None
-    # Per-tenant skill documents (DIG-2637). ``skill_pack`` is the tenant's
+    # Per-tenant skill documents (REF-2637). ``skill_pack`` is the tenant's
     # directory under ``skill_library/`` (the tenant slug) and ``skill_ids`` the
     # documents that tenant may read. Both default to "nothing": a context built
     # without them exposes no skill tools and serves no document.
@@ -215,7 +215,7 @@ def _skill_called_as_tool(
 ) -> dict[str, Any] | None:
     """A model that calls a skill id (e.g. ``summarize-tickets-by-topic``) as if
     it were a tool gets that skill's document, exactly as ``get_skill`` would
-    return it, instead of an unknown-tool error that ended the run (DIG-1210).
+    return it, instead of an unknown-tool error that ended the run (REF-1210).
     Only when get_skill itself is available to this session, and only for an id
     this tenant may read — another tenant's skill stays an unknown tool."""
     from digigraph.skill_library.tools import GET_SKILL, _handle_get_skill
@@ -309,7 +309,7 @@ def _remote_operation(
     """Resolve ``name`` to the remote operation ``call_prefixed_tool`` would run.
 
     Mirrors that function's resolution exactly -- including the whole prefixed
-    name it passes to ``resolve_remote_tool_name`` (DIG-507) and the tail it uses
+    name it passes to ``resolve_remote_tool_name`` (REF-507) and the tail it uses
     when no list-time snapshot exists -- so the gate decides on the same string
     the transport will be handed. Returns ``None`` when the name resolves to no
     unique advertised tool; ``call_prefixed_tool`` refuses there, so there is no
@@ -467,7 +467,7 @@ def decide_mcp_call(
     from the deciding request. It is resolved at execute time, not recorded at
     refusal time: a snapshot frozen at refusal defeats operator rotation between
     the two, widening a stored auth row's lifetime and checking the operator's
-    configuration as it was rather than as it is (CTO decision on DIG-284,
+    configuration as it was rather than as it is (CTO decision on REF-284,
     2026-10-11, comment 98e32de0, superseding 98e32de0's predecessor cc795a07).
 
     The gate is therefore re-applied below rather than trusted: the recorded call

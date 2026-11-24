@@ -412,7 +412,7 @@ _CONNECT_TIMEOUT_SECONDS = float(os.environ.get("DIGILLM_CONNECT_TIMEOUT_SECONDS
 _REQUEST_TIMEOUT = Timeout(_REQUEST_TIMEOUT_SECONDS, connect=_CONNECT_TIMEOUT_SECONDS)
 
 
-# ── Art. 9 egress screen (leaf L11, DIG-1085) ─────────────────────────────────
+# ── Art. 9 egress screen (leaf L11, REF-1085) ─────────────────────────────────
 # Defence in depth. The in-process screens (leaves 1, 2, 6) sit on digibase's own
 # ingest seams and therefore never see a prompt that reaches a model another way --
 # an MCP-originated prompt, or anything a caller sends straight at a client it got
@@ -422,7 +422,7 @@ _REQUEST_TIMEOUT = Timeout(_REQUEST_TIMEOUT_SECONDS, connect=_CONNECT_TIMEOUT_SE
 # ARCHITECTURAL NOTE -- digillm does not depend on digibase, and must not acquire
 # it: digibase requires fastapi, and digillm/AGENTS.md forbids "import fastapi ...
 # anywhere in the package". digillm/egress_record.py already sets the precedent for
-# this exact tension (DIG-1139 duplicated its digest rather than importing). So the
+# this exact tension (REF-1139 duplicated its digest rather than importing). So the
 # screen is a *pluggable seam* rather than an import: digillm resolves it lazily,
 # once, and digisearch -- which does hard-depend on digibase -- is where the
 # digibase-backed screen is normally supplied. Every consumer of digillm in the
@@ -433,7 +433,7 @@ _REQUEST_TIMEOUT = Timeout(_REQUEST_TIMEOUT_SECONDS, connect=_CONNECT_TIMEOUT_SE
 # defence behind the in-process screens, so failing closed would take every
 # digillm consumer down for a control they may not have installed, while claiming
 # a verdict nobody computed would put a fabrication in the audit ledger. The
-# unscreened case is visible precisely because DIG-2708's validator makes
+# unscreened case is visible precisely because REF-2708's validator makes
 # PASS (screened, found nothing) and UNSCREENED (never screened) distinct rows.
 
 _EGRESS_SCREEN_UNSET: Any = object()
@@ -2666,7 +2666,7 @@ def _emit_tool_result(
     The tool name must win over any "name" key in the result: get_skill returns
     {"name": <skill id>, ...}, and spreading the result last relabelled the
     completion as a phantom tool named after the skill while the real row
-    never completed (tenant demo, DIG-3089).
+    never completed (tenant demo, REF-3089).
     """
     body = result if isinstance(result, dict) else {"content": result}
     payload = {**body, "name": name}

@@ -1,6 +1,6 @@
 """Regression tests for placeholder matching in scripts/check_example_credentials.py.
 
-DIG-50 defect 1: ``PLACEHOLDER_PATTERNS`` were matched with an unanchored
+REF-50 defect 1: ``PLACEHOLDER_PATTERNS`` were matched with an unanchored
 ``re.search``, so ``your_``, ``example_``, ``test_``, ``dummy_``, ``placeholder``,
 ``changeme`` and ``<...>`` matched *anywhere* inside a value, case-insensitively. Only
 two entries were anchored (``^(replace|REPLACE|CHANGE_ME|TODO|FIXME|CHANGEME)`` and
@@ -86,7 +86,7 @@ def test_tracked_example_files_stay_clean(monkeypatch: pytest.MonkeyPatch) -> No
 
 
 # ---------------------------------------------------------------------------
-# DIG-50 defect 2: punctuation-bearing secrets were invisible to the guard.
+# REF-50 defect 2: punctuation-bearing secrets were invisible to the guard.
 #
 # ``CRED_VALUE_PATTERNS`` and the ``^[A-Za-z0-9_\-.]{32,}$`` fallback whitelisted
 # three narrow character classes. Any credential holding a character outside them

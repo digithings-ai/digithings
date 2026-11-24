@@ -104,7 +104,7 @@ function looks(cell: { ch: string; fg: TermColor | null; bg: TermColor | null })
 }
 
 describe("digichat SCRAMBLE matches digichat-wordmark.ts", () => {
-  // The legacy idle (LIVE `flash`). DIGICHAT itself streams in LIVE (DIG-2865);
+  // The legacy idle (LIVE `flash`). DIGICHAT itself streams in LIVE (REF-2865);
   // its LOADING is the same recipe, so it must match up to the end of LOADING.
   const legacyIdle = { ...DIGICHAT, animation: scrambleAnimation(DIGICHAT_SCRAMBLE) };
   const loadingMs = DIGICHAT.animation.loadingMs(preparedBanner(DIGICHAT).state);

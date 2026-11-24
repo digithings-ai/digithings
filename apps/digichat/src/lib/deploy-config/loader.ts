@@ -197,7 +197,7 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
     },
     persistence: "none",
     // A registry tenant with a token is reachable only with that token, so it
-    // is never an anonymous deployment (DIG-3585): `resolveAnonymousDeploymentChat`
+    // is never an anonymous deployment (REF-3585): `resolveAnonymousDeploymentChat`
     // refuses it and the chrome route asks for the token.
     auth: cfg.token?.trim() ? "session" : "anonymous",
     features: {
@@ -485,7 +485,7 @@ function unresolveCatalog(dep: DigichatDeployment): DigichatDeployment {
 
 /**
  * Merge one registry tenant onto a deployment so that ONE artefact decides
- * both the session lock and the model allowlist (DIG-4589).
+ * both the session lock and the model allowlist (REF-4589).
  *
  * Rules, each chosen so a merge can never drop a restriction:
  * - `gate.lockSessionControls`: true when EITHER source says true. A lock is
@@ -604,7 +604,7 @@ function mergeEmbedTenantsOverlay(
   // (`https://tenant.example.com`) or with a port has to merge with the
   // registry key for the same host. Without this index one host ended up with
   // two entries and the lookup returned the registry-only duplicate, so the
-  // deployment's own gate and model list were silently dropped (DIG-4589).
+  // deployment's own gate and model list were silently dropped (REF-4589).
   const configKeyByHost = new Map<string, string>();
   for (const key of Object.keys(hosts)) {
     const normalized = normalizeConfigHost(key);
@@ -615,7 +615,7 @@ function mergeEmbedTenantsOverlay(
 
   // Registry is host → config. New hosts hydrate fully. Existing YAML hosts
   // keep chrome, but the session lock and the model allowlist are merged so
-  // one artefact decides both (DIG-4589). `requiredPlanTier` is still copied
+  // one artefact decides both (REF-4589). `requiredPlanTier` is still copied
   // when YAML omitted it so a baked example file cannot drop the live
   // DIGICHAT_EMBED_TENANTS Desk+ gate (#3662).
   for (const [host, cfg] of registry) {
@@ -626,7 +626,7 @@ function mergeEmbedTenantsOverlay(
     if (!existingKey) {
       const dep = embedTenantToDeployment(cfg);
       // A first-party house row keeps its anonymous chat: its token is for
-      // third-party embeds of the house chat, not an invite (DIG-3585).
+      // third-party embeds of the house chat, not an invite (REF-3585).
       hosts[host] = FIRST_PARTY_EMBED_HOSTS.has(normalized)
         ? { ...dep, auth: "anonymous" }
         : dep;
@@ -636,7 +636,7 @@ function mergeEmbedTenantsOverlay(
     hosts[existingKey] = mergeEmbedTenantIntoDeployment(hosts[existingKey], cfg);
     // A YAML row for a non-first-party host that the registry gives a token is
     // a token tenant: it is never anonymous, whatever the YAML row defaulted
-    // to (DIG-3585). A first-party house row keeps the YAML's own `auth`.
+    // to (REF-3585). A first-party house row keeps the YAML's own `auth`.
     if (
       cfg.token?.trim() &&
       !FIRST_PARTY_EMBED_HOSTS.has(normalized) &&

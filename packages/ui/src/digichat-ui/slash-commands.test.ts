@@ -289,7 +289,7 @@ describe("SLASH_COMMANDS", () => {
 
 describe("view-level wording", () => {
   it("gives every live level a wording and no retired level a label", () => {
-    // The shared map is the one home of the wording (DIG-4665): the composer
+    // The shared map is the one home of the wording (REF-4665): the composer
     // menu's /view page and the palette's /view choice options both read it.
     // A level with no wording renders a blank description column; a retired
     // level with one keeps a dead id alive.

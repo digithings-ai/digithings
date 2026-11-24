@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Materialize the layered migration chain as the flat view the Supabase CLI reads.
 
-D-Q6′ (DIG-3694) split ``digiquant/supabase/migrations/`` into ``engine/`` (the
+D-Q6′ (REF-3694) split ``digiquant/supabase/migrations/`` into ``engine/`` (the
 tables the open pipeline uses, the R0 self-host schema) and ``prod/`` (the
 house-only remainder). The apply order is engine first, then prod, each in
 filename order; ``scripts/self_host_migrations_check.sh`` and
@@ -11,7 +11,7 @@ The Supabase CLI does not. ``supabase start`` and ``supabase db reset`` read onl
 the top level of ``<project>/supabase/migrations`` — the CLI lists that directory
 without recursing — so once the files moved into ``engine/`` and ``prod/`` a
 clean bring-up applied nothing and the seed then failed on the missing
-``public.workspaces`` (DIG-4449).
+``public.workspaces`` (REF-4449).
 
 This module builds a generated project root whose ``supabase/migrations/`` holds
 one symlink per layered file, and whose ``config.toml``, ``seed.sql``,
@@ -56,7 +56,7 @@ except ImportError:  # run as a script
 PROJECT_REL = "digiquant/supabase"
 #: The generated project root the CLI is pointed at with ``--workdir``.
 DERIVED_REL = "digiquant/.supabase-local"
-#: Apply order (D-Q6′, DIG-3694): ``engine/`` first, then ``prod/``.
+#: Apply order (D-Q6′, REF-3694): ``engine/`` first, then ``prod/``.
 LAYERS = ("engine", "prod")
 #: Entries the CLI reads from ``<project>/supabase/``. ``migrations/`` is
 #: handled separately. ``config.toml`` is a real, port-rewritten copy (it

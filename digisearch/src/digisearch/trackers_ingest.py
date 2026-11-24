@@ -1,6 +1,6 @@
 """digisearch trackers adapter — the congress-trades path is refused here.
 
-Counsel on DIG-1291 refused item (i) and the CTO disposition is REFUSED:
+Counsel on REF-1291 refused item (i) and the CTO disposition is REFUSED:
 congressional transaction data, parsed under 5 U.S.C. 13105(l), must not be
 fetched, indexed or served from a client-queryable digisearch index. This
 module therefore closes the ``congress-trades`` fetch and ingest path **in
@@ -8,7 +8,7 @@ code**. No function here can reach :data:`CONGRESS_TRADES_URL`, and the parsed
 filing shape is deliberately no longer documented here: documenting an indexed
 record is how the next adapter gets written back into existence.
 
-Refusal shape (DIG-1057 Q5): ``refused = CODE_CONSTANT ∪ ENV_DENYLIST``, and it
+Refusal shape (REF-1057 Q5): ``refused = CODE_CONSTANT ∪ ENV_DENYLIST``, and it
 is deny-only and fail-closed. :data:`CODE_REFUSED_DATASETS` refuses
 unconditionally; ``DIGISEARCH_REFUSED_FEEDS`` (:data:`REFUSAL_DENYLIST_ENV_VAR`)
 can only *widen* the refused set. No value of that variable — ``allow``,
@@ -25,7 +25,7 @@ not a way back in.
 Refused beside it: the five wave-2 datasets (``insider-transactions``,
 ``thirteenf-holdings``, ``short-volume``, ``lobbying-filings``,
 ``gov-contracts``) in :mod:`digisearch.trackers_wave2_ingest` are closed by
-DIG-1175 / DIG-959 leaf 15 on the same Art. 9 basis — see that module.
+REF-1175 / REF-959 leaf 15 on the same Art. 9 basis — see that module.
 digisearch keeps its own denylist constant and
 does not import digiquant; two independent constants beat one coupled one.
 
@@ -63,7 +63,7 @@ logger = logging.getLogger(__name__)
 #: Refused feed URL. Retained as an *identifier* only: every fetch path refuses
 #: before this URL can be dialled (see :func:`_assert_url_not_refused`), so it is
 #: never a live source. CC0 is not a distribution right: congress-trades carries
-#: 13107 limits and short-volume FINRA terms are unresolved (DIG-1464).
+#: 13107 limits and short-volume FINRA terms are unresolved (REF-1464).
 CONGRESS_TRADES_URL: str = (
     "https://raw.githubusercontent.com/LuxAlgo/market-trackers-data"
     "/main/congress/trades/latest.json"
@@ -89,7 +89,7 @@ TRACKERS_ORIGIN: str = "luxalgo-trackers/congress-trades"
 #: index so the primary-source layer stays queryable beside Gloomberg.
 TRACKERS_INDEX_NAME: str = os.environ.get("DIGISEARCH_TRACKERS_INDEX", "trackers")
 
-# --- Refusal (DIG-1291 (i) REFUSED / DIG-1307) --------------------------------
+# --- Refusal (REF-1291 (i) REFUSED / REF-1307) --------------------------------
 #
 # Shape: ``refused = CODE_CONSTANT ∪ ENV_DENYLIST``. Deny-only, fail-closed.
 # ``DIGISEARCH_REFUSED_FEEDS`` can widen the refused set and nothing else — it
@@ -159,7 +159,7 @@ def _assert_not_refused(dataset: str) -> None:
     """Raise :class:`RefusedDatasetError` when *dataset* is refused."""
     if dataset in refused_datasets():
         raise RefusedDatasetError(
-            f"dataset {dataset!r} is refused by policy (DIG-1291 (i) REFUSED) "
+            f"dataset {dataset!r} is refused by policy (REF-1291 (i) REFUSED) "
             f"— no fetch, no ingest, no substitute feed"
         )
 

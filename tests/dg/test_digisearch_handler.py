@@ -370,7 +370,7 @@ def test_digisearch_rows_are_marked_truncated_too() -> None:
 
 
 def test_handle_digisearch_retries_without_rejected_raw_filter() -> None:
-    """ACME prod (DIG-1210): the model sent filter="sourceType eq 'help'" and
+    """ACME prod (REF-1210): the model sent filter="sourceType eq 'help'" and
     acme_help (no allow_raw_filter) refused it, failing every digisearch call.
     The handler retries once without the raw filter."""
     from digigraph.orchestration.builtin import _handle_digisearch

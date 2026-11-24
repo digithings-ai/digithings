@@ -35,7 +35,7 @@ pytestmark = pytest.mark.unit
 #: ``infra/digichat-release/compose.profile-a-bundle.override.yml:6`` and
 #: ``apps/digithings-stack-cloudflare/wrangler.toml`` ``DIGI_TENANT_CORPUS_MAP``.
 #: The acme fan-out is ``acme_help`` alone: the committed ticket snapshot was
-#: retired in DIG-1380, so there is no second leg to search.
+#: retired in REF-1380, so there is no second leg to search.
 _RAW_MAP = (
     '{"digithings":{"digisearchIndex":"digithings_docs",'
     '"vaultPathPrefix":"clients/digithings"},'
@@ -48,7 +48,7 @@ def _composed_map() -> str:
     """The blob plus the Worker's house alias: what the container receives.
 
     ``withHouseSlugAlias`` in ``src/tenant-config.ts`` adds ``digithings-ai`` at
-    compose time (DIG-5638), so the container map has one more slug than the
+    compose time (REF-5638), so the container map has one more slug than the
     committed blob. Both services have to resolve it.
     """
     parsed = json.loads(_RAW_MAP)

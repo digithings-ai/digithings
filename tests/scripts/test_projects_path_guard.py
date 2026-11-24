@@ -1,7 +1,7 @@
-"""Acceptance tests for the agent-runtime projects path guard (DIG-1302).
+"""Acceptance tests for the agent-runtime projects path guard (REF-1302).
 
 The guard lives in ``.opencode/plugins/projects-path-guard.js`` and is the
-compensating control the CTO approved on DIG-785: reads under ``projects/`` are
+compensating control the CTO approved on REF-785: reads under ``projects/`` are
 default-denied except ``projects/README.md`` and the one engagement subtree bound
 to the run.
 

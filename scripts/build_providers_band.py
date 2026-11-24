@@ -7,7 +7,7 @@ were a hand-maintained literal in apps/digiquant-web/app/_bands/integrations.tsx
 It named providers this tree has no direct dependency on (Coinbase, Interactive
 Brokers, Kraken, Tradier, Binance) and, before that, a FRED row for a macro series
 we read from a sealed R2 parquet rather than from FRED. Nothing noticed: a literal
-only goes stale when someone remembers to edit it. DIG-2814 removed two of those
+only goes stale when someone remembers to edit it. REF-2814 removed two of those
 providers from the chart feed and left the rows behind.
 
 This script replaces the literal with the real answer. A provider reaches the band

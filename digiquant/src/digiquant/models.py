@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, computed_field
 
 from digiquant.stats import HonestRateBlock
 
-# --- Engine provenance (DIG-945 decision, DIG-3391 build) ---
+# --- Engine provenance (REF-945 decision, REF-3391 build) ---
 #
 # Every published BacktestResult carries the build that produced it: the
 # resolved nautilus_trader version plus the lock it was resolved from. The
@@ -131,7 +131,7 @@ class EngineProvenanceLock(BaseModel):
 
 
 class EngineProvenance(BaseModel):
-    """The build inside the artifact (DIG-945 contract, owned next to the model)."""
+    """The build inside the artifact (REF-945 contract, owned next to the model)."""
 
     engine: Literal["nautilus_trader"] = Field(
         "nautilus_trader", description="Execution engine (constant)"
@@ -150,7 +150,7 @@ class EngineProvenance(BaseModel):
     arithmetic: Literal["balance_path"] = Field(
         "balance_path",
         description="Sharpe, drawdown and total return derive from one balance path "
-        "(DIG-462/DIG-427)",
+        "(REF-462/REF-427)",
     )
     returns_series_verified: bool = Field(
         ...,
@@ -238,7 +238,7 @@ class BacktestResult(BaseModel):
         description="Closed round trips: one per position that realized a PnL. "
         "A position still open at the end of the run does not count. NOT a win-rate "
         "denominator — use honest_rate.n, which carries this same closed-round-trip "
-        "count together with its numerator (DIG-1808).",
+        "count together with its numerator (REF-1808).",
     )
     per_symbol_pnl: dict[str, float] = Field(
         default_factory=dict,
@@ -262,7 +262,7 @@ class BacktestResult(BaseModel):
     )
     engine_provenance: EngineProvenance | None = Field(
         None,
-        description="Build that produced this result (DIG-945): resolved engine "
+        description="Build that produced this result (REF-945): resolved engine "
         "version + pin + lock. None only for results built before the stamp "
         "existed — never a fabricated block. None engine (extra absent) is "
         "fail-closed via missing/status, see apply_engine_provenance.",

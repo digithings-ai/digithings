@@ -1,7 +1,7 @@
 """Regression tests for the `digiquant prices fetch-fx-intraday` command.
 
 The grading candles the FX desk path reads, and the upsert chunk size that
-keeps the request count down (DIG-1835).
+keeps the request count down (REF-1835).
 """
 
 from __future__ import annotations
@@ -119,13 +119,13 @@ def test_fetch_fx_intraday_requires_credentials() -> None:
     assert "Supabase credentials not set" in result.output
 
 
-# ─── fetch-fx-intraday upsert chunk size (DIG-1835) ───────────────────────
+# ─── fetch-fx-intraday upsert chunk size (REF-1835) ───────────────────────
 #
 # Measured on core: /rest/v1/fx_intraday_observations took 2,265 requests in
 # the 12h before the egress restriction, ~2,209 of them POST upserts, from
 # python-httpx with the service role. At DEFAULT_CHUNK=500 that is roughly
 # 1.1M rows moved per 12h window, and every one of those rows is also echoed
-# back by PostgREST (see DIG-2112). Request COUNT is the lever here: a wider
+# back by PostgREST (see REF-2112). Request COUNT is the lever here: a wider
 # chunk is strictly fewer round trips for the same rows.
 
 

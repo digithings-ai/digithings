@@ -12,7 +12,7 @@
  * refused 401 here. The embed invite key is honoured on `/api/chat` and
  * `/api/embed/tenant-config`, which resolve the tenant through
  * `resolveVerifiedEmbedTenant`; it is not honoured on this route. An earlier
- * version of this comment asserted it was (DIG-3241).
+ * version of this comment asserted it was (REF-3241).
  *
  * Admitting an embed caller here is deliberately more than a one-line change,
  * so the boundary is a decision and not an oversight:
@@ -30,7 +30,7 @@
  * Together those mean opening the gate alone would move that tenant from 401 to 404
  * `not_found`, which is the same "the file never existed" answer the blob
  * route's `410` exists to avoid. Widening this surface for an anonymous
- * client-PII tenant is an open decision (DIG-3241), not this file's to make.
+ * client-PII tenant is an open decision (REF-3241), not this file's to make.
  *
  * `getDb()` returning null is a real state, not an error to hide: the
  * Cloudflare deployment is DB-less (audit D5, issue #4314) and answers

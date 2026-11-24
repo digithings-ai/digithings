@@ -1,13 +1,13 @@
 ---
 name: alt-data-politician-signals
-description: Official-signals product — key committee chair policy positions, Fed Chair and Treasury Secretary public statements, tariff and regulatory actions, and relevant geopolitical official statements. Runs early in pipeline. Congressional STOCK Act trade-level content is out of scope (DIG-1252, Counsel ruling DIG-1251).
+description: Official-signals product — key committee chair policy positions, Fed Chair and Treasury Secretary public statements, tariff and regulatory actions, and relevant geopolitical official statements. Runs early in pipeline. Congressional STOCK Act trade-level content is out of scope (REF-1252, Counsel ruling REF-1251).
 ---
 
 # Politician & Official Signals Sub-Agent
 
 ## Grounding Tools (use first)
 
-- **There is no web grounding for this segment.** Since DIG-1252 it runs with
+- **There is no web grounding for this segment.** Since REF-1252 it runs with
   `live_search=False`: no `web_grounding` block is placed in PHASE_INPUTS, and no search or
   data tool is granted. Do **not** attempt to fetch anything and do not describe a search you
   did not make. The only reads available are `query_research` and `fetch_prior_document`, which

@@ -1,4 +1,4 @@
-"""DIG-284 leaf 284.4 — a mutating MCP tool call must stop and ask.
+"""REF-284 leaf 284.4 — a mutating MCP tool call must stop and ask.
 
 284.3 refuses to *offer* a tool the operator did not allow. That stops a
 well-behaved model, because the model only ever sees the offered set. It does
@@ -715,7 +715,7 @@ def test_the_decision_route_is_mounted_where_the_client_calls_it():
     )
 
 
-# --- DIG-284 leaf 284.6, CTO ruling of 2026-10-11 ---------------------------
+# --- REF-284 leaf 284.6, CTO ruling of 2026-10-11 ---------------------------
 # The deciding request carries no transport. The executing row is the row the
 # call was recorded against, captured onto the record at refusal time and kept
 # in process memory on the same footing as ``args``.
@@ -762,9 +762,9 @@ def test_a_decision_consumes_the_record_so_a_replay_runs_nothing(transport):
     assert len(transport) == 1, (first, second)
 
 
-# --- DIG-284 leaf 284.6, CTO decision (2): the decision is checked against the
+# --- REF-284 leaf 284.6, CTO decision (2): the decision is checked against the
 # operator config live at execute time, not against a snapshot taken when the
-# call was refused. 98e32de0 supersedes cc795a07 on DIG-284.
+# call was refused. 98e32de0 supersedes cc795a07 on REF-284.
 
 ROTATED_URL = "https://mcp-rotated.example.invalid/rpc"
 

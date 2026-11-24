@@ -154,11 +154,11 @@ Middleware behaviour on each request:
 7. Check `scope_grants_required`. If insufficient: 403 `insufficient_scope`.
 8. Attach `DigiAuthContext` to `request.state.digi_auth`. Downstream handlers read tenant, scopes, and project context from there.
 
-**`tenant_slug` provenance (#2303, DIG-3585).** `tenant_slug` comes from the verified
+**`tenant_slug` provenance (#2303, REF-3585).** `tenant_slug` comes from the verified
 JWT's own `tenant_slug` claim and nowhere else. `jwt_context` does **not** read the
 unsigned `X-Digi-Tenant` / `X-Digichat-Tenant` request headers: a token with no tenant
 claim has no tenant (`tenant_slug == ""`), whatever the caller sends, and a token with a
-claim keeps it against a header naming another tenant. (Until DIG-3585 an empty claim
+claim keeps it against a header naming another tenant. (Until REF-3585 an empty claim
 was filled from the header, which let any claimless token pick a tenant.) Services that
 scope tenant data therefore fail closed for a claimless token: digigraph routes no tenant
 corpus, prompt, lock, tools or skills; digivault refuses mapped prefixes; digisearch
@@ -277,7 +277,7 @@ Composite indexes: `(api_key_id, exp)` for key revoke, `(subject, exp)` for BFF 
 ### License registry (`digikey_licenses` table)
 
 Allowlist of issued customer licenses. Fresh installs get the table from
-`create_all`; a database whose `digikey_licenses` predates DIG-4290 gets the
+`create_all`; a database whose `digikey_licenses` predates REF-4290 gets the
 nullable `terms_version` column added in place by
 `digikey.db_migrate.upgrade_licenses_table()` (called from `init_db()` before
 `create_all`). No backfill: pre-existing rows read `NULL`, the honest record.
@@ -292,7 +292,7 @@ nullable `terms_version` column added in place by
 | `expires_at` | `INT` NOT NULL | Unix `exp`; allowlist reads report expired without parsing the JWT |
 | `revoked_at` | `TIMESTAMPTZ` nullable | NULL = live; set = revoked |
 | `label` | `VARCHAR(256)` nullable | Owner note, never in the JWT |
-| `terms_version` | `VARCHAR(64)` nullable | Terms version minted against; NULL = minted before a versioned Terms document existed (DIG-4290). Extension point only — no per-clause approval capture; "approved the terms as a whole" is not "approved the liability cap" |
+| `terms_version` | `VARCHAR(64)` nullable | Terms version minted against; NULL = minted before a versioned Terms document existed (REF-4290). Extension point only — no per-clause approval capture; "approved the terms as a whole" is not "approved the liability cap" |
 
 Allowlist read contract (normative for the heartbeat slice): `valid` = row
 exists, `revoked_at IS NULL`, `expires_at > now`; `expired` = live row with
@@ -340,9 +340,9 @@ Scopes follow a `service:action` namespace. Defined (implicitly) in `scopes.py` 
 
 Default BFF session scopes (from `scopes.py`): `digigraph:workflow`, `digigraph:chat`, `digigraph:mcp`, `digiquant:backtest`, `digiquant:optimize`, `digisearch:query`, `digisearch:ingest`, `digisearch:screen`, `digivault:read`.
 
-Grantable BFF session scopes (`BFF_SESSION_GRANTABLE_SCOPES`, DIG-5635): the default set **plus** `mcp:digisearch` and `mcp:digivault`. A `bff_session` caller may request those two, and only those two beyond the defaults; the exchange answers 400 for anything else (`mcp:*` included). They are intentionally absent from the default set: a token minted with no `requested_scopes` carries no `mcp:` scope, so digichat's MCP-edge mint is the one caller that opts in (`apps/digichat/src/lib/mcp-edge-token.ts`).
+Grantable BFF session scopes (`BFF_SESSION_GRANTABLE_SCOPES`, REF-5635): the default set **plus** `mcp:digisearch` and `mcp:digivault`. A `bff_session` caller may request those two, and only those two beyond the defaults; the exchange answers 400 for anything else (`mcp:*` included). They are intentionally absent from the default set: a token minted with no `requested_scopes` carries no `mcp:` scope, so digichat's MCP-edge mint is the one caller that opts in (`apps/digichat/src/lib/mcp-edge-token.ts`).
 
-`mcp:digivault` is read-only (DIG-5723). The MCP edge requires `mcp:digivault:write` for `create_note` (`MCP_EDGE_WRITE_SCOPES` in `apps/digithings-stack-cloudflare/src/mcp-edge-auth.ts`), and that scope is deliberately **not** in `BFF_SESSION_GRANTABLE_SCOPES`: a BFF session can never mint a write-capable edge token. An API key that may write carries both scopes; `mcp:digivault:write` alone does not satisfy `mcp:digivault`.
+`mcp:digivault` is read-only (REF-5723). The MCP edge requires `mcp:digivault:write` for `create_note` (`MCP_EDGE_WRITE_SCOPES` in `apps/digithings-stack-cloudflare/src/mcp-edge-auth.ts`), and that scope is deliberately **not** in `BFF_SESSION_GRANTABLE_SCOPES`: a BFF session can never mint a write-capable edge token. An API key that may write carries both scopes; `mcp:digivault:write` alone does not satisfy `mcp:digivault`.
 
 ### LiteLLM proxy key funnel
 

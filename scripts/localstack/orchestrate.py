@@ -23,7 +23,7 @@ host with different tool paths can drive the same plan.
 The plan also carries one step that is not in the plan document: ``supabase-workdir``
 materializes the layered ``engine/`` / ``prod/`` migration chain as the flat view
 the Supabase CLI reads, because the CLI does not recurse into
-``supabase/migrations`` (DIG-4449). Every supabase command runs with
+``supabase/migrations`` (REF-4449). Every supabase command runs with
 ``--workdir`` pointed at that generated tree, and the generator is pointed at the
 same path, so the tree the CLI reads is the tree the generator fills.
 """
@@ -58,9 +58,9 @@ COMMANDS = ("up", "down", "seed", "reset")
 #:
 #: `supabase start` / `db reset` read only <project>/supabase/migrations/*.sql at
 #: the top level; the CLI does not recurse. The chain is layered into engine/ and
-#: prod/ (D-Q6', DIG-3694), so the CLI needs a generated flat view of it:
+#: prod/ (D-Q6', REF-3694), so the CLI needs a generated flat view of it:
 #: scripts/localstack/supabase_flat.py builds one at this path and every supabase
-#: step passes it as --workdir (DIG-4449).
+#: step passes it as --workdir (REF-4449).
 SUPABASE_WORKDIR = "digiquant/.supabase-local"
 #: The generator that materializes SUPABASE_WORKDIR, run as its own plan step so
 #: the flat view is built (or refused) before any supabase command starts.
@@ -208,7 +208,7 @@ def plan_up(profile: str, env: Mapping[str, str]) -> tuple[Step, ...]:
     """Plan section 3, steps 2-7.  Steps 1 and 8 belong to the caller."""
     python = _tool(env, "python", ("python3",))
     # --no-prompt: `dt up` is non-interactive. Without it dt-secrets falls back to
-    # a getpass prompt and blocks forever on a TTY that never answers (DIG-2959).
+    # a getpass prompt and blocks forever on a TTY that never answers (REF-2959).
     # Failing fast is the correct behaviour for a scripted stack bring-up; an
     # operator who wants to be asked runs `dt-secrets render` directly.
     # --force BEFORE --no-prompt: the argv shape is pinned by
@@ -263,7 +263,7 @@ def plan_up(profile: str, env: Mapping[str, str]) -> tuple[Step, ...]:
             optional=True,
             requires=("scripts/dt-secrets",),
             note="renders .dev.vars / .env.local, mode 600, never echoes",
-            owner="S5 (DIG-2773, PR #5360)",
+            owner="S5 (REF-2773, PR #5360)",
         ),
         Step(
             "supabase-db-reset",
@@ -289,7 +289,7 @@ def plan_up(profile: str, env: Mapping[str, str]) -> tuple[Step, ...]:
                 "fixed ports so the health gate can address them"
             ),
             requires=wrangler_session,
-            owner="S3 (DIG-2771, PR #5353)",
+            owner="S3 (REF-2771, PR #5353)",
         ),
         Step(
             "reverse-proxy",
@@ -297,7 +297,7 @@ def plan_up(profile: str, env: Mapping[str, str]) -> tuple[Step, ...]:
             optional=True,
             requires=("infra/local-proxy/Caddyfile",),
             note="serves *.digithings.localhost",
-            owner="S4 (DIG-2772, PR #5355)",
+            owner="S4 (REF-2772, PR #5355)",
         ),
         Step(
             "seed",
@@ -305,7 +305,7 @@ def plan_up(profile: str, env: Mapping[str, str]) -> tuple[Step, ...]:
             optional=True,
             requires=("scripts/seed/seed_all.py",),
             note="deterministic synthetic data only",
-            owner="S6 (DIG-2774, PR #5356)",
+            owner="S6 (REF-2774, PR #5356)",
         ),
     )
 
@@ -341,7 +341,7 @@ def plan_seed(env: Mapping[str, str], seed: str = "42") -> tuple[Step, ...]:
             (*python, "scripts/seed/seed_all.py", "--seed", seed),
             requires=("scripts/seed/seed_all.py",),
             note="deterministic, idempotent, synthetic only",
-            owner="S6 (DIG-2774, PR #5356)",
+            owner="S6 (REF-2774, PR #5356)",
         ),
     )
 

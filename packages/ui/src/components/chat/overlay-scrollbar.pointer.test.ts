@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * The overlay scrollbar pointer contract (DIG-4600).
+ * The overlay scrollbar pointer contract (REF-4600).
  *
  * `pointer-events` is an inherited property. The overlay track lays itself
  * over the content edge and declares `pointer-events: none` so clicks pass

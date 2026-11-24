@@ -609,7 +609,7 @@ KNOWN_REMAINING: dict[str, _Allowance] = {
     # id when both match the id shape. Generating this map from config is the
     # follow-up that shrinks the ceiling (#5029).
     "digillm/src/digillm/client.py": _Allowance(61, 54),
-    # The tenant session model picker (2026-10-13, DIG-1210): the default of
+    # The tenant session model picker (2026-10-13, REF-1210): the default of
     # `env.DIGI_SESSION_MODEL_ALLOWLIST` in the stack Worker, i.e. the list
     # digigraph binds against per session when the var is unset. The live worker
     # carries no such var, so this literal *is* the served value. Registered for

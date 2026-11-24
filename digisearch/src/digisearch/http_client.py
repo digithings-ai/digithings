@@ -3,7 +3,7 @@
 Display logic (table, columns, truncation) lives here; the HTTP query path
 uses :mod:`digibase.http_client` directly. The ``query_digisearch`` /
 ``search_documents`` helpers and the module-level pooled client were removed
-in DIG-3398: they had no callers (the only consumer of this module is
+in REF-3398: they had no callers (the only consumer of this module is
 ``server.py``'s ``format=table`` branch, via :func:`format_results_table`).
 """
 

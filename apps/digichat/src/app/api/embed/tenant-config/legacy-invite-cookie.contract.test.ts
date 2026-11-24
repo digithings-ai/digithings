@@ -1,5 +1,5 @@
 /**
- * DIG-3585 contract: the legacy invite page's tenant-config read reaches the
+ * REF-3585 contract: the legacy invite page's tenant-config read reaches the
  * invited tenant only through the edge-bound invite cookie.
  *
  * After the invite link's 302 the browser on the legacy invite page holds the
@@ -108,7 +108,7 @@ afterEach(() => {
   resetDigichatConfigForTests();
 });
 
-describe("tenant-config from the legacy invite page (DIG-3585)", () => {
+describe("tenant-config from the legacy invite page (REF-3585)", () => {
   it("resolves a cookie-only read from the invite page to the invited tenant", async () => {
     const body = await tenantSeen(
       browserRead(INVITE_PAGE, { cookie: `${LEGACY_INVITE_COOKIE}=${COOKIE}` }),

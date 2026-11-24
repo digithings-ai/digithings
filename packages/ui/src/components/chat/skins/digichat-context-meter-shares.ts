@@ -2,7 +2,7 @@
  * The context meter's share arithmetic, kept out of the component so it
  * can be tested without a React tree.
  *
- * Decision (DIG-4459, #5967): the provider reports only the prompt
+ * Decision (REF-4459, #5967): the provider reports only the prompt
  * total, so the system / tools / user split is an estimate. The three
  * quantities are therefore a PARTITION of that reported total, never
  * three independent estimates of it. The measured user text is clamped

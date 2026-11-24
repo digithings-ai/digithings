@@ -3,7 +3,7 @@
 **Status:** Accepted (2026-10-19).
 **Date:** 2026-10-19
 **Author:** Board (local session), on the maintainer's decision.
-**Raised by:** DIG-2904. PR #5903 merged the class change without moving the lock; PR #5924 is this correction.
+**Raised by:** REF-2904. PR #5903 merged the class change without moving the lock; PR #5924 is this correction.
 **Supersedes:** the instance-type clause of the "the maintainer lock" in `docs/superpowers/plans/2026-09-30-digiquant-house-run-phase3.md` (`:15`, `:28`, `:849`) and `docs/superpowers/plans/2026-10-01-digiquant-phase4-gha-cutover.md` (`:25`, `:671`).
 **Amends:** `docs/ops/digiquant-runner.md`, `config/contract/contract.yaml`, `apps/digiquant-runner/container/exec_job_test.py`, and the class comment in the runner image Dockerfile (`infra/docker/Dockerfile.digiquant-runner`).
 
@@ -15,7 +15,7 @@
 artefacts asserting `standard-2`: the image guard in `container/exec_job_test.py`, the ops
 doc, the contract entry, both plan locks, and the runner image Dockerfile's class comment. The guard runs in CI under the check
 `Test: web apps / lint`, so develop's runner job went red on the next run — the same class
-of defect as DIG-4249, a repo-wide red that blocks every PR touching the path.
+of defect as REF-4249, a repo-wide red that blocks every PR touching the path.
 
 Two facts change the shape of the decision.
 
@@ -24,7 +24,7 @@ Two facts change the shape of the decision.
    caught up with the deployment; reverting it would have *upsized* production on the next
    deploy, which is why this was put to the maintainer rather than fixed in the direction the guard
    pointed.
-2. **The class was never the cost driver.** DIG-2904's own measured note records that a
+2. **The class was never the cost driver.** REF-2904's own measured note records that a
    30-minute idle tail was the cost (#5576), with container spend around $20/month. The
    class delta is a fraction of that, and it accrues only while the container is awake.
 
@@ -48,7 +48,7 @@ contract and production agree. Do not upsize.
 - **The hazard the lock was standing in for is untouched.** The plan warns that a price tick
   overlapping the house chain can push the box into OOM *at 6 GiB as well*
   (`phase3:176`, `:833`). Halving the memory halves the margin, and nothing in this change
-  buys margin back. Two follow-ups are owed and are tracked on DIG-2904:
+  buys margin back. Two follow-ups are owed and are tracked on REF-2904:
   1. make the house chain exclusive against price ticks (`MAX_INFLIGHT` / concurrency
      group) — the plan's own recommended option at `phase3:178`;
   2. make runner memory observable. Today's "peak memory 0, OOM 0" is *no samples*, so a

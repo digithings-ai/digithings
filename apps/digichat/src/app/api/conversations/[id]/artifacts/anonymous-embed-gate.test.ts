@@ -1,6 +1,6 @@
 /**
  * Pins the credential set the artifact routes accept, for a tenant configured
- * `auth: anonymous` (DIG-3241).
+ * `auth: anonymous` (REF-3241).
  *
  * Why this is a pin and not a restatement of the docstrings: the gate under
  * test is the REAL `requireDigiChatAuth`, unmocked. Only the two credential
@@ -20,7 +20,7 @@
  *
  * The fixture tenant carries a token and the request presents it, so the
  * control never leans on `tenantb.example.com` staying on the first-party
- * tokenless allowlist. That entry carries a live TODO (DIG-1210) to delete it;
+ * tokenless allowlist. That entry carries a live TODO (REF-1210) to delete it;
  * a control depending on it would break the day that lands and read as a
  * regression in this file rather than as the migration it is.
  *

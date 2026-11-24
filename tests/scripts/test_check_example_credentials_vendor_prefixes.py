@@ -1,6 +1,6 @@
 """Regression tests for vendor-prefixed values in scripts/check_example_credentials.py.
 
-DIG-50 leaf B, follow-up: after the value-shape test moved to a character
+REF-50 leaf B, follow-up: after the value-shape test moved to a character
 distribution score, the ``sk-`` entry of ``CRED_VALUE_PATTERNS`` kept its ``$``
 anchor (``^sk-[A-Za-z0-9]{20,}$``) while ``^ghp_``, ``^gho_`` and ``^glpat-`` are
 prefix-only. A prefixed key carrying a trailing inline comment therefore matched

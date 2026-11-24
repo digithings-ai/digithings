@@ -71,7 +71,7 @@ paths = [
   # comparing per-key digests inside the shell; no value was read or printed.
   # Adding the third sibling changes no exposure — the identical literals are
   # already suppressed at the two paths above. Without this entry the full-history
-  # scan on push reports 90 findings and fails every push to main (DIG-267).
+  # scan on push reports 90 findings and fails every push to main (REF-267).
   # NOT a generic fixture — see SECURITY.md "Secrets scanning".
   '''^digiquant/src/digiquant/olympus/atlas/config/mcp\.secrets\.env\.example$''',
 ]
@@ -98,7 +98,7 @@ regexes = [
   # Angle-bracket placeholders, e.g. `<slug>`, `<your-api-key>`, `<uuid>`.
   '''<[A-Za-z0-9][A-Za-z0-9 _./:@-]*>''',
   # tenantb test-script dummy keys (scripts/test_verify_tenantb_invite_key.sh,
-  # scripts/test_tenantb_rollout_scope_guard.sh on the DIG-2781/DIG-2779 tenantb
+  # scripts/test_tenantb_rollout_scope_guard.sh on the REF-2781/REF-2779 tenantb
   # branches). Obviously patterned throwaway values, never real invite keys.
   # Matched by exact literal (not by commit) because those branches get
   # rebased, and every rebase minted new SHAs that defeated the exact-fingerprint
@@ -154,12 +154,12 @@ commits = [
   "0f193360d21305ca8a65d33c47a7502a7ad5ec60",
 
   # 2026-10-06: stash-archive snapshot 1a657079c. It was reachable only from the
-  # local refs/tags/stash-archive/28 and /29; DIG-1304 expired all 45
+  # local refs/tags/stash-archive/28 and /29; REF-1304 expired all 45
   # stash-archive/* tags on 2026-10-06, so it is now unreachable from every ref
   # in the local repo and present on no remote. The commit object is still in the
   # object database, and Security re-confirmed on 2026-10-06 that it is still
   # reachable inside .git/stash-archive/stash-archive.bundle. A bundle is not a
-  # ref, so no gc reaches it; retiring it is DIG-1313, which Counsel owns with
+  # ref, so no gc reaches it; retiring it is REF-1313, which Counsel owns with
   # the maintainer. The exemption therefore stays.
   # The commit adds six strings that match gitleaks' aws-access-token rule
   # (secretLen 20, entropy 3.52, AWS key-ID prefix true) inside client research
@@ -184,7 +184,7 @@ commits = [
   "1a657079c54ecd34ab07a881c87c2b2c19543d23",
 ]
 
-# --- Gloomberb deployer cookie (DIG-2752) --------------------------------------
+# --- Gloomberb deployer cookie (REF-2752) --------------------------------------
 #
 # DEFENCE IN DEPTH, NOT THE GATE. The allowlist above exempts `^tests/` and
 # `^docs/.*\.md$`, so a cookie committed in either would never reach these rules
@@ -233,27 +233,27 @@ commits = [
 #
 # An earlier draft also matched the vendor's own cookie-slot spellings so a
 # shell snippet wiring the cookie directly would be caught, but spelling the
-# vendor's storage slot in this file is itself a DIG-1415 vendor-content
+# vendor's storage slot in this file is itself a REF-1415 vendor-content
 # finding, and an agent seat cannot approve that exception (only `approved`
 # entries may suppress a V rule, and one that named a vendor symbol would be
-# self-approval). The gap is named on DIG-2752; the pytest guard is the
+# self-approval). The gap is named on REF-2752; the pytest guard is the
 # enforcement point, and these rules are defence in depth for the env-var
 # spelling only.
 # History note: the old "canonical store" was the GitHub Actions `cron`
 # environment secret, now retired; a pipeline copy is a credential nobody owns.
 [[rules]]
 id = "gloomberb-deployer-session-cookie"
-description = "A quoted Gloomberb session cookie value committed to the repository (DIG-2752)"
+description = "A quoted Gloomberb session cookie value committed to the repository (REF-2752)"
 regex = '''GLOOMBERB_SESSION_COOKIE"?[ \t]*[=:][ \t]*"[A-Za-z0-9_\-\.]{20,}"'''
 keywords = ["GLOOMBERB_SESSION_COOKIE"]
 
 [[rules]]
 id = "gloomberb-deployer-session-cookie-unquoted"
-description = "An unquoted Gloomberb session cookie value committed to the repository (DIG-2752)"
+description = "An unquoted Gloomberb session cookie value committed to the repository (REF-2752)"
 regex = '''GLOOMBERB_SESSION_COOKIE[ \t]*=[ \t]*[A-Za-z0-9_\-]{20,}'''
 keywords = ["GLOOMBERB_SESSION_COOKIE"]
 # ---------------------------------------------------------------------------
-# DIG-1723 (2026-10-07, Security) — labeled credentials the default ruleset
+# REF-1723 (2026-10-07, Security) — labeled credentials the default ruleset
 # provably cannot reach.
 #
 # A live X-API-Key for a client MCP endpoint was found sitting in a
@@ -297,7 +297,7 @@ keywords = ["GLOOMBERB_SESSION_COOKIE"]
 # (pytest -m unit). It pins both rules to the four measured shapes, so a future
 # edit that widens them past the false-positive surface fails the test.
 #
-# Rotation owed by this finding is tracked on DIG-1723, not here. No credential
+# Rotation owed by this finding is tracked on REF-1723, not here. No credential
 # value is recorded in this file, in the test, or in any issue.
 
 [[rules]]
@@ -359,7 +359,7 @@ regex = '''(?i)\b(?:x[-_ ]?api[-_ ]?key|api[-_ ]?key|apikey|authorization|auth[-
 secretGroup = 1
 
 # ---------------------------------------------------------------------------
-# DIG-4809 (2026-10-21, Repo/CI) — the GitHub App installation token shape.
+# REF-4809 (2026-10-21, Repo/CI) — the GitHub App installation token shape.
 #
 # The CI seats mint one installation token per run and it travels as
 # `ghs_<appid>_<jwt>`. Measured on gitleaks 8.30.1 and on 8.21.2 (the version
@@ -410,6 +410,6 @@ secretGroup = 1
 
 [[rules]]
 id = "github-app-installation-token"
-description = "A GitHub App installation token (ghs_<appid>_<jwt>) committed to the repository (DIG-4809)"
+description = "A GitHub App installation token (ghs_<appid>_<jwt>) committed to the repository (REF-4809)"
 regex = '''\bghs_[0-9]+_[A-Za-z0-9_\-\.]{20,}'''
 keywords = ["ghs_"]

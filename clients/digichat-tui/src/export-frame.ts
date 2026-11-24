@@ -7,7 +7,7 @@
  *
  * The written record is what the dashboard renders (ADR D7). The default
  * output lives with the client; the dashboard fixture copy is written by the
- * dashboard slice that mounts it (DIG-5204).
+ * dashboard slice that mounts it (REF-5204).
  *
  * `--captured-at` pins the one field that would otherwise move between two
  * captures, so a committed fixture reproduces byte for byte.
@@ -50,7 +50,7 @@ export const USAGE = [
   "                                  [--captured-at <ISO-with-zone>]",
   "",
   "Records the digichat chat pane with the OpenTUI captureCharFrame() harness",
-  "and writes it as JSON for the dashboard preview (DIG-2698, ADR D7).",
+  "and writes it as JSON for the dashboard preview (REF-2698, ADR D7).",
 ].join("\n");
 
 async function main(): Promise<void> {

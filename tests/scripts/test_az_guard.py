@@ -1,4 +1,4 @@
-"""Tests for ``scripts/az-guard/az`` (DIG-1725).
+"""Tests for ``scripts/az-guard/az`` (REF-1725).
 
 The guard is the enforcement point for the tenanta Azure access register: it sits on PATH
 ahead of the real ``az`` and refuses every command aimed at a subscription the register
@@ -48,7 +48,7 @@ AUTHORISED = "11111111-2222-3333-4444-555555555555"
 #: An id that is syntactically fine and authorised for nobody.
 UNLISTED = "99999999-8888-7777-6666-555555555555"
 
-#: The four kinds of Azure context the guard was built against (DIG-1674). The ids and
+#: The four kinds of Azure context the guard was built against (REF-1674). The ids and
 #: labels are synthetic: this file ships in the public tree, the real register does not.
 #: None is classified, so none is authorised, and all four must be refused.
 OBSERVED_PRODUCTION = "aaaaaaaa-1111-4222-8333-444444444444"
@@ -133,7 +133,7 @@ class Guard:
         self.home.mkdir(parents=True, exist_ok=True)
 
         # A profile with no [defaults] subscription: the state this machine is in after
-        # the production account was signed out (DIG-1674, Decision 1).
+        # the production account was signed out (REF-1674, Decision 1).
         (self.azure_dir / "config").write_text("[cloud]\nname = AzureCloud\n", encoding="utf-8")
 
         monkeypatch.setenv("HOME", str(self.home))

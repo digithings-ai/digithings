@@ -18,7 +18,7 @@
 # pack five npm workspaces the image never installs, and a production deploy
 # must not inherit a network-dependent resolution step it does not use.
 #
-# The digichat publish lane got the same step in #5968 (DIG-4506) with
+# The digichat publish lane got the same step in #5968 (REF-4506) with
 # --npm-only, because that image installs npm tarballs and installs no wheel.
 #
 # The toolchain: the generator builds the workspace wheels and exports the

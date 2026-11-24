@@ -6,7 +6,7 @@
 # install package + extras only — no network fetch of upstream Nautilus fixtures.
 # Sample market CSVs for backtests live under digiquant/data/ (compose-mounted).
 #
-# Reproducibility (DIG-2303): third-party packages install frozen from the
+# Reproducibility (REF-2303): third-party packages install frozen from the
 # repo-root uv.lock (ADR-0033, the single authoritative lock) via
 # `uv export --frozen`, so rebuilds of an unchanged commit resolve the
 # identical package set — the same set CI installs. Only the nautilus_trader

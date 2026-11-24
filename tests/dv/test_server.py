@@ -2283,7 +2283,7 @@ def test_orchestrator_invoke_search_notes_omitted_prefix_still_searches(
     assert resp.data["hits"]
 
 
-# ── no tenant from the unsigned header (DIG-3585, #2303) ─────────────────────
+# ── no tenant from the unsigned header (REF-3585, #2303) ─────────────────────
 # DigiAuthMiddleware used to fill an empty tenant claim from X-Digi-Tenant /
 # X-Digichat-Tenant, so any token without a tenant claim could name a tenant
 # and pass enforce_tenant_path_prefix. The header is no longer read: such a

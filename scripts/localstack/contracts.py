@@ -8,7 +8,7 @@ of an invented path -- they report ``skipped`` until configured and never
 ``passed``.
 
 On top of the built-in list this module **feature-detects** the S1 config
-contract so that when the contract lands (DIG-2759 / DIG-2769, two competing
+contract so that when the contract lands (REF-2759 / REF-2769, two competing
 implementations) the gate picks it up with no code change. Two shapes are
 accepted because two S1 PRs are open and this leaf must not invent a third:
 
@@ -98,7 +98,7 @@ _PORT_RE = re.compile(r"[0-9]{1,5}")
 #: The set is closed on purpose: a ``method:`` in a contract is the operator
 #: saying what the gate will do to their service, so a row outside it is
 #: refused rather than coerced -- a silently probed GET would report a verdict
-#: on a request the operator never wrote (DIG-4991).
+#: on a request the operator never wrote (REF-4991).
 PROBE_METHODS = frozenset({"GET", "POST"})
 
 #: The lowest port a probe may address.
@@ -113,7 +113,7 @@ class ContractRefusal(ValueError):
 
     The base of every refusal the gate turns into a failure. A refusal is
     never a skip and never a fallback: the operator sees what is wrong, and
-    the gate does not report a check it never ran as a pass (DIG-4911).
+    the gate does not report a check it never ran as a pass (REF-4911).
     """
 
 
@@ -329,7 +329,7 @@ BUILTIN_CHECKS: tuple[Check, ...] = (
         # local stack: 127.0.0.1:8887/ -> 400 unknown route,
         # 127.0.0.1:8887/healthz -> 200 {"ok":true,"service":"dashboard-api"}.
         #
-        # DIG-2697 (2026-10-15, board answer on card 2f3d600f): this row
+        # REF-2697 (2026-10-15, board answer on card 2f3d600f): this row
         # used to require DT_DASHBOARD_API_URL, which has NO producer
         # anywhere in the repo, so resolve() returned (None, "... not set"),
         # the check was permanently SKIPPED, and health.py counts a skipped
@@ -605,7 +605,7 @@ def checks_from_contract(doc: Any) -> tuple[Check, ...]:
 
     A row whose ``port:`` is not a port is **refused**, not skipped: the row
     stays in the catalogue carrying the reason, so the merge cannot fall back
-    to the built-in URL and the gate reports the row as failed (DIG-4905).
+    to the built-in URL and the gate reports the row as failed (REF-4905).
     """
     rows: Any = doc
     if isinstance(doc, dict):
@@ -746,7 +746,7 @@ def _port_value(name: str, value: str) -> int:
     makes the URL point somewhere else.
 
     No surrounding whitespace either: a port is written as plain decimal
-    digits, so ``" 8000"`` is not a port (DIG-4911, ask 1) and the value is
+    digits, so ``" 8000"`` is not a port (REF-4911, ask 1) and the value is
     refused rather than trimmed into one.
     """
     if not _PORT_RE.fullmatch(value):
@@ -969,7 +969,7 @@ def _expand_env(url: str | None, config: dict[str, str]) -> str | None:
 
     The port value is validated as it was written, not as a stripped copy: a
     port is plain decimal digits, so ``" 8000"`` is refused like any other
-    value that is not a port (DIG-4911, ask 1). What lands in the port slot
+    value that is not a port (REF-4911, ask 1). What lands in the port slot
     is the validated integer, so the URL carries the port and not the text
     of the value. A reference outside the port slot is an ordinary value,
     and its surrounding whitespace is stripped.

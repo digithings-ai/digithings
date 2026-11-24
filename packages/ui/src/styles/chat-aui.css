@@ -49,7 +49,7 @@
 }
 
 /* `--font-geist-mono` is the retired name for the host surface's one mono face
-   (DIG-2375). It is declared HERE, beside the rules that read it, because every
+   (REF-2375). It is declared HERE, beside the rules that read it, because every
    surface that mounts this sheet sets only the generic `--font-mono-face` from
    its own `fonts.ts` and none of them loads `digichat-app-theme.css`. Without it
    `font-family: var(--font-geist-mono), …` below is invalid and the skin falls
@@ -776,7 +776,7 @@
 .digichat-thread [data-slot="tool-fallback-dump"],
 .digichat-launcher [data-slot="tool-fallback-dump"] {
   margin: 0;
-  /* DIG-4459: JSON views and error details sit in an 18rem scroll area (no
+  /* REF-4459: JSON views and error details sit in an 18rem scroll area (no
      expand button); only the legacy dump keeps the short cap. */
   max-height: none;
   overflow: auto;
@@ -1062,7 +1062,7 @@ html:has([data-thread-skin="digichat"]) [data-slot="tooltip-content"] {
   max-height: var(--aui-json-max-h);
 }
 
-/* Chat notices (DIG-4459), faded red (the maintainer, 21 Oct): danger pulled 28%
+/* Chat notices (REF-4459), faded red (the maintainer, 21 Oct): danger pulled 28%
    toward the muted ink, a 5% wash and a 24% hairline; the title mixes 20%
    ink so it stays WCAG AA on the wash in dark and light. */
 .digichat-thread .aui-chat-notice[data-tone="error"],

@@ -1009,7 +1009,7 @@ def main(argv: list[str] | None = None) -> int:
     _write_runner_project(runner_wheels, runner_req)
     _write_payload()
     _write_npm()
-    # Last, so the record describes the artifacts on disk. DIG-4423: this is what
+    # Last, so the record describes the artifacts on disk. REF-4423: this is what
     # lets the deploy lane refuse a stale image-packages/ instead of trusting that
     # the directory merely exists.
     _write_provenance(tenant_seeds_dir=tenant_seeds)

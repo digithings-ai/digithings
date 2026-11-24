@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""What does not count as a review pass (DIG-4631).
+"""What does not count as a review pass (REF-4631).
 
 Three shapes of review evidence were counted as a review pass on 20 Oct 2026
 and let five PRs into ``develop`` without a real review:
@@ -68,7 +68,7 @@ SEAT_TRAILER_KINDS = {
 }
 # The spellings the harness writers emitted before the name was retired. They
 # stay accepted so that renaming the vocabulary cannot silently stop a
-# self-review from being detected (the failure DIG-4631 exists to prevent);
+# self-review from being detected (the failure REF-4631 exists to prevent);
 # a writer that migrates to the canonical names loses nothing.
 LEGACY_SEAT_TRAILER_KINDS = {
     "paperclip-agent-id": "seat",
@@ -139,7 +139,7 @@ def _commit_texts(pr):
     The REST pull payload carries ``commits`` as a *count*, not as the list of
     commits; only the GraphQL payload and the ``/pulls/{n}/commits`` listing
     carry the commits themselves. A count is not iterable, so it is dropped
-    here instead of crashing the caller (DIG-4646).
+    here instead of crashing the caller (REF-4646).
     """
     texts = []
     commits = (pr or {}).get("commits")
@@ -191,7 +191,7 @@ def independence_reason(author, reviewer, require_markers=True):
     With ``require_markers`` off the arm only refuses a *proven* self-review
     — one that names the author's own seat, session or run. A missing marker
     no longer refuses, because nothing writes one yet: the strict rule was
-    introduced without a producer (DIG-4646), so it refused every same-login
+    introduced without a producer (REF-4646), so it refused every same-login
     review in the fleet and emptied the queue. The overlap check is the part
     that is always safe: it refuses a review that names the authoring seat
     itself, whatever the flags say.
@@ -244,7 +244,7 @@ def independence_reason(author, reviewer, require_markers=True):
 # A verdict line may carry up to two leading words before "verdict": the QA
 # lane writes "Review verdict: changes requested - #5994 @ `abc`", the older
 # in-session shape writes "**Verdict: CHANGES**". A regex anchored on the bare
-# word read every real verdict as no verdict at all (DIG-4646), so the queue
+# word read every real verdict as no verdict at all (REF-4646), so the queue
 # and the producer disagreed on 14 of the 22 live in-session comments — every
 # real change request among them.
 IN_SESSION_VERDICT_RE = re.compile(
@@ -255,7 +255,7 @@ IN_SESSION_VERDICT_RE = re.compile(
 # A fenced block is a quote. One reviewer template copied into a reply carried
 # `verdict=approve` inside a fence and merged #6197; the same template can carry
 # a `Review verdict:` line, and this parser reads the first decisive line. So a
-# verdict line inside a fence is an example, not a claim (DIG-4990), the same
+# verdict line inside a fence is an example, not a claim (REF-4990), the same
 # rule the merge queue applies when it strips fences before reading a marker.
 FENCE_OPEN_RE = re.compile(r"^(?P<fence>`{3,}|~{3,})(?P<info>.*)$")
 FENCE_CLOSE_RE = re.compile(r"^(?P<fence>`{3,}|~{3,})[ \t]*$")
@@ -385,7 +385,7 @@ def in_session_verdict_state(body):
     the same way.
 
     Fenced blocks are removed first: a verdict line inside a fence is an example
-    a comment quotes, not a claim it makes (DIG-4990).
+    a comment quotes, not a claim it makes (REF-4990).
     """
     for match in IN_SESSION_VERDICT_RE.finditer(strip_fenced_blocks(body)):
         state = verdict_state(verdict_phrase(match.group("rest")))
@@ -442,7 +442,7 @@ def _coverage_module():
 def _is_bot_login(author):
     """Whether the author is a reviewer bot, by the one house rule.
 
-    ``scripts/check_review_coverage.py`` owns that rule (DIG-4298). It is
+    ``scripts/check_review_coverage.py`` owns that rule (REF-4298). It is
     imported here so the local-ci producer and the merge queue agree on what a
     bot is, and therefore on what a bot's own review clears.
     """
@@ -487,7 +487,7 @@ def clears_change_request(state, identity, request_identity):
       comment-review that names a seat, or by a dismissal.
 
     An unnamed approval therefore clears nothing, which is what keeps two
-    seats that name no seat from clearing each other (DIG-4646).
+    seats that name no seat from clearing each other (REF-4646).
     """
     if state == "DISMISSED":
         return identity == request_identity

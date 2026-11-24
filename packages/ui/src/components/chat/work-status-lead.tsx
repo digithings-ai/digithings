@@ -10,7 +10,7 @@ import { DotMatrix, type DotMatrixState } from "./DotMatrix";
  *
  * `markerLabel` names the marker. Leave it out where the row is a control
  * named by its visible text (the work chain trigger), so the glyph is
- * decorative and the name is not read twice (DIG-4669).
+ * decorative and the name is not read twice (REF-4669).
  */
 export function WorkStatusLead({
   marker,

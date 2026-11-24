@@ -1,7 +1,7 @@
 """Unit tests for the honest-rate normalizer (``digiquant.stats.series``).
 
 The cases are the ones that silently change N — the denominator every honest
-rate is built on (DIG-428, L1 of DIG-474). Stdlib only: no Nautilus, polars or
+rate is built on (REF-428, L1 of REF-474). Stdlib only: no Nautilus, polars or
 pandas.
 """
 
@@ -119,7 +119,7 @@ def test_no_pandas_or_polars_import_in_stats_package() -> None:
     assert offenders == []
 
 
-# --- Analyzer record shapes (DIG-937, corrective leaf for DIG-920) -------------
+# --- Analyzer record shapes (REF-937, corrective leaf for REF-920) -------------
 #
 # ``nautilus_runner.py`` feeds ``analyzer.realized_pnls(USD)`` straight into this
 # function, and the pyo3 analyzer changed what that returns between 1.228.0 and
@@ -539,7 +539,7 @@ def test_the_denominator_is_the_closed_position_count_on_both_engine_shapes() ->
 
 
 def test_case_5_breakeven_is_a_loss_on_both_shapes() -> None:
-    """Required case 5: only ``pnl > 0`` counts toward k (DIG-844 L2's ruling)."""
+    """Required case 5: only ``pnl > 0`` counts toward k (REF-844 L2's ruling)."""
     assert sum(1 for v in normalize_series(_ROWS_1230)[1] if v > 0) == 1
 
     analyzer, usd = _analyzer_with_trades([("P-1", 0.0), ("P-2", 0.0)])
@@ -711,9 +711,9 @@ def test_returns_dict_is_no_longer_read_as_its_timestamps() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Carried forward from PR #5126 (DIG-843) at 2d89cddba.
+# Carried forward from PR #5126 (REF-843) at 2d89cddba.
 #
-# DIG-937's branch is a *parallel copy* of DIG-843's, not a stack on top of it:
+# REF-937's branch is a *parallel copy* of REF-843's, not a stack on top of it:
 # neither 2d89cddba nor the earlier 3f9a6a9ac is an ancestor of it, so
 # `git merge-tree --write-tree HEAD 2d89cddba` reports add/add conflicts on this
 # file and on `stats/series.py`. Whichever side the merge resolves to, the other
@@ -755,7 +755,7 @@ def test_series_of_only_unrepresentable_numbers_is_none() -> None:
 def test_bools_are_kept_as_one_and_zero_in_every_container() -> None:
     """The chart path keeps bools, so the rate path must keep them too.
 
-    ``charts/common.py::_extract_frame`` delegates to this function (DIG-848), so
+    ``charts/common.py::_extract_frame`` delegates to this function (REF-848), so
     a boolean row has to survive here for both paths to see the same N. When the
     chart path still had its own polars cast with ``strict=False``, ``Boolean``
     became 1.0/0.0 there while this function dropped the row, and the two

@@ -6,7 +6,7 @@ import { cn } from "../../../lib/utils";
 import { stockRadius, useStockShape } from "./stock-shape";
 
 /**
- * Tool arguments and results as full, pretty-printed JSON (DIG-4459).
+ * Tool arguments and results as full, pretty-printed JSON (REF-4459).
  * Highlighting is a small tokenizer over the formatted text: keys, strings,
  * numbers, booleans and null get their own class, everything stays text
  * nodes (no HTML injection). Nothing is ever cut: the block sits in a

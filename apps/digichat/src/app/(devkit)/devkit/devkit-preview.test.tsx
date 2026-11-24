@@ -82,7 +82,7 @@ describe("DevkitPreview header + invalid bar", () => {
   });
 });
 
-// DIG-2962: every look must render in all three presentation modes, and the
+// REF-2962: every look must render in all three presentation modes, and the
 // mode switch must flow through the real resolve pipeline (chrome.schema value
 // → clientConfig → header + frame chrome), not just repaint a class name.
 describe("DevkitPreview mode switch", () => {

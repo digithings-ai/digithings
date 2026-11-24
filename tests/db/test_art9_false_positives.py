@@ -1,9 +1,9 @@
 """Art. 9 false-positive battery: ordinary business text must produce zero refusals.
 
-Leaf L13 of the Art. 9 ingestion filter (DIG-1086). Spec acceptance test 11 on
-DIG-912: *"A corpus of ordinary business, financial and technical text produces
+Leaf L13 of the Art. 9 ingestion filter (REF-1086). Spec acceptance test 11 on
+REF-912: *"A corpus of ordinary business, financial and technical text produces
 zero refusals. A filter that trips on normal content gets switched off, so this
-matters more than detection recall."* Plan leaf L13 on DIG-959.
+matters more than detection recall."* Plan leaf L13 on REF-959.
 
 Leaf L1 (`digibase/art9.py`) screens field names by **lowercased substring**,
 the technique `digibase.audit` already uses. That rule over-triggers by design,
@@ -46,7 +46,7 @@ What is pinned here:
 `2026-10-15T03:37:40.557Z`, and the accept arm read "I write one leaf brief for
 digibase/art9.py, add a test that keeps 4 real field names from being lost, and
 record the 5 accepted false alarms in the battery". The plan is the document
-`matcher-narrowing-plan` on DIG-1086, revision
+`matcher-narrowing-plan` on REF-1086, revision
 `434a12e3-46e0-4614-9558-2acf896f7d78`, which the board did not edit. So every
 refusal below now belongs to one of three named groups with an owner:
 `RECORDED_FALSE_ALARMS`, accepted at plan section 8.5; `SECTION_8_1_CLOSED`,
@@ -392,7 +392,7 @@ REQUIRED_KEYS: tuple[str, ...] = (
 #
 # Recorded 2026-10-15 when card
 # 6fbd67ba-0b8a-44a8-9ae9-020d4b95065e was accepted by `local-board`. The plan
-# is the document `matcher-narrowing-plan` on DIG-1086, revision
+# is the document `matcher-narrowing-plan` on REF-1086, revision
 # 434a12e3-46e0-4614-9558-2acf896f7d78. The section numbers below are that
 # plan's.
 #
@@ -417,7 +417,7 @@ RECORDED_FALSE_ALARMS: tuple[tuple[str, str], ...] = (
     ("biometric_auth_enabled", "art9:biometric:field_name"),
 )
 
-# Section 8.1, closed by the whole-segment rule (DIG-3755). The bare word
+# Section 8.1, closed by the whole-segment rule (REF-3755). The bare word
 # `race` used to match inside `grace` and `trace`. Those four keys allow now.
 # The list stays so a substring regression fails here and names the closure.
 SECTION_8_1_CLOSED: tuple[str, ...] = (

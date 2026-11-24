@@ -70,7 +70,7 @@ def test_apply_mcp_extra_tools_materializes_unrestricted_session() -> None:
     # reached when operator MCP servers are configured, so `None` never escapes
     # to mean "no restriction" — that conditional was CTO bar item 1's hole:
     # an unrestricted session with an operator row present admitted whatever
-    # the provider offered. DIG-412.
+    # the provider offered. REF-412.
     no_extras = apply_mcp_extra_tools(None, frozenset(), frozenset(), enable_web_search=False)
     assert no_extras is not None
     assert MCP_WEB_SEARCH not in no_extras

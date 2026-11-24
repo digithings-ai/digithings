@@ -459,7 +459,7 @@ def secret_rows(surface: Surface) -> tuple[tuple[str, str, str], ...]:
     rows = []
     for name, kind in sorted(surface.bindings):
         if kind == "var":
-            rows.append((name, kind, "rendered placeholder (DIG-2959 pattern)"))
+            rows.append((name, kind, "rendered placeholder (REF-2959 pattern)"))
         else:
             rows.append((name, kind, "declared binding name"))
     return tuple(rows)
@@ -704,7 +704,7 @@ def parity_rows(root: Path, surfaces: Sequence[Surface]) -> tuple[ParityRow, ...
                 "secret placeholders",
                 MATCH,
                 f"{len(surface.bindings)} placeholder(s) rendered by name and kind "
-                "only; this check reads no production secret (DIG-2959 pattern)",
+                "only; this check reads no production secret (REF-2959 pattern)",
             )
         )
 
@@ -717,7 +717,7 @@ def parity_rows(root: Path, surfaces: Sequence[Surface]) -> tuple[ParityRow, ...
                 f"baseline recorded appliedFromEmpty="
                 f"{migrations.get('appliedFromEmpty')} of "
                 f"{migrations.get('totalMigrations')}; re-measuring the replay is "
-                "DIG-3087's lane, not this check's",
+                "REF-3087's lane, not this check's",
             )
         )
     return tuple(rows)

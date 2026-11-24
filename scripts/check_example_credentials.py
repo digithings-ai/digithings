@@ -15,7 +15,7 @@ from pathlib import Path
 # a per-clone cache of the working tree, and a busy machine can wedge it: in
 # the post-merge worktree `git ls-files` spent 5.2 s of wall clock on 0.01 s of
 # CPU inside the daemon and then failed with "could not read IPC response"
-# (DIG-5318).
+# (REF-5318).
 GIT_FLAGS = ('-c', 'core.fsmonitor=false')
 
 # Installed dependencies and build output, never source. The tracked-file path
@@ -27,7 +27,7 @@ SKIP_DIRS = frozenset({
     ".next", ".nuxt", ".turbo", ".wrangler", "coverage", "htmlcov",
 })
 
-# A walk that visits more than this is a crawl, not a scan (DIG-5318).
+# A walk that visits more than this is a crawl, not a scan (REF-5318).
 MAX_WALK_FILES = 20000
 
 
@@ -37,7 +37,7 @@ def _walk_source_files(root: Path) -> list[Path]:
 
     The old fallback was ``Path('.').rglob('*')``: on a checkout with
     node_modules and .venv it read 146k files -- installed packages that the
-    tracked-file path never reads -- and blew the CI budget (DIG-5318).
+    tracked-file path never reads -- and blew the CI budget (REF-5318).
     """
     found: list[Path] = []
     visited = 0
@@ -63,7 +63,7 @@ PLACEHOLDER_PATTERNS = [
     r'^(?:replace|change_?me|todo|fixme|placeholder|your|example|test|dummy)(?:[^A-Za-z0-9]|$)',
     r'^<.*>$',
     r'^$',
-    # The GitHub App token placeholder (DIG-4803): `ghs_<appid>_<jwt>`. A real
+    # The GitHub App token placeholder (REF-4803): `ghs_<appid>_<jwt>`. A real
     # token is base64url - no angle bracket can be in it - so a `ghs_` value
     # that holds one is the documented placeholder and not a credential. The
     # rule covers the **whole value** and only that shape, like the `<...>`
@@ -151,7 +151,7 @@ CRED_VALUE_PATTERNS = [
     r'^sk-[A-Za-z0-9_+/-]{20,}',
     r'^ghp_', r'^gho_', r'^glpat-',
     # GitHub App tokens. GitHub issues an installation token as `ghs_` plus an
-    # opaque body, and the digithings App plan (DIG-4803) writes the form down
+    # opaque body, and the digithings App plan (REF-4803) writes the form down
     # as `ghs_<appid>_<jwt>`: the numeric app id, an underscore, then the token
     # body. Two rules, because the two shapes carry different bodies.
     #
@@ -234,7 +234,7 @@ CRED_MIN_ENTROPY = 3.0
 CRED_MIN_VALUE_LEN = 12
 #: Floor applied instead of `CRED_MIN_VALUE_LEN` when the variable name
 #: corroborates. Set at 9, strictly above 8, because `postgres` is 8 and is
-#: pinned clean by the DIG-119 contract. It costs nothing in recall on the
+#: pinned clean by the REF-119 contract. It costs nothing in recall on the
 #: tracked corpus: dropping the floor to 9 for every credential name newly
 #: flags zero lines in every tracked `.example` and `.template` file, so the
 #: whole cost of the unconditional drop would have been false positives on
@@ -259,7 +259,7 @@ CRED_MIN_ENTROPY_LEN = 17
 #: recall argument, not an accident. And `is_non_secret_shape` refuses any value
 #: containing whitespace before it looks at a single pattern, so a value
 #: carrying an inline `# comment` - the shape the prefix loop exists to catch,
-#: and the one DIG-749 makes reportable - can never be excluded here.
+#: and the one REF-749 makes reportable - can never be excluded here.
 NON_SECRET_VALUE_SHAPES = [
     # A reference the shell, an orchestrator or a template engine resolves at
     # deploy time (`${VAR}`, `${VAR:-}`, `$(VAR)`, `{{ var }}`, `<% var %>`,
@@ -439,7 +439,7 @@ def main():
         except RuntimeError as exc:
             # Exit 3, not 1: the guard did not find a credential, it could not
             # establish what to look at. The runner tells the two apart
-            # (DIG-5318).
+            # (REF-5318).
             print(f'ERROR: {exc}', file=sys.stderr)
             return 3
     issues = []

@@ -28,13 +28,13 @@ curl -s -m 2 -o /dev/null -w "%{http_code}" http://localhost:3000/api/healthz
 When it is up:
 
 ```bash
-sctl change new --id DIG-1234-fix-thing --owner <seat> --base refs/remotes/local/develop
-git checkout change/DIG-1234-fix-thing        # or: git worktree add … that branch
+sctl change new --id REF-1234-fix-thing --owner <seat> --base refs/remotes/local/develop
+git checkout change/REF-1234-fix-thing        # or: git worktree add … that branch
 # edit, commit
-sctl forge open --change DIG-1234-fix-thing --base develop
-sctl review record --change DIG-1234-fix-thing --from-forge --pr <N>
-sctl publish --change DIG-1234-fix-thing --target develop --dry-run
-sctl publish --change DIG-1234-fix-thing --target develop
+sctl forge open --change REF-1234-fix-thing --base develop
+sctl review record --change REF-1234-fix-thing --from-forge --pr <N>
+sctl publish --change REF-1234-fix-thing --target develop --dry-run
+sctl publish --change REF-1234-fix-thing --target develop
 ```
 
 - Record the review from the forge PR with `--from-forge --pr <N>`. A hand-typed

@@ -19,7 +19,7 @@ import {
  * does not exist. Setting them to DIFFERENT values is the same bug with a
  * different spelling: the server serves the app under one prefix and the
  * client prefixes its links with the other. Both are broken builds, not
- * degraded ones, so they fail here instead of at runtime (DIG-5121).
+ * degraded ones, so they fail here instead of at runtime (REF-5121).
  */
 
 /**
@@ -95,7 +95,7 @@ const nextConfig: NextConfig = {
         headers: [...DIGICHAT_APP_SECURITY_HEADERS],
       },
       {
-        // The app root, explicitly (DIG-5121). Next prefixes every custom-route
+        // The app root, explicitly (REF-5121). Next prefixes every custom-route
         // source with the basePath at build time
         // (next/dist/lib/load-custom-routes.js:350), so under basePath=/chat
         // the global rule above becomes "/chat/((?!embed$|embed/).*)" and its

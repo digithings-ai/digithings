@@ -1,5 +1,5 @@
 /**
- * The fixture API every recorded-frame exporter reads through (DIG-2698,
+ * The fixture API every recorded-frame exporter reads through (REF-2698,
  * ADR D7).
  *
  * A recorded frame is a shipped artifact, so it must not be captured against a

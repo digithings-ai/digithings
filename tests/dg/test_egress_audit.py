@@ -1,6 +1,6 @@
-"""Leaf B: a real digigraph outbound call reaches the fleet audit stream (DIG-1140).
+"""Leaf B: a real digigraph outbound call reaches the fleet audit stream (REF-1140).
 
-Leaf A (DIG-1089) gives digillm an :class:`~digillm.egress_record.EgressRecord` for every
+Leaf A (REF-1089) gives digillm an :class:`~digillm.egress_record.EgressRecord` for every
 outbound attempt, but persists it only to its own process-local JSONL file, which no
 fleet-wide reader consumes. These tests pin the bridge from that record into
 ``digibase.audit.emit_event`` -- the fleet's documented sole emitter -- and prove the

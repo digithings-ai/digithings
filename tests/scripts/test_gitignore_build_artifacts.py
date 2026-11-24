@@ -2,7 +2,7 @@
 
 `.next/` and `.opencode/` carried no root `.gitignore` entry, so coverage rested
 entirely on each app shipping its own `.gitignore`. That failed in practice:
-`0f193360` on feat/dig-183 committed `apps/digiquant-app/.next/dev/`, and DIG-183
+`0f193360` on feat/ref-183 committed `apps/digiquant-app/.next/dev/`, and REF-183
 then had to append the commit to `allowlist.commits` in `.gitleaks.toml` to keep
 the scanner quiet about the Next-generated signing material in it. An allowlist
 entry is the wrong instrument for build output.
@@ -11,7 +11,7 @@ These assertions run the real `git check-ignore`, so the pin fails if a root rul
 is deleted, narrowed to an anchored path, or shadowed by a nearer one — not only
 if the text is edited.
 
-DIG-326.
+REF-326.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 IGNORED = (
     # Next build output at the repo root.
     ".next/BUILD_ID",
-    # Workspaces with no `.gitignore` of their own — the DIG-183 shape.
+    # Workspaces with no `.gitignore` of their own — the REF-183 shape.
     "apps/digiquant-app/.next/dev/build-manifest.json",
     "packages/ui/design/.next/static/chunks/main.js",
     # digichat's distDir is DIGICHAT_DIST_DIR, so it is not always `.next`.
@@ -39,7 +39,7 @@ IGNORED = (
     ".opencode/session.db",
     "apps/digichat/.opencode/storage/message.json",
     # Customer artifacts from `scripts/index_tenantb_tickets.py`, whose chunks carry
-    # full non-anonymized ticket metadata. DIG-1498 R5 / DIG-2607. The rules are
+    # full non-anonymized ticket metadata. REF-1498 R5 / REF-2607. The rules are
     # anchored on the file NAME so `scripts/index_tenantb_tickets.py` stays
     # committable — see TRACKED below.
     "tenantb_tickets/tickets.json",
@@ -58,7 +58,7 @@ TRACKED = (
     "apps/digichat/next.config.ts",
     "opencode.json",
     "packages/ui/src/index.ts",
-    # The DIG-2607 customer-artifact rules are anchored on the file name, so the
+    # The REF-2607 customer-artifact rules are anchored on the file name, so the
     # backfill script that produces those artifacts must stay committable. This
     # is the pin: a future `tenantb_tickets*` rule that stops anchoring fails here.
     "scripts/index_tenantb_tickets.py",

@@ -231,7 +231,7 @@ describe("exchangeDigikeyBffSession", () => {
   });
 
   it("tells a cold digikey apart from a rejected token", async () => {
-    // The whole point of DIG-4424: the same call, two different digikey
+    // The whole point of REF-4424: the same call, two different digikey
     // behaviours, two different reasons. A sleeping container answers with
     // transient statuses or no answer at all; a refused token answers 401.
     vi.useFakeTimers();
@@ -390,7 +390,7 @@ describe("exchangeDigikeyBffSession", () => {
     // (DIGIKEY_BFF_TOKEN)"} when it has no DIGIKEY_BFF_TOKEN in its own env.
     // That is a permanent credential problem on the digikey side, and it
     // shares its status with a waking container, so the answer has to be read
-    // to tell the two apart (DIG-4424).
+    // to tell the two apart (REF-4424).
     const fetchMock = vi.fn().mockResolvedValue({
       ok: false,
       status: 503,

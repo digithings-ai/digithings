@@ -113,7 +113,7 @@ export function ragToolDisplayName(tool: unknown): string {
   if (t === "digivault_get_note") return "digivault_get_note";
   if (t === "digivault") return "digivault";
   // Keep dedicated per-index tools (digisearch_tenantb_help, digisearch_zammad_tickets,
-  // DIG-3269) under their real name: the started row is keyed by that name, so
+  // REF-3269) under their real name: the started row is keyed by that name, so
   // collapsing the completion to "digisearch" spawned a second, generic row.
   if (t === "digithings_docs") return "digisearch";
   return t.slice(0, MAX_DOC_FIELD_CHARS);

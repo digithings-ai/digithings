@@ -35,7 +35,7 @@ import { requireDigiChatAuth } from "@/lib/request-auth";
 import { tenantIdBySlug } from "@/lib/conversations-repo";
 import { bindLink, registerSession } from "@/lib/session-links";
 // The link is fetched by whoever produced the row, so it has to carry the
-// base path the app is served under (DIG-5121: /chat on digithings.ai) —
+// base path the app is served under (REF-5121: /chat on digithings.ai) —
 // an unprefixed link would 404 for every caller once the app moved.
 import { p } from "@/lib/base-path";
 

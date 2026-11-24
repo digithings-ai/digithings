@@ -488,7 +488,7 @@
                 "type": "null"
               }
             ],
-            "description": "Tenant map digisearchTools (DIG-3269): dedicated per-index search tools. Overwritten server-side from the tenant map, never trusted from the client.",
+            "description": "Tenant map digisearchTools (REF-3269): dedicated per-index search tools. Overwritten server-side from the tenant map, never trusted from the client.",
             "title": "Digisearch Tools"
           },
           "disabled_tools": {
@@ -553,7 +553,7 @@
           },
           "lock_session_controls": {
             "default": false,
-            "description": "Tenant map lockSessionControls (DIG-1210). Overwritten server-side by _with_digi_request_context, never trusted from the client.",
+            "description": "Tenant map lockSessionControls (REF-1210). Overwritten server-side by _with_digi_request_context, never trusted from the client.",
             "title": "Lock Session Controls",
             "type": "boolean"
           },

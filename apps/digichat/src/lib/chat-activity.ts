@@ -569,7 +569,7 @@ export function standardPartsToSpans(
  * shape list cannot be finished: the first MCP tool to answer in an unlisted
  * shape would be misreported as "no hits" again. A tool list is closed by
  * construction — anything not ours is unrecognised until someone adds it here
- * on purpose (DIG-509 leaf 2a, same class as DIG-189).
+ * on purpose (REF-509 leaf 2a, same class as REF-189).
  */
 const SEARCH_TOOL_NAMES = new Set([
   "azure_ai_search",

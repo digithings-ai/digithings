@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that OpenWiki claim sidecars and the page manifest agree (DIG-4382).
+"""Check that OpenWiki claim sidecars and the page manifest agree (REF-4382).
 
 OpenWiki loads every ``openwiki/.claims/**/*.json`` sidecar during preflight and
 validates each one against a strict zod schema, and refuses the run when one is

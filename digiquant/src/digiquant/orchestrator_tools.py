@@ -655,7 +655,7 @@ def build_digifetch_congress_trades_tool() -> dict[str, Any]:
             "description": (
                 "US House disclosure trades (Gloomberb Cloud, anonymous). "
                 "REFUSED on every digiquant surface (5 U.S.C. 13107(c)(1)(B); "
-                "DIG-1057) and filtered out of the manifest. year/limit filter "
+                "REF-1057) and filtered out of the manifest. year/limit filter "
                 "the tape."
             ),
             "parameters": {
@@ -1168,8 +1168,8 @@ def build_digifetch_ibkr_execute_order_tool() -> dict[str, Any]:
 # ..." attribution + a canonical link. Indicator source code is deliberately
 # NOT wrapped (CC BY-NC-SA license boundary), and neither is trackers_query
 # (the CC0-1.0 dumps stay the source of record; the per-family limits
-# classified in DIG-1464 — congress-trades restricted by 5 U.S.C. 13107,
-# short-volume redistribution PROHIBITED by DIG-1521 on FINRA's own terms, in
+# classified in REF-1464 — congress-trades restricted by 5 U.S.C. 13107,
+# short-volume redistribution PROHIBITED by REF-1521 on FINRA's own terms, in
 # service by dated business decision — ride on every trackers description and
 # payload).
 
@@ -1416,7 +1416,7 @@ def build_luxalgo_edge_report_tool() -> dict[str, Any]:
 
 
 def _trackers_dataset_enum() -> list[str]:
-    """The pinned trackers dataset ids, for the tool schemas (DIG-1479).
+    """The pinned trackers dataset ids, for the tool schemas (REF-1479).
 
     Advertising the allowlist saves the model a refused round trip; the
     dispatcher still validates against ``TrackersLatestInput`` /
@@ -1451,9 +1451,9 @@ def build_luxalgo_trackers_datasets_tool() -> dict[str, Any]:
                 "The CC0-1.0 grant does not clear two of them: congress-trades "
                 "rows are 13107(c) reports whose commercial use 5 U.S.C. "
                 "13107(c)(1)(B) restricts, and short-volume redistribution is "
-                "PROHIBITED under FINRA's Equity Data Specific Terms (DIG-1521, "
+                "PROHIBITED under FINRA's Equity Data Specific Terms (REF-1521, "
                 "in service by dated business decision against that advice and "
-                "not a clearance; classification DIG-1464, DIG-1472)."
+                "not a clearance; classification REF-1464, REF-1472)."
             ),
             "parameters": {
                 "type": "object",

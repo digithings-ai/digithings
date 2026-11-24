@@ -1,6 +1,6 @@
 """Art. 9 detection: the eight special categories, screened by field name.
 
-Leaf L1 of DIG-1071. Leaf L0 (DIG-1070) put the registry in `digibase/art9.py`;
+Leaf L1 of REF-1071. Leaf L0 (REF-1070) put the registry in `digibase/art9.py`;
 this file covers the half that decides *whether a category is present in a
 payload*. Nothing here masks, redacts or emits an audit event — that is leaf L2
 (`tests/db/test_art9_request_mask.py`).

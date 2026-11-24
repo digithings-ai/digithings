@@ -117,7 +117,7 @@ screenshot it, then revert:
 ```
 
 Nothing else changes: the variable name is generic, so every consumer of
-`--font-mono` follows. No surface *config* loads Inter anymore (DIG-2695);
+`--font-mono` follows. No surface *config* loads Inter anymore (REF-2695);
 the pending-port surfaces (`apps/digichat`, `apps/digithings-web`) still load
 their faces inline in their layouts until their port is redone.
 

@@ -313,7 +313,7 @@ def test_static_interrupt_after_pauses_but_resume_value_is_silently_dropped() ->
 
 @pytest.mark.unit
 def test_mcp_human_decision_is_not_consumed_through_the_interrupt_resume_path() -> None:
-    """DIG-284 leaf 284.6 / D2: the MCP human decision must not travel on the
+    """REF-284 leaf 284.6 / D2: the MCP human decision must not travel on the
     static `interrupt_after` resume path.
 
     `server.py`'s `/threads/{id}/resume` route hands its body to

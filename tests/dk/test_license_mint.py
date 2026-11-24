@@ -410,7 +410,7 @@ def test_mint_input_model_rejects_bad_services():
         LicenseMintInput(customer_slug="   ", hosts=["h"])
 
 
-# --- terms version (DIG-4290) ---
+# --- terms version (REF-4290) ---
 
 
 def test_claims_terms_version_present_only_when_supplied(lic_env):

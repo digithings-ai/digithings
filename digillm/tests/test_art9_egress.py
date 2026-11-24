@@ -46,7 +46,7 @@ from digillm.overrides import reset_byok, set_byok
 # why a test that merely asserted "a number was refused" would pass for the wrong
 # reason -- "my nhs number is 485 777 3456" is ALLOWED, because the words between
 # the phrase and the digits defeat the pattern. That gap is real and is L1's
-# (DIG-1071) to own; digibase is leaf 2's file and is not this leaf's to change.
+# (REF-1071) to own; digibase is leaf 2's file and is not this leaf's to change.
 # It is recorded here rather than hidden: the corpus below is retargeted to a
 # payload L1 actually refuses, so these tests exercise this leaf's wiring instead
 # of L1's recall.

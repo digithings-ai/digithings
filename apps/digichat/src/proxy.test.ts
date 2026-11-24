@@ -68,7 +68,7 @@ describe("proxy per-mode security headers", () => {
     }
   });
 
-  it("strips ?token= from /embed into an x-embed-token request header (DIG-3523)", async () => {
+  it("strips ?token= from /embed into an x-embed-token request header (REF-3523)", async () => {
     vi.stubEnv("NODE_ENV", "production");
     resetEmbedTenantRegistryForTests();
     const res = proxy(
@@ -92,7 +92,7 @@ describe("proxy per-mode security headers", () => {
     expect(res.headers.get("Cache-Control")).toBe("no-store");
   });
 
-  it("strips ?token= on /?mode=embed and keeps the mode param (DIG-3523)", async () => {
+  it("strips ?token= on /?mode=embed and keeps the mode param (REF-3523)", async () => {
     vi.stubEnv("NODE_ENV", "production");
     resetEmbedTenantRegistryForTests();
     const res = proxy(

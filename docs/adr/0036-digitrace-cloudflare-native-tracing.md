@@ -2,12 +2,12 @@
 
 **Status:** Accepted (2026-10-09; amended 2026-10-22).
 **Date:** 2026-10-09 (decision). Recorded in the repository on 2026-10-22.
-**Amended:** 2026-10-22 — review round 4 on DIG-2655: the MLflow role grants, the
+**Amended:** 2026-10-22 — review round 4 on REF-2655: the MLflow role grants, the
 `search_path` and the connection mode, the tenant filter column, two stale "no
 database" sentences and the AC2 cut list. See the Amendment section at the end of this
 ADR.
 **Author:** CTO (board seat).
-**Raised by:** DIG-2655 (child of DIG-2643).
+**Raised by:** REF-2655 (child of REF-2643).
 **Amends:** ADR-0021 — one narrow, machine-owned exception, recorded in §4. digitrace's own tables conform to ADR-0021.
 **Supersedes:** the hosting-target and platform-scope statements in [`digitrace/ARCHITECTURE.md`](../../digitrace/ARCHITECTURE.md); the zero-dependency platform principle in [`docs/vision/digitrace.md`](../vision/digitrace.md); the "no database, no worker, no queue" statement in `openwiki/digitrace/architecture.md`; the runbook `docs/ops/digitrace-langfuse.md`; the plan memo `docs/plans/digitrace-langfuse-swap-2026-10-01.md`.
 **Does not supersede:** ADR-0021 (Supabase project topology), which this ADR conforms to.
@@ -27,10 +27,10 @@ of tracing stays at zero.
 
 The design this ADR records was reviewed end to end by the Claude bench
 (`docs/reviews/digitrace-tracing-architecture-review.md`,
-verdict "approve with changes"; DIG-2664). the maintainer accepted the must-fix items on
+verdict "approve with changes"; REF-2664). the maintainer accepted the must-fix items on
 2026-10-09 at 22:28. This ADR is the written form of that decision and of the review's
 must-fix list. The scored candidate scan behind the decision is the v2.1 design
-summary attached to DIG-2664 (that file is held outside this repository and is not
+summary attached to REF-2664 (that file is held outside this repository and is not
 part of it); the hybrid scored 31.5 against a runner-up at 29.
 
 ### The cost facts that decide the shape
@@ -40,7 +40,7 @@ part of it); the hybrid scored 31.5 against a runner-up at 29.
   instance runs to about 730 GiB-h a month, a 256 MiB `lite` instance to about
   182 GiB-h. **A container is on-demand only.**
 - **Workers persisted traces are billable from 1 December 2026** (stored traces count
-  towards account-level ingestion and storage). Recheck that date before DIG-2659 ships:
+  towards account-level ingestion and storage). Recheck that date before REF-2659 ships:
   it is a live pricing-policy date, not a fixed fact.
 - **R2 free tier:** 10 GB of storage, 1M Class A and 10M Class B operations. The raw
   archive is the first thing that hits this ceiling, not the index.
@@ -82,7 +82,7 @@ flowchart LR
 ### 2. Transport in: the endpoint, the headers, the destinations
 
 - **Endpoint:** `https://<ingest-host>/v1/traces`, OTLP/HTTP. The host is published on
-  DIG-2657; the deploy and the route are a human step.
+  REF-2657; the deploy and the route are a human step.
 - **Headers.** Two headers carry the ingest contract, and they are the same for every
   source, whether the source is a Cloudflare Worker, a GitHub Actions job or a Python
   service:
@@ -110,7 +110,7 @@ flowchart LR
   they are one plumbing: `digibase.otel` resolves the endpoint from `DIGI_OTEL_ENDPOINT`
   (fallback `OTEL_EXPORTER_OTLP_ENDPOINT`) and the headers from `DIGI_OTEL_HEADERS`
   (fallback `OTEL_EXPORTER_OTLP_HEADERS`), the header value in the OTel standard
-  comma-separated `key=value` form. The GHA job sets those two names once **DIG-2660**
+  comma-separated `key=value` form. The GHA job sets those two names once **REF-2660**
   lands; today it sets only `DIGI_OTEL_HEADERS`.
   `DIGITRACE_LANGFUSE_OTLP_ENDPOINT` and `LANGFUSE_OTLP_ENDPOINT` are **retired**:
   leaving them in a workflow points a live workflow at a dropped service.
@@ -135,17 +135,17 @@ flowchart LR
   `apps/digiquant-runner/src/runner.test.ts`,
   `apps/digiquant-runner/container/exec_job_test.py` and
   `tests/scripts/test_sync_digiquant_runner_digikey_secret_workflow.py`, which asserts
-  the old name and so breaks on the rename. **DIG-5136** removes the Langfuse-named
-  entries in those files; **DIG-2660** writes the new endpoint name and the new header
+  the old name and so breaks on the rename. **REF-5136** removes the Langfuse-named
+  entries in those files; **REF-2660** writes the new endpoint name and the new header
   value in their place and turns the emitter on. Neither ticket does the other's half.
 - **`persist = false`** on `[observability.traces]`. Consequence, decided on purpose: the
   Cloudflare dashboard keeps no traces of its own, so the stored-trace billing that
   starts on 1 December 2026 does not apply to us.
 - **Sampling:** `head_sampling_rate = 1` (100%), set explicitly on every source at
-  launch. Per-workflow rates come later, after the parity window in DIG-2663 (digichat
+  launch. Per-workflow rates come later, after the parity window in REF-2663 (digichat
   is about 4.6k requests a week, so full sampling is cheap).
 - **Not every source emits yet.** The sources *can* speak OTel over HTTP through
-  `digibase.otel`; turning the emitters on is DIG-2659 (Workers) and DIG-2660 (GHA).
+  `digibase.otel`; turning the emitters on is REF-2659 (Workers) and REF-2660 (GHA).
 
 ### 3. The stores
 
@@ -165,10 +165,10 @@ flowchart LR
 - **Analytics Engine is fire-and-forget.** It has no read-after-write guarantee, and
   Cloudflare samples it under high write volume, so the aggregates are an estimate and
   not an exact source of truth. The AI Gateway logs are the fallback cross-check, and
-  DIG-2661 runs the spike before the cost view depends on those numbers.
+  REF-2661 runs the spike before the cost view depends on those numbers.
 - **The consumer reaches Supabase over PostgREST/REST**, the only precedented
   Worker-to-Supabase path in this repository. A raw Postgres driver is only in scope if
-  Hyperdrive is adopted; DIG-2658 decides and bounds the connection count.
+  Hyperdrive is adopted; REF-2658 decides and bounds the connection count.
 
 ### 4. The Supabase shape and ADR-0021
 
@@ -234,7 +234,7 @@ creates them itself from the backend-store URI. Those tables live in a dedicated
   therefore carries **no** `?options=-csearch_path%3Dmlflow`: a client-issued
   `search_path` is not preserved by every pooler mode, and where a pooler does not
   track it, the setting leaks to the next client on the same server connection. Two
-  consequences follow. The default is applied **at login**, so DIG-2658 must set it
+  consequences follow. The default is applied **at login**, so REF-2658 must set it
   before the first connection is opened as the role; the pooler's server connections
   that were opened before the change are recycled, either by restarting the pooler or by
   terminating the backends with `pg_terminate_backend`. And `search_path = mlflow`
@@ -260,7 +260,7 @@ creates them itself from the backend-store URI. Those tables live in a dedicated
   (IPv4). The username differs with the connection type: on a direct connection it is
   the role name, on the shared pooler it is `[ROLE].[PROJECT-REF]` — so
   `digitrace_mlflow.[PROJECT-REF]`, not `digitrace_mlflow`. Which of the two the
-  analysis container can reach is the leaf's call (DIG-2662). Port 6543 is not on the
+  analysis container can reach is the leaf's call (REF-2662). Port 6543 is not on the
   list, and neither is the dedicated pooler at `db.[PROJECT-REF].supabase.co:6543`,
   which is transaction mode as well.
 - `anon`, `authenticated` and `PUBLIC` are revoked on that schema, and PostgREST's
@@ -299,7 +299,7 @@ This is an exception, not a precedent: one schema for our own tables, RLS per ta
 
 **RLS is not the tenant boundary on the service-role paths.** The consumer Worker and
 dashboard-api use the service role, and service-role access bypasses RLS. On those paths
-the boundary is the **application-layer tenant filter**, and DIG-2661 must test that
+the boundary is the **application-layer tenant filter**, and REF-2661 must test that
 filter rather than assume RLS covers it. RLS protects the paths where a user token
 reaches PostgREST directly.
 
@@ -308,11 +308,11 @@ write for, the worker checks the claimed slug against that list, and a rejected 
 dropped rather than repaired.
 
 **The filter has one column: `workspace_id`.** The slug is resolved to a `workspaces`
-row once, on the core side, by the consumer that writes the index rows (DIG-2657); the
+row once, on the core side, by the consumer that writes the index rows (REF-2657); the
 ingest Worker only checks the claimed slug against the tenant list the token may write
 for (§2) and does not read `public.workspaces` at all. The resolved `workspace_id`
 travels on the payload the consumer writes, `dashboard-api` filters on
-`workspace_id`, and DIG-2661's tenant-filter test therefore has one target.
+`workspace_id`, and REF-2661's tenant-filter test therefore has one target.
 `tenant_slug` and `tenant_slug_verified` are **edge values**: they are not columns on
 the index rows. The ingest Worker decides the verdict and passes it on the payload; the
 consumer stamps both values into the archived batch object next to the raw spans, so
@@ -325,9 +325,9 @@ as well.
 `digitrace.trace.traceable` **survives** as the emit wrapper. After this ADR:
 
 - It emits **OTel only**. The LangSmith leg is removed from the code at the cut
-  (DIG-2663) — not merely disabled by unsetting `LANGSMITH_API_KEY`.
+  (REF-2663) — not merely disabled by unsetting `LANGSMITH_API_KEY`.
 - It gains the `gen_ai` and OpenInference span attributes, the tenant, run and session
-  ids, and the redaction of §7 (DIG-2656).
+  ids, and the redaction of §7 (REF-2656).
 - The library keeps its dependency contract: no mandatory dependency beyond what a
   digithings service already has. What changes is the platform behind it, not the
   library's shape.
@@ -345,7 +345,7 @@ as well.
   span.
 - **Redaction happens at the instrumentation layer**, reusing `PiiRedactor.process_inputs`
   and `process_outputs`. The redaction helper's missing pieces (key-name allowlist,
-  length-based document summarisation) are filled in under DIG-2656.
+  length-based document summarisation) are filled in under REF-2656.
 - **Forbidden, as before:** raw prompts and completions, API keys, file paths, full
   document bodies.
 
@@ -364,7 +364,7 @@ as well.
   `public`, through the service role (§5) and not through the runtime role of §4.
 - **On demand only.** The Cloudflare Container sleeps after about ten minutes of quiet.
   The ingest path must never wake it: ingest writes R2 and the index, replay reads R2.
-  A 20 GiB-h usage alarm is part of DIG-2662's definition of done.
+  A 20 GiB-h usage alarm is part of REF-2662's definition of done.
 - **Local mode:** `wrangler dev`/Miniflare plus MLflow in Docker. Docker is a
   prerequisite of the local path, and that is a real cost of it.
 - **Replay of an old window:** replay enumerates the archive by prefix
@@ -383,7 +383,7 @@ AI Gateway logs.
 
 ADR-0036 puts a **read-only** `digitrace.mcp_server` in the digitrace scope:
 `get_trace`, `search_traces`, `get_cost_summary`, following the digiquant, digigraph and
-digivault MCP precedent. It is **not built yet**; the owning leaf is **DIG-5141** (lane M,
+digivault MCP precedent. It is **not built yet**; the owning leaf is **REF-5141** (lane M,
 R&D Engineer). The tools are read-only and tenant-scoped, and no tool response carries a
 secret.
 
@@ -429,13 +429,13 @@ This ADR is done when all of the following hold. Each item names its owner.
 | # | Acceptance criterion | Owner | State |
 |---|---|---|---|
 | AC1 | ADR-0036 lands in `develop` | CTO | PR #6260, merged 2026-10-22; the amendment of 2026-10-22 lands with this PR |
-| AC2 | `apps/digitrace-langfuse/` and its two Dockerfiles (`infra/docker/Dockerfile.digitrace-langfuse-web`, `infra/docker/Dockerfile.digitrace-langfuse-worker`) are deleted, with the CI, contract, secret and runner surface cleaned in the same change — the sites that DIG-5136 names, which include the CI workflows, the `config/contract/` set, `.github/secret-names.json`, `docs/ops/SECRETS_INVENTORY.md`, `scripts/ci_paths.yaml` and the digiquant-runner surface — and digitrace's own `langfuse-otlp` export mode cut with it. That mode cut is what makes the generated artefact move: `docs/openapi/digitrace.json` carries `langfuse-otlp`, `langfuse_configured` and `langfuse_host` from that mode, and `make openapi-export` regenerates it in the same change. `apps/digithings-web/lib/module-counts.json` does not move with this cut — it counts endpoints, and the mode adds none — so it is regenerated by whatever change changes its input, `python3 scripts/fetch_module_counts.py`. The "Langfuse" pricing tier in `apps/digithings-web/lib/stackCatalog.ts` is a product decision raised on DIG-2663, not a mechanical cut, and is not part of this criterion | Repo, CI & Release Engineer | **DIG-5136** |
-| AC3 | `docs/ops/digitrace-langfuse.md` is a tombstone pointing at this ADR, not a runbook: the banner is already in place and says every step below is void, and the runnable body under it is removed, so nothing in the file reads as something to run | Repo, CI & Release Engineer | **DIG-5136** |
+| AC2 | `apps/digitrace-langfuse/` and its two Dockerfiles (`infra/docker/Dockerfile.digitrace-langfuse-web`, `infra/docker/Dockerfile.digitrace-langfuse-worker`) are deleted, with the CI, contract, secret and runner surface cleaned in the same change — the sites that REF-5136 names, which include the CI workflows, the `config/contract/` set, `.github/secret-names.json`, `docs/ops/SECRETS_INVENTORY.md`, `scripts/ci_paths.yaml` and the digiquant-runner surface — and digitrace's own `langfuse-otlp` export mode cut with it. That mode cut is what makes the generated artefact move: `docs/openapi/digitrace.json` carries `langfuse-otlp`, `langfuse_configured` and `langfuse_host` from that mode, and `make openapi-export` regenerates it in the same change. `apps/digithings-web/lib/module-counts.json` does not move with this cut — it counts endpoints, and the mode adds none — so it is regenerated by whatever change changes its input, `python3 scripts/fetch_module_counts.py`. The "Langfuse" pricing tier in `apps/digithings-web/lib/stackCatalog.ts` is a product decision raised on REF-2663, not a mechanical cut, and is not part of this criterion | Repo, CI & Release Engineer | **REF-5136** |
+| AC3 | `docs/ops/digitrace-langfuse.md` is a tombstone pointing at this ADR, not a runbook: the banner is already in place and says every step below is void, and the runnable body under it is removed, so nothing in the file reads as something to run | Repo, CI & Release Engineer | **REF-5136** |
 | AC4 | the 2026-10-01 plan memo carries a superseding banner | CTO | PR #6260, merged 2026-10-22 |
 | AC5 | the architecture document and the vision document no longer state, unqualified, that digitrace has no database, no worker and no queue: the vision document retires the claim and the architecture document scopes it to the code as shipped today | CTO | the vision document in PR #6260, the architecture document in the amendment of 2026-10-22. The openwiki page repeats the same sentence; it is listed as superseded in this ADR and is corrected in the next openwiki run, because editing a page with claim sidecars is not safe here |
-| AC6 | a read-only `digitrace.mcp_server` exists with `get_trace`, `search_traces`, `get_cost_summary` | R&D Engineer | **DIG-5141** |
-| AC7 | the index tables live in `public` with per-table RLS, named `digitrace_*` | Backend Engineer, Core Services | **DIG-2658** |
-| AC8 | the LangSmith leg is removed from the code and `LANGSMITH_API_KEY` is unset | DevOps Lead, then the maintainer for the secret | **DIG-2663** |
+| AC6 | a read-only `digitrace.mcp_server` exists with `get_trace`, `search_traces`, `get_cost_summary` | R&D Engineer | **REF-5141** |
+| AC7 | the index tables live in `public` with per-table RLS, named `digitrace_*` | Backend Engineer, Core Services | **REF-2658** |
+| AC8 | the LangSmith leg is removed from the code and `LANGSMITH_API_KEY` is unset | DevOps Lead, then the maintainer for the secret | **REF-2663** |
 
 AC2, AC3, AC5 (the openwiki page), AC6, AC7 and AC8 are owned by other tickets or other
 runs and are **not** closed by this ADR. This ADR is accepted when AC1 and the amendment
@@ -444,15 +444,15 @@ in AC2 and AC3 is the retirement of the Langfuse app, nothing else.
 
 ### 14. The migration path
 
-1. **DIG-2656** — enrich the OTel leg (`gen_ai` attributes, redaction, ids).
-2. **DIG-2657** — deploy `apps/digitrace-ingest` (Worker, Queue, consumer, R2, index).
-3. **DIG-2659 / DIG-2660** — turn the emitters on: Workers native traces (`persist = false`)
+1. **REF-2656** — enrich the OTel leg (`gen_ai` attributes, redaction, ids).
+2. **REF-2657** — deploy `apps/digitrace-ingest` (Worker, Queue, consumer, R2, index).
+3. **REF-2659 / REF-2660** — turn the emitters on: Workers native traces (`persist = false`)
    and the digiquant GitHub Actions root span, with the digiquant-runner secret repointed
-   at the new endpoint name and the new header value (DIG-2660, after DIG-5136 has
+   at the new endpoint name and the new header value (REF-2660, after REF-5136 has
    removed the Langfuse-named entries).
-4. **DIG-2658** — apply the index schema and the RLS policies.
-5. **DIG-2661** — the dashboard Traces tab; **DIG-2662** — `digitrace replay` and MLflow.
-6. **DIG-2663** — seven days of parity against LangSmith and the AI Gateway logs. the maintainer
+4. **REF-2658** — apply the index schema and the RLS policies.
+5. **REF-2661** — the dashboard Traces tab; **REF-2662** — `digitrace replay` and MLflow.
+6. **REF-2663** — seven days of parity against LangSmith and the AI Gateway logs. the maintainer
    approves the cut. The cut unsets `LANGSMITH_API_KEY` (a production secret) and removes
    the LangSmith leg, the `digitrace[langsmith]` and `digitrace[tracing]` extras and the
    `langsmith` mode of `export_backend()`. The `langsmith` mode appears in the same
@@ -461,7 +461,7 @@ in AC2 and AC3 is the retirement of the Langfuse app, nothing else.
    artefact is regenerated by whichever cut changes it, and each cut regenerates it in
    its own change. GitHub #4932 stays closed (it was closed on
    2026-10-22 as not-planned); #4933 is reworked and epic #4928 is updated.
-7. **DIG-5136** — the Langfuse app removal (AC2 and AC3), which does not wait for the
+7. **REF-5136** — the Langfuse app removal (AC2 and AC3), which does not wait for the
    cut because Langfuse was never live. The cut list on that leaf also takes
    `scripts/smoke_digitrace_langfuse_otlp.sh`, `scripts/deploy/langfuse.sh`, the
    `scripts/deploy/workers.tsv` entry and the `config/self-host/parity-baseline.json`
@@ -475,11 +475,11 @@ in AC2 and AC3 is the retirement of the Langfuse app, nothing else.
    surface. The `langfuse-otlp` export mode of `digitrace.config` goes with the app,
    and with it `docs/openapi/digitrace.json` moves: `make openapi-export` regenerates
    it in the same change. `apps/digithings-web/lib/module-counts.json` counts endpoints
-   and does not move with this cut. **DIG-5136's body is the authoritative list**: a
+   and does not move with this cut. **REF-5136's body is the authoritative list**: a
    site that leaf does not name is not cut, and a site it does name is cut in that
    change. The "Langfuse" pricing tier in `apps/digithings-web/lib/stackCatalog.ts`
    (and its test) is deliberately outside the mechanical cut: it is a product decision
-   raised on DIG-2663.
+   raised on REF-2663.
 
 ### 15. What stays a human step
 
@@ -488,7 +488,7 @@ Prepared, not performed. Each item is a production action.
 - [ ] **Confirm the Cloudflare account is on Workers Paid** (dashboard → Billing). The
       Containers allowance in §Context depends on it.
 - [ ] Create the R2 bucket `digitrace-archive`, the Queue, the KV binding and the
-      Analytics Engine dataset (DIG-2657).
+      Analytics Engine dataset (REF-2657).
 - [ ] Put the per-source ingest tokens, the per-source tenant slugs and the Supabase
       role secrets in place (production secrets): the password of `digitrace_mlflow`,
       which the analysis container uses for the MLflow backend store and which a host
@@ -498,7 +498,7 @@ Prepared, not performed. Each item is a production action.
       from the runtime role, the `mlflow` schema and the endpoint of §4; and the
       Supabase service-role key, which the container holds for the write-back of §8.
 - [ ] Apply the index migration in `core` and create the `mlflow` schema and its two
-      roles with their `search_path` defaults (DIG-2658): `CREATE SCHEMA mlflow
+      roles with their `search_path` defaults (REF-2658): `CREATE SCHEMA mlflow
       AUTHORIZATION digitrace_mlflow_owner`, and `digitrace_mlflow_owner` carries
       `ALTER ROLE digitrace_mlflow_owner SET search_path = mlflow`;
       `digitrace_mlflow` holds `USAGE` on the schema and DML on the MLflow tables, and
@@ -522,16 +522,16 @@ Prepared, not performed. Each item is a production action.
       over the direct connection or the shared pooler in session mode and never
       transaction mode, from the Mac or from any operator machine that holds the owner
       credentials — never from the analysis container, which does not carry that
-      password (DIG-2662). Two guards make the invariant of §4 real instead of
+      password (REF-2662). Two guards make the invariant of §4 real instead of
       conventional: before the upgrade, `SELECT current_schema();` must return
       `mlflow` (it returns `NULL` when the schema does not exist); after it,
       `SELECT count(*) FROM pg_tables WHERE schemaname = 'public' AND tablename IN
       ('experiments', 'runs', 'alembic_version', 'experiment_tags', 'datasets');` must
       return 0.
 - [ ] Publish the ingest route and the DNS for the ingest host; the OTLP endpoint becomes
-      `https://<ingest-host>/v1/traces` (DIG-2657).
-- [ ] Set the 20 GiB-h container usage alarm (DIG-2662).
-- [ ] Approve the LangSmith cut: unset `LANGSMITH_API_KEY` (DIG-2663).
+      `https://<ingest-host>/v1/traces` (REF-2657).
+- [ ] Set the 20 GiB-h container usage alarm (REF-2662).
+- [ ] Approve the LangSmith cut: unset `LANGSMITH_API_KEY` (REF-2663).
 
 ## Consequences
 
@@ -556,7 +556,7 @@ Prepared, not performed. Each item is a production action.
   container that sleeps. "One command" is a goal, not a fact today.
 - **The tenant boundary is application-layer on the service-role paths.** RLS protects
   the direct-client paths only. A filter bug in dashboard-api or in the consumer is a
-  cross-tenant leak, and DIG-2661 has to test that filter rather than assume it.
+  cross-tenant leak, and REF-2661 has to test that filter rather than assume it.
 - **The index is a window, not a record.** Search does not reach past 90 days, and a
   replay of an older window is slower and reconstructs what the index would have said.
 - **Two stores to reason about.** The archive and the index can disagree for a while
@@ -567,32 +567,32 @@ Prepared, not performed. Each item is a production action.
   hard limit in the platform.
 - **The MLflow schema is a standing exception.** It is machine-owned and invisible
   through PostgREST today, and it is the kind of thing that grows into a second database
-  if nobody watches it. The owner of the MLflow leaf (DIG-2662) owns it.
+  if nobody watches it. The owner of the MLflow leaf (REF-2662) owns it.
 
 ## Links
 
-- Related issues: DIG-2643 (parent: infra stabilization), DIG-2655 (this ADR), DIG-2656,
-  DIG-2657, DIG-2658, DIG-2659, DIG-2660, DIG-2661, DIG-2662, DIG-2663 (the build
-  leaves), DIG-2664 (the Claude review), DIG-5136 (the Langfuse app removal), DIG-5141
+- Related issues: REF-2643 (parent: infra stabilization), REF-2655 (this ADR), REF-2656,
+  REF-2657, REF-2658, REF-2659, REF-2660, REF-2661, REF-2662, REF-2663 (the build
+  leaves), REF-2664 (the Claude review), REF-5136 (the Langfuse app removal), REF-5141
   (the MCP server).
-- **Amended by this ADR:** DIG-2657 (index rows go to `public`, not to a `digitrace`
-  schema), DIG-2658 (schema `public`, tables `digitrace_*`, tenancy column `workspace_id`,
-  the `mlflow` schema exception), DIG-2661 (reads the `public` index, and the tenant
+- **Amended by this ADR:** REF-2657 (index rows go to `public`, not to a `digitrace`
+  schema), REF-2658 (schema `public`, tables `digitrace_*`, tenancy column `workspace_id`,
+  the `mlflow` schema exception), REF-2661 (reads the `public` index, and the tenant
   boundary is the application-layer filter, not RLS).
 - Related ADRs: ADR-0021 (Supabase project topology) — conformed to, with the one
   exception in §4.
 - Review: `docs/reviews/digitrace-tracing-architecture-review.md`
-  (DIG-2664). The must-fix items are answered as follows: **M2** (the ADR-0021 question) in
+  (REF-2664). The must-fix items are answered as follows: **M2** (the ADR-0021 question) in
   §4; **M4** (the architecture and vision documents must be superseded, not only the old
   tickets) in the header, the Supersedes list and AC5; **M5** (the Langfuse retirement as a
   named acceptance criterion) in §13; **M6** (RLS is not the tenant boundary on the
   service-role path) in §5; **M7** (the read-only MCP server) in §10.
 - Review round 4 (the Code Reviewer seat, on the merged text of PR #6260) is recorded in
-  the amendment below; it lives on DIG-2655, not in this repository.
+  the amendment below; it lives on REF-2655, not in this repository.
 
 ## Amendment (2026-10-22)
 
-Review round 4 on DIG-2655 (the Code Reviewer seat, on the merged text of PR #6260)
+Review round 4 on REF-2655 (the Code Reviewer seat, on the merged text of PR #6260)
 returned two defects and three suggestions. All five are corrected here and in the two
 documents named, because the ten leaves that build this design read those sections as a
 contract and none of them has started: no migration has been applied, no role exists and
@@ -626,7 +626,7 @@ no consumer has been written.
    prepared statements a migration needs. §4 also names the endpoints and the username
    rule, because the port alone is ambiguous.
 3. **The tenant filter column (was §5).** §5 now names `workspace_id` as the one column
-   the application-layer filter runs on, so DIG-2661 has one target instead of three
+   the application-layer filter runs on, so REF-2661 has one target instead of three
    candidates. It also names who resolves the slug to a `workspaces` row — the consumer,
    on the core side — and says that `tenant_slug` and `tenant_slug_verified` are edge
    values kept on the archived batch object, not columns on the index rows. §2 says the
@@ -635,8 +635,8 @@ no consumer has been written.
    no background worker, no queue …" is now scoped to the code as shipped today, and the
    ops runbook's tombstone paragraph no longer splices a clause into the sentence it
    annotates. The AC5 row says what the change actually does.
-5. **The AC2 cut list (was AC2 and §14).** AC2 names the sites that DIG-5136 names, §14
-   enumerates the files, and DIG-5136's body is named as the authoritative list. The two
+5. **The AC2 cut list (was AC2 and §14).** AC2 names the sites that REF-5136 names, §14
+   enumerates the files, and REF-5136's body is named as the authoritative list. The two
    Dockerfiles are named by path, and the generated artefact is handled honestly:
    `docs/openapi/digitrace.json` moves because digitrace's own
    `langfuse-otlp` mode is cut with the app, and the artefact that does not move with
@@ -667,4 +667,4 @@ as accepted on 2026-10-09. What changes is the mechanism text the implementation
 would otherwise have built from and gotten wrong. The mechanism text is amended in place
 for that reason, the way ADR-0018 amends its own decision body with a dated note; the
 amendment is recorded here so the change is visible in the record rather than silent.
-Round 4 of the review lives on DIG-2655.
+Round 4 of the review lives on REF-2655.

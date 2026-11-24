@@ -20,9 +20,9 @@ or spends without an explicit live flag plus a named approval.
 
 `deploy-digithings-stack-cloudflare.yml` and `deploy-digichat-cloudflare-container.yml`
 are both in the repo again: the stack lane was re-derived on `develop` on 2026-10-20
-(DIG-4612, #6013) and the digichat lane on 2026-10-22 (DIG-5120). Both were
+(REF-4612, #6013) and the digichat lane on 2026-10-22 (REF-5120). Both were
 **re-derived, not reverted** — the files deleted on 2026-10-01 by `f54af7052`
-(#4919, Human Gate, DIG-2843) had no `production` environment gate, so a
+(#4919, Human Gate, REF-2843) had no `production` environment gate, so a
 push-triggered successor would have deployed production on every merge. The
 digichat lane deploys on a manual `workflow_dispatch` only; the stack lane
 also deploys on a push to `main`. Both sit behind `environment: production`,

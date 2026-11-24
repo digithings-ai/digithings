@@ -152,7 +152,7 @@ import { resetLimitsStoreForTests } from "@/lib/limits/store";
 /**
  * The retired client-asserted unlock header, assembled from parts.
  *
- * DIG-4525 removes that header from the route, from the client producer and from
+ * REF-4525 removes that header from the route, from the client producer and from
  * the prose, and its DoD is a case-insensitive grep for the header name over
  * apps/digichat returning nothing. The cases below still have to put the exact
  * header on the wire: without it they would assert nothing at all, and they
@@ -308,7 +308,7 @@ describe("POST /api/chat", () => {
       expect(await res.json()).toMatchObject({ error: "embed_disabled" });
     });
 
-    it("needs the install token on a non-embed call to a tokened single install (DIG-3585)", async () => {
+    it("needs the install token on a non-embed call to a tokened single install (REF-3585)", async () => {
       // A single-install client container: a YAML `deployment`, no hosts map.
       // A call without X-Embed-Host and without an /embed Referer used to be
       // served anonymously whatever the install token said.
@@ -396,7 +396,7 @@ describe("POST /api/chat", () => {
 
   it("answers 503 upstream_unavailable with a Retry-After when digikey is cold", async () => {
     // A cold digikey is a retryable dependency, not a credential problem, so
-    // it must not be answered 502 upstream_auth (DIG-4424).
+    // it must not be answered 502 upstream_auth (REF-4424).
     vi.mocked(resolveDigigraphUpstreamAuth).mockRejectedValue(
       new DigigraphUpstreamUnavailableError(
         "digikey did not answer the bff_session exchange — it is cold or unreachable (last answer: 503). This is not a DIGIKEY_BFF_TOKEN problem; retry in a few seconds.",
@@ -421,7 +421,7 @@ describe("POST /api/chat", () => {
   it("does not refuse the retry with 409 run_id_replay after a cold digikey", async () => {
     // The client repeats the send with the same X-Digi-Run-Id when it obeys
     // the Retry-After, so a request that failed before it produced a turn must
-    // not leave the run id behind and turn that retry into a 409 (DIG-4424).
+    // not leave the run id behind and turn that retry into a 409 (REF-4424).
     vi.mocked(resolveDigigraphUpstreamAuth).mockRejectedValue(
       new DigigraphUpstreamUnavailableError(
         "digikey did not answer the bff_session exchange — it is cold or unreachable (last answer: 503). This is not a DIGIKEY_BFF_TOKEN problem; retry in a few seconds.",
@@ -2957,10 +2957,10 @@ describe("POST /api/chat", () => {
     });
 
     it("gives a caller presenting the retired unlock header exactly the same quota outcome as one without it", async () => {
-      // The plan's non-negotiable negative assertion (DIG-4525): a valid
+      // The plan's non-negotiable negative assertion (REF-4525): a valid
       // host+token PLUS the retired header buys no quota relief — identical
       // count, identical limit, the same 402 at the same threshold. Before
-      // DIG-4525 the header raised the cap to the trial budget, so this case
+      // REF-4525 the header raised the cap to the trial budget, so this case
       // failed: the header-carrying visitor was never refused.
       const withoutHeader = await quotaRun();
       const withHeader = await quotaRun({ [RETIRED_UNLOCK_HEADER]: "1" });
@@ -2989,7 +2989,7 @@ describe("POST /api/chat", () => {
       }
     });
 
-    // DIG-613: an internal monitor had no sanctioned way past the free-turn cap,
+    // REF-613: an internal monitor had no sanctioned way past the free-turn cap,
     // so the hourly tenanta answer-integrity check spent the whole 3-turn budget
     // in its first hour and then reported 402 trial_gate on every run after.
     describe("monitor allowlist", () => {
@@ -3018,7 +3018,7 @@ describe("POST /api/chat", () => {
 
       it("still gates a caller holding only the published X-Embed-Token, even with an allowlist configured", async () => {
         // The tenant token is a Stripe-style publishable key rendered into the
-        // embedding page (DIG-619), so a bypass keyed on it would be public and
+        // embedding page (REF-619), so a bypass keyed on it would be public and
         // would hand every visitor an unlimited budget. This pins that.
         process.env.DIGICHAT_MONITOR_TOKENS = MONITOR_SECRET;
         for (let i = 0; i < EMBED_FREE_TURN_LIMIT; i++) {
@@ -3144,7 +3144,7 @@ describe("POST /api/chat", () => {
       expect(body.error).toBe("plan_tier_required");
     });
 
-    it("does not let the DIG-613 monitor identity bypass the plan-tier gate", async () => {
+    it("does not let the REF-613 monitor identity bypass the plan-tier gate", async () => {
       // The monitor bypass is scoped to the trial_form free-turn gate. It must
       // not become a general capability: the plan-tier check runs before it and
       // nothing about it consults the monitor allowlist.
@@ -3269,7 +3269,7 @@ describe("POST /api/chat", () => {
       expect(dashboardCtx.embedConfig.showByok).toBe(true);
     });
   });
-  describe("DIG-4589: one source decides the session lock and the model allowlist", () => {
+  describe("REF-4589: one source decides the session lock and the model allowlist", () => {
     // The embed tenant registry and the deployment config are two sources
     // that can disagree. The loader merges them once, so the route reads the
     // lock and the allowlist from ONE artefact: the request's tenant, which
@@ -3283,7 +3283,7 @@ describe("POST /api/chat", () => {
     // (the tenantb host is one) resolves a catalog list even when the YAML has
     // no `models` block, so "this tenant has no list" has to be said
     // explicitly. `allowPicker: false` is the operator's way of saying it,
-    // and it is the shape Counsel's DIG-4486 ruling gives a locked tenantb
+    // and it is the shape Counsel's REF-4486 ruling gives a locked tenantb
     // tenant: no picker, no hand list, the operator's model only.
     const NO_MODEL_LIST = ["    models:", "      allowPicker: false"];
 
@@ -3526,7 +3526,7 @@ describe("POST /api/chat", () => {
   });
 
   describe.skipIf(!workerGate)(
-    "DIG-3585: the tenantb page's turn is tenantb only through the edge-bound invite cookie",
+    "REF-3585: the tenantb page's turn is tenantb only through the edge-bound invite cookie",
     () => {
       // These drive the real embed tenant resolution with a request shaped the
       // way the digichat Worker hands it to the container: the browser on

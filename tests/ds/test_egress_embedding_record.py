@@ -1,4 +1,4 @@
-"""Egress records on the remote OpenAI embedding path (DIG-1141, Leaf C).
+"""Egress records on the remote OpenAI embedding path (REF-1141, Leaf C).
 
 ``digisearch`` reaches a model provider on a path that never enters
 ``digillm``: ``OpenAIEmbedder`` drives ``openai.OpenAI`` itself. A record emitted
@@ -53,7 +53,7 @@ CANARY_CHARLIE = "ZQX-CANARY-CHARLIE-2718-biometric"
 
 #: Long enough to clear digillm's MIN_DIGEST_KEY_LENGTH floor. A fabricated value:
 #: it exists so the test can assert "keyed" rather than "hashed somehow".
-PEPPER = "dig-1141-test-pepper-fabricated-value-0001"
+PEPPER = "ref-1141-test-pepper-fabricated-value-0001"
 
 #: The shape a sha256 hexdigest takes. Used to prove an ``absent`` record carries no
 #: hash at all -- not even one from some other field.
@@ -422,7 +422,7 @@ def test_deployed_image_excludes_the_embedding_extra() -> None:
     ``digisearch/Dockerfile`` installs ``[server,ingestion,azure,chroma,web-search]``.
     The ``embedding`` extra is not among them, so the image has neither ``openai``
     nor ``digillm`` and the remote embedding path cannot run there at all. That is
-    the board's decision (DIG-1407): putting digillm in the base dependencies would
+    the board's decision (REF-1407): putting digillm in the base dependencies would
     drag ``openai`` in and enable the remote path in the container for the first
     time. If this test ever fails, the image gained the remote embedding path and
     that decision has to be revisited rather than assumed.

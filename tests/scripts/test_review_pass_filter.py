@@ -5,7 +5,7 @@ the PR body or a commit message. That vocabulary was renamed when the old
 product name was retired from this repository, and the rename is only safe if
 both spellings are still recognised: the harness writers outside this repo kept
 emitting the legacy ones, and a trailer that stops being parsed turns a seat's
-own review into a counted review pass — the failure DIG-4631 exists to prevent.
+own review into a counted review pass — the failure REF-4631 exists to prevent.
 """
 
 import importlib.util
@@ -58,7 +58,7 @@ def test_both_spellings_of_the_same_trailer_agree(review):
 
 
 def test_a_self_review_is_refused_under_either_spelling(review):
-    """The DIG-4631 shape: the authoring seat reviews its own PR."""
+    """The REF-4631 shape: the authoring seat reviews its own PR."""
     for trailer in ("Seat-Agent-Id: alpha-1", "Paperclip-Agent-Id: alpha-1"):
         author = review.identity_from_text(trailer)
         reviewer = review.identity_from_text(trailer)

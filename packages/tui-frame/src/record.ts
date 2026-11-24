@@ -1,5 +1,5 @@
 /**
- * The recorded-TUI-frame record (DIG-2698, ADR D7).
+ * The recorded-TUI-frame record (REF-2698, ADR D7).
  *
  * This is the single declaration of the record. Both TUI exporters write it
  * and the dashboard reads it; before this package each side declared its own

@@ -1,4 +1,4 @@
-"""Ledger-anchored book weights — the WRITE side of DIG-2816.
+"""Ledger-anchored book weights — the WRITE side of REF-2816.
 
 ``positions.weight_pct`` is a drift-carrying ACTUAL written by several independent
 writers. ``position_events`` is the rebalance LEDGER — the operator's intended
@@ -7,7 +7,7 @@ target weight per ticker. the maintainer's 2026-10-10 verdict on the house book:
 writer must not persist a book the ledger cannot explain.
 
 This module is the Python mirror of the read-side replay
-(``apps/dashboard-api/src/ledger-weights.ts``, DIG-2803 / PR #5391). Both sides
+(``apps/dashboard-api/src/ledger-weights.ts``, REF-2803 / PR #5391). Both sides
 must agree on what the ledger says, so the semantics are deliberately identical:
 
   * FAIL CLOSED. A missing, unreadable, future-dated or unrecognised event never

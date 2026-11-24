@@ -155,7 +155,7 @@ describe("resolveDigigraphUpstreamAuth bff_session failure reasons", () => {
   it("raises an unavailable error, not an auth error, when digikey is cold", async () => {
     // digikey answers with a transient status on every attempt: the container
     // is asleep. That is a cold dependency, so the error must not blame the
-    // token and must not be an auth error (DIG-4424).
+    // token and must not be an auth error (REF-4424).
     vi.useFakeTimers();
     vi.stubGlobal(
       "fetch",
@@ -180,7 +180,7 @@ describe("resolveDigigraphUpstreamAuth bff_session failure reasons", () => {
     // digikey answers 503 when its own env has no DIGIKEY_BFF_TOKEN, so its
     // bff_session grant does not exist. Waiting cannot install the missing
     // secret, and the copy on the digichat side is not the one that is wrong
-    // (DIG-4424).
+    // (REF-4424).
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({

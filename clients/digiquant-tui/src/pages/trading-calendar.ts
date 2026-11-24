@@ -5,7 +5,7 @@
  * teach the reader to ignore the tone.
  *
  * Public holidays are not modelled here. They belong to the session calendar in
- * DIG-54; this is the weekday skeleton that calendar refines.
+ * REF-54; this is the weekday skeleton that calendar refines.
  */
 
 /** Calendar dates only. A time-of-day suffix is accepted and dropped. */

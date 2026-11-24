@@ -517,7 +517,7 @@ def test_mcp_web_search_allowed_with_opt_in() -> None:
     assert out == {"ok": True}
 
 
-# --- DIG-507: the remote MCP server must be asked for the name it advertised ---
+# --- REF-507: the remote MCP server must be asked for the name it advertised ---
 
 
 def _capture_names(
@@ -576,7 +576,7 @@ def test_list_tools_async_captures_the_advertised_tool_names(
 
     offered = asyncio.run(mcp_client._list_tools_async(server))
 
-    # The model is still offered the sanitised names -- unchanged by DIG-507.
+    # The model is still offered the sanitised names -- unchanged by REF-507.
     assert [t["function"]["name"] for t in offered] == [
         "atlassian_atlassian_executeWrite",
         "atlassian_plain",

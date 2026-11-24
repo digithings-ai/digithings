@@ -1,5 +1,5 @@
 /**
- * The shipped digivoice TUI frame exporter (DIG-2698).
+ * The shipped digivoice TUI frame exporter (REF-2698).
  *
  * ADR D7 ("Dashboard previews"): the dashboard preview of a TUI is a recorded
  * frame, not a live socket. This renders the real client through the OpenTUI

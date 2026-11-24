@@ -49,7 +49,7 @@ least one usable tenant -> prefix mapping raises ``TenantCorpusMapError``,
 which ``enforce_tenant_path_prefix`` turns into a loud ``503`` rather than a
 silent pass-through.
 
-**Residual dependency, closed in DIG-3585.** ``tenant_slug`` is only as
+**Residual dependency, closed in REF-3585.** ``tenant_slug`` is only as
 trustworthy as ``request.state.digi_auth`` makes it. digikey's
 ``DigiAuthMiddleware`` (``service_middleware.py``) used to fill an empty
 ``tenant_slug`` claim from the caller-supplied, unsigned

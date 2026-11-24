@@ -337,24 +337,24 @@ def test_real_markdown_file_chunking_matches_recorded_fingerprint() -> None:
     Hashes only (count still 127) re-recorded for #4973 (grokipedia MCP tool
     rows + module-map / digibot-attach notes in ARCHITECTURE.md) — fixture
     prose only; RecursiveChunker unchanged.
-    Hashes only (count still 127) re-recorded for DIG-1464 (LuxAlgo trackers
+    Hashes only (count still 127) re-recorded for REF-1464 (LuxAlgo trackers
     data-licence classification: the module-map row and the CC0 public-records
     layer note now read CC0-1.0, the licence Security classified against the
     upstream LICENSE file) — fixture prose only; RecursiveChunker unchanged.
-    Re-recorded at count 128 for the DIG-1464 review follow-up (the
+    Re-recorded at count 128 for the REF-1464 review follow-up (the
     ARCHITECTURE.md trackers section now carries the per-family
     congress-trades/short-volume limits, and the module-map row says
     so). The added prose pushed one chunk over the split boundary, so
     this is a count change as well as a hash re-record; the size
     invariant (max chunk 1997 <= 2000) and RecursiveChunker are unchanged.
-    Re-recorded at count 132 for the batch/digiquant fold (DIG-3137): the
-    ARCHITECTURE.md trackers section now carries HEAD's DIG-1307 refusal
-    Re-recorded for the develop merge (DIG-3137 follow-up): chunk 9 covers
+    Re-recorded at count 132 for the batch/digiquant fold (REF-3137): the
+    ARCHITECTURE.md trackers section now carries HEAD's REF-1307 refusal
+    Re-recorded for the develop merge (REF-3137 follow-up): chunk 9 covers
     the /query route docs after #5183/#5045 prose moves — fixture prose only;
     RecursiveChunker unchanged.
-    framing plus DIG-1464's CC0-1.0 precision and per-family limits — fixture
+    framing plus REF-1464's CC0-1.0 precision and per-family limits — fixture
     prose only; RecursiveChunker unchanged.
-    Re-recorded at count 133 for DIG-3239 (searxng tag-pin record: the
+    Re-recorded at count 133 for REF-3239 (searxng tag-pin record: the
     "floats on latest" sentences corrected in the web_search sidecar section of
     ARCHITECTURE.md) — chunks 0-111 byte-identical, 112-115 re-chunked by the
     added prose, the 17-chunk tail after them preserved verbatim and in
@@ -363,21 +363,21 @@ def test_real_markdown_file_chunking_matches_recorded_fingerprint() -> None:
     Hashes only (count still 133) re-recorded for the http_client tree line
     in ARCHITECTURE.md (query helpers removed; format_results_table stays) —
     fixture prose only; RecursiveChunker unchanged.
-    Re-recorded at count 134 for the DIG-2203 ACME census re-cut (PR #5937):
+    Re-recorded at count 134 for the REF-2203 ACME census re-cut (PR #5937):
     ARCHITECTURE.md now carries the multi-index fan-out paragraph and the
     trackers-ingest CC0-1.0 row, which added one chunk — fixture prose only;
     RecursiveChunker unchanged.
-    Re-recorded at count 135 for DIG-4657 (the per-index bge-m3 override prose in the
+    Re-recorded at count 135 for REF-4657 (the per-index bge-m3 override prose in the
     Vectorize section and the three env-table rows in ARCHITECTURE.md) —
     fixture prose only; RecursiveChunker unchanged.
-    Re-recorded for DIG-4602 (PR #5441) merged onto develop: the renamed
-    module's prose and develop's newer DIG-2203 / DIG-4657 paragraphs changed
+    Re-recorded for REF-4602 (PR #5441) merged onto develop: the renamed
+    module's prose and develop's newer REF-2203 / REF-4657 paragraphs changed
     the chunk boundaries from index 125 on — count 135, hashes re-recorded —
     fixture prose only; RecursiveChunker unchanged.
-    Re-recorded at count 136 for DIG-3585 (tenant-scoped index section,
+    Re-recorded at count 136 for REF-3585 (tenant-scoped index section,
     index-name allowlist paragraph and module-map row in ARCHITECTURE.md) —
     fixture prose only; RecursiveChunker unchanged.
-    Re-recorded at count 138 for DIG-3585 (the ingest rows and the Azure
+    Re-recorded at count 138 for REF-3585 (the ingest rows and the Azure
     single-index limitation in ARCHITECTURE.md) — fixture prose only;
     RecursiveChunker unchanged.
 

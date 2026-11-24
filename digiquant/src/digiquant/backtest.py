@@ -64,7 +64,7 @@ _CACHE_ENABLED = os.environ.get("DIGIQUANT_BACKTEST_CACHE", "true").strip().lowe
 )
 
 # Part of the cache key. v2 = sharpe_ratio and max_drawdown_pct are derived from the
-# account-report balance path (DIG-462); v1 reported a per-trade series annualised by
+# account-report balance path (REF-462); v1 reported a per-trade series annualised by
 # sqrt(252), which no consumer of a cached result should ever see again.
 _METRICS_VERSION = 2
 
@@ -162,7 +162,7 @@ def run_backtest(
         full_tearsheet=full_tearsheet,
     )
     if result is not None:
-        # DIG-945: stamp the build that produced this result, once, from the
+        # REF-945: stamp the build that produced this result, once, from the
         # live process. Verified means the chart series survived withholding:
         # RETURNS_SERIES_MISSING (single-symbol) or its "(k/n symbols)"
         # aggregate form is absent from missing.

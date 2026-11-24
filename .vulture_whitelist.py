@@ -14,7 +14,7 @@
 
 # LangGraph TypedDict state fields — accessed by graph nodes via state["field"]
 # and serialized/deserialized by the checkpoint backend. Vulture can't see these.
-# (DIG-3398: path was digigraph.models, which no longer exists; the class lives
+# (REF-3398: path was digigraph.models, which no longer exists; the class lives
 # in digigraph.graph.state.)
 # from digigraph.graph.state import WorkflowState
 # WorkflowState.workflow_id   # checkpoint serialization
@@ -32,7 +32,7 @@
 
 # ApiErrorEnvelope fields are serialized to JSON via .model_dump() — Pydantic
 # accesses them dynamically so vulture may flag them as unused attributes.
-# (DIG-3398: path was digibase.models, which does not exist; the class lives
+# (REF-3398: path was digibase.models, which does not exist; the class lives
 # in digibase.errors, and its payload field is `error` (an ApiErrorBody).)
 # from digibase.errors import ApiErrorEnvelope
 # ApiErrorEnvelope.error    # JSON response field

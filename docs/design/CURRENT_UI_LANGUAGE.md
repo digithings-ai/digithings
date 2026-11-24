@@ -540,7 +540,7 @@ Two more, from code comments rather than docs, worth fixing when touched:
 
 - `packages/hero-banner/src/definitions/index.ts:31` points at
   `apps/digithings-web/components/landing/PixelWordmark.tsx`, which moved to
-  `@digithings-ai/ui/pixel-wordmark` (DIG-3695, `LandingPage.tsx:9`).
+  `@digithings-ai/ui/pixel-wordmark` (REF-3695, `LandingPage.tsx:9`).
 - `LANDING_SECTIONS` (`sections.ts:4-12`) labels the first band "stack" while its id is
   `architecture` (`ModuleGrid.tsx:92`) — the rail and the anchor disagree on the name.
 

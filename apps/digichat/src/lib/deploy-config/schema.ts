@@ -501,14 +501,14 @@ export const ModelsSchema = z
 
 /**
  * The model offer both the deployment config and the embed tenant registry
- * describe (DIG-4589). The deployment config always carries `available`
+ * describe (REF-4589). The deployment config always carries `available`
  * (`ModelsSchema` defaults it to `[]`); the registry leaves it optional, so
  * the shared shape keeps it optional and the allowlist treats a missing list
  * as "no restriction" — the same as an empty one.
  *
  * Every field is optional on purpose: this is the shape ONE artefact takes
  * wherever it comes from — a deployment entry, a registry row, or the merged
- * host deployment the request path reads (DIG-4589). The deployment's parsed
+ * host deployment the request path reads (REF-4589). The deployment's parsed
  * models assign to it (`available` becomes optional, the defaulted
  * `windowSeconds` becomes optional), so one helper serves all three.
  */
@@ -758,7 +758,7 @@ export const ToolsSchema = z
   .strict();
 
 /**
- * One entry in an operator MCP tool allowlist (DIG-284). Remote tool names are
+ * One entry in an operator MCP tool allowlist (REF-284). Remote tool names are
  * matched exactly, so the only thing worth validating is that the entry is a
  * short, non-empty, single-line string: `MAX_MCP_TOOL_NAME_LENGTH` is the width
  * digigraph's `prefixed_tool_name` can carry without ambiguity. Whitespace and
@@ -825,7 +825,7 @@ export const McpServerSchema = z
      */
     authScheme: z.enum(["static", "jwt"]).optional(),
     /**
-     * Operator tool allowlist for this server row (DIG-284). Remote tool names,
+     * Operator tool allowlist for this server row (REF-284). Remote tool names,
      * matched exactly by digigraph — no globs, no patterns. Omit it to deny
      * every tool on this server; an empty list means the same thing. Bound by
      * `MAX_MCP_TOOL_ENTRIES` / `MAX_MCP_TOOL_NAME_LENGTH`, imported from
@@ -834,7 +834,7 @@ export const McpServerSchema = z
      */
     allowedTools: z.array(MCP_TOOL_NAME_SCHEMA).max(MAX_MCP_TOOL_ENTRIES).optional(),
     /**
-     * The subset of `allowedTools` whose tools mutate remote state (DIG-284),
+     * The subset of `allowedTools` whose tools mutate remote state (REF-284),
      * so the chat can flag them before a call. Same bounds and the same
      * operator-only rule as `allowedTools`.
      *
@@ -1285,7 +1285,7 @@ export function disclosureIsLocked(mode: DisclosureMode): boolean {
  * if listed, else first available entry.
  *
  * The offer may come from the deployment config or from the embed tenant
- * registry (DIG-4589) — one artefact decides it, so the caller passes the
+ * registry (REF-4589) — one artefact decides it, so the caller passes the
  * merged offer and this function stays the only place that reads it.
  */
 export function allowlistModelId(
@@ -1685,7 +1685,7 @@ function hasTokenRef(row: Record<string, unknown>): boolean {
  * registry tenant with a token gets (`embedTenantToDeployment`). Without this
  * the schema default (`anonymous`) applied, and only the first-party check in
  * `resolveAnonymousDeploymentChat` stood between such a row and a tokenless
- * chat turn (DIG-3585). An explicit `auth:` always wins, so the house row's
+ * chat turn (REF-3585). An explicit `auth:` always wins, so the house row's
  * `auth: anonymous` is unchanged. The top-level `deployment` is not touched:
  * its token is for third-party embeds of the root chat.
  *

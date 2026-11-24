@@ -54,7 +54,7 @@
     "user-facing model examples). This file is a routing POLICY: it changes at the pace",
     "of a code review, not a redeploy, which is why it loads once at import.",
     "",
-    "`reasoning_effort` is the chat reasoning policy (DIG-4459). Models whose catalog",
+    "`reasoning_effort` is the chat reasoning policy (REF-4459). Models whose catalog",
     "id starts with one of `configurable_prefixes`, or is a key of `default_sent`, take",
     "the chat's /effort (low/medium/high) as `reasoning_effort` on streamed digillm",
     "turns. With no /effort they keep their default level (the field is omitted),",

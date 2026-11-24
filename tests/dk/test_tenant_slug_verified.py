@@ -1,4 +1,4 @@
-"""DigiAuthContext tenant provenance (#2303, DIG-3585).
+"""DigiAuthContext tenant provenance (#2303, REF-3585).
 
 Only the signed JWT claim names the tenant. The unsigned X-Digi-Tenant /
 X-Digichat-Tenant headers are never read by the middleware, so a token with no
@@ -86,7 +86,7 @@ def test_jwt_tenant_slug_is_verified(monkeypatch):
     ],
 )
 def test_claimless_token_gets_no_tenant_from_unsigned_headers(monkeypatch, headers):
-    """Fail closed: the header no longer fills an empty claim (#2303, DIG-3585)."""
+    """Fail closed: the header no longer fills an empty claim (#2303, REF-3585)."""
     priv = _configure(monkeypatch)
     token = _mint(priv, tenant_slug="")
 

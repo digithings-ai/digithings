@@ -2,7 +2,7 @@
 # See ARCHITECTURE.md, SECURITY.md. For hardened deploy: docker compose --profile hardened up
 # Usage: docker compose up --build
 #
-# Service groups (S4 / DIG-2772). Compose profiles select what starts:
+# Service groups (S4 / REF-2772). Compose profiles select what starts:
 #   core   digivault, litellm-cache, omniroute(+guard), digisearch-mcp, digivault-mcp
 #   quant  (digiquant + ollama) -- always-on, see note
 #   chat   digichat, digichat-db
@@ -329,7 +329,7 @@ services:
       retries: 3
       start_period: 10s
 
-  # ─── digillm: digithings' LiteLLM proxy (DIG-1780) ───
+  # ─── digillm: digithings' LiteLLM proxy (REF-1780) ───
   # LiteLLM from the pinned PyPI wheel inside a digithings image (infra/docker/Dockerfile.digillm),
   # never the vendor image. The `litellm` network alias and port 4000 keep every
   # existing OPENAI_API_BASE=http://litellm:4000/v1 caller working unchanged.
@@ -795,7 +795,7 @@ services:
   # Off by default. Start with: docker compose --profile otel up otel-collector
   # Then set DIGI_OTEL_ENDPOINT=http://otel-collector:4318 in .env so services
   # export spans via digibase.otel.setup_otel_fastapi (no-op when unset).
-  # ─── Reverse proxy: *.digithings.localhost -> the compose services, mirroring prod path routing (S4 / DIG-2772) ───
+  # ─── Reverse proxy: *.digithings.localhost -> the compose services, mirroring prod path routing (S4 / REF-2772) ───
   # Route table: infra/local-proxy/Caddyfile. Host port is configurable so it never
   # collides with the 3000-3005 / 8000-8005 service ports on the dev Mac.
   proxy:

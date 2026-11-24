@@ -6,7 +6,7 @@ import { StockShapeProvider } from "../stock-shape";
 import { Dialog, DialogContent, DialogTitle } from "./dialog";
 
 // The dialog is portaled to <body>, out of the stock thread's subtree, so it
-// marks itself for chat-aui.css's scoped `bg-surface-2` (DIG-6110) only when
+// marks itself for chat-aui.css's scoped `bg-surface-2` (REF-6110) only when
 // it is opened from inside the stock thread.
 function OpenDialog() {
   return (

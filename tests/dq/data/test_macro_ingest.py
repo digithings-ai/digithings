@@ -1,7 +1,7 @@
 """Unit tests for digiquant.data.prices.macro_ingest (mocked HTTP).
 
 The live FRED API fetchers were removed in #4794 PR3 (panel seals from
-gloomberb ``econ_series``); the unused FRED row mapper went with DIG-3413.
+gloomberb ``econ_series``); the unused FRED row mapper went with REF-3413.
 """
 
 from __future__ import annotations

@@ -33,10 +33,10 @@ digivoice:
   - tests/dvo/**
   - .github/workflows/test-digivoice.yml
 
-# Bun suites (DIG-2940, DIG-5203). Every package here declares
+# Bun suites (REF-2940, REF-5203). Every package here declares
 # `"test": "bun test"`. The GitHub lanes that used to run them
 # (test-bun-suites.yml, test-clients-tui.yml) are retired with Actions
-# (DIG-3604 / DIG-4454), so `scripts/local-ci/local_ci.py` reads this block and
+# (REF-3604 / REF-4454), so `scripts/local-ci/local_ci.py` reads this block and
 # runs every suite when a PR touches one of these paths. That is the whole
 # point: the required `local-ci` check has to prove a `clients/**` or
 # `packages/**` change, and the receipt names the suites it ran (or says
@@ -59,17 +59,17 @@ bun_suites:
   - clients/digivoice-tui/**
   - clients/digichat-devkit/**
   - packages/surface-config/**
-  # DIG-5212: the recorded-frame record and the fixture server both TUI clients
+  # REF-5212: the recorded-frame record and the fixture server both TUI clients
   # and the dashboard import. Its suite is the only place the shared contract is
   # tested, so it must fire on its own changes.
   - packages/tui-frame/**
-  # DIG-2864 (2026-10-11): the hero-banner engine's 39 parity tests are the
+  # REF-2864 (2026-10-11): the hero-banner engine's 39 parity tests are the
   # no-visual-regression proof for every banner ticket, so an unwatched
-  # suite would be the DIG-2940 hole again under a new name.
+  # suite would be the REF-2940 hole again under a new name.
   - packages/ui/src/hero-banner/**
   # Trigger only, names no suite: any change under clients/** fires the gate,
   # and the gate reads each client's package.json to decide whether it has a bun
-  # suite, so a new client is gated the moment it lands (DIG-5203). Without this
+  # suite, so a new client is gated the moment it lands (REF-5203). Without this
   # entry a new client's first PR would touch only paths no suite entry lists.
   - clients/**
   # The retired lanes themselves: a change to a lane that lists the suites is a
@@ -101,7 +101,7 @@ digigraph:
   - tests/contracts/**
   - .github/workflows/test-digigraph.yml
   # The OpenAPI drift check (scripts/export_openapi.py --check) runs in the
-  # digigraph lane, so artifact-only edits must fire it (DIG-513). Without
+  # digigraph lane, so artifact-only edits must fire it (REF-513). Without
   # this entry a docs/openapi/** change skips every lane while the aggregate
   # still reports success because skips count as success.
   - docs/openapi/**
@@ -163,7 +163,7 @@ dashboard:
   - packages/catalog/**
   - packages/ui/**
   - packages/ui/design/**
-  # DIG-5212: lib/tui-preview.ts takes the recorded-frame type and its guard
+  # REF-5212: lib/tui-preview.ts takes the recorded-frame type and its guard
   # from @digithings-ai/tui-frame, so a change there changes what the preview
   # accepts and labels.
   - packages/tui-frame/**
@@ -191,7 +191,7 @@ web:
   # fxdesk-runner is the private container behind digithings-cron kind: fxdesk
   # (the client_repo ingest and session heartbeat). Its Vitest suite was dark: no
   # lane ran it, so the container hop had no coverage at all (run-watch
-  # DIG-4753). The Dockerfile is a test input, not a build input here: the app's
+  # REF-4753). The Dockerfile is a test input, not a build input here: the app's
   # image-pin test re-reads it, so an edit to it must redden this lane too.
   - apps/fxdesk-runner/**
   - infra/docker/Dockerfile.fxdesk-runner
@@ -269,7 +269,7 @@ web:
   # npm ci. Without this entry apps/corpus-index/package.json is an orphan
   # install input and no lane runs the suite.
   - apps/corpus-index/**
-  # digitrace-ingest Worker (DIG-2657, ADR-0036). Same lane, same reason, as
+  # digitrace-ingest Worker (REF-2657, ADR-0036). Same lane, same reason, as
   # corpus-index above: its vitest and tsc live in that package, and this Worker's
   # whole contract — the receiver, the protobuf decoder, the queue retry policy
   # and the index rows — would run nowhere without it.
@@ -453,7 +453,7 @@ npm_audit:
   - scripts/classify_npm_audit.py
   - .github/workflows/security-npm-audit.yml
 
-# Worker dry-run build gate (DIG-3770). One glob per matrix app dir plus the
+# Worker dry-run build gate (REF-3770). One glob per matrix app dir plus the
 # wrangler.toml catch-all and the install inputs: `npm ci` resolves the hoisted
 # wrangler, so a lockfile change is a build input. A per-app wrangler.toml
 # entry would be a dead duplicate of the catch-all, same as the matrix test

@@ -108,10 +108,10 @@ review-time step, and `license-checker` is run on demand via `npx` rather than
 vendored as a dependency. For Python components, `pip-licenses --format=markdown
 --with-urls` is the equivalent review.
 
-## Dependency-licence register — counsel review DIG-1768 (internal ref)
+## Dependency-licence register — counsel review REF-1768 (internal ref)
 
 **Status:** entries landed 2026-10-16 from the counsel memo (the `counsel-memo`
-document on DIG-1768; DIG-1768 `done`). `DIG-###` references below are internal
+document on REF-1768; REF-1768 `done`). `DIG-###` references below are internal
 issue IDs, cited for traceability as in `docs/VENDOR_CONTENT_BOUNDARY.md`.
 Mastra boundary adopted by the maintainer ("use it behind an interface we own"); LiteLLM
 PyPI-only boundary **ratified** by the maintainer 2026-10-07, not re-litigable at adoption
@@ -196,7 +196,7 @@ is enforceable on the artefact. Do not enable enterprise-backed hooks in our
 config (some degrade silently; one endpoint returns HTTP 400 without them).
 
 Enforcement: `tests/scripts/test_compose_litellm_pinned.py` (landed with
-DIG-1780): every compose file runs pinned `ghcr.io/digithings-ai/digillm:X.Y.Z`
+REF-1780): every compose file runs pinned `ghcr.io/digithings-ai/digillm:X.Y.Z`
 built from the same exact `litellm[proxy]` version, and no tracked compose
 file, Dockerfile, contract or workflow may name berriai. (Residual: two
 historical prose lines still name the vendor image — `RELEASES.md:115` and the
@@ -204,7 +204,7 @@ historical prose lines still name the vendor image — `RELEASES.md:115` and the
 the guard passes; cleanup belongs to their owners.)
 
 Telemetry: the memo recorded UNSURE, pending empirical observation by Security.
-Resolved by DIG-1781 (`done` 2026-10-15): observed PyPI `litellm==1.72.6` proxy
+Resolved by REF-1781 (`done` 2026-10-15): observed PyPI `litellm==1.72.6` proxy
 under a deny-by-default socket guard — no spend report, usage beacon,
 phone-home, PostHog call, PyPI version check or `models.litellm.ai` fetch. The
 single always-on outbound call is the functional public pricing-data fetch
@@ -220,7 +220,7 @@ past 1.72.6.**
    dependency licence texts. On the Mastra and LiteLLM axis this is currently
    unsatisfied anywhere in the repo. CTO owns the decision: where the file
    lives, who regenerates it, and how it ships in each release artefact. The
-   LiteLLM entry is being added alongside the DIG-1780 image replacement —
+   LiteLLM entry is being added alongside the REF-1780 image replacement —
    coordinate with DevOps rather than duplicating.
 2. **Mastra binds future code, not current code.** Nothing in the repo imports
    Mastra today; the `/ee` rule, the CI grep and the per-bump re-check attach

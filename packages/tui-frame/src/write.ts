@@ -1,5 +1,5 @@
 /**
- * The exporter write path (DIG-2698, ADR D7).
+ * The exporter write path (REF-2698, ADR D7).
  *
  * Both TUI exporters end the same way: make the output directory, serialize
  * the record, write it. They had a copy each — one through `Bun.write`, one

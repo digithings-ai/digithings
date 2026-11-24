@@ -13,7 +13,7 @@ import { useAuiState } from "@assistant-ui/react";
  *
  * A stopped or failed turn ends every animation it started: the work-chain
  * marker, its "Working" title and the open tool rows all show their final
- * state instead (DIG-4459).
+ * state instead (REF-4459).
  */
 export type TurnOutcome = "running" | "done" | "stopped" | "failed";
 

@@ -36,12 +36,12 @@ describe("formatJsonDump", () => {
 });
 
 /**
- * DIG-4818: CodeQL js/polynomial-redos alert 196 on the whitespace strip in
+ * REF-4818: CodeQL js/polynomial-redos alert 196 on the whitespace strip in
  * repairPartialJson. A whitespace run inside the text made the old
  * out.replace(/\s+$/, "") re-try the anchor at every position of the run, so
  * the repair cost quadratic time and froze the render thread.
  */
-describe("formatJsonDump on a long whitespace payload (DIG-4818)", () => {
+describe("formatJsonDump on a long whitespace payload (REF-4818)", () => {
   // The pre-fix code needed ~0.8-1.05 s for the 50000-space payload and
   // ~1.4-1.9 s for the at-cap payload on this M5 Pro. A 500 ms bound sat
   // only ~2-4x below that cost, so a machine ~2x faster would have let the

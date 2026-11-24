@@ -1,7 +1,7 @@
 import { calendarDay, todayYmd, tradingSessionsSince } from "./pages/trading-calendar";
 
 /**
- * One formatter for every desk read, terminal and website alike (DIG-2806).
+ * One formatter for every desk read, terminal and website alike (REF-2806).
  * The official API sends raw floats (`123.50887821352958`); the field name says
  * what the number is, so the field name picks the rounding:
  *   *_pct  percent, already ×100 by dashboard-api. 2 dp and a `%`.
@@ -155,7 +155,7 @@ export function toneOf(text: string): Tone {
   return null;
 }
 
-/** Age policy shared with the FX desk (DIG-183): trading sessions behind the data date. */
+/** Age policy shared with the FX desk (REF-183): trading sessions behind the data date. */
 const SESSION_WARN = 2;
 const SESSION_STALE = 3;
 

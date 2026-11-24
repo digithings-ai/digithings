@@ -50,7 +50,7 @@ export default async function EmbedRouteShell({
 }) {
   const hdrs = await headers();
   const referer = hdrs.get("referer") ?? hdrs.get("referrer");
-  // DIG-3523: the token arrives via the proxy-forwarded x-embed-token header
+  // REF-3523: the token arrives via the proxy-forwarded x-embed-token header
   // (the proxy strips ?token= from the render URL so the flight payload
   // cannot echo it into the HTML). The query param stays as fallback for
   // direct hits that bypassed the proxy.
@@ -64,7 +64,7 @@ export default async function EmbedRouteShell({
     requestedHost,
     embedOriginHostOf(hdrs),
   );
-  // Invite-only hosts (DIG-1210; claims in embed-invite-only.ts): no valid invite token -> the standard
+  // Invite-only hosts (REF-1210; claims in embed-invite-only.ts): no valid invite token -> the standard
   // 404, no hint, no branding, no chat.
   if (inviteRequiredButMissing(requestedHost, initialTenantCfg.slug)) {
     notFound();

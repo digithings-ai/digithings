@@ -39,7 +39,7 @@ from digigraph.trace_events import merge_rag_sources_accumulator
 logger = logging.getLogger(__name__)
 
 
-# Session controls a client tenant must never drive (DIG-1210): the model,
+# Session controls a client tenant must never drive (REF-1210): the model,
 # MCP servers and tool toggles stay operator-configured.
 LOCKED_SESSION_TOOLS = frozenset(
     {
@@ -405,7 +405,7 @@ def _run_document_rag_path(
     # change language/model/effort/tools/MCP; the client applies the result.
     if "session" not in skill_ids:
         skill_ids.append("session")
-    # Skill documents (DIG-2637) — tenant-scoped: a tenant chooses its own pack
+    # Skill documents (REF-2637) — tenant-scoped: a tenant chooses its own pack
     # through the corpus map (corpus_routing.tenant_skill_ids) and a tenant with
     # no documents gets no bundle at all, so a tenant's workflows never reach the
     # house chat. Same trust as session: the agent lists the ids and fetches one
@@ -484,7 +484,7 @@ def _run_document_rag_path(
         )
     # A server that could not be listed is not a server with no tools. The
     # difference has to reach the model, or an outage is answered as an
-    # absence of data (DIG-5187).
+    # absence of data (REF-5187).
     mcp_failures = mcp_server_failures(mcp_servers) if mcp_servers else {}
     tools_for_llm = get_tools_for_skills(skill_ids, context)
     if state.get("lock_session_controls"):
@@ -505,7 +505,7 @@ def _run_document_rag_path(
             _tenant_web_search if _tool_def_name(t) == WEB_SEARCH_TOOL_NAME else t
             for t in tools_for_llm
         ]
-    # Dedicated per-index search tools (DIG-3269): when the tenant map names them,
+    # Dedicated per-index search tools (REF-3269): when the tenant map names them,
     # the model picks which corpus to search by picking the tool. The generic
     # digisearch tools (which fan out over the tenant index) are hidden, and each
     # dedicated tool is bound server-side to exactly one index.
@@ -726,7 +726,7 @@ def _run_document_rag_path(
         tools=tools_for_llm,
         execute_tool=execute_search,
         # 6, not 4: tenant ticket breakdowns page through list results and
-        # ran out of rounds, ending in a tool-free wrap-up (DIG-3089).
+        # ran out of rounds, ending in a tool-free wrap-up (REF-3089).
         max_tool_rounds=6,
         # The deployment's hard call cap (guardrails.maxToolCallsPerTurn, forwarded by
         # digichat as X-Digi-Max-Tool-Calls): rounds above bound the loop's shape, this
@@ -742,7 +742,7 @@ def _run_document_rag_path(
     )
     # A turn that stops mid-intent ("... Let me") after a tool error is not an
     # answer: give the model up to two more tool-enabled passes to finish it
-    # (DIG-1210). The streamed prefix stays; the continuation appends to it.
+    # (REF-1210). The streamed prefix stays; the continuation appends to it.
     for _ in range(_MAX_CONTINUATIONS):
         if not answer_looks_unfinished(content):
             break
@@ -929,7 +929,7 @@ def _tenant_search_schema(name: str, spec: dict[str, str]) -> dict[str, Any]:
 
 
 def _run_tenant_search_tool(index: str, args: dict, context: Any) -> str | dict:
-    """Run digisearch against exactly one tenant-configured index (DIG-3269).
+    """Run digisearch against exactly one tenant-configured index (REF-3269).
 
     The index comes from the tenant map, never from the model: a model-supplied
     ``index_name`` is overwritten by ``_handle_digisearch`` from the bound context.

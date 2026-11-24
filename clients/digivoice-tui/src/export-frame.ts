@@ -35,7 +35,7 @@ export const USAGE = [
   "                                  [--captured-at <ISO-with-zone>]",
   "",
   "Records the digivoice setup pane with the OpenTUI captureCharFrame() harness",
-  "and writes it as JSON for the dashboard preview (DIG-2698, ADR D7).",
+  "and writes it as JSON for the dashboard preview (REF-2698, ADR D7).",
 ].join("\n");
 
 async function main(): Promise<void> {

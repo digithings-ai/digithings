@@ -37,9 +37,9 @@ Root `uv.lock` pins `polars 1.43.1` (and `polars-runtime-32 1.43.1`).
 `>=1.0` is not a floor, it is a claim that every future major is acceptable. The lock
 is the only thing currently preventing a routine `uv lock --upgrade` from crossing the
 major boundary, and the lock is exactly the artifact such a refresh rewrites. Same
-defect class as DIG-1514 / DIG-1515.
+defect class as REF-1514 / REF-1515.
 
-This ADR answers the question raised in DIG-2276: take 2.0 now and report the breakage
+This ADR answers the question raised in REF-2276: take 2.0 now and report the breakage
 surface, or bind below 2 and defer.
 
 A second question was routed here with it. polars 2.0 removes implicit `str` -> `Date`
@@ -211,7 +211,7 @@ Renovate bump**. Renovate will offer `>=2.0` and cannot judge it.
 - `polars>=1.43,<2` holds us to the 1.x line until the migration lands. That is the
   point of the bound, and a real constraint on a library that ships often.
 - The bound also admits the next 1.x minor. Refreshing the lock to 1.44.2 is itself an
-  untested minor bump and must be gated by the same suite (see DIG-2564).
+  untested minor bump and must be gated by the same suite (see REF-2564).
 - Coverage of the *import* surface is 100%; coverage of the *behaviour* surface is not
   measured. The five risks may surface in paths with no test.
 - Decision 3 does not itself fix the 41 cast sites. It fixes where they must be fixed,
@@ -233,8 +233,8 @@ Renovate bump**. Renovate will offer `>=2.0` and cannot judge it.
 
 ## Links
 
-- Related issues: DIG-2276 (this decision), DIG-1514, DIG-1515 (same open-floor class),
-  DIG-2564 (the bounded floor and lock refresh)
+- Related issues: REF-2276 (this decision), REF-1514, REF-1515 (same open-floor class),
+  REF-2564 (the bounded floor and lock refresh)
 - Supersedes: the 2026-10-08 draft of ADR 0031 in commit `0e178f61b9`, which decided
   Decision 2 the other way on import-surface evidence alone
 - Upstream: `polars` `py-2.0.0` release notes, release id 385394861

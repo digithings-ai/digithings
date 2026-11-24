@@ -1,4 +1,4 @@
-"""Baseline tests for scripts/check_vendor_content.py (DIG-2583, lane S of DIG-1415).
+"""Baseline tests for scripts/check_vendor_content.py (REF-2583, lane S of REF-1415).
 
 These run the **real script** as a subprocess against a synthetic git repository
 built in ``tmp_path``. Nothing here imports the gate's internals to assert on
@@ -60,7 +60,7 @@ The Gloomberb session is acquired like this.
 # form, which is the one thing it must not do.
 REDACTED_SHAPE = """# Ops note
 
-## Redactions (2026-10-05, DIG-1194)
+## Redactions (2026-10-05, REF-1194)
 
 1. ~~The acquisition steps were removed from this plan on 2026-10-05.~~
    The mechanism was a human operator's own sign-in at the vendor's site, then
@@ -163,7 +163,7 @@ def test_clean_tree_exits_zero(tmp_path: Path) -> None:
 
 
 def test_redacted_shape_is_not_a_finding(tmp_path: Path) -> None:
-    """Security's approved redaction shape must not fire (DIG-1418 rule 3)."""
+    """Security's approved redaction shape must not fire (REF-1418 rule 3)."""
     repo = _make_repo(tmp_path)
     _stage(repo, "docs/session.md", REDACTED_SHAPE)
     proc = _run(repo)
@@ -182,7 +182,7 @@ def test_approved_vendor_entry_does_not_fail(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     _write_allowlist(repo, approved=[{
         "rule": "V1", "path": "docs/vendor.md", "symbol": "PMT_",
-        "owner": "Security b14d7a18 + Counsel 0e57e884", "ticket": "DIG-1418 rule 2",
+        "owner": "Security b14d7a18 + Counsel 0e57e884", "ticket": "REF-1418 rule 2",
         "reason": "our own stage id; rule 2 keeps our own names",
     }])
     _stage(repo, "docs/vendor.md", ENV_NAME_ONLY)
@@ -281,7 +281,7 @@ def test_approved_entry_naming_a_method_rule_exits_two(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     _write_allowlist(repo, approved=[{
         "rule": "M2", "path": "docs/ops/session.md", "symbol": "devtools",
-        "owner": "someone", "ticket": "DIG-9999", "reason": "we want it",
+        "owner": "someone", "ticket": "REF-9999", "reason": "we want it",
     }])
     _stage(repo, "docs/ops/session.md", RECIPE)
     proc = _run(repo)
@@ -293,7 +293,7 @@ def test_entry_missing_an_owner_exits_two(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     _write_allowlist(repo, approved=[{
         "rule": "V1", "path": "docs/vendor.md", "symbol": "PRIMEMARKET_",
-        "ticket": "DIG-1418", "reason": "no owner named",
+        "ticket": "REF-1418", "reason": "no owner named",
     }])
     proc = _run(repo)
     assert proc.returncode == 2, proc.stdout
@@ -382,21 +382,21 @@ def test_pending_entry_does_not_fail_but_prints_not_approved(tmp_path: Path) -> 
     repo = _make_repo(tmp_path)
     _write_allowlist(repo, pending=[{
         "rule": "M5", "path": "docs/ops/session.md", "match": "Extract the session",
-        "owner": "Security b14d7a18", "ticket": "DIG-1434 / PR #5157",
+        "owner": "Security b14d7a18", "ticket": "REF-1434 / PR #5157",
         "reason": "removed by PR #5157",
     }])
     _stage(repo, "docs/ops/session.md", SESSION_STEPS)
     proc = _run(repo)
     assert proc.returncode == 0, proc.stdout
     assert "allowlisted: NO" in proc.stdout
-    assert "DIG-1434" in proc.stdout
+    assert "REF-1434" in proc.stdout
 
 
 def test_pending_entry_retires_when_its_content_goes(tmp_path: Path) -> None:
     repo = _make_repo(tmp_path)
     _write_allowlist(repo, pending=[{
         "rule": "M5", "path": "docs/ops/session.md", "match": "Extract the session",
-        "owner": "Security b14d7a18", "ticket": "DIG-1434 / PR #5157",
+        "owner": "Security b14d7a18", "ticket": "REF-1434 / PR #5157",
         "reason": "removed by PR #5157",
     }])
     _stage(repo, "docs/ops/session.md", "# Ops\n\nNothing to see.\n")
@@ -421,7 +421,7 @@ def test_repository_allowlist_loads_and_approves_no_method_rule() -> None:
 
     method_ids = {r.id for r in module.METHOD_RULES}
     assert not [e for e in loaded.approved if e["rule"] in method_ids]
-    assert loaded.approved, "DIG-1418 rule 2 keeps two things; both must be recorded"
+    assert loaded.approved, "REF-1418 rule 2 keeps two things; both must be recorded"
     for entry in loaded.approved:
         assert "Security" in entry["owner"], entry
         assert "Counsel" in entry["owner"], entry
@@ -435,7 +435,7 @@ def test_repository_allowlist_loads_and_approves_no_method_rule() -> None:
 # pending is report-only, including when its recorded text drifts
 # --------------------------------------------------------------------------
 #
-# Board decision 2026-10-09 (DIG-2583): a pending entry is content nobody has
+# Board decision 2026-10-09 (REF-2583): a pending entry is content nobody has
 # ruled on, so it must never block a PR. It used to be suppressed only while its
 # `match` needle was a substring of the text the rule matched, so a cosmetic
 # reword by an unrelated PR ended the suppression and the recorded finding became
@@ -458,7 +458,7 @@ DRIFT_ENTRY = {
     "path": "docs/ops/session.md",
     "match": "Extract the session",
     "owner": "Security b14d7a18",
-    "ticket": "DIG-1434 / PR #5157",
+    "ticket": "REF-1434 / PR #5157",
     "reason": "removed by PR #5157",
 }
 
@@ -502,7 +502,7 @@ def test_pending_drift_still_reports_allowlisted_no(tmp_path: Path) -> None:
     """Drift changes the urgency of the report, never its approval."""
     proc = _run(_drift_fixture(tmp_path))
     assert "allowlisted: NO" in proc.stdout, proc.stdout
-    assert "DIG-1434" in proc.stdout, proc.stdout
+    assert "REF-1434" in proc.stdout, proc.stdout
 
 
 def test_pending_drift_emits_a_workflow_annotation(tmp_path: Path) -> None:
@@ -559,7 +559,7 @@ def test_enforce_pending_does_not_block_an_allowlisted_entry(tmp_path: Path) -> 
                 "path": "docs/vendor.md",
                 "symbol": "PMT_",
                 "owner": "Security b14d7a18",
-                "ticket": "DIG-1418 rule 2",
+                "ticket": "REF-1418 rule 2",
                 "reason": "our own stage id; rule 2 keeps our own names",
             }
         ],
@@ -592,7 +592,7 @@ def test_json_under_enforce_pending_still_reports_pending_as_pending(tmp_path: P
 
 
 # --------------------------------------------------------------------------
-# partial clone (DIG-5344)
+# partial clone (REF-5344)
 #
 # On a `--filter=blob:none` clone the base commit has no blobs. `git grep` then
 # fetches them one at a time over the network: thousands of round-trips, and the

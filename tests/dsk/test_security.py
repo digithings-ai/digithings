@@ -80,7 +80,7 @@ class TestRedactSecrets:
         assert count >= 1
 
     def test_github_app_token_redacted(self) -> None:
-        # The App token shape of DIG-4803: the prefix, the numeric app id, an
+        # The App token shape of REF-4803: the prefix, the numeric app id, an
         # underscore, then a JWT body. Synthetic, not a real credential, and
         # assembled in parts so the file holds no token-shaped literal.
         token = (

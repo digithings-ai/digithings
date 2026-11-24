@@ -1,10 +1,10 @@
-"""Unit tests for scripts/check_plaintext_credentials.py (DIG-179).
+"""Unit tests for scripts/check_plaintext_credentials.py (REF-179).
 
 The guard exists because a live Proton Mail account name and password sat in
 plain text in a committed chat transcript and every existing guard missed it.
 So the tests assert two different things, and both matter:
 
-1. the DIG-179 shape is rejected -- proved here against synthetic values with the
+1. the REF-179 shape is rejected -- proved here against synthetic values with the
    real transcript's geometry, because the real value must never enter this file;
 2. ordinary prose that merely *mentions* passwords is not rejected -- the
    sentence list below is regression material, each entry a false positive that
@@ -57,7 +57,7 @@ def _rules(guard: object, text: str) -> set[str]:
     return {rule_id for _, rule_id, _ in guard.scan_text(text)}
 
 
-# ── the DIG-179 shapes are caught ────────────────────────────────────────────
+# ── the REF-179 shapes are caught ────────────────────────────────────────────
 
 
 @pytest.mark.unit
@@ -112,8 +112,8 @@ def test_finding_carries_line_number_and_rule_but_never_the_value(
 def test_redacted_transcript_is_clean(guard: object) -> None:
     text = (
         "[17:56] Client: "
-        f"{SYNTHETIC_ADDRESS} [REDACTED DIG-179]\n"
-        "[18:19] the maintainer: Thx! Le user password [REDACTED DIG-179]\n"
+        f"{SYNTHETIC_ADDRESS} [REDACTED REF-179]\n"
+        "[18:19] the maintainer: Thx! Le user password [REDACTED REF-179]\n"
     )
     assert guard.scan_text(text) == []
 
@@ -160,7 +160,7 @@ def test_prose_and_source_lines_are_not_flagged(guard: object, line: str) -> Non
 
 @pytest.mark.unit
 def test_single_english_word_after_label_is_not_a_credential(guard: object) -> None:
-    # A one-word value is a sentence fragment, never the DIG-179 passphrase.
+    # A one-word value is a sentence fragment, never the REF-179 passphrase.
     assert guard.scan_text("password forgotten") == []
 
 
@@ -297,7 +297,7 @@ def test_cli_reports_nothing_to_scan_instead_of_ok(
 def test_cli_scans_when_root_is_a_subdirectory_of_a_repo(
     guard: object, tmp_path: Path
 ) -> None:
-    # Regression, DIG-179: `git ls-files` prints repo-root-relative paths, so the
+    # Regression, REF-179: `git ls-files` prints repo-root-relative paths, so the
     # original implementation joined them onto --root, built paths that did not
     # exist, read zero files and printed OK on a tree that still held the
     # credential. A subdirectory is the only shape in which that happens, so the

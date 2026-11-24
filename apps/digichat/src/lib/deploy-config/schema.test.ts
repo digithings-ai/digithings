@@ -781,7 +781,7 @@ describe("McpServerSchema operator-static auth (#3841)", () => {
   });
 });
 
-describe("McpServerSchema operator tool allowlist (DIG-284)", () => {
+describe("McpServerSchema operator tool allowlist (REF-284)", () => {
   it("parses an MCP server with allowedTools and mutatingTools", () => {
     const cfg = parseDigichatConfig({
       version: 1,

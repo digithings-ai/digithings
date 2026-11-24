@@ -441,12 +441,12 @@ export async function POST(req: Request) {
 
     if (!quotaSatisfied) {
       try {
-        // An allowlisted internal monitor (DIG-613) holds a server-side secret
+        // An allowlisted internal monitor (REF-613) holds a server-side secret
         // and is exempt from the per-IP free-turn budget, so an hourly check can
         // run every hour without spending the window's 3 turns in the first hour
         // and then reporting 402 for the next 24. The secret is not
         // X-Embed-Token — that one is a publishable key served in the embedding
-        // page (DIG-619), so a bypass keyed on it would be public. Fails open:
+        // page (REF-619), so a bypass keyed on it would be public. Fails open:
         // no allowlist configured means this is false and the quota below runs
         // exactly as before. Scope is this gate only — every other check in this
         // route, and tenant resolution itself, is unchanged.
@@ -459,7 +459,7 @@ export async function POST(req: Request) {
         // caller exactly as it did before the monitor check existed. Do not set
         // quotaSatisfied here to "reconcile" this log with the wording it replaced
         // ("failing open") — that would turn a safe fallback into a real quota
-        // bypass (DIG-1165).
+        // bypass (REF-1165).
         console.warn(
           "[trial-gate] monitor allowlist error, falling back to the per-IP cap:",
           e,
@@ -490,7 +490,7 @@ export async function POST(req: Request) {
           // No client-asserted unlock. The route used to raise this IP's cap
           // when the caller sent the client-asserted unlock header, but a value
           // the browser can set is not an entitlement: the client counter sent
-          // it and anyone could forge it (DIG-4525). Relief comes only from the
+          // it and anyone could forge it (REF-4525). Relief comes only from the
           // server's own verdicts — the tenant's quota service, an allowlisted
           // monitor, or the degraded bound above.
           if (isOverEmbedTrialLimit(ip)) {
@@ -568,11 +568,11 @@ export async function POST(req: Request) {
   // keeps the first turn on the same model the visitor sees (the tenant's
   // default) instead of the digigraph operator default. Only a slug the tenant
   // actually offers is trusted; anything else falls back.
-  // ONE artefact decides the session lock and the model allowlist (DIG-4589).
+  // ONE artefact decides the session lock and the model allowlist (REF-4589).
   // On the embed surface that artefact is the request's tenant: in production
   // it is the projection of the MERGED host deployment, so it carries the
   // deployment's lock and model list together with the registry tenant's own.
-  // The lock is an embed control (DIG-1210), so it never reaches the
+  // The lock is an embed control (REF-1210), so it never reaches the
   // authenticated session surface, where the deployment config alone decides
   // the allowlist.
   const policyModels = embedConfig?.models ?? dep?.models;
@@ -585,7 +585,7 @@ export async function POST(req: Request) {
       ? curatedDefault
       : undefined;
   let modelId = tenantDefaultModel || digigraphModelName();
-  // A tenant with lockSessionControls pins the house default model (DIG-1210):
+  // A tenant with lockSessionControls pins the house default model (REF-1210):
   // a visitor's /model pick or session_set_model result is never forwarded.
   // The lock and the allowlist below come from the same artefact, so the two
   // sources can never disagree: the merge keeps a lock set in the deployment
@@ -880,13 +880,13 @@ export async function POST(req: Request) {
     // The upstream exchange failed before any turn was produced, so the run id
     // must not refuse the retry: the client replays the same X-Digi-Run-Id
     // when it repeats the send, and the cold case is answered with a
-    // Retry-After (DIG-4424).
+    // Retry-After (REF-4424).
     runLock.release({ forgetRunId: true });
     if (e instanceof DigigraphUpstreamUnavailableError) {
       // digikey was cold, asleep or down: the request is retryable, so it is
       // answered 503 with a Retry-After and NOT as an upstream_auth failure.
       // A 502 upstream_auth here told the operator to check the token for a
-      // dependency that was only asleep (DIG-4424).
+      // dependency that was only asleep (REF-4424).
       return new Response(
         JSON.stringify({ error: "upstream_unavailable", message: e.message }),
         {

@@ -2,7 +2,7 @@
  * DeepSeek models sometimes echo their own search-template instruction into
  * the visible answer ("Use the results below to formulate an answer to the
  * user question unless additional information is needed"), often twice in a
- * row. It is never content, so drop it from rendered markdown (DIG-1210).
+ * row. It is never content, so drop it from rendered markdown (REF-1210).
  */
 const PHRASE =
   "Use the results below to formulate an answer to the user question unless additional information is needed";

@@ -139,7 +139,7 @@ class VectorizeBackend(DigiIndex):
         batch_size: int = DEFAULT_BATCH_SIZE,
     ) -> None:
         # The name becomes a URL path segment: only a plain index name may get
-        # there (DIG-3585), and it is percent-quoted as well.
+        # there (REF-3585), and it is percent-quoted as well.
         self.name = validate_index_name(name)
         self.embedding_provider = embedding_provider
         self._account_id = account_id

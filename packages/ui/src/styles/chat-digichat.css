@@ -1338,7 +1338,7 @@
 :is(.aui-theme-stage, [data-thread-skin="digichat"]) .aui-message-error-root {
   align-items: flex-start;
   gap: var(--dc-gap-2);
-  /* DIG-4459: boxed and red-tinted like other chat products; the shared
+  /* REF-4459: boxed and red-tinted like other chat products; the shared
      .aui-chat-notice rules below carry the box. */
   color: var(--ink-soft);
   font-family: var(--font-mono);
@@ -1843,7 +1843,7 @@
   line-height: var(--density-leading-tight, 1.4);
   letter-spacing: var(--density-tracking-mono, 0.01em);
   color: var(--ink-soft);
-  /* DIG-4459: arguments are never cut; long ones scroll inside an 18rem
+  /* REF-4459: arguments are never cut; long ones scroll inside an 18rem
      area (no expand button). */
   overflow: auto;
   overscroll-behavior: contain;
@@ -2462,7 +2462,7 @@ html:has(.aui-theme-stage) :focus-visible {
   opacity: 0;
 }
 
-/* ── Chat notices (DIG-4459) ──────────────────────────────────────────────
+/* ── Chat notices (REF-4459) ──────────────────────────────────────────────
    One box for what the backend says outside the answer: the failed turn
    (ErrorPrimitive.Root), a failed tool call (under its arguments) and a
    status line. Error is red-tinted, status neutral; both mono like the

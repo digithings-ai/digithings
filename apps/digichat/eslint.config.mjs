@@ -1,4 +1,4 @@
-// Thin per-app config: shared preset + this app's own additions (DIG-3396).
+// Thin per-app config: shared preset + this app's own additions (REF-3396).
 // The base-path fetch rule and the vendor/skin ignores below are digichat's
 // own and stay here; everything else comes from the shared preset.
 import { defineConfig, globalIgnores } from "eslint/config";

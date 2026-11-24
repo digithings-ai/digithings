@@ -246,7 +246,7 @@ test jobs).
 
 ### Decision note: the context meter's share arithmetic
 
-The chat context meter (DIG-4459, merged in #5967) shows how much of the
+The chat context meter (REF-4459, merged in #5967) shows how much of the
 model's window the last turn used, split into system, tools and user. The
 provider reports only the prompt total, so the split is an estimate — but it
 must still be a **partition of that total**, never three independent
@@ -634,7 +634,7 @@ has to beat a utility stays unlayered and says so inline (the reference's
 block. Full rule and the pinned test:
 [MIGRATION.md § App family CSS layering](MIGRATION.md).
 
-## Overlay scrollbar pointer contract (DIG-4600)
+## Overlay scrollbar pointer contract (REF-4600)
 
 An overlay scrollbar is a **track** over the content edge and a **thumb** the
 user drags. `pointer-events` is inherited, so a track that declares
@@ -660,7 +660,7 @@ satisfy it and a duplicated block cannot carry a stale value. Full rule and
 the pinned test:
 [MIGRATION.md § Overlay scrollbar pointer contract](MIGRATION.md).
 
-## Scrollbar mode carrier (DIG-4603)
+## Scrollbar mode carrier (REF-4603)
 
 The scrollbar preference has two states, `always` and `auto`, and it is
 written in exactly one place in the repo: `data-scrollbars` on the thread
@@ -705,7 +705,7 @@ hide. Every surface the sheet styles is in the list: the thread viewport, the
 composer menu body, the reasoning pane, the tool group content and the
 palette list.
 
-## DotMatrix — one name per control (DIG-4669)
+## DotMatrix — one name per control (REF-4669)
 
 `DotMatrix` (`packages/ui/src/components/chat/DotMatrix.tsx`, exported as
 `@digithings-ai/ui/chat/dot-matrix`) is the 5x5 dot-matrix status glyph the chat

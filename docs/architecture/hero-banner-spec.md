@@ -1,6 +1,6 @@
 # Hero banner spec (`@digithings-ai/ui/hero-banner`)
 
-Status: implemented and shipped (DIG-2864) as a subpath of `@digithings-ai/ui`,
+Status: implemented and shipped (REF-2864) as a subpath of `@digithings-ai/ui`,
 not a standalone package. Approver: the maintainer (L lane).
 
 Where this lives now: [`packages/ui/src/hero-banner/README.md`](../../packages/ui/src/hero-banner/README.md),
@@ -122,7 +122,7 @@ existing one fits.
 |---|---|---|
 | digithings | `apps/digithings-web/components/landing/PixelWordmark.tsx` (seed `0xd161`) | `test/parity.test.ts`: every cell, timing, opacity step, glint and stray equals a copy of the legacy generator |
 | digiquant | `QuantWordmark.tsx` on #4986 + #5416 (seed `0x9a17`) | Same check against the legacy `build()`: cells, rise, tone, glint, strays, blinks; plus sampled LOADING and LIVE frames hold both up and down |
-| digichat | `packages/ui/src/components/chat/digichat-wordmark.ts` | Every 40 ms frame for 0–20 s at 120, 80 and 70 cols, in both colour modes, equals `heroWordmarkLines` with LIVE `flash`. `DIGICHAT` (LIVE `stream`, DIG-2865) equals it through LOADING |
+| digichat | `packages/ui/src/components/chat/digichat-wordmark.ts` | Every 40 ms frame for 0–20 s at 120, 80 and 70 cols, in both colour modes, equals `heroWordmarkLines` with LIVE `flash`. `DIGICHAT` (LIVE `stream`, REF-2865) equals it through LOADING |
 | digivoice | `digivoice/tui/src/hero.js` (#4965) | Every 60 ms frame for 1.4–8 s, in both colour modes, equals `wordmarkLines`. The still frame equals hero.js at `tMs = 1400` |
 
 digichat-tui now draws its header with `HeroBanner` (`wordmark.tsx`).

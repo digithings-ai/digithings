@@ -10,7 +10,7 @@ failure directions were both silent until this file:
 - adding `digillm` — as an extra on the install line, as a fifth
   `uv pip install -e ./digillm` sibling, or as a requirement on one of the extras the
   image already installs — which would reopen the remote-embedding path the board
-  deliberately kept out of the container (DIG-1407).
+  deliberately kept out of the container (REF-1407).
 
 So this derives the installed set from the Dockerfile rather than restating it, and
 pins the two decisions the board made: digillm is *declared* in `[embedding]`, and
@@ -54,7 +54,7 @@ IMAGE_EXTRAS = frozenset({"server", "ingestion", "azure", "minilm", "web-search"
 ABSENT_FROM_IMAGE: dict[str, str] = {
     "chroma": "optional backend; the public R0 image defaults to SQLite and does not install it.",
     "embedding": "openai + digillm: the remote embedding path, which the board ruled the "
-    "image does not need (DIG-1407). Declared so a consumer that does need it can ask.",
+    "image does not need (REF-1407). Declared so a consumer that does need it can ask.",
     "embedding-multilingual": "onnxruntime + tokenizers + a HuggingFace download at first "
     "use. The image ships the default MiniLM/chroma path instead.",
     "rerank": "sentence-transformers pulls torch. The image runs no cross-encoder reranker.",
@@ -178,7 +178,7 @@ def test_every_extra_not_in_the_image_carries_a_named_reason() -> None:
 
 
 def test_digillm_is_declared_in_the_embedding_extra() -> None:
-    """The declaration side of the DIG-1407 decision.
+    """The declaration side of the REF-1407 decision.
 
     `digisearch` calls `digillm.client` on its web-research and websets paths behind lazy
     import guards. The guards made the missing declaration invisible: nothing imported
@@ -190,7 +190,7 @@ def test_digillm_is_declared_in_the_embedding_extra() -> None:
     digillm_requirements = [req for req in embedding if _DIGILLM_TOKEN.search(req)]
     assert digillm_requirements, (
         "the [embedding] extra no longer declares digillm, so the web-research and websets "
-        "call sites behind their import guards are undeclared again (DIG-1407)"
+        "call sites behind their import guards are undeclared again (REF-1407)"
     )
 
 
@@ -216,7 +216,7 @@ def test_web_search_does_not_pull_the_digillm_client() -> None:
 
 
 def test_digillm_is_not_installed_anywhere_in_the_digisearch_image() -> None:
-    """The installation side of the DIG-1407 decision — the one that costs money.
+    """The installation side of the REF-1407 decision — the one that costs money.
 
     The board ruled that the deployed image does not need the remote embedding path.
     Installing digillm here would drag `openai` in with it and make that path importable
@@ -227,7 +227,7 @@ def test_digillm_is_not_installed_anywhere_in_the_digisearch_image() -> None:
     """
     offenders = [line for line in _install_lines() if _DIGILLM_TOKEN.search(line)]
     assert not offenders, (
-        f"{DOCKERFILE.name} installs digillm: {offenders}. DIG-1407 keeps it out of the "
+        f"{DOCKERFILE.name} installs digillm: {offenders}. REF-1407 keeps it out of the "
         f"deployed image — digillm's hard deps would drag openai in and enable the remote "
         f"embedding path the board declined. Remove the line, not the comment explaining "
         f"it is absent."
@@ -242,6 +242,6 @@ def test_digillm_is_not_installed_anywhere_in_the_digisearch_image() -> None:
     assert not indirect, (
         f"extras {sorted(_image_extras())} are installed into the image, and "
         f"{indirect} now require digillm. The install line can stay untouched and the "
-        f"image still ships digillm (and openai), which is the same DIG-1407 decision "
+        f"image still ships digillm (and openai), which is the same REF-1407 decision "
         f"reopened by another route."
     )

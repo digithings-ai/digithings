@@ -22,7 +22,7 @@ and names the verdict - including the missing model ids - in
 silence. The base file the image ships has no curated model, so on that path
 the curated tenant models still answer model-not-found and the health probe
 still answers ok; what changed is that the gap is now named instead of
-silent (DIG-4512).
+silent (REF-4512).
 
 Force OpenRouter: `DIGI_HOUSE_UPSTREAM=openrouter` (or `or`), or
 `CHEAPERINFERENCE_HOUSE=0|false|no|off`.

@@ -1,4 +1,4 @@
-"""Art. 9 admission on the digigraph chat route (DIG-1082, leaf 9).
+"""Art. 9 admission on the digigraph chat route (REF-1082, leaf 9).
 
 The gate in this leaf is **not** "the response was an error". A refused chat
 request has to be proven to have stopped *before* the LangGraph checkpointer,

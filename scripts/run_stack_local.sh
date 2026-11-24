@@ -176,8 +176,8 @@ env PYTHONPATH="$PYTHONPATH" \
 append_pid $!
 sleep 2
 
-# DIG-2901 (supabase exit 13): local dashboard-api on persisted local D1.
-# Schema-only until ticket 0 (DIG-2888 snapshot) exists; seeded after.
+# REF-2901 (supabase exit 13): local dashboard-api on persisted local D1.
+# Schema-only until ticket 0 (REF-2888 snapshot) exists; seeded after.
 # Local-only config (no prod bindings, no Supabase vars, never deployed).
 D1_STARTED=0
 D1_PERSIST_DIR="${D1_PERSIST_DIR:-$ROOT/.local_d1}"
@@ -212,7 +212,7 @@ else
     echo "dashboard-api local did not become healthy (see .dashboard-api-local.log). Continuing without D1 parity."
     D1_STARTED=0
   elif ls "$SNAPSHOT_DIR"/*/d1-seed.sql >/dev/null 2>&1; then
-    # Ticket 0 snapshot exists and ticket 5 (DIG-2893) produced a seed file:
+    # Ticket 0 snapshot exists and ticket 5 (REF-2893) produced a seed file:
     # apply it to the LOCAL db only. Never any other target.
     SEED_FILE="$(ls "$SNAPSHOT_DIR"/*/d1-seed.sql 2>/dev/null | head -1)"
     echo "Snapshot seed found ($SEED_FILE) — applying to LOCAL D1 only ..."

@@ -1,4 +1,4 @@
-# Self-host local dev session (DIG-2771, plan slice S3)
+# Self-host local dev session (REF-2771, plan slice S3)
 
 Run the digithings Workers locally with `wrangler dev`, against
 `docker-compose.yml` services, in one session, with fixed ports and persisted

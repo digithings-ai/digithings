@@ -1,7 +1,7 @@
 /**
  * Session artifacts for the digichat CLI.
  *
- * Parity target: the web chat's `/artifacts` panel (DIG-2784 / DIG-2882). This module
+ * Parity target: the web chat's `/artifacts` panel (REF-2784 / REF-2882). This module
  * deliberately re-implements nothing the server already owns:
  *
  * - the paths are the ones the web panel builds (pinned by a source-conformance test

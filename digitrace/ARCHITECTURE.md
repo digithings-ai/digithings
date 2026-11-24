@@ -3,7 +3,7 @@
 **Component:** digitrace — observability helpers + HTTP status API (OTel leg shipped; the platform is decided by ADR-0036)
 **Version:** 0.1.0
 **Status:** Library complete and HTTP service stable. The observability platform is **decided**
-(ADR-0036, accepted 2026-10-09) and **not yet built**: the ingest pipeline lands under DIG-2657.
+(ADR-0036, accepted 2026-10-09) and **not yet built**: the ingest pipeline lands under REF-2657.
 
 > **Superseded in part (2026-10-09):** the hosting target and the platform-scope statements
 > below are superseded by [ADR-0036](../docs/adr/0036-digitrace-cloudflare-native-tracing.md).
@@ -13,7 +13,7 @@
 > dropped: no new paid services.
 >
 > What ADR-0036 supersedes is the **platform** philosophy: "no database, no background worker,
-> no queue" no longer holds for digitrace as a component (DIG-2657 lands the pipeline). It does
+> no queue" no longer holds for digitrace as a component (REF-2657 lands the pipeline). It does
 > **not** supersede the **library** contract: `digitrace.trace` keeps its zero-mandatory-
 > dependency rule. **In-house digitrace over OTLP is the default export; LangSmith remains
 > a supported, optional integration** and is never selected implicitly. ADR-0036 retired the
@@ -25,7 +25,7 @@
 
 digitrace occupies the observability role in the digithings stack. It has two distinct faces:
 
-**As a Python library** (`digitrace.trace`, `digitrace.config`), it provides a thin conditional wrapper over the OpenTelemetry SDK, exporting by default to the in-house digitrace OTLP ingest. Every service in the stack can import it and get spans for key functions — or a transparent no-op when no export leg is configured. The library has zero mandatory dependencies beyond the packages already present in any digithings service (`pydantic`, `fastapi`); the OTLP leg is the soft optional `digitrace[tracing]` extra. LangSmith (`digitrace[langsmith]`, `LANGSMITH_API_KEY`) remains a **supported, optional integration**, never the default. After ADR-0036 the library is the OTel emit wrapper: it gains the `gen_ai` attributes and the tenant, run and session ids (DIG-2656).
+**As a Python library** (`digitrace.trace`, `digitrace.config`), it provides a thin conditional wrapper over the OpenTelemetry SDK, exporting by default to the in-house digitrace OTLP ingest. Every service in the stack can import it and get spans for key functions — or a transparent no-op when no export leg is configured. The library has zero mandatory dependencies beyond the packages already present in any digithings service (`pydantic`, `fastapi`); the OTLP leg is the soft optional `digitrace[tracing]` extra. LangSmith (`digitrace[langsmith]`, `LANGSMITH_API_KEY`) remains a **supported, optional integration**, never the default. After ADR-0036 the library is the OTel emit wrapper: it gains the `gen_ai` attributes and the tenant, run and session ids (REF-2656).
 
 **As an HTTP microservice** (port 8003), it exposes two read-only endpoints that tell orchestrators and dashboards which export backend resolved (in-house `otel` by default), and — only when an operator configured one — the sanitized host of the optional LangSmith leg, all without ever surfacing a secret.
 
@@ -42,7 +42,7 @@ apps → OTLP/HTTP → digitrace-ingest Worker → Queue → consumer
      → R2 digitrace-archive (system of record; OTLP-JSON NDJSON, one object per batch,
        key `tenant=<slug>/date=<YYYY-MM-DD>/<source>/<uuid>.ndjson`)
      → D1 digitrace (digitrace_traces, digitrace_spans_index, digitrace_scores,
-       digitrace_sessions), tenant-scoped on workspace_id in Worker code (DIG-2887 S1)
+       digitrace_sessions), tenant-scoped on workspace_id in Worker code (REF-2887 S1)
      → Workers Analytics Engine (tokens, cost, latency per tenant and model)
 dashboard Traces tab reads through dashboard-api; `digitrace replay` loads an R2 window into
 MLflow 3.10+ with the [genai] extra over OTLP/HTTP /v1/traces, on the Mac or on a scale-to-zero
@@ -52,7 +52,7 @@ Cloudflare Container.
 Decision record: [ADR-0036](../docs/adr/0036-digitrace-cloudflare-native-tracing.md).
 Self-hosted Langfuse is retired **by** that ADR. It was **never deployed** — the Worker
 `digitrace-langfuse` was never created on the Cloudflare account — and the app, its
-Dockerfiles, its deploy job and its runbook steps were removed by DIG-5136. The tombstone is
+Dockerfiles, its deploy job and its runbook steps were removed by REF-5136. The tombstone is
 `docs/ops/digitrace-langfuse.md`.
 
 Phase 2 (#4931) dual-export is **shipped** (see § Phase 2 dual-export below).
@@ -70,7 +70,7 @@ in-house OTel leg as the default:
 - **OTel leg (default)** — when an OTLP endpoint env var is set through
   `digibase.otel` (`DIGI_OTEL_ENDPOINT`, falling back to
   `OTEL_EXPORTER_OTLP_ENDPOINT`; the Langfuse-only aliases are gone with the
-  app, DIG-5136). Opens one span per call named `digitrace.<name>` carrying the
+  app, REF-5136). Opens one span per call named `digitrace.<name>` carrying the
   allowlisted `gen_ai.*` / OpenInference attributes (model, provider, token
   counts, span kind), the ADR-0036 ids (`tenant.id`, `pipeline.run_id`,
   `session.id`), the pre-existing `digi.*` correlation ids, and a SHA-256 hash
@@ -228,7 +228,7 @@ All fields are non-secret by construction. The model is used directly as the Fas
 ### Span attribute contract
 
 The OTel leg's span attribute contract is **enforced at runtime** (ADR-0036 §7,
-DIG-2656). `digitrace.trace.SPAN_ATTRIBUTE_ALLOWLIST` is the one place a key may
+REF-2656). `digitrace.trace.SPAN_ATTRIBUTE_ALLOWLIST` is the one place a key may
 come from; `apply_span_allowlist()` drops every key that is not on it, so a
 caller cannot add arbitrary keyword arguments to a span.
 
@@ -276,7 +276,7 @@ digest.
 - Full document bodies (summarize or hash instead)
 
 This contract is enforced for the OTel leg. The LangSmith leg keeps its
-documented-but-unenforced contract until it is cut (DIG-2663). See Section 6 for
+documented-but-unenforced contract until it is cut (REF-2663). See Section 6 for
 the security implications.
 
 ---
@@ -365,11 +365,11 @@ the redactor is never constructed.
 
 ### Span attribute contract not enforced at ingestion
 
-The emit-side contract is enforced (Section 4, DIG-2656): the OTel leg only
+The emit-side contract is enforced (Section 4, REF-2656): the OTel leg only
 writes allowlisted keys and never writes raw prompt/completion text. Ingestion
 is a different boundary: the ingest Worker does not re-validate span
 attributes, so a non-digitrace source can still send any attribute its emitter
-writes. That validation belongs with the ingest contract (DIG-2657).
+writes. That validation belongs with the ingest contract (REF-2657).
 
 ### LangSmith API key in environment
 
@@ -515,14 +515,14 @@ digitrace does not expose an MCP server today: there are no MCP tools, no tool r
 entries, and no `POST /v1/orchestrator_tools` endpoint. Under ADR-0036 that stops being a
 design position. A **read-only** `digitrace.mcp_server` — `get_trace`, `search_traces`,
 `get_cost_summary`, tenant-scoped, no secrets in a response — is in scope and is owned by
-DIG-5141 (lane M, R&D Engineer). It follows the digiquant, digigraph and digivault MCP
+REF-5141 (lane M, R&D Engineer). It follows the digiquant, digigraph and digivault MCP
 precedent.
 
 ---
 
 ## 11. Phase 2+ Gaps and Roadmap
 
-### PII validation and redaction layer — IMPLEMENTED (#214, DIG-2656)
+### PII validation and redaction layer — IMPLEMENTED (#214, REF-2656)
 
 `digitrace.redaction.PiiRedactor` covers value patterns (email, API-key
 prefixes, phone, `DIGI_PII_PATTERNS`), credential key names (a whole value
@@ -555,10 +555,10 @@ The span attribute contract (Section 4) is documented but unenforced. No Pydanti
 
 The following are specific, actionable changes that would materially improve digitrace's production readiness. They are ordered by risk reduction impact.
 
-> **Re-framed by ADR-0036 (2026-10-09):** (e) is **decided** — OTel-first is the architecture: the in-house ingest is the default, and LangSmith is an optional integration that is never the default and is scheduled for removal at the cut (DIG-2663). (a) becomes "redaction and an allowlisted, hash-and-length span payload before any data reaches the store" and is delivered by DIG-2656. (f) becomes "a sampling rate per workflow, decided after the DIG-2663 parity window" and is owned by DIG-2657. The rest of the section stays as the recommendation list it was.
+> **Re-framed by ADR-0036 (2026-10-09):** (e) is **decided** — OTel-first is the architecture: the in-house ingest is the default, and LangSmith is an optional integration that is never the default and is scheduled for removal at the cut (REF-2663). (a) becomes "redaction and an allowlisted, hash-and-length span payload before any data reaches the store" and is delivered by REF-2656. (f) becomes "a sampling rate per workflow, decided after the REF-2663 parity window" and is owned by REF-2657. The rest of the section stays as the recommendation list it was.
 
 
-### (a) Enforce PII redaction as middleware before export — IMPLEMENTED (DIG-2656)
+### (a) Enforce PII redaction as middleware before export — IMPLEMENTED (REF-2656)
 
 `langsmith.traceable` accepts `process_inputs` and `process_outputs` callbacks
 for filtering span data before export, and `digitrace.trace.traceable` wires

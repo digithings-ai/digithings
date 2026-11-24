@@ -4,7 +4,7 @@
 self-host plan's section 7 actually are in this tree, and what a single
 `DT_BASE_URL` / `--target` switch would have to replace. It is deliberately **not**
 a URL-resolution implementation and **not** a config contract — the contract is
-DIG-2769's deliverable (`config/contract/`), and a second source of truth for
+REF-2769's deliverable (`config/contract/`), and a second source of truth for
 service URLs is exactly what the plan's own CI parity check exists to catch.
 
 Measured on branch `DIG-2776-s8-ui-and-mcp-wiring-to-self-host-stack`
@@ -91,28 +91,28 @@ a target switch would have to make overridable:
 ## 4. What is deliberately absent from this file
 
 - **No URL resolver, no `--target` flag, no `DT_TARGET`.** These read
-  `config/contract/`, which DIG-2769 has not created. Writing a second resolver
+  `config/contract/`, which REF-2769 has not created. Writing a second resolver
   now creates a parallel source of truth that the plan's own drift check would
   have to reconcile.
 - **No `dt ui-audit`.** No such tool exists in `kit/bin/` and no audit harness
   exists in the repo, so "rerun" has nothing to rerun and its route list is not
   recorded anywhere (section 2).
 - **No generated `opencode.json` / `mcp.json` snippets.** Those must embed local
-  digikey tokens minted by DIG-2775's bring-up; generating them before that
+  digikey tokens minted by REF-2775's bring-up; generating them before that
   means inventing a token source.
 
 ## 5. Open questions for the owning seats
 
-1. **DIG-2769 (Repo, CI & Release Engineer)** — does the contract's `env` section
+1. **REF-2769 (Repo, CI & Release Engineer)** — does the contract's `env` section
    own the per-surface names in section 3, or only the service-URL half? If only
    the service URLs, the tenant/CSP/key names stay surface-local and `--target`
    only has to override ~6 of the ~50.
-2. **DIG-2775 (Host & Runtime Engineer)** — will `dt up` print the resolved
+2. **REF-2775 (Host & Runtime Engineer)** — will `dt up` print the resolved
    per-service URLs in the form section 7 assumes (`api.`, `graph.`, `key.`,
    `search.`, `mcp.`, `chat.` subdomains of `digithings.localhost`)?
-3. **Epic DIG-2758** — is the "53-route audit" the dashboard + digithings-web +
+3. **Epic REF-2758** — is the "53-route audit" the dashboard + digithings-web +
    digiquant-web set (section 2), and if so, do the 46 dashboard /
    digithings-web routes belong in this slice's scope?
-4. **DIG-2766 (Backend Engineer, Core Services)** is a live duplicate of this
+4. **REF-2766 (Backend Engineer, Core Services)** is a live duplicate of this
    issue (same S8, same epic, `todo`). One of the two should be closed to avoid
    two seats writing the same UI wiring.

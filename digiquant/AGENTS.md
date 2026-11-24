@@ -74,13 +74,13 @@ Beyond root `AGENTS.md`:
 
 - **The build we ship is `nautilus_trader==1.230.0`.** It is pinned exactly in `pyproject.toml` under the `nautilus` extra. Do not widen it to a range. A minor bump inside the old `>=1.190,<2` moved the Python-visible return type of `PortfolioAnalyzer.realized_pnls()` (1.228.0 → 1.230.0) and silently changed dedup semantics in the honesty envelope.
 - **One lock only: the repo-root `uv.lock`.** `digiquant` is a `[tool.uv.workspace]` member; uv resolves the workspace root. **No module ships its own `uv.lock`.** `digiquant/uv.lock` was deleted under ADR-0033 — it was inert (68 packages vs the root lock's 297) and referenced by nothing, so it *looked* like a pin at 1.223.0 while pinning nothing. If you find a module-level `uv.lock`, it is dead weight: delete it and say so in an ADR.
-- **The lock is the shipping control for the whole image, the pin for the engine version (DIG-2303).** `digiquant/Dockerfile` copies the repo-root `uv.lock` plus the workspace root metadata and the four member trees it installs, renders `digiquant[nautilus,mcp]` with `uv export --frozen` (no lock update, no network, byte-identical across runs), and installs the rendered requirements hash-verified. Rebuilds of an unchanged commit resolve the identical package set — the same set CI installs. The `==1.230.0` in `pyproject.toml` remains the engine-version control. Before DIG-2303 even that floated to whatever was newest on PyPI.
+- **The lock is the shipping control for the whole image, the pin for the engine version (REF-2303).** `digiquant/Dockerfile` copies the repo-root `uv.lock` plus the workspace root metadata and the four member trees it installs, renders `digiquant[nautilus,mcp]` with `uv export --frozen` (no lock update, no network, byte-identical across runs), and installs the rendered requirements hash-verified. Rebuilds of an unchanged commit resolve the identical package set — the same set CI installs. The `==1.230.0` in `pyproject.toml` remains the engine-version control. Before REF-2303 even that floated to whatever was newest on PyPI.
 - **The pin governs one build surface, not the whole service.** The other two digiquant images are unaffected: `apps/digithings-stack-cloudflare/wrangler.toml:115` builds `digiquant/Dockerfile.mcp`, which installs `[research,mcp]` and **no** `nautilus` extra, so the Workers stack never had an engine to pin; and `infra/docker/Dockerfile.digiquant-runner` (repo root) already runs `uv sync --frozen --package digiquant --extra nautilus`, i.e. it installs from the root lock and was correct before this pin existed.
 - **Nothing in the repo publishes the digiquant image.** `.github/workflows/publish-service-images.yml` was removed in `f54af7052` (strict-essentials cut, #4919); `RELEASES.md` records the removal and points operators at `docker compose build` / `make up`. Do not cite that workflow as a live publisher in a doc — several older pages still do.
 - **Never edit a manifest without re-locking the root.** 35 `uv sync --frozen` invocations across 29 workflow files depend on the root lock; a desynced lock breaks all of them. Use `uv lock` at the repo root, then read the diff — a version bump should touch only the `nautilus-trader` specifier line.
 - **Verify with `uv lock --check`** from the repo root *and* from inside `digiquant/`. Both must pass.
 - **Local venv may lag.** A checkout that was not re-synced still runs whatever it installed. Run `uv sync --frozen --package digiquant --extra nautilus` before trusting a local backtest to match CI.
-- **Bumping is deliberate.** Change the pin → `uv lock` at the root → read the diff → `uv lock --check` both locations → update the version named here and in `ARCHITECTURE.md` → run the DIG-937 analyzer-shape matrix against the new build → amend or supersede ADR-0033. Full rationale: [`../docs/adr/0033-nautilus-trader-exact-pin.md`](../docs/adr/0033-nautilus-trader-exact-pin.md).
+- **Bumping is deliberate.** Change the pin → `uv lock` at the root → read the diff → `uv lock --check` both locations → update the version named here and in `ARCHITECTURE.md` → run the REF-937 analyzer-shape matrix against the new build → amend or supersede ADR-0033. Full rationale: [`../docs/adr/0033-nautilus-trader-exact-pin.md`](../docs/adr/0033-nautilus-trader-exact-pin.md).
 
 ---
 
@@ -494,7 +494,7 @@ and [`docs/adr/0021-digiquant-supabase-project-topology.md`](../docs/adr/0021-di
 
 ## Gloomberb market-data client (#4069)
 
-Public MCP names use the **`gloomberb_` prefix** (DIG-3313), the same shape as
+Public MCP names use the **`gloomberb_` prefix** (REF-3313), the same shape as
 `luxalgo_`. Describe them as programmatic extensions of the Gloomberb platform.
 The MCP server lists `gloomberb_*` only. `digifetch_*` is not a second tool.
 `POST /v1/orchestrator_invoke` and the in-process dispatcher still accept
@@ -587,7 +587,7 @@ stays a generic transport engine (no URLs, no env reads).
   (`data/prices/gloomberb_macro.py`). Delay on econ prints is publisher lag
   (a monthly CPI print), not the 15-minute equity delay — do not stamp
   "delayed up to 15 minutes" on these parquet rows.
-  **client_repo exception (owner lock 2026-10-04, DIG-20):** the client_repo FX pipeline — and only that
+  **client_repo exception (owner lock 2026-10-04, REF-20):** the client_repo FX pipeline — and only that
   pipeline — uses Gloomberb as its price source of record: spot fixes, daily price history and
   technicals. The 15-minute free-tier delay, rate limits, §5.2 resolution/range caps and the
   measured 24–101 bps same-date disagreement against the core fix are accepted as known and
@@ -644,7 +644,7 @@ stays a generic transport engine (no URLs, no env reads).
   the description rather than promising `data.delay_note`. Do not tighten the
   deliberately permissive wire types (`float | str`, `str | int`) for the
   partly-probed routes without a live probe.
-- **Refused tools (DIG-1057).** `digiquant.tool_refusals` holds a deny-by-default
+- **Refused tools (REF-1057).** `digiquant.tool_refusals` holds a deny-by-default
   `REFUSED_TOOLS` frozenset — currently `{"digifetch_congress_trades"}` — naming
   tools Counsel has ruled we must not obtain or serve (currently 5 U.S.C.
   13107(c)(1)(B)). A refused name is dropped in `mcp_server._maybe_tool` **before**
@@ -658,7 +658,7 @@ stays a generic transport engine (no URLs, no env reads).
   registration-level by design: client, normalizer, models and the `free`
   entitlement entry stay in-tree so a Counsel clearance is a one-line removal
   from the frozenset.
-- **The refusal env denylist is additive only (DIG-1251 Q5).** The effective rule
+- **The refusal env denylist is additive only (REF-1251 Q5).** The effective rule
   is `refused = REFUSED_TOOLS | env_denied_tools(DIGIQUANT_REFUSED_TOOLS)`, where
   `DIGIQUANT_REFUSED_TOOLS` is a separator-delimited list (`,` `;` or whitespace)
   of extra tool names, read per call. It can only **add** refusals: there is no
@@ -798,7 +798,7 @@ stays a generic transport engine (no URLs, no env reads).
   reliability/ToS reasons, the last three until an owner-signed subset
   eviction frees a prompt-budget slot) and are not in any subset.
   `digifetch_congress_trades` is in no subset either and must stay out: it is
-  refused outright (DIG-1057, 5 U.S.C. 13107(c)(1)(B)), not merely MCP-only.
+  refused outright (REF-1057, 5 U.S.C. 13107(c)(1)(B)), not merely MCP-only.
   deliberation stays off (research-tools-only by #2908) and legacy Phase 7D is unwired.
   Enrichment-only is enforced structurally: the subset attaches **only when a
   primary data/research executor built**. The client factory + envelope
@@ -830,7 +830,7 @@ place the `mcp.luxalgo.com` URL/logic lives — callers never supply a URL.
   `luxalgo_edge_report` (preset reads with the honesty disclaimer) and
   `luxalgo_trackers_datasets`, `luxalgo_trackers_latest`,
   `luxalgo_trackers_ticker` (freshness/ad-hoc lookups over the CC0-1.0
-  dumps, per-family limits classified DIG-1464: congress-trades is a 13107
+  dumps, per-family limits classified REF-1464: congress-trades is a 13107
   disclosure report and short-volume carries FINRA's non-commercial terms)
   are
   registered in `mcp_server.py` (`_maybe_tool`, `READ_SCOPE_TOOLS`) and listed
@@ -860,7 +860,7 @@ place the `mcp.luxalgo.com` URL/logic lives — callers never supply a URL.
   reference only — never a pipeline primary. `library_get_source_code` is
   deliberately NOT wrapped (CC BY-NC-SA: no indicator source in paid
   surfaces); `trackers_query` is deliberately NOT wrapped (the CC0-1.0 dumps,
-per-family limits classified DIG-1464 — congress-trades restricted by 5 U.S.C.
+per-family limits classified REF-1464 — congress-trades restricted by 5 U.S.C.
 13107, short-volume carrying unresolved FINRA terms — stay
   the source of record — live queries are freshness checks only);
   `broker_*` keys are never sent to the hosted MCP; `journal_*`/`propfirms_*`
@@ -876,10 +876,10 @@ per-family limits classified DIG-1464 — congress-trades restricted by 5 U.S.C.
   violations). Hub `/v1/orchestrator_invoke` 400s unknown `luxalgo_*` names.
   **That guard is the _code_ licence only** (indicator Pine source, CC BY-NC-SA).
   The _data_ licence that governs every trackers row is CC0-1.0 (classified
-  2026-10-06, DIG-1464, from the upstream `LICENSE` at `main`), and it carries
+  2026-10-06, REF-1464, from the upstream `LICENSE` at `main`), and it carries
   two per-family limits a copyright waiver cannot supply: congress-trades is
   restricted by 5 U.S.C. 13107(c)(1)(B) and refused as a data class by Counsel
-  (DIG-1472, in service only by business decision), and short-volume carries
+  (REF-1472, in service only by business decision), and short-volume carries
   unresolved upstream FINRA terms (with Counsel). Both live in
   `attribution.LUXALGO_TRACKERS_DATA_CAVEATS`; every trackers licence note and
   entitlement note renders them via `attribution.trackers_data_caveat`. A CC0

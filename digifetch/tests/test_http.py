@@ -231,7 +231,7 @@ def test_download_redirect_drops_per_call_cookies_on_cross_origin_hop() -> None:
 def test_redirect_drops_per_call_credential_headers_on_cross_origin_hop() -> None:
     """A credential in a per-call header must not follow a redirect off-origin.
 
-    Regression for DIG-1377: ``headers`` was forwarded to every hop, so an
+    Regression for REF-1377: ``headers`` was forwarded to every hop, so an
     ``x-api-key`` handed to the original origin arrived at the redirect target.
     """
     seen: list[tuple[str, str | None, str | None, str | None]] = []
@@ -315,7 +315,7 @@ def test_download_redirect_drops_per_call_headers_on_cross_origin_hop() -> None:
 def test_constructor_cookies_do_not_leak_on_cross_origin_hop() -> None:
     """Fetcher-level cookies are origin-scoped too.
 
-    Regression for DIG-1377: constructor ``cookies=`` were baked into the client
+    Regression for REF-1377: constructor ``cookies=`` were baked into the client
     jar, and httpx sends a host-agnostic jar cookie to *every* host, so they
     rode along on every redirect hop regardless of origin.
     """
@@ -346,7 +346,7 @@ def test_constructor_cookies_do_not_leak_on_cross_origin_hop() -> None:
 def test_307_and_308_preserve_post_method_and_body(status: int) -> None:
     """307/308 must re-send the original method and body (RFC 9110 §15.4).
 
-    Regression for DIG-1377: the downgrade condition fired for *any* redirect
+    Regression for REF-1377: the downgrade condition fired for *any* redirect
     status on a body-bearing method, silently turning the retry into a GET with
     no body.
     """

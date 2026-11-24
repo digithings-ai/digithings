@@ -24,7 +24,7 @@ afterEach(() => {
 });
 
 describe("isFirstPartyEmbedHost", () => {
-  it("allows digithings.ai and www; tenantb is not first-party (DIG-1210 Act B2)", () => {
+  it("allows digithings.ai and www; tenantb is not first-party (REF-1210 Act B2)", () => {
     expect(FIRST_PARTY_EMBED_HOSTS.has("digithings.ai")).toBe(true);
     expect(FIRST_PARTY_EMBED_HOSTS.has("www.digithings.ai")).toBe(true);
     expect(FIRST_PARTY_EMBED_HOSTS.has("tenantb.example.com")).toBe(false);

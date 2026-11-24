@@ -4,7 +4,7 @@
  * retrieve hit as its own top-level `source` part (and repeated the same
  * hits per retrieve span). The rows rendered inline between tool groups,
  * duplicated, and the message crashed with React #185 (max update depth).
- * Since DIG-1210 no source list is rendered at all: the citations stay inline
+ * Since REF-1210 no source list is rendered at all: the citations stay inline
  * links and the body carries no source rows. The assertions below are the
  * live ones; the footer/dedupe assertions that used to sit behind a bare
  * `return` were unreachable and described a footer the product no longer has.
@@ -78,7 +78,7 @@ function Harness() {
 afterEach(() => document.body.replaceChildren());
 
 describe("DigichatThread sources (digisearch + digivault_get_note)", () => {
-  it("renders no source list at all (DIG-1210) and the stream does not update-loop", async () => {
+  it("renders no source list at all (REF-1210) and the stream does not update-loop", async () => {
     const errors = vi.spyOn(console, "error").mockImplementation(() => {});
     const host = document.createElement("div");
     document.body.append(host);
@@ -94,7 +94,7 @@ describe("DigichatThread sources (digisearch + digivault_get_note)", () => {
     expect(loop).toBe(false);
     expect(host.textContent).toContain("Activate via the welcome mail.");
 
-    // DIG-1210: no auto-rendered source list at all; citations are inline links.
+    // REF-1210: no auto-rendered source list at all; citations are inline links.
     expect(host.querySelectorAll('[data-slot="aui_message-sources"]').length).toBe(0);
     expect(host.querySelectorAll(".aui-source-row").length).toBe(0);
     act(() => root.unmount());

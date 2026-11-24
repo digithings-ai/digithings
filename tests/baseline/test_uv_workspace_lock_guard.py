@@ -1,4 +1,4 @@
-"""Guard: exactly one uv.lock in the repo, and it is the repo-root one (DIG-944).
+"""Guard: exactly one uv.lock in the repo, and it is the repo-root one (REF-944).
 
 Why this exists
 ---------------
@@ -15,7 +15,7 @@ That is not hypothetical here. ``digiquant/uv.lock`` was committed once in the
 foundation baseline (``bdd425414``) and never touched again. It pinned
 nautilus-trader 1.223.0 while the root lock pins 1.230.0. Any developer who
 followed the ``cd digiquant && uv run pytest -m unit`` invocation documented in
-``digiquant/pyproject.toml`` resolved against the stale lock. DIG-944 deletes
+``digiquant/pyproject.toml`` resolved against the stale lock. REF-944 deletes
 it; these tests stop it coming back.
 
 Scope: this is an *always-green* repo invariant, so it lives in ``tests/baseline``
@@ -147,7 +147,7 @@ def test_no_uv_lock_on_disk_in_a_workspace_member() -> None:
 @pytest.mark.baseline
 @pytest.mark.unit
 def test_digiquant_fossil_is_gone() -> None:
-    """The specific file DIG-944 deleted must not come back."""
+    """The specific file REF-944 deleted must not come back."""
     fossil = REPO_ROOT / SUBJECT_MEMBER / LOCK_NAME
     assert not fossil.exists(), (
         f"{SUBJECT_MEMBER}/{LOCK_NAME} was a fossil: committed once in the "

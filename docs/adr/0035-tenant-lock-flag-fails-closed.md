@@ -2,8 +2,8 @@
 
 **Status:** Accepted (2026-10-20).
 **Date:** 2026-10-20
-**Author:** Software Architect (board seat), from the Code Reviewer's finding on DIG-4459.
-**Raised by:** DIG-4590 (child of DIG-4576).
+**Author:** Software Architect (board seat), from the Code Reviewer's finding on REF-4459.
+**Raised by:** REF-4590 (child of REF-4576).
 **Amends:** the parsing of `lockSessionControls` in `digigraph/src/digigraph/corpus_routing.py`, and the `DIGI_TENANT_CORPUS_MAP` row of `digigraph/ARCHITECTURE.md` §10.2 plus the new §6.12.
 
 ## Context
@@ -27,7 +27,7 @@ control off, and the operator saw nothing: the entry parsed, the request succeed
 session controls came back. A present `lockSessionControls: null` was a second path to the same
 outcome, because `.get(key, default)` only consults the default when the key is **absent**.
 
-The wider map contract (DIG-4459) already separates two kinds of problem: an **unrecognised key**
+The wider map contract (REF-4459) already separates two kinds of problem: an **unrecognised key**
 is a forward-compatibility problem and must warn, while a **bad value for a known key** is a
 safety problem and must fail closed. This field is a known key, so it is the second kind.
 
@@ -78,9 +78,9 @@ disagree about what a value *is*.
 
 ## Links
 
-- Related issues: DIG-4590 (this change), DIG-4576 (parent review), DIG-4459 (tenant corpus
-  map contract), DIG-2366 (the CWE-639 bypass this module fails closed against).
-- Supersedes: nothing. The tenant corpus map contract (DIG-4459) is unchanged; this ADR
+- Related issues: REF-4590 (this change), REF-4576 (parent review), REF-4459 (tenant corpus
+  map contract), REF-2366 (the CWE-639 bypass this module fails closed against).
+- Supersedes: nothing. The tenant corpus map contract (REF-4459) is unchanged; this ADR
   decides the one field's failure mode inside it.
 - Amends: `digigraph/src/digigraph/corpus_routing.py` (the `_parse_map` lock branch and the
   module docstring), `digigraph/ARCHITECTURE.md` (new §6.12 and the `DIGI_TENANT_CORPUS_MAP`

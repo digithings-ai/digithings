@@ -879,7 +879,7 @@ def _run_backtest_ohlcv_impl(
     run_id = f"nautilus-{uuid.uuid4().hex[:8]}"
     # The fill report holds one row per order fill, and a closed round trip
     # produces two of them (entry + exit), so len(fills) is twice the trade
-    # count (DIG-1808). The report itself is unchanged and still reaches the
+    # count (REF-1808). The report itself is unchanged and still reaches the
     # tearsheet as fills_report below; only the published count moves, and it is
     # derived from the realized-PnL series instead.
     fills = engine.trader.generate_order_fills_report()
@@ -896,7 +896,7 @@ def _run_backtest_ohlcv_impl(
     # nautilus 1.230 returns one row per realization part, so len(raw) counts
     # a position closed in two parts as two. normalize_series collapses those
     # parts to one position. An open position never realizes, so it does not
-    # count. A missing or empty series publishes 0 (DIG-1808).
+    # count. A missing or empty series publishes 0 (REF-1808).
     realized = perf.get("realized_pnls_series")
     normalized = normalize_series(realized)
     num_trades = len(normalized[1]) if normalized else 0
@@ -1041,7 +1041,7 @@ def _run_multi_symbol_backtest(
             per_symbol_max_dd[sym] = result.max_drawdown_pct
         # Per-symbol closed round trips, summed. Nautilus positions are keyed by
         # instrument_id, so no position can close across a symbol boundary and
-        # the sum cannot double count a round trip (DIG-1808).
+        # the sum cannot double count a round trip (REF-1808).
         num_trades_total += result.num_trades
         if start_time is None or result.start_time < start_time:
             start_time = result.start_time

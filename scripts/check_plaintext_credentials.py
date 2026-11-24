@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when a tracked file carries a plaintext mailbox or account credential.
 
-DIG-179. A live Proton Mail account name and password sat in plain text in a
+REF-179. A live Proton Mail account name and password sat in plain text in a
 committed project chat transcript (an ``inbox/chat/`` file in a private
 books repo). The shape that carried it was ordinary prose: a chat line
 that names an account and then a bare token, and a line with the word "password"
@@ -11,17 +11,17 @@ typed into a chat export or a doc walked straight past the whole guard fleet.
 
 This module is the prose half of the guard. It is deliberately standalone:
 
-* **Coordinate, do not fork.** DIG-50 owns ``check_example_credentials.py`` and
-  DIG-42 owns its CI wiring. Both are unmerged. Sharing a module with either would
+* **Coordinate, do not fork.** REF-50 owns ``check_example_credentials.py`` and
+  REF-42 owns its CI wiring. Both are unmerged. Sharing a module with either would
   have coupled this fix to a merge that has not happened, so this file shares no
-  code and can land first; unify the two once DIG-50 merges (see DIG-179).
+  code and can land first; unify the two once REF-50 merges (see REF-179).
 * **Never prints a value.** A finding is ``path:line rule-id``. That is the whole
   output contract, because the CI log of a leaked-secret guard is the one place
   the value is most likely to get copied into a ticket.
 
 Exit codes: 0 clean, 1 a finding, 2 nothing to scan, 3 the list of files to
 scan could not be established. 3 is not a finding: it means the guard could not
-answer, and the runner tells the two apart (DIG-5318).
+answer, and the runner tells the two apart (REF-5318).
 
 Stdlib only; no install step. Add it to CI as its own unconditional job -- the
 verdict is a property of the whole tracked tree, not of the diff, so a path filter
@@ -45,7 +45,7 @@ from pathlib import Path
 BARE_TOKEN = r"[A-Za-z0-9!@#$%^&*+=_.,:~-]{8,}"
 
 # Private-mailbox domains. A company domain in a chat log is not a finding; a
-# consumer mailbox that arrives with a bare token next to it is the DIG-179 shape.
+# consumer mailbox that arrives with a bare token next to it is the REF-179 shape.
 PRIVATE_MAIL_DOMAINS = (
     "protonmail.com",
     "proton.me",
@@ -85,7 +85,7 @@ MAILBOX_RULE = re.compile(
     re.IGNORECASE,
 )
 
-# Label-driven rule. DIG-179 shape B: "Le user password <value>" -- the label has
+# Label-driven rule. REF-179 shape B: "Le user password <value>" -- the label has
 # no separator and the value is a passphrase that may contain spaces, so the tail
 # of the line is captured and judged as prose-or-passphrase.
 #
@@ -236,7 +236,7 @@ STRUCTURAL_CHARS = ('"', "{", "}", "[", "]", "|", "$")
 # its reason, and `test_check_plaintext_credentials.py` fails if the list grows
 # past ALLOWLIST_CAP without a deliberate edit here.
 #
-# Empty since DIG-379: the former rls_proof shim entry was removed with the
+# Empty since REF-379: the former rls_proof shim entry was removed with the
 # literal itself (authenticator role now has no PASSWORD clause), so nothing
 # in the tree needs an exemption.
 ALLOWLIST: dict[str, str] = {}
@@ -466,7 +466,7 @@ def is_skipped(path: str) -> bool:
 # the post-merge worktree (4.3 GB, node_modules + .venv) `git ls-files` spent
 # 5.2 s of wall clock on 0.01 s of CPU inside the daemon, and then failed
 # outright with "could not read IPC response" -- which dropped this guard into
-# its full-tree fallback and the 600 s CI budget with it (DIG-5318). A file
+# its full-tree fallback and the 600 s CI budget with it (REF-5318). A file
 # list for a leak scan has to come from git, not from a cache that can be
 # stale, slow or broken.
 GIT_FLAGS = ("-c", "core.fsmonitor=false")
@@ -482,7 +482,7 @@ SKIP_DIRS = frozenset({
 
 # A walk that finds more than this is a crawl, not a scan. The post-merge
 # worktree holds 146k files; reading them all takes longer than the CI budget
-# and the result is a red check that says nothing about the tree (DIG-5318).
+# and the result is a red check that says nothing about the tree (REF-5318).
 MAX_WALK_FILES = 20000
 
 
@@ -504,7 +504,7 @@ def _git(root: Path, *args: str) -> subprocess.CompletedProcess:
 def walk_files(root: Path) -> list[Path]:
     """Every file under ``root`` except the dependency and build trees.
 
-    Bounded on purpose (DIG-5318). The old fallback was ``root.rglob("*")``,
+    Bounded on purpose (REF-5318). The old fallback was ``root.rglob("*")``,
     which on a checkout with node_modules and .venv read 146k files --
     installed packages and build output that the tracked-file path never reads
     -- and blew the CI budget.
@@ -535,7 +535,7 @@ def tracked_files(root: Path) -> list[Path]:
 
     A git that is present but broken is not the same as a directory that is not
     a checkout. The first used to fall into the same walk, and that walk is
-    what turned a broken git into a 600 s timeout (DIG-5318). Now it fails
+    what turned a broken git into a 600 s timeout (REF-5318). Now it fails
     closed with the reason instead of scanning an arbitrary tree.
     """
     try:
@@ -645,7 +645,7 @@ def main(argv: list[str] | None = None) -> int:
         except ScanUnavailable as exc:
             # Exit 3, not 1: the guard did not find a credential, it could not
             # establish what to look at. The runner tells the two apart
-            # (DIG-5318): a machine that cannot answer is not a tree with a
+            # (REF-5318): a machine that cannot answer is not a tree with a
             # leak in it.
             print(
                 f"ERROR: {exc}. A credential guard that cannot list the files "

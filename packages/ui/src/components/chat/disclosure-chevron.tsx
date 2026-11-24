@@ -10,7 +10,7 @@ import { DotMatrix } from "./DotMatrix";
  * Closed, it points right. Open, the skin stylesheet rotates the cube svg
  * 90° so it points down. The rotate is on `dot-matrix-grid` only — never
  * this wrapper, the trigger, or the label. The glyph is decorative: every
- * trigger it sits in is named by its visible text (DIG-4669), and the open
+ * trigger it sits in is named by its visible text (REF-4669), and the open
  * state is the trigger's `aria-expanded`. The caret is a direct child of its
  * trigger, and the rotation follows that trigger:
  * `aria-expanded` and `data-panel-open` (Base UI) or `data-state="open"`

@@ -188,7 +188,7 @@ describe("parseEmbedTenants", () => {
     });
   });
 
-  it("keeps an MCP tool allowlist on an operator server row (DIG-284)", () => {
+  it("keeps an MCP tool allowlist on an operator server row (REF-284)", () => {
     const reg = parseEmbedTenants(
       JSON.stringify({
         "tenantb.example.com": {
@@ -1422,7 +1422,7 @@ describe("isPlanTierSatisfied", () => {
   });
 });
 
-describe("lockSessionControls (DIG-1210)", () => {
+describe("lockSessionControls (REF-1210)", () => {
   const entry = (lock: unknown) => ({
     "example.com": {
       slug: "example",

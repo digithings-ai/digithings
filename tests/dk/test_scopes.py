@@ -1,7 +1,7 @@
 """digikey scope matching.
 
 Covers the ``digisearch:screen`` scope for the digisearch screening path
-(DIG-1177): the screening route must need its own scope instead of the
+(REF-1177): the screening route must need its own scope instead of the
 ``digisearch:query`` fallthrough, and the BFF session must hand that scope to
 digichat without digichat asking for it.
 """
@@ -70,7 +70,7 @@ def test_default_bff_session_scopes_include_digivault_read():
     assert "digivault:read" in DEFAULT_BFF_SESSION_SCOPES
 
 
-# --- digisearch:screen (DIG-1177) ------------------------------------------------
+# --- digisearch:screen (REF-1177) ------------------------------------------------
 
 
 def _screen_app():
@@ -171,7 +171,7 @@ def test_screen_scope_does_not_widen_other_routes(method, path, expected):
     assert digisearch_path_scopes(method, path) == expected
 
 
-# --- digichat inheritance (DIG-1177) ----------------------------------------------
+# --- digichat inheritance (REF-1177) ----------------------------------------------
 
 BFF_TOKEN = "test-bff-token-for-screen-scope"
 ADMIN_TOKEN = "admin-secret-for-screen-scope"
@@ -238,7 +238,7 @@ def test_digigraph_upstream_exchange_sends_no_requested_scopes():
     ``resolveDigigraphUpstreamAuth`` calls ``exchangeDigikeyBffSession`` with
     tenant and subject only. If it ever passes a scope list, digikey narrows the
     token to that list and the call loses ``digisearch:screen`` (and, after
-    DIG-5635, every other default). The MCP-edge mint is a different caller and
+    REF-5635, every other default). The MCP-edge mint is a different caller and
     requests its scopes explicitly on purpose (``lib/mcp-edge-token.ts``). This
     test fails loudly so the coupling is visible.
     """
@@ -276,7 +276,7 @@ def test_screen_scope_is_not_requestable_on_its_own_via_bff_session(bff_client):
     assert "requested_scopes not allowed" in r.text
 
 
-# --- MCP edge scopes (DIG-5635) ---------------------------------------------------
+# --- MCP edge scopes (REF-5635) ---------------------------------------------------
 
 
 def test_grantable_set_is_the_defaults_plus_the_edge_scopes():

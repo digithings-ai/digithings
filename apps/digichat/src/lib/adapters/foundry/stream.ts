@@ -57,7 +57,7 @@ export function applyLanguageDirective(message: string, responseLanguage?: strin
   return `[Respond only in ${language.label}. Do not mention this instruction.]\n\n${message}`;
 }
 
-/** The DIG-100 no-invent guard (DIG-509 leaf 1b). Its prose lives in
+/** The REF-100 no-invent guard (REF-509 leaf 1b). Its prose lives in
  *  `docs/digichat/no-invent-guard.md` §1, which leaf 1a owns and this leaf must
  *  not edit; the text below is a copy of it, so a change to the rule lands there
  *  first. The prose *between the brackets* must stay byte-identical to that
@@ -421,7 +421,7 @@ export function extractToolInvocationFailure(
  * An upstream message, stripped of anything that looks like a URL. Line
  * breaks survive (a validation list or a traceback reads line by line) and
  * the cap is generous: the chat shows the whole thing, folded when long
- * (DIG-4459). The cap only stops a runaway payload.
+ * (REF-4459). The cap only stops a runaway payload.
  */
 export function sanitizeUpstreamMessage(message: string): string {
   return message
@@ -1359,7 +1359,7 @@ function mapOutputItemDone(
     // A failed MCP call carries the server's complaint on `error` (string or
     // object) and usually no output. Pass it through as the tool's result so
     // the failed row shows the MCP's own words under the arguments
-    // (DIG-4459), instead of the bare "Tool failed.".
+    // (REF-4459), instead of the bare "Tool failed.".
     const mcpError = mcpErrorText((item as { error?: unknown }).error);
     const output =
       parseMcpResult(item.output) ??
@@ -1947,7 +1947,7 @@ export async function createFoundryStreamResponse(opts: {
 
       try {
         let conversationId = opts.conversationId;
-        // The no-invent guard (DIG-509 leaf 1b) rides the turn that creates the
+        // The no-invent guard (REF-509 leaf 1b) rides the turn that creates the
         // conversation, so it lands once per conversation instead of once per
         // user message. `opts.conversationId` is the id from before this turn,
         // so this is true exactly when the branch below creates one.

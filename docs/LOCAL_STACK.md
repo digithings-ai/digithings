@@ -6,7 +6,7 @@ In short: run the backend with `make up` (Docker Compose, the recommended path) 
 
 This stub is kept because the repository, its Makefile, its deployment notes and its 2026-06 audit records all link here by name. It will be removed once those links are updated by the slices that own those files.
 
-## Hostnames + reverse proxy (S4 / DIG-2772)
+## Hostnames + reverse proxy (S4 / REF-2772)
 
 Prod fronts each backend with its own hostname and, for the MCP servers, its own path.
 `make up-edge` runs Caddy in front of compose so local clients can be written against the

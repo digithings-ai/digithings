@@ -1,7 +1,7 @@
 # digichat release smoke checklist
 
 > **Correction (2026-10-21): an image is published.** `publish-digichat-image.yml`
-> (DIG-1294) publishes on a `digichat-vX.Y.Z` tag, and `v2.6.4` and `:latest`
+> (REF-1294) publishes on a `digichat-vX.Y.Z` tag, and `v2.6.4` and `:latest`
 > were pushed to `ghcr.io/digithings-ai/digichat` on 2026-10-21 (run 94; private
 > package, pull with a `ghcr.io` credential). The `v2.4.x`–`v2.6.3` tags still
 > have no image behind them; for those, or without registry access, substitute a

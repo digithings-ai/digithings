@@ -70,7 +70,7 @@ bare `git push` lands there — repair it with
 | `docs/<slug>` | Docs-only change (eligible for auto-merge via the `automerge-docs` label). | `docs/vision-update` |
 | `chore/<slug>` | Tooling, CI, config. | `chore/bump-pydantic` |
 | `revert/<slug>` | Reverting or rolling back an earlier change (e.g. a `git revert` of a merged PR, or restoring paths to a known-good commit). Name what is being undone. | `revert/digiquant-to-7de39ec9a` |
-| `rescue/<issue>-<date>` | The branch `kit/bin/dt-worktree-rescue` pushes onto when it retires a worktree that still holds work. Not a human-created name — the helper produces it, so the taxonomy admits it or the push is refused and the worktree is kept. The issue key is uppercase and a `-2`/`-3` suffix is added when the name is taken, so the arm is `rescue/[A-Za-z0-9-]+`. | `rescue/DIG-1234-2026-10-21` |
+| `rescue/<issue>-<date>` | The branch `kit/bin/dt-worktree-rescue` pushes onto when it retires a worktree that still holds work. Not a human-created name — the helper produces it, so the taxonomy admits it or the push is refused and the worktree is kept. The issue key is uppercase and a `-2`/`-3` suffix is added when the name is taken, so the arm is `rescue/[A-Za-z0-9-]+`. | `rescue/REF-1234-2026-10-21` |
 | `DIG-<n>-<slug>` | A harness **execution workspace**. The harness checks the workspace out on `DIG-<n>-<title-slug>`, so this is not a branch a human creates — the taxonomy has to admit what the harness already produces, or every commit made there is unpushable. See [Execution-workspace branches](#execution-workspace-branches-never-blanket-push) before pushing one. | `DIG-1122-pre-push-taxonomy-has-no-dig-slug-rule` |
 
 Slugs: lowercase, dashes, no underscores. Numbers permitted.
@@ -83,12 +83,12 @@ commits belonging to other issues, merges of other people's PRs, and copies of
 changes that already landed on `develop` by another route.
 
 So `git push` on such a branch is not a save operation — it publishes the whole
-accumulation. Concretely, on the DIG-47 workspace (snapshot taken 2026-10-04,
-DIG-1122): one of its commits, `6d3789d9a` (a DIG-361 docs change), was a *stale
+accumulation. Concretely, on the REF-47 workspace (snapshot taken 2026-10-04,
+REF-1122): one of its commits, `6d3789d9a` (a REF-361 docs change), was a *stale
 duplicate* — the same change had reached `develop` by another route, squash-merged
 as `6c0de7e89` through PR #5094, so the two copies do not share a sha or a
-patch-id. The stale copy *deleted* the DIG-258 inventory row and the entire
-DIG-526 section that `develop` had gained since. Measured against `develop` at
+patch-id. The stale copy *deleted* the REF-258 inventory row and the entire
+REF-526 section that `develop` had gained since. Measured against `develop` at
 that point, the workspace branch deleted 166 lines and added 19 to
 `docs/ops/SECRETS_INVENTORY.md` — 185 changed lines carrying nothing but the loss
 of what `develop` already had.
@@ -103,7 +103,7 @@ Two safe shapes:
 
 Avoid the third path: cherry-picking the same commits onto a legal branch
 *without* dropping the local ones is how a patch ends up on two refs with
-different SHAs. That happened on DIG-47.10 (`b6a3154d6`/`9b90f2a1c` locally,
+different SHAs. That happened on REF-47.10 (`b6a3154d6`/`9b90f2a1c` locally,
 `99e3d8618`/`8cc861931` remotely, identical patch-ids). Two patch streams mean
 "which ref holds this fix?" has two answers and the contract review is in no
 ref at all.

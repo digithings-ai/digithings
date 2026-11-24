@@ -1,5 +1,5 @@
 /**
- * Devkit look catalog + preview mode switch (DIG-2962).
+ * Devkit look catalog + preview mode switch (REF-2962).
  *
  * Pure + client-safe (no node imports, no fs). Two jobs:
  *

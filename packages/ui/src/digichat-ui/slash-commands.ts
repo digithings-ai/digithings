@@ -113,7 +113,7 @@ export type ViewCode = (typeof VIEW_CODES)[number];
  * prints it beside each level, and the palette's `/view` choice list is built
  * from the same map, so the two surfaces name a level the same way. Keep it
  * exported: a second, private copy of this map is what let a rename drift and
- * leave one surface unlabelled (DIG-4665).
+ * leave one surface unlabelled (REF-4665).
  *
  * The wording is the one the product prints today: `quiet` shows the titles
  * only, `balanced` opens the rows while they stream, `verbose` leaves

@@ -29,7 +29,7 @@ export interface SkinHostContract {
   /**
    * Font variables the grammar references (else the declaration is invalid).
    *
-   * DIG-2375 moved the `next/font` call out of the layout into the surface's one
+   * REF-2375 moved the `next/font` call out of the layout into the surface's one
    * font config, so the host now has two files to satisfy: the config that
    * loads the face, and the layout that applies `fontVariables` to `<html>`.
    */

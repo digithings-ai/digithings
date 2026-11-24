@@ -1,5 +1,5 @@
 /**
- * Constant-time comparison of two strings, for secret material (DIG-3585).
+ * Constant-time comparison of two strings, for secret material (REF-3585).
  *
  * Pure JS (TextEncoder + XOR fold), so it is safe in every bundle this repo
  * builds: server routes, the edge, and modules a client component imports for

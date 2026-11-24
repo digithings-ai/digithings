@@ -1,5 +1,5 @@
 /**
- * D9 recorded-frame capture: the digiquant TUI (DIG-2698).
+ * D9 recorded-frame capture: the digiquant TUI (REF-2698).
  *
  * The shipped exporter. ADR D7: each TUI exports recorded frames with OpenTUI
  * `captureCharFrame()` — the same capture the app-key tests read — and the

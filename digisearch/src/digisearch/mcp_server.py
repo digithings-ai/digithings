@@ -76,7 +76,7 @@ def _mcp_authorization_header() -> str | None:
 
 
 def _enforce_mcp_index(index_name: str | None) -> None:
-    """Refuse a tenant-scoped index unless the caller's verified tenant owns it (DIG-3585).
+    """Refuse a tenant-scoped index unless the caller's verified tenant owns it (REF-3585).
 
     The MCP server has no auth middleware. The stack edge verifies the caller
     (a digikey JWT with ``mcp:digisearch``, or the static edge key) and forwards
@@ -712,7 +712,7 @@ def grokipedia_get_page(slug: str, include_content: bool = True) -> str:
     return _grokipedia_get_page(slug=slug, include_content=include_content)
 
 
-# --- Art. 9 screen on the MCP surface (DIG-1083 leaf 10; spec DIG-912 §5.4) --
+# --- Art. 9 screen on the MCP surface (REF-1083 leaf 10; spec REF-912 §5.4) --
 # This server is loopback-bound by default - the local stack overrides the bind to
 # 0.0.0.0 inside the container so its published port answers (docker-compose.yml),
 # which leaves the compose network as the reachable surface - and unauthenticated:
@@ -752,7 +752,7 @@ def _screened_tool_fn(tool_name: str, fn: Any, is_async: bool) -> Any:
     screened.__doc__ = fn.__doc__
     screened.__art9_screened__ = True
     # Record what was wrapped so a test can undo the screen in place and
-    # prove the guard can go red (DIG-1083).
+    # prove the guard can go red (REF-1083).
     screened.__wrapped__ = fn
     return screened
 

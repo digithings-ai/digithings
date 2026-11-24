@@ -7,7 +7,7 @@
  *      `not_found` - the row is still in the store and still owned, so a 404
  *      would tell the user the file never existed.
  *   3. A reload (a new conversation id for the same client) retires the old
- *      conversation's links - the real DIG-2638 rule, not a hand-set flag.
+ *      conversation's links - the real REF-2638 rule, not a hand-set flag.
  *   4. The auth gate runs FIRST: an unauthenticated caller gets 401, never
  *      410, so link lifetime is never reported to a caller not entitled to
  *      ask about it. This is also the DoD item 4 assertion.
@@ -130,7 +130,7 @@ describe("/api/conversations/[id]/artifacts/blob", () => {
   });
 
   it("a reload (new conversation, same client) retires the old links", async () => {
-    // The DIG-2638 rule in its real form: no TTL, links die when the client
+    // The REF-2638 rule in its real form: no TTL, links die when the client
     // presents a new conversation id under the same client key.
     registerSession("conv-1", "client-a");
     expect(bindLink("conv-1", "tok-1")).toBe(true);

@@ -180,11 +180,11 @@ install_cors(app, service="digisearch")
 # Art. 9 admission floor, added BEFORE DigiAuthMiddleware on purpose: Starlette runs the
 # most recently added middleware outermost, so digikey auth rejects an unscoped caller
 # before the admission screen reads its body. Registered last it would read and screen
-# request bodies for callers the auth layer was going to turn away anyway (DIG-1083).
+# request bodies for callers the auth layer was going to turn away anyway (REF-1083).
 install_art9_admission(app, app_name="digisearch", service="digisearch")
 app.add_middleware(DigiAuthMiddleware, service="digisearch", path_scopes=_digisearch_path_scopes)
 
-# Art. 9 transcript screening (DIG-1176). One route, mounted on the existing app.
+# Art. 9 transcript screening (REF-1176). One route, mounted on the existing app.
 # The route is authenticated by default: _digisearch_path_scopes falls through to
 # digisearch:query for an unknown path, so no digikey change is needed and no
 # public-path exemption is added. The digisearch middleware mount is leaf 10's.
@@ -206,7 +206,7 @@ _RATE_LIMITS: dict[str, tuple[int, int]] = {
     # § Interfaces websets statics (creation is a DoS surface); the
     # parameterized webset routes follow the same two-tier mechanism (D17).
     "/v1/websets": (10, 60),
-    # Art. 9 transcript screening (DIG-1176). The caller is digichat screening
+    # Art. 9 transcript screening (REF-1176). The caller is digichat screening
     # each conversation turn before it is stored, so the budget is per-transcript.
     "/internal/art9/screen": (120, 60),
 }
@@ -817,7 +817,7 @@ def run_query(req: QueryRequest) -> QueryResponse:
 @app.post("/query", response_model=QueryResponse)
 def api_query(req: QueryRequest, request: Request) -> QueryResponse:
     """Search documents. Use format=table to get response.formatted as markdown table."""
-    # A tenant-scoped index answers only its own verified tenant (DIG-3585).
+    # A tenant-scoped index answers only its own verified tenant (REF-3585).
     enforce_request_indexes(request, req.index_name)
     try:
         return run_query(req)
@@ -1237,7 +1237,7 @@ def api_orchestrator_invoke(
     """Execute one digisearch orchestrator tool by name (hub dispatch).
 
     Every corpus tool checks its resolved index against the caller's verified
-    tenant before it runs (DIG-3585): this is the path digigraph uses for a
+    tenant before it runs (REF-3585): this is the path digigraph uses for a
     tenant chat, so the tenant's own JWT is what opens its indexes.
     """
     tool = (req.tool or "").strip()
@@ -1765,7 +1765,7 @@ class IngestUrlRequest(BaseModel):
 def api_ingest(req: IngestRequest, request: Request) -> IngestResponse:
     """Ingest a document via :func:`digisearch.pipeline.ingest.ingest_source`."""
     # A tenant-scoped index takes writes only from its own verified tenant,
-    # exactly as /query serves reads (DIG-3585): a house or other-tenant
+    # exactly as /query serves reads (REF-3585): a house or other-tenant
     # caller cannot write into a tenant's corpus. Checked before any fetch.
     enforce_request_indexes(request, req.index_name)
     try:
@@ -2128,7 +2128,7 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
         return _monitor_error(
             request, 422, "exa_payload_invalid", "EXA webhook payload must be a JSON object."
         )
-    # Art. 9 (spec DIG-912 §5.4, acceptance test 7). Two floors miss this route on
+    # Art. 9 (spec REF-912 §5.4, acceptance test 7). Two floors miss this route on
     # purpose-and-consequence: `_digisearch_path_scopes` returns None for it, so the
     # digikey layer treats it as public, and it sits outside every declared ingest
     # prefix, so `check_route("digisearch", ...)` allows it and leaf 3's admission

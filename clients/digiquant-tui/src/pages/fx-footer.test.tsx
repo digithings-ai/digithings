@@ -93,7 +93,7 @@ describe("the age words the FX desk computes reach the screen", () => {
 
 describe("the sentence an unprovisioned FX pane shows reaches the screen", () => {
   test("the `fx-sessions` no-state sentence paints, on quiet ink", async () => {
-    // Client QA (DIG-2071) chose this copy and then said plainly that it had only
+    // Client QA (REF-2071) chose this copy and then said plainly that it had only
     // judged it from the source string, not from the screen. This closes that
     // limit: the sentence goes through the real block builder and the real pane and
     // is read back out of real cells, so "it reads correctly" is a claim about

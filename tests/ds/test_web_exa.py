@@ -4,7 +4,7 @@ The shim itself (``digisearch.web_exa``) is unchanged by the provider work;
 what moved is its HTTP surface — ``POST /v1/digisearch_web_search`` is gone and
 ``POST /v1/web_search`` with ``provider="exa"`` replaces it. No network, no key.
 
-Transport note (DIG-912 §5.3 / DIG-1072): the EXA POST rides the shared
+Transport note (REF-912 §5.3 / REF-1072): the EXA POST rides the shared
 ``digifetch`` fetch seam, so every fake below patches
 ``digifetch.HttpFetcher.fetch`` — the seam itself — rather than a private
 ``httpx.post``.
@@ -407,7 +407,7 @@ def test_manifest_web_search_exposes_provider_and_effort():
     assert props["effort"]["enum"] == ["fast", "thorough"]
 
 
-# --- digifetch seam (DIG-912 §5.3 / DIG-1072 L5): the EXA POST rides the fetch seam ---
+# --- digifetch seam (REF-912 §5.3 / REF-1072 L5): the EXA POST rides the fetch seam ---
 
 
 def test_exa_fetch_goes_through_digifetch(monkeypatch):

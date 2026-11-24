@@ -1,5 +1,5 @@
 /**
- * Test driver for the projects path guard (DIG-1302).
+ * Test driver for the projects path guard (REF-1302).
  *
  * Reads one JSON job on stdin, evaluates it against the real plugin module, and
  * prints one JSON result on stdout. pytest owns the assertions so the suite runs

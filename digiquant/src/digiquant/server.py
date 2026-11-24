@@ -568,7 +568,7 @@ def _coerce_n_trials(value: Any, default: int = 50) -> int | str:
 def _plugin_unavailable_tool(tool: str) -> dict[str, Any]:
     """Hub response for a tool whose private (R2) plugin is not installed.
 
-    Repo-split 1.2 (DIG-3691): the gloomberb/LuxAlgo dispatchers and the SDCA
+    Repo-split 1.2 (REF-3691): the gloomberb/LuxAlgo dispatchers and the SDCA
     tool bodies live in the private repos. R0 keeps the public tool contract and
     answers this typed error when the distribution providing the implementation
     is absent, instead of importing across the boundary.
@@ -608,7 +608,7 @@ def v1_orchestrator_invoke(req: OrchestratorInvokeRequest) -> dict[str, Any]:
     tool = (req.tool or "").strip()
     args = req.arguments if isinstance(req.arguments, dict) else {}
 
-    # Counsel's refusal list (DIG-1057) is checked before any dispatch branch:
+    # Counsel's refusal list (REF-1057) is checked before any dispatch branch:
     # a refused tool answers a typed refusal and never reaches the upstream,
     # whatever it is named. See digiquant.tool_refusals.
     if is_refused(tool):
@@ -998,12 +998,12 @@ def v1_orchestrator_invoke(req: OrchestratorInvokeRequest) -> dict[str, Any]:
         # digifetch x Gloomberb family (#4097): one shared in-process dispatcher
         # with the MCP + pipeline-agent surfaces, so hub callers get the same §7
         # attribution envelope. The MCP list uses ``gloomberb_*`` only.
-        # ``digifetch_*`` is a call-time redirect onto that handler (DIG-3313). Gated names
+        # ``digifetch_*`` is a call-time redirect onto that handler (REF-3313). Gated names
         # are deliberately *accepted* here (unlike the pipeline's
         # advertised-subset filter): with no GLOOMBERB_SESSION_COOKIE the
         # dispatcher answers the typed auth_required/pro_required envelope with
         # no request, never a 400.
-        # Repo-split 1.2 (DIG-3691): the digifetch x Gloomberb dispatcher is R2.
+        # Repo-split 1.2 (REF-3691): the digifetch x Gloomberb dispatcher is R2.
         # R0 routes the call through the plugin instead of importing the client.
         from digiquant import plugin as _plugin
         from digiquant.tool_names import legacy_tool_name

@@ -42,7 +42,7 @@ from digiquant.strategies.registry import (
     resolve_strategy_name,
 )
 
-# Repo-split 1.2 (DIG-3691): private strategies (incl. SDCA today, R1 after the
+# Repo-split 1.2 (REF-3691): private strategies (incl. SDCA today, R1 after the
 # split) register through the ``digiquant.strategies`` entry-point group
 # instead of side-effect imports here. Reference strategies above stay
 # direct-imported. Discovery is fail-closed (warn-and-skip).

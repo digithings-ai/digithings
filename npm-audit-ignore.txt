@@ -35,7 +35,7 @@
 # sharp's only entry point on a deployed surface — never runs.
 #
 # Not fixed here: npm's `fixAvailable` is `wrangler 4.15.2`, a major bump, and a
-# root `overrides` entry for sharp was evaluated on DIG-2212 and rejected (it
+# root `overrides` entry for sharp was evaluated on REF-2212 and rejected (it
 # re-resolves the @img/* native libvips bindings for every OS/arch and overrides
 # miniflare's exact pin). Re-check on a wrangler major bump, or as soon as
 # miniflare accepts >=0.35.5, then delete this block and let the lane enforce.

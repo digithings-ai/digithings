@@ -365,7 +365,7 @@ describe("client-container YAML install", () => {
     expect(allowed.tenantSlug).toBe("client-chatgpt");
   });
 
-  it("requires the install token on a non-embed call when the operator set one (DIG-3585)", () => {
+  it("requires the install token on a non-embed call when the operator set one (REF-3585)", () => {
     // A call with no X-Embed-Host and no /embed Referer (the CLI without
     // DIGICHAT_EMBED_HOST, or a direct POST) used to skip the install token.
     vi.stubEnv("DIGICHAT_CONFIG_PATH", CHATGPT_YAML);
@@ -430,7 +430,7 @@ describe("resolveAnonymousDeploymentChat", () => {
     expect(ctx?.embedConfig?.slug).toBe("digithings-ai");
   });
 
-  it("never selects the deployment from X-Forwarded-Host (DIG-3585)", () => {
+  it("never selects the deployment from X-Forwarded-Host (REF-3585)", () => {
     setDigichatConfigForTests(
       hostedConfig({
         "digithings.ai": {
@@ -559,7 +559,7 @@ describe("product embed YAML hosts", () => {
     expect(painted.gateMode).toBe("ungated");
   });
 
-  it("does not paint the tenantb YAML host without its invite key (DIG-1210 Act B2)", () => {
+  it("does not paint the tenantb YAML host without its invite key (REF-1210 Act B2)", () => {
     vi.stubEnv("DIGICHAT_CONFIG_PATH", tenantb_EMBED_YAML);
     vi.stubEnv("DIGICHAT_EMBED_TENANTS", "");
     resetDigichatConfigForTests();

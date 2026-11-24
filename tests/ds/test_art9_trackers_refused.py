@@ -1,9 +1,9 @@
-"""Unit tests for the trackers-feeds refusal ([DIG-1175](/DIG/issues/DIG-1175)).
+"""Unit tests for the trackers-feeds refusal ([REF-1175](/DIG/issues/REF-1175)).
 
-Leaf 15 of the DIG-959 Art. 9 epic: the congress-trades feed and all five
+Leaf 15 of the REF-959 Art. 9 epic: the congress-trades feed and all five
 wave-2 feeds stop ingesting until the client-side Art. 9 facts justify them.
-Counsel recommended the refusal ([DIG-960](/DIG/issues/DIG-960)), spec S8
-risk 5 records it as adopted, and the CEO confirmed it on DIG-959:
+Counsel recommended the refusal ([REF-960](/DIG/issues/REF-960)), spec S8
+risk 5 records it as adopted, and the CEO confirmed it on REF-959:
 continuing to ingest Art. 9 data with no lawful basis is not a trade-off on
 offer. These feeds carry named politicians' party affiliations and asset
 holdings — political-opinion adjacent by construction — and v1 has no
@@ -169,10 +169,10 @@ def test_refusal_names_the_art9_basis(dataset: str) -> None:
     """Req 2: the reason names the Art. 9 basis — policy, not a bug."""
     with pytest.raises(RefusedDatasetError, match="Art. 9"):
         ingest_tracker_dataset(dataset, _FakeFetcher([]))
-    with pytest.raises(RefusedDatasetError, match="DIG-959"):
+    with pytest.raises(RefusedDatasetError, match="REF-959"):
         fetch_tracker_rows_latest(dataset, _FakeFetcher([]))
     assert "Art. 9" in WAVE2_REFUSAL_BASIS
-    assert "DIG-959" in WAVE2_REFUSAL_BASIS
+    assert "REF-959" in WAVE2_REFUSAL_BASIS
 
 
 @pytest.mark.unit
