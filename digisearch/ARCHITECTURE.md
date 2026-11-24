@@ -124,7 +124,7 @@ As of the March 2026 codebase snapshot, the following modules are implemented an
 | Standard hit normalization (`normalize_query_hit`) | Implemented | `core/standard_hits.py` |
 | OData filter validator (regex allowlist) | Implemented | `core/filter_validator.py` |
 | Structured-filter → Chroma `where` translation | Implemented | `core/chroma_where.py` |
-| Structured-filter post-application (stub + Chroma; matching delegates to `core/tables.py`) | Implemented | `core/filter_apply.py` |
+| Structured-filter post-application (stub + Chroma + SQLite; matching delegates to `core/tables.py`) | Implemented | `core/filter_apply.py` |
 | Generic API-row table ops (`FilterClause`/`OrderClause`, filter/sort/group-count/window/enrich/coverage-score; single implementation shared by RAG hits and API adapters) | Implemented | `core/tables.py` |
 | Result summarization for `response_mode=summary` (stats/top-values delegate to `core/tables.py`) | Implemented | `core/summarize.py` |
 | `EmbeddingProvider` abstract base | Implemented | `embedding/base.py` |
@@ -137,6 +137,7 @@ As of the March 2026 codebase snapshot, the following modules are implemented an
 | `ChromaBackend` (persistent + in-memory) | Implemented | `indexes/backends/chroma.py` |
 | `AzureAISearchBackend` (`query_azure`) | Implemented | `indexes/backends/azure_search.py` |
 | `VectorizeBackend` (Cloudflare Vectorize v2 REST) | Implemented | `indexes/backends/vectorize.py` |
+| `SQLiteExactBackend` (default local exact cosine scan) | Implemented | `indexes/backends/sqlite_exact.py` |
 | `MiniLMEmbedder` (local ONNX, 384-dim) | Implemented | `embedding/providers/minilm.py` |
 | `MultilingualEmbedder` (local quantized ONNX, 384-dim, 50+ langs) | Implemented | `embedding/providers/multilingual.py` |
 | `HippoRAGBackend`, `PageIndexBackend` | Experimental stubs | `indexes/backends/` |
@@ -233,12 +234,12 @@ Key request fields:
 | `format` | `str` | `default` \| `table` (markdown table in `response.formatted`) |
 | `workspace_id` | `str?` | Tenant/workspace isolation hint |
 
-Response includes `backend` field: `vectorize` | `azure_ai_search` | `chroma` | `stub`.
+Response includes `backend` field: `vectorize` | `azure_ai_search` | `chroma` | `sqlite` | `stub`.
 
 Multi-index fan-out (`index_name: "a,b"`) passes the caller's `skip`/`top_k`
-to each leg. Only stub legs are full-read then sliced; Vectorize/Chroma/Azure
-pages are fused as returned (Vectorize `skip > 0` raises, Chroma is capped at
-100, Azure at most 1000 per page). The fused `total_count` is set only when
+to each leg. Only stub legs are full-read then sliced; Vectorize/Chroma/SQLite/Azure
+pages are fused as returned (Vectorize `skip > 0` raises, Chroma and SQLite are
+capped at 100, Azure at most 1000 per page). The fused `total_count` is set only when
 every leg is complete. `POST /query` returns `total: null` when
 `include_total_count: true` and the fused total is unknown; with
 `include_total_count: false` `total` stays the page length.
@@ -312,11 +313,11 @@ CLI exit 2).
 
 | Backend | Behavior |
 |---------|----------|
-| Chroma / Vectorize / stub | ANN (or substring for stub) only. `keyword` and `hybrid` **coerce to `vector`**; the server logs `requested_mode` → `effective_mode`. |
+| Chroma / Vectorize / SQLite / stub | ANN (or exact cosine scan for SQLite, substring for stub) only. `keyword` and `hybrid` **coerce to `vector`**; the server logs `requested_mode` → `effective_mode`. |
 | Azure AI Search | Text BM25 (`query_type=simple`, or `semantic` when the index config names a semantic configuration). Native Azure vector / hybrid query types are **not** selected from `mode` today — Azure still runs keyword/semantic text search for all three values. |
 
 This matches the historical passthrough contract without removing the field from
-OpenAPI / MCP / CLI. Callers that need true BM25+vector fusion on Chroma must
+OpenAPI / MCP / CLI. Callers that need true BM25+vector fusion on Chroma or SQLite must
 wait for a higher-level `HybridSearcher` wire-up (out of scope here).
 
 #### `GET /indexes`
@@ -1055,9 +1056,11 @@ then calls `run_mcp`. `run_mcp` fails loud through the shared
 `backend_require.require_real_search_backend()` gate — the same precedence the
 HTTP startup gate enforces (Cloudflare `CLOUDFLARE_ACCOUNT_ID` +
 `CLOUDFLARE_API_TOKEN` with legacy `VECTORIZE_*` / `D1_*` fallback → Azure →
-Chroma → `RuntimeError`), so without a backend and without
-`DIGISEARCH_ALLOW_STUB=1` the command exits non-zero instead of serving stub
-results. The stub fallback stays unit-tests-only: never set
+Chroma), and with none of those configured it falls through to the local
+SQLite exact-scan default, so the command serves from SQLite. The gate raises
+`RuntimeError` only for an unusable explicit `DIGISEARCH_INDEX_BACKEND` (an
+unknown value, a remote backend missing its credentials, or `stub` without
+`DIGISEARCH_ALLOW_STUB=1`); it never serves stub results otherwise. The stub fallback stays unit-tests-only: never set
 `DIGISEARCH_ALLOW_STUB` in production code paths, images, compose files,
 supervisord programs, or wrangler vars. Port resolves from `--port`, else
 `DIGISEARCH_MCP_PORT`, else `8765`; host from `DIGISEARCH_MCP_HOST`, else
@@ -1100,9 +1103,11 @@ so the container seed wrote its success marker over an empty corpus and digisear
 served nothing as healthy. See [Unseeded corpora](#unseeded-corpora-5045).
 
 **Note:** CLI and HTTP ingest both call `digisearch.pipeline.ingest.ingest_source`
-(batch via `ingest_paths`). That path writes through `route_add_chunks` —
-Chroma when `CHROMA_PATH` / `CHROMA_HOST` is set (Profile A seed), otherwise the
-in-memory stub only when `DIGISEARCH_ALLOW_STUB=1`. Optional `embedding_provider`
+(batch via `ingest_paths`). That path writes through `route_add_chunks`, which
+follows `DIGISEARCH_INDEX_BACKEND` (`sqlite`, `chroma`, `vectorize`, `stub`; `azure`
+is query-only and raises) and, when it is unset, the legacy `CHROMA_PATH` /
+`CHROMA_HOST` selection (Profile A seed), else the local SQLite default. The
+in-memory stub is written only with `DIGISEARCH_ALLOW_STUB=1`. Optional `embedding_provider`
 on the pipeline embeds chunks before the backend write. Chunk metadata always
 inherits `Document.source` as `source` / `path` / `source_url` (plus a basename
 `title` when missing) via `merge_document_metadata_into_chunks` so citation UIs
@@ -1145,7 +1150,7 @@ Chunk
 Query
 ├── text: str                  # required
 ├── embedding: list[float]?    # pre-computed query embedding; computed at query time if None
-├── top_k: int                 # default 10; capped at 100 in Chroma backend
+├── top_k: int                 # default 10; capped at 100 in Chroma and SQLite backends
 ├── filters: dict              # {"odata": str, "structured": list[{field, op, value}]}
 ├── mode: str                  # "keyword" | "vector" | "hybrid"
 ├── columns: list[str]?        # metadata fields to return (Azure only)
@@ -1177,13 +1182,14 @@ SearchResponse
 ├── results: list[Result]
 ├── facets: dict[str, list[{value, count}]]?  # Azure facet counts
 ├── total_count: int?          # full match count when include_total_count=True
-├── backend: str?              # "vectorize" | "azure_ai_search" | "chroma" | "stub" | "multi"
+├── backend: str?              # "vectorize" | "azure_ai_search" | "chroma" | "sqlite" | "stub" | "multi"
 └── index_names: list[str]     # every index queried; "multi" fan-out only
 ```
 
 **Fan-out provenance (#4995).** On a multi-index query each `Result` records the
 indexes it came from in `index_names`. Index name **is** the storage table name —
-`ChromaBackend` resolves it via `get_or_create_collection(name=…)` — so it is the
+`ChromaBackend` resolves it via `get_or_create_collection(name=…)` (and
+`SQLiteExactBackend` keys rows by `collection = index_name`) — so it is the
 correct provenance label.
 
 Scoring is unchanged: RRF accumulates `1.0 / (k + rank)` exactly as before and
@@ -1208,7 +1214,7 @@ rename of anything that existed.
 | `rank` | `int?` | 1-based rank |
 | `score` | `float` | Backend-specific relevance |
 | `content` | `str` | Preview (max 500 chars by default) |
-| `content_length` | `int` | Full UTF-8 length before truncation |
+| `content_length` | `int` | Full length in Python characters (`len(str)`, not UTF-8 bytes) before truncation |
 | `content_truncated` | `bool` | True when preview is shorter than full chunk |
 | `metadata` | `dict` | Evidence metadata without `@search.*` keys |
 | `highlights` | `dict?` | Azure `@search.highlights` when present |
@@ -1302,7 +1308,7 @@ digisearch/src/digisearch/
 │   ├── evidence_metadata.py   # Evidence tier system, Chroma normalization, sidecar loading
 │   ├── standard_hits.py       # normalize_query_hit(), STANDARD_HIT_KEYS, backend labels
 │   ├── chroma_where.py        # Structured filters → Chroma $and/$eq/$in etc.
-│   ├── filter_apply.py        # Post-retrieval structured-filter matching (stub + Chroma; delegates to tables.py)
+│   ├── filter_apply.py        # Post-retrieval structured-filter matching (stub + Chroma + SQLite; delegates to tables.py)
 │   ├── tables.py              # Generic Polars table ops for API rows (FilterClause/OrderClause,
 │   │                          # apply_filters/order_rows/group_count/window/enrich_rows/coverage_score;
 │   │                          # one implementation shared by filter_apply, summarize, source adapters)
@@ -1316,7 +1322,7 @@ digisearch/src/digisearch/
 │   ├── factory.py             # resolve_embedding_pipeline + query.mode helpers
 │   └── providers/
 │       ├── openai.py          # OpenAIEmbedder (others: azure_openai, cohere, huggingface, ollama)
-│       └── minilm.py          # MiniLMEmbedder (local ONNX, 384-dim; Vectorize's default embedder)
+│       └── minilm.py          # MiniLMEmbedder (local ONNX, 384-dim; Vectorize and SQLite's default embedder)
 │
 ├── embeddings/
 │   └── config.py              # EmbeddingModelSpec (model_id, dimensions, version)
@@ -1328,6 +1334,7 @@ digisearch/src/digisearch/
 │       ├── azure_search.py    # AzureAISearchBackend (query_azure, _build_odata_filter)
 │       ├── vectorize.py       # VectorizeBackend (Cloudflare Vectorize v2 REST API)
 │       ├── vectorize_errors.py # VectorizeBackendError (isolated so it survives a broken vectorize.py import)
+│       ├── sqlite_exact.py    # SQLiteExactBackend (default local exact cosine scan, stdlib SQLite)
 │       └── faiss.py           # FAISSBackend (stub — not registered for production)
 │
 ├── search/
@@ -1447,7 +1454,7 @@ chat keeps working because digigraph forwards that chat's own tenant JWT on
 
 **Limitation: Azure AI Search serves one physical index.** The check above
 decides on the request's `index_name`, and it isolates tenants only where that
-name selects the physical index: Vectorize, Chroma and the stub. The Azure
+name selects the physical index: Vectorize, Chroma, SQLite and the stub. The Azure
 backend (`indexes/backends/azure_search.py`) opens a single `SearchClient` on
 the index named by `DIGISEARCH_INDEX_CONFIG` / `AZURE_SEARCH_INDEX_NAME`, and
 the request's `index_name` only labels its logs. The router tries Azure first,
@@ -1457,7 +1464,7 @@ Until Azure maps `index_name` to an index, a deployment with Azure configured
 must hold a single tenant's corpus in it, or scope it by `workspace_id`
 ([Multi-tenant isolation](#multi-tenant-isolation)), and must not rely on
 tenant-scoped index names to keep tenants apart. Ingest is not affected: it
-never writes to Azure (`route_add_chunks` goes to Vectorize, Chroma or the stub).
+never writes to Azure (`route_add_chunks` goes to Vectorize, Chroma, SQLite or the stub).
 
 ### Unseeded corpora (#5045)
 
@@ -1638,7 +1645,7 @@ core needs. The HTTP/MCP/CLI service stack and the parser deps are extras:
 | `[web-extract]` | `trafilatura` | optional extractor. The published image and the R5 stack input do not install it, because trafilatura pulls `tld` (digithings#134). Readability on `[web-search]` remains the installed fallback. |
 | `[dev]` | `[server]` + `[ingestion]` + pytest/ruff/langgraph | CI + local dev (so every dev install exercises and pip-audits the full shipped surface) |
 
-The **running service** installs `digisearch[server,ingestion,azure,chroma,web-search]`
+The **running service** installs `digisearch[server,ingestion,azure,minilm,web-search]`
 (see [Docker](#10-docker-and-mcp-composition)) so it retains every dependency it
 relied on before the split (the service additionally now ships pypdf for
 PDF ingest, which the old `[azure,chroma]`-only image lacked, plus the
@@ -1654,7 +1661,7 @@ only wants a parser can `pip install digisearch[ingestion]` without dragging in
 the server stack.
 
 digillm is deliberately absent from the image (REF-1407): the deployed image
-installs `[server,ingestion,azure,chroma,web-search]` and not `[embedding]`, so
+installs `[server,ingestion,azure,minilm,web-search]` and not `[embedding]`, so
 `digillm` (declared in `[embedding]`) stays out of the container. The board
 ruled the image does not need the remote embedding path, and installing
 `digillm` would drag `openai` in with it and make that path importable for the
@@ -1684,9 +1691,9 @@ query_index(query, index_name):
 
 When `DIGISEARCH_RERANK_ENABLED` is truthy and `Query.skip_rerank` is false, `_maybe_rerank` runs `Reranker` over `resp.results` with `top_n=query.top_k` before returning. Provider defaults to `bge` (`BAAI/bge-reranker-v2-m3` via `[rerank]` / sentence-transformers); override with `DIGISEARCH_RERANK_PROVIDER=cohere` (already-multilingual `rerank-multilingual-v3.0`). `digisearch_fetch_all` sets `skip_rerank=True` on every page because it shares `run_query` → `query_index` with single-shot `/query` — reordering a partial page would break exhaustive pagination (#2441 / ADR-0025 Phase 4).
 
-Azure is registered first (preferred), then Vectorize, then Chroma, stub last. Adding a new backend requires only calling `register_backend()` at import time. There is no configuration-driven selection — the first configured backend wins.
+Azure is registered first (preferred), then Vectorize, then Chroma, then the local SQLite exact scan; the stub is outside the registry and runs only with `DIGISEARCH_ALLOW_STUB=1`. Adding a new backend requires only calling `register_backend()` at import time. `DIGISEARCH_INDEX_BACKEND` (`sqlite`, `chroma`, `azure`, `vectorize`, `stub`) selects one backend explicitly (`backend_require.py`, `search/_stub.py`); each registered backend returns `None` when another is selected. With it unset, the first configured backend wins and SQLite is the default.
 
-**Fail-loud backends:** Azure (first) and Chroma (last) are optional local backends, but once one is *configured* a serving failure must not be silently answered from a different corpus. A failing `query_azure()` / `ChromaBackend.query()` now raises `SearchBackendError` (`indexes/backends/backend_errors.py`); `_stub.py`'s `_azure_backend` / `_chroma_backend` wrappers re-raise instead of returning `None`, and `SearchBackendError` is deliberately absent from `_BACKEND_ERRORS`, so `query_index` cannot swallow it and fall through (#3909). Only the "not configured" and optional-dependency-`ImportError` paths still return `None` so the router continues. Vectorize has the same contract via its own `VectorizeBackendError` — see below. A healthy backend with no matches still returns an empty result (not an error).
+**Fail-loud backends:** Azure (first), Chroma, and SQLite (last) all fail loud: once a backend is active, a serving failure must not be silently answered from a different corpus. A failing `query_azure()` / `ChromaBackend.query()` / `SQLiteExactBackend.query_with_total()` raises `SearchBackendError` (`indexes/backends/backend_errors.py`); `_stub.py`'s `_azure_backend` / `_chroma_backend` / `_sqlite_backend` wrappers re-raise instead of returning `None`, and `SearchBackendError` is deliberately absent from `_BACKEND_ERRORS`, so `query_index` cannot swallow it and fall through (#3909). Only the "not configured" (and Azure's optional-dependency `ImportError`) paths still return `None` so the router continues. Vectorize has the same contract via its own `VectorizeBackendError` — see below. A healthy backend with no matches still returns an empty result (not an error).
 
 #### Vectorize (remote index)
 
@@ -1822,7 +1829,7 @@ RRF_score(rank, k=60) = 1 / (60 + rank)
 
 Default `alpha = 0.6` (60% weight on vector results). The RRF constant `k=60` is hardcoded and not configurable.
 
-**Important:** The `HybridSearcher` class is not what the production server actually uses. The server delegates to `query_index()` which calls the registered backends (Azure, Vectorize, or Chroma) directly. Azure supports native hybrid (BM25 + vector) internally but digisearch does not yet map `mode` onto Azure vector query types. Neither Chroma nor Vectorize supports BM25 natively — the `HybridSearcher` would need to be wired at a higher level for hybrid on either. Validated `mode` values are accepted on the public API; Chroma/Vectorize/stub **coerce** `keyword`/`hybrid` to vector-only ANN and log the coercion (see [query.mode semantics](#querymode-semantics)).
+**Important:** The `HybridSearcher` class is not what the production server actually uses. The server delegates to `query_index()` which calls the registered backends (Azure, Vectorize, Chroma, or SQLite) directly. Azure supports native hybrid (BM25 + vector) internally but digisearch does not yet map `mode` onto Azure vector query types. None of Chroma, Vectorize, or SQLite supports BM25 natively — the `HybridSearcher` would need to be wired at a higher level for hybrid on any of them. Validated `mode` values are accepted on the public API; Chroma/Vectorize/SQLite/stub **coerce** `keyword`/`hybrid` to vector-only search and log the coercion (see [query.mode semantics](#querymode-semantics)).
 
 ### Orchestrator dispatch pattern
 
@@ -2022,7 +2029,7 @@ rather than accepted as empty.
 
 ### Multi-tenant isolation
 
-When `workspace_id` is set on `POST /query`, the server injects a mandatory structured filter clause (`workspace_id eq …`) into `Query.filters`. Chroma and stub backends apply this at query time. Azure translates it to OData, and additionally **fails closed**: if `workspace_id` is not in the index's `filterable_fields` allowlist, `AzureWorkspaceFilterError` is raised (a type deliberately absent from `search/_stub.py`'s `_BACKEND_ERRORS`, so it propagates rather than falling through to another backend). The raw-OData branch (`allow_raw_filter`) ANDs the mandatory workspace clause into the raw filter instead of bypassing structured scoping, and results are post-filtered with `chunk_matches_workspace` as defense-in-depth (#3883). **Vectorize does not translate filters yet** — `VectorizeBackend.query()` still sends only `{vector, topK, returnMetadata, returnValues}`, but if `Query.filters` is non-empty or `workspace_id` is set it now raises `VectorizeBackendError` instead of silently returning unscoped matches (#2219). Production corpora that isolate by separate per-corpus indexes keep querying without filters.
+When `workspace_id` is set on `POST /query`, the server injects a mandatory structured filter clause (`workspace_id eq …`) into `Query.filters`. Chroma, SQLite, and stub backends apply this at query time. Azure translates it to OData, and additionally **fails closed**: if `workspace_id` is not in the index's `filterable_fields` allowlist, `AzureWorkspaceFilterError` is raised (a type deliberately absent from `search/_stub.py`'s `_BACKEND_ERRORS`, so it propagates rather than falling through to another backend). The raw-OData branch (`allow_raw_filter`) ANDs the mandatory workspace clause into the raw filter instead of bypassing structured scoping, and results are post-filtered with `chunk_matches_workspace` as defense-in-depth (#3883). **Vectorize does not translate filters yet** — `VectorizeBackend.query()` still sends only `{vector, topK, returnMetadata, returnValues}`, but if `Query.filters` is non-empty or `workspace_id` is set it now raises `VectorizeBackendError` instead of silently returning unscoped matches (#2219). Production corpora that isolate by separate per-corpus indexes keep querying without filters.
 
 Callers omitting `workspace_id` receive unscoped results (single-tenant default). Multi-tenant deployments should require `workspace_id` at the BFF layer.
 
@@ -2084,7 +2091,7 @@ The current `EmbeddingCache` is SQLite-backed with no TTL, no expiry, and no cro
 
 - Each container has its own SQLite cache file (volume-mounted or ephemeral)
 - Parallel ingest workers redundantly re-embed the same chunks
-- No cache invalidation on model change
+- Entries are namespaced by provider/model id and dimensions (`embedding/cache.py` `_model_namespace`), so a model change misses the old entries instead of returning stale vectors; nothing deletes the old rows
 
 Redis would provide: shared cache across processes/containers, TTL-based expiry for model migration, atomic cache invalidation by model version namespace, and better concurrent write performance.
 
@@ -2103,7 +2110,7 @@ The architecture correctly identifies this as the ingest vs query boundary in `A
 
 `MultiIndexSearcher` fans queries to multiple `DigiIndex` instances in parallel. In `digisearch_fetch_all` (the orchestrator tool), pagination runs in a while loop: each page issues a new query, waits for the response, and accumulates results. For large result sets this can take seconds and holds the FastAPI worker for the duration.
 
-`digisearch_fetch_all` also has no hard ceiling on total results (only `max_results` when provided by the caller). A pathological query returning 10K results would collect all of them in one response and serialize them into a single JSON payload.
+`digisearch_fetch_all` clamps total results to a hard ceiling (`DIGISEARCH_FETCH_ALL_HARD_CEILING`, default 10000; `max_results` defaults to `DIGISEARCH_FETCH_ALL_DEFAULT_MAX`, 2000; `_resolve_fetch_all_max` in `server.py`). A query that hits the ceiling still serializes up to 10K results into a single JSON payload.
 
 ---
 
@@ -2115,7 +2122,7 @@ The default `alpha=0.6` in `HybridSearcher` is a reasonable starting point biase
 
 - There is no per-query or per-index alpha override in the current API
 - The RRF constant `k=60` is hardcoded; lower values (e.g. `k=20`) favor top-ranked results more strongly
-- For the Chroma backend, `mode` is passed as a hint but Chroma only supports vector search — the keyword leg is absent, making alpha irrelevant
+- For the Chroma, SQLite, and Vectorize backends, `mode` is passed as a hint but they only support vector search — the keyword leg is absent, making alpha irrelevant
 
 For Azure AI Search, the service uses its own internal hybrid ranking. The digisearch `mode` parameter maps to `query_type="simple"` in all cases — there is no `"semantic"` or `"vector"` query type being set. This means Azure's BM25 is always active and digisearch does not currently unlock Azure's native vector search or semantic ranker modes.
 
@@ -2154,7 +2161,7 @@ Wiring is gated by `DIGISEARCH_RERANK_ENABLED` (default off) inside `query_index
 
 ### Index backends (production inventory)
 
-**Production:** Chroma (local persistent or HTTP), Azure AI Search, and Cloudflare Vectorize (`VectorizeBackend`) — the production Cloudflare Container runs Vectorize exclusively (Chroma is unset once remote-index credentials resolve: canonical `CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN`, then legacy `VECTORIZE_ACCOUNT_ID`/`VECTORIZE_API_TOKEN`, then `D1_ACCOUNT_ID`/`D1_API_TOKEN` as a supported fallback for the same account/token pair); Docker Compose deployments still default to Chroma.
+**Production:** SQLite exact scan (`SQLiteExactBackend`, local default), optional Chroma (local persistent or HTTP), Azure AI Search, and Cloudflare Vectorize (`VectorizeBackend`) — the production Cloudflare Container runs Vectorize exclusively (Chroma is unset once remote-index credentials resolve: canonical `CLOUDFLARE_ACCOUNT_ID`/`CLOUDFLARE_API_TOKEN`, then legacy `VECTORIZE_ACCOUNT_ID`/`VECTORIZE_API_TOKEN`, then `D1_ACCOUNT_ID`/`D1_API_TOKEN` as a supported fallback for the same account/token pair); Docker Compose deployments select SQLite (`DIGISEARCH_INDEX_BACKEND=sqlite`, `DIGISEARCH_SQLITE_PATH=/data/chroma/index.sqlite3`).
 
 **Not in production:** `FAISSBackend` (`indexes/backends/faiss.py`) and `PineconeBackend` are unregistered stubs — do not enable without a new ADR and registry wiring.
 
@@ -2230,13 +2237,14 @@ digisearch:
   ports:
     - "127.0.0.1:8002:8002"      # loopback-only
   environment:
-    - CHROMA_PATH=/data/chroma
+    - DIGISEARCH_INDEX_BACKEND=sqlite
+    - DIGISEARCH_SQLITE_PATH=/data/chroma/index.sqlite3
     - DIGISEARCH_INDEX=${DIGISEARCH_INDEX:-default}
     - DIGIKEY_JWKS_URL=...
     - DIGIKEY_ISSUER=...
     - DIGIKEY_AUDIENCE=...
   volumes:
-    - digisearch_chroma:/data/chroma     # persistent Chroma data
+    - digisearch_chroma:/data/chroma     # persistent SQLite index volume
     - ./digisearch/devdata/edgar_sample:/data/edgar_dev_corpus:ro
   depends_on:
     digikey:
@@ -2325,8 +2333,10 @@ Live verification record (2026-09-11, #3859 Task 10 — honest not-measured + wh
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `CHROMA_PATH` | _(unset)_ | Path to persistent Chroma data directory; activates Chroma backend |
-| `CHROMA_HOST` | _(unset)_ | Chroma HTTP server host; activates Chroma backend (remote mode) |
+| `DIGISEARCH_INDEX_BACKEND` | _(unset → `sqlite`)_ | Explicit backend selector: `sqlite` \| `chroma` \| `azure` \| `vectorize` \| `stub`. When unset, legacy remote/Chroma env vars win, else local SQLite is used. |
+| `DIGISEARCH_SQLITE_PATH` | `.digisearch/index.sqlite3` | SQLite index file path (falls back to `{DIGI_WORKSPACE}/.digisearch/index.sqlite3` when `DIGI_WORKSPACE` is set, else `.digisearch/index.sqlite3` relative to cwd) |
+| `CHROMA_PATH` | _(unset)_ | Path to persistent Chroma data directory; activates Chroma backend when selected or under legacy selection |
+| `CHROMA_HOST` | _(unset)_ | Chroma HTTP server host; activates Chroma backend (remote mode) when selected or under legacy selection |
 | `CLOUDFLARE_ACCOUNT_ID` | _(unset)_ | Cloudflare account id owning both the Vectorize indexes and the D1 databases (canonical, #2239 credential rename); with `CLOUDFLARE_API_TOKEN`, activates Vectorize and takes priority over Chroma. Falls back to legacy `VECTORIZE_ACCOUNT_ID`, then `D1_ACCOUNT_ID`, when unset. |
 | `CLOUDFLARE_API_TOKEN` | _(unset)_ | Cloudflare API token for the Vectorize v2 REST API (same token also authorizes D1). Falls back to legacy `VECTORIZE_API_TOKEN`, then `D1_API_TOKEN`, when unset. |
 | `AZURE_SEARCH_ENDPOINT` | _(unset)_ | Azure AI Search service endpoint URL |
@@ -2458,6 +2468,7 @@ The corpus graph is still minimal: `node_plan` validates input, `node_retrieve` 
 - **Chroma:** route to a named collection per workspace (`{workspace_id}_{index_name}`) or inject `{"workspace_id": workspace_id}` as a mandatory `where` clause
 - **Azure:** inject an OData filter clause `(workspace_id eq '{workspace_id}')` for all queries
 - **Vectorize:** `VectorizeBackend.query()` raises `VectorizeBackendError` when filters / `workspace_id` are present (#2219 fail-loud). Full fix: translate `Query.filters` into Vectorize metadata `filter`, register filterable fields as metadata indexes at index creation, or keep routing to a per-workspace index and omit filters
+- **SQLite:** filters post-retrieval via `chunk_metadata_matches` / `chunk_matches_workspace`
 - **Stub:** filter post-retrieval by `chunk.metadata.get("workspace_id")`
 
 The research path (`POST /v1/research_turn`, orchestrator `digisearch_research_delegate`, MCP `research_turn`) applies the same server-side `workspace_id` injection as `POST /query` (#3909).
