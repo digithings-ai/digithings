@@ -18,6 +18,12 @@ workflows (`project-route-issues.yml`, `project-status.yml`, `agent-claude*.yml`
 `agent-ci-failure-triage.yml`) were deleted on 2026-10-01 in #4919, so their rows
 are gone from the tables below.
 
+**Not every table below describes automation in this repository.** Only two
+workflows are tracked here (`.github/workflows/public-ci.yml` and
+`.forgejo/workflows/public-ci-light.yml`); the Workflow health section says so
+in full, and the tables that follow it are read as the description of the
+housekeeping these pages are about, not as a list of files in this checkout.
+
 ## Task-board hygiene
 
 | Coverage | Workflow | Cadence | What it does |
@@ -51,13 +57,27 @@ are gone from the tables below.
 
 ## Workflow health
 
-| Coverage | Workflow | Cadence | What it does |
-|---|---|---|---|
-| Scheduled-workflow credential expiry | `token-canary.yml` (dispatched daily by the cron Worker) | daily 06:41 UTC | Runs `scripts/check_workflow_tokens.py`: validates `DIGITHINGS_PROJECT_TOKEN` (`GET /user`) and `GH_DISPATCH_TOKEN` (read-only Actions-permissions probe) without spend; files one `priority:high` tracker on failure. `CLAUDE_CODE_OAUTH_TOKEN` / `CURSOR_API_KEY` are presence-checked only — neither has a quota-free introspection endpoint (#3522) |
-| Environment gate drift | `secret-staleness-check.yml` (dispatched monthly by the cron Worker) | monthly, 1st 06:17 UTC | Runs `scripts/secret_staleness_check.py --gates-only`. It does exactly one thing: re-read the live environment protection rules against `.github/environments.json` and fail if `cron` has been given a reviewer or a wait timer, which would queue 32 scheduled pipelines instead of running them (#2541). Secret ageing is **not** automated (internal board, option D): the Actions secrets endpoints need a token with the `repo` scope and a workflow's `GITHUB_TOKEN` never has one, so the run no longer attempts that read at all rather than reporting three levels NOT CHECKED and opening no tracker. Age them by hand from an operator's shell on the Mac via `make secrets-staleness`, where `gh auth` already carries `repo` and `admin:org`. That hand run touches the tracker only if it read something: a run that reads nothing exits 2 and leaves an open tracker alone, because the note it would close it with blames CI, which is no longer the caller. Last measured by hand, 2026-10-04: 16 of 33 names past 90 days, held in `docs/ops/SECRETS_INVENTORY.md` |
-| Scheduled-workflow failure digest | `pipeline-maintenance.yml` — `workflow-health` job | weekly Mon 08:00 UTC | Aggregates failed scheduled runs from the past 7 days, one tracker issue (dedup by title) |
-| digiquant pipeline trackers | `pipeline-digiquant-{prices,onchain,tearsheets}.yml` — tracker update on failure | per-run | Maintains one persistent tracker issue per pipeline (dedup by body marker, paginated) instead of a new issue each failure |
-| Stale branches | `pipeline-maintenance.yml` — `stale-branches` job | weekly | Identifies branches merged into develop >14d ago, files a cleanup issue |
+This repository runs two workflows, and the rest of this page's cron-dispatched
+automation is not here:
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `.github/workflows/public-ci.yml` | `push` to `main`, `pull_request` into `main`, `workflow_dispatch` | The heavy suite: lint, secrets scan (full history on a push, PR range on a pull request), full unit tests, `no-chroma`, TUI and licence checks, and the aggregate `gate` |
+| `.forgejo/workflows/public-ci-light.yml` | `pull_request`, `push` to `develop` on the local forge, `workflow_dispatch` | The develop gate: scope, lint, path-mapped `unit-affected` (fail-closed), and the protected `gate` name |
+
+The split and the job-by-job map live in [PUBLIC_CI_SPLIT.md](PUBLIC_CI_SPLIT.md)
+and in each workflow's header.
+
+**Not in this repository:** the cron-dispatched housekeeping this section used to
+index — `token-canary.yml` (credential expiry), `secret-staleness-check.yml`
+(environment gate drift), `pipeline-maintenance.yml` (failure digest, stale
+branches) and `pipeline-digiquant-*.yml` (pipeline trackers). Their scripts
+(`scripts/check_workflow_tokens.py`, `scripts/secret_staleness_check.py`) and
+their inputs (`.github/environments.json`, `docs/ops/SECRETS_INVENTORY.md`) are
+absent too, and there is no `make secrets-staleness` target. Two of those checks
+read data a public workflow cannot reach at all: the Actions secrets endpoints
+need a `repo` token, and an organization's environment rules need `admin:org` —
+a workflow's `GITHUB_TOKEN` never carries either.
 
 ## Continuous improvement
 
