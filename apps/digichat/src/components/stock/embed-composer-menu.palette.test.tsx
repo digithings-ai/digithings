@@ -81,7 +81,7 @@ describe("composer palette sync", () => {
     document.body.replaceChildren();
   });
 
-  it("expands the agent MCP server to reveal exact function names and descriptions", async () => {
+  it("lists agent MCP functions directly and keeps rows without descriptions plain", async () => {
     const api = prefs({
       toolControl: "agent",
       trialCommands: true,
@@ -102,21 +102,13 @@ describe("composer palette sync", () => {
       </EmbedChatPrefsProvider>,
     );
     const server = screen.getByRole("menuitem", { name: /datatap_mcp/ });
-    expect(server.getAttribute("aria-expanded")).toBe("false");
-    expect(screen.queryByText("Search.Content")).toBeNull();
-    await user.click(server);
-    expect(server.getAttribute("aria-expanded")).toBe("true");
-    await user.hover(screen.getByRole("menuitem", { name: /Search.Content/ }));
+    expect(server.hasAttribute("aria-expanded")).toBe(false);
+    const fnRow = screen.getByRole("menuitem", { name: /Search.Content/ });
+    await user.hover(fnRow);
     expect(screen.getByText("Find a matching item")).toBeTruthy();
-    await user.click(server);
-    expect(screen.queryByText("Search.Content")).toBeNull();
-    const builtin = screen.getByRole("menuitem", { name: "azure_ai_search" });
-    expect(builtin.getAttribute("aria-expanded")).toBe("false");
-    await user.click(builtin);
-    expect(builtin.getAttribute("aria-expanded")).toBe("true");
-    // No description reported: one placeholder line, not a child row that repeats the header.
-    expect(screen.getAllByRole("menuitem", { name: "azure_ai_search" })).toHaveLength(1);
-    expect(screen.getByText("No description reported")).toBeTruthy();
+    const builtin = screen.getByRole("menuitem", { name: /azure_ai_search/ });
+    expect(builtin.hasAttribute("aria-expanded")).toBe(false);
+    expect(screen.getAllByRole("menuitem", { name: /azure_ai_search/ })).toHaveLength(1);
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
   });
 

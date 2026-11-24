@@ -164,7 +164,10 @@ export type MenuRow = {
   branch?: "mid" | "last";
   /** Collapsible provider header: whether its children are shown. */
   expanded?: boolean;
-  showDetail?: boolean;
+  /** Read-only plain row (no button affordance, no chevron). */
+  plain?: boolean;
+  /** Reveal `detail` only on hover, keyboard focus, or touch tap. */
+  hoverDetail?: boolean;
   /**
    * /models path tree: the rails of the enclosing folders (`│  ` or three
    * spaces each), drawn before the branch glyph of a nested row.
@@ -388,100 +391,72 @@ function agentToolLine(tool: AgentSurface["tools"][number]): string {
   return tool.detail ?? "";
 }
 
-type AgentToolDisclosure = {
-  expanded: ReadonlySet<string>;
-  toggle: (label: string) => void;
-};
-
 type AgentFunction = { name: string; description?: string };
 
 function agentFunctionRows(
   header: MenuRow,
   functions: readonly AgentFunction[],
-  disclosure?: AgentToolDisclosure,
-  emptyLabel = "No functions reported",
 ): MenuRow[] {
-  const expanded = disclosure?.expanded.has(header.id) ?? true;
-  const rows: MenuRow[] = [{
-    ...header,
-    ...(disclosure ? {
-      expanded,
-      activate: () => disclosure.toggle(header.id),
-    } : {}),
-  }];
-  if (!expanded) return rows;
-  if (disclosure && functions.length === 0) {
-    return [...rows, {
-      id: `${header.id}::unavailable`,
-      label: emptyLabel,
-      value: "",
-      heading: true,
-      activate: () => {},
-    }];
-  }
-  return rows.concat(functions.map((fn, index): MenuRow => ({
-    id: `${header.id}::${fn.name}`,
-    label: fn.name,
-    detail: fn.description,
-    showDetail: Boolean(disclosure),
-    branch: index === functions.length - 1 ? "last" : "mid",
-    value: "",
-    token: fn.name,
-    activate: () => {},
-  })));
+  return [
+    header,
+    ...functions.map((fn, index): MenuRow => {
+      const description = fn.description?.trim() || undefined;
+      return {
+        id: `${header.id}::${fn.name}`,
+        label: fn.name,
+        ...(description ? { detail: description, hoverDetail: true } : { plain: true }),
+        branch: index === functions.length - 1 ? "last" : "mid",
+        value: "",
+        token: fn.name,
+        activate: () => {},
+      };
+    }),
+  ];
 }
 
 function agentMcpServerRows(
   server: AgentSurface["mcp"][number],
   view: "tools" | "mcp",
-  disclosure?: AgentToolDisclosure,
 ): MenuRow[] {
   const functions = server.functions ?? server.tools.map((name) => ({ name }));
-  return agentFunctionRows({
-    id: `agent-${view}::${server.label}`,
-    label: server.label,
-    detail: server.description,
-    showDetail: Boolean(disclosure),
-    value: view === "mcp" ? server.host ?? "" :
-      functions.length ? `${functions.length} tool${functions.length === 1 ? "" : "s"}` : "",
-    token: server.label,
-    activate: () => {},
-  }, functions, disclosure);
+  const description = server.description?.trim() || undefined;
+  return agentFunctionRows(
+    {
+      id: `agent-${view}::${server.label}`,
+      label: server.label,
+      ...(description ? { detail: description, hoverDetail: true } : { plain: true }),
+      value:
+        view === "mcp"
+          ? server.host ?? ""
+          : functions.length
+            ? `${functions.length} tool${functions.length === 1 ? "" : "s"}`
+            : "",
+      token: server.label,
+      activate: () => {},
+    },
+    functions,
+  );
 }
 
 /** The agent owns the tools, so the menu only displays their metadata. */
-export function agentSurfaceToolRows(
-  surface: AgentSurface,
-  disclosure?: AgentToolDisclosure,
-): MenuRow[] {
-  const rows = surface.tools.flatMap((tool, i) => {
-    const header: MenuRow = {
+export function agentSurfaceToolRows(surface: AgentSurface): MenuRow[] {
+  const rows = surface.tools.map((tool, i): MenuRow => {
+    const name = tool.functionName ?? tool.label;
+    const description = tool.description?.trim() || undefined;
+    return {
       id: `agent-tools::${tool.kind}::${i}`,
-      label: disclosure ? tool.functionName ?? tool.label : tool.label,
+      label: name,
       value: agentToolLine(tool),
-      token: disclosure ? tool.functionName ?? tool.label : tool.label,
+      ...(description ? { detail: description, hoverDetail: true } : { plain: true }),
+      token: name,
       activate: () => {},
     };
-    // Foundry exposes each built-in as a single callable tool. Without a
-    // description a child row would only repeat the header, so say so once.
-    const description = tool.description ?? tool.detail;
-    return disclosure
-      ? agentFunctionRows(
-        header,
-        description ? [{ name: tool.functionName ?? tool.label, description }] : [],
-        disclosure,
-        "No description reported",
-      )
-      : [header];
   });
-  return rows.concat(surface.mcp.flatMap((server) => agentMcpServerRows(server, "tools", disclosure)));
+  return rows.concat(surface.mcp.flatMap((server) => agentMcpServerRows(server, "tools")));
 }
 
-export function agentSurfaceMcpRows(
-  surface: AgentSurface,
-  disclosure?: AgentToolDisclosure,
-): MenuRow[] {
-  return surface.mcp.flatMap((server) => agentMcpServerRows(server, "mcp", disclosure));
+export function agentSurfaceMcpRows(surface: AgentSurface): MenuRow[] {
+  return surface.mcp.flatMap((server) => agentMcpServerRows(server, "mcp"));
 }
 
 function initialView(kind: ComposerMenuKind): MenuView {
@@ -645,16 +620,6 @@ export function EmbedComposerMenu({
 
   const [view, setView] = useState<MenuView>(() => initialView(kind));
   const [cursor, setCursor] = useState(0);
-  const [expandedAgentTools, setExpandedAgentTools] = useState<ReadonlySet<string>>(() => new Set());
-  const agentToolDisclosure = useMemo<AgentToolDisclosure>(() => ({
-    expanded: expandedAgentTools,
-    toggle: (label) => setExpandedAgentTools((current) => {
-      const next = new Set(current);
-      if (next.has(label)) next.delete(label);
-      else next.add(label);
-      return next;
-    }),
-  }), [expandedAgentTools]);
   /** The page the cursor was last seeded for; a page change seeds it again. */
   const [seededView, setSeededView] = useState<MenuView | null>(null);
   const [providerPick, setProviderPick] = useState<BYOKProvider>(
@@ -1254,8 +1219,7 @@ export function EmbedComposerMenu({
     // empty panel. The install config list, including its `/` prefix, is a
     // second name source and is not used here.
     if (api.agentSurface || api.toolControl === "agent") {
-      const disclosure = api.trialCommands ? agentToolDisclosure : undefined;
-      return api.agentSurface ? agentSurfaceToolRows(api.agentSurface, disclosure) : [];
+      return api.agentSurface ? agentSurfaceToolRows(api.agentSurface) : [];
     }
     if (!toolRows.length) {
       return [
@@ -1348,13 +1312,13 @@ export function EmbedComposerMenu({
           );
       return [group, ...subs, ...builtins];
     });
-  }, [agentToolDisclosure, api, dismiss, kind, toggleTool, toolOnInput, toolRows]);
+  }, [api, dismiss, kind, toggleTool, toolOnInput, toolRows]);
 
   const mcpRows = useMemo((): MenuRow[] => {
     const readOnly = api.toolControl === "agent" || api.toolControl === "locked";
     const agent = api.toolControl === "agent";
     if (api.agentSurface) {
-      const surfaceRows = agentSurfaceMcpRows(api.agentSurface, api.trialCommands ? agentToolDisclosure : undefined);
+      const surfaceRows = agentSurfaceMcpRows(api.agentSurface);
       return surfaceRows.length
         ? surfaceRows
         : [{ id: "mcp-none", label: "No MCP servers", value: "This agent", activate: () => {} }];
@@ -1403,7 +1367,7 @@ export function EmbedComposerMenu({
       });
     }
     return rows;
-  }, [agentToolDisclosure, api, mcpConfigs, toolRows]);
+  }, [api, mcpConfigs, toolRows]);
 
   const mcpSuggestions = useMemo(
     () => (mcpDraft.source === "session" ? wellKnownMcpSuggestions(mcpDraft.id) : []),
@@ -2302,7 +2266,7 @@ export function EmbedComposerMenu({
                     value={row.value}
                     detail={row.detail}
                     detailId={`${menuDescBase}-desc-${index}`}
-                    alwaysShowDetail={row.showDetail}
+                    plain={row.plain}
                     selected={index === cursor}
                     checked={row.checked}
                     checkbox={typeof row.checked === "boolean" && (view === "main" || view === "tools")}

@@ -33,14 +33,10 @@ describe("agent surface menu rows", () => {
     expect(agentSurfaceMcpRows(WEBSITE)).toEqual([]);
   });
 
-  it("shows one description placeholder when disclosing a built-in without a description", () => {
-    const rows = agentSurfaceToolRows(WEBSITE, {
-      expanded: new Set(["agent-tools::azure_ai_search::0"]),
-      toggle: () => {},
-    });
-    expect(rows.map(({ label, heading }) => ({ label, heading }))).toEqual([
-      { label: "azure_ai_search", heading: undefined },
-      { label: "No description reported", heading: true },
+  it("renders a built-in without a description as a single plain row with no placeholder", () => {
+    const rows = agentSurfaceToolRows(WEBSITE);
+    expect(rows.map(({ label, plain, detail, expanded }) => ({ label, plain, detail, expanded }))).toEqual([
+      { label: "azure_ai_search", plain: true, detail: undefined, expanded: undefined },
     ]);
   });
 

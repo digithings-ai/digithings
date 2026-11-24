@@ -92,6 +92,10 @@ type ComposerMenuRowProps = Omit<ComponentPropsWithoutRef<"button">, "children" 
   detail?: string;
   detailId?: string;
   alwaysShowDetail?: boolean;
+  /** Controlled description visibility (e.g. hover/focus-only tool rows). */
+  detailVisible?: boolean;
+  /** Read-only plain row: renders a non-button menuitem with no expand affordance. */
+  plain?: boolean;
   selected?: boolean;
   checked?: boolean;
   checkbox?: boolean;
@@ -103,65 +107,98 @@ type ComposerMenuRowProps = Omit<ComponentPropsWithoutRef<"button">, "children" 
 };
 
 export function ComposerMenuRow({
-  label, value, detail, detailId, alwaysShowDetail, selected, checked, checkbox, exclusive,
+  label, value, detail, detailId, alwaysShowDetail, detailVisible, plain, selected, checked, checkbox, exclusive,
   expanded, showToggleMark, monospace, branch, ...button
 }: ComposerMenuRowProps) {
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
-  const showDetail = detail && (selected || alwaysShowDetail);
+  const showDetail = Boolean(
+    detail && (detailVisible !== undefined ? detailVisible : selected || alwaysShowDetail),
+  );
   const mark = checked && (exclusive || showToggleMark);
+  const inner = (
+    <>
+      {branch ? (
+        <span
+          data-slot="tools-tree-branch"
+          className="text-ink-mute shrink-0 ps-3 font-mono whitespace-pre"
+          aria-hidden
+        >
+          {branch}
+        </span>
+      ) : null}
+      <span className={`min-w-0 flex-1 font-medium break-words [overflow-wrap:anywhere]${monospace ? " font-mono" : ""}`}>
+        {label}
+      </span>
+      {value || mark || expanded !== undefined ? (
+        <span
+          data-slot="palette-value"
+          className="text-ink-mute ml-auto flex min-w-0 max-w-[45%] items-center justify-end gap-2 truncate text-right text-xs"
+        >
+          {value ? <span className="truncate">{value}</span> : null}
+          {expanded !== undefined ? <span aria-hidden>{expanded ? "▾" : "▸"}</span> : null}
+          {mark ? (
+            <span data-slot="dropdown-menu-radio-item-indicator" className="inline-flex shrink-0">
+              <span className="aui-menu-mark inline-flex shrink-0" aria-hidden>
+                {[0, 1, 0, 1, 1, 1, 0, 1, 0].map((on, cell) => (
+                  <span key={cell} className={on ? "aui-menu-mark-cell is-on" : "aui-menu-mark-cell"} />
+                ))}
+              </span>
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+    </>
+  );
   return (
     <div className="flex flex-col">
-      <button
-        {...button}
-        type="button"
-        role={checkbox ? "menuitemcheckbox" : exclusive ? "menuitemradio" : "menuitem"}
-        aria-checked={checked}
-        aria-expanded={expanded}
-        aria-describedby={showDetail ? detailId : undefined}
-        data-cursor={selected ? "true" : undefined}
-        data-slot="composer-menu-row"
-        className="flex w-full cursor-pointer items-center gap-2 px-2 py-1 text-start text-sm outline-none"
-        ref={ref}
-      >
-        {branch ? (
-          <span
-            data-slot="tools-tree-branch"
-            className="text-ink-mute shrink-0 ps-3 font-mono whitespace-pre"
-            aria-hidden
-          >
-            {branch}
-          </span>
-        ) : null}
-        <span className={`min-w-0 flex-1 font-medium break-words [overflow-wrap:anywhere]${monospace ? " font-mono" : ""}`}>
-          {label}
-        </span>
-        {value || mark || expanded !== undefined ? (
-          <span
-            data-slot="palette-value"
-            className="text-ink-mute ml-auto flex min-w-0 max-w-[45%] items-center justify-end gap-2 truncate text-right text-xs"
-          >
-            {value ? <span className="truncate">{value}</span> : null}
-            {expanded !== undefined ? <span aria-hidden>{expanded ? "▾" : "▸"}</span> : null}
-            {mark ? (
-              <span data-slot="dropdown-menu-radio-item-indicator" className="inline-flex shrink-0">
-                <span className="aui-menu-mark inline-flex shrink-0" aria-hidden>
-                  {[0, 1, 0, 1, 1, 1, 0, 1, 0].map((on, cell) => (
-                    <span key={cell} className={on ? "aui-menu-mark-cell is-on" : "aui-menu-mark-cell"} />
-                  ))}
-                </span>
-              </span>
-            ) : null}
-          </span>
-        ) : null}
-      </button>
+      {plain ? (
+        <div
+          id={button.id}
+          role="menuitem"
+          tabIndex={button.tabIndex ?? -1}
+          aria-label={button["aria-label"]}
+          aria-selected={button["aria-selected"]}
+          aria-describedby={showDetail ? detailId : undefined}
+          data-cursor={selected ? "true" : undefined}
+          data-plain-row="true"
+          data-slot="composer-menu-row"
+          className="flex w-full items-center gap-2 px-2 py-1 text-start text-sm outline-none"
+          onMouseEnter={button.onMouseEnter as ComponentPropsWithoutRef<"div">["onMouseEnter"]}
+          onMouseLeave={button.onMouseLeave as ComponentPropsWithoutRef<"div">["onMouseLeave"]}
+          onMouseMove={button.onMouseMove as ComponentPropsWithoutRef<"div">["onMouseMove"]}
+          onPointerDown={button.onPointerDown as ComponentPropsWithoutRef<"div">["onPointerDown"]}
+          onClick={button.onClick as ComponentPropsWithoutRef<"div">["onClick"]}
+          onFocus={button.onFocus as ComponentPropsWithoutRef<"div">["onFocus"]}
+          onBlur={button.onBlur as ComponentPropsWithoutRef<"div">["onBlur"]}
+          onKeyDown={button.onKeyDown as ComponentPropsWithoutRef<"div">["onKeyDown"]}
+          ref={ref as RefObject<HTMLDivElement>}
+        >
+          {inner}
+        </div>
+      ) : (
+        <button
+          {...button}
+          type="button"
+          role={checkbox ? "menuitemcheckbox" : exclusive ? "menuitemradio" : "menuitem"}
+          aria-checked={checked}
+          aria-expanded={expanded}
+          aria-describedby={showDetail ? detailId : undefined}
+          data-cursor={selected ? "true" : undefined}
+          data-slot="composer-menu-row"
+          className="flex w-full cursor-pointer items-center gap-2 px-2 py-1 text-start text-sm outline-none"
+          ref={ref as RefObject<HTMLButtonElement>}
+        >
+          {inner}
+        </button>
+      )}
       {showDetail ? (
         <p
           id={detailId}
           data-slot="palette-detail"
-          className={`text-ink-mute px-2 pb-1 text-xs leading-tight ${alwaysShowDetail ? "break-words" : "truncate"}`}
+          className={`text-ink-mute px-2 pb-1 text-xs leading-tight ${alwaysShowDetail || detailVisible !== undefined ? "break-words" : "truncate"}`}
         >
           {detail}
         </p>
@@ -205,9 +242,12 @@ function MenuScrollbar({ targetRef }: { targetRef: RefObject<HTMLDivElement | nu
     el.addEventListener("scroll", update, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
     observer?.observe(el);
+    const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(update);
+    mutations?.observe(el, { childList: true, subtree: true });
     return () => {
       el.removeEventListener("scroll", update);
       observer?.disconnect();
+      mutations?.disconnect();
     };
   }, [targetRef]);
 
