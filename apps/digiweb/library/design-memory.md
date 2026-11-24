@@ -23,10 +23,10 @@ Stats: 56 resources mapped · 27 in the core stack, all free · 2 connected unpa
    custom sans is not a type match: take its layout, density and motion, never
    its family. `tokens.css` aliases `--font-sans` to the mono stack; there is no
    second face on any surface.
-3. **Ports carry their notice.** The mechanism is under DECISION (one
-   `THIRD_PARTY_NOTICES` in the `@digithings-ai/ui` tarball plus a header on each
-   ported file). Do not port third-party source until it is answered; our own
-   code needs no per-file header.
+3. **Ports carry one notice file, in the package.** Decided 2026-11-24: if
+   third-party MIT code is ever ported, it gets **one `THIRD_PARTY_NOTICES`
+   shipped inside the published package** (`@digithings-ai/ui`'s tarball, via
+   its `files` list). **No per-file headers.** Our own code needs neither.
 
 ## Core stack (free first) — what to reach for by job
 1. **Brand source of truth:** our own DESIGN.md (google-labs-code format) + taste.md, built from the Linear, Vercel, x.ai and OpenCode DESIGN.md files in awesome-design-md + the brand kit. (This `library/` directory is that file tree.)
@@ -68,12 +68,12 @@ Recorded on digithings#342 as a reference (Chris reaffirmed 2026-11-24): Vercel'
 https://www.fluidfunctionalism.com/ · https://github.com/mickadesign/fluid-functionalism · Micka Touillaud (@micka_design)
 Full note: [`refs/fluidfunctionalism.md`](refs/fluidfunctionalism.md). The 14 screenshots are not committed; §7 of that note records the capture command and where the captures live.
 
-- **Licence: MIT**, Copyright (c) 2026 Micka Touillaud — read from the GitHub API and the raw `LICENSE`, not site copy (the site states none). **Direct porting and commercial use are permitted.** The condition: the copyright + permission notice must ship in copies and substantial portions, i.e. a `NOTICE`/third-party file **inside the published `@digithings-ai/ui` tarball** plus a header on ported files. Our "root LICENSE is enough, no per-file headers" rule covers our own Apache-2.0 code and does not cover third-party MIT source — decided before anyone ports, not after.
-- **Fit:** Tailwind v4 (same), Base UI flavour (ours is Base UI first — take the `base/` flavour), `motion` v12 (same library, springs vs our durations). **Type is not a fit:** their body face is Inter with an `opsz` axis; ours is Geist Mono alone (`--font-sans` aliases the mono stack). Take their layout and motion, not their family — and note that on a monospaced face a weight change cannot reflow, so the `opsz` trick they need is unnecessary here.
-- **Do not install it with the shadcn CLI.** `--overwrite` replaces same-named files and our `button`, `dialog`, `select`, `tabs` + 8 more are same-named. Port by reading source. (Hard rule 1 above; the checklist enforces it.)
-- **Worth more than the ten components is the system:** the fluid-hover primitive (one highlight element springing between rows, `nearest` so gaps never go dark — we have no equivalent), an 8-level surface ladder against our 2, a 36/28 size ladder against none, and reflow-free weight animation that needs only `opsz`.
-- Ten components mapped to named gaps: Sidebar, ColorPicker, Calendar, DatePicker, Combobox, Banner, DataTable, InputGroup, AskUserQuestions, Accordion — highest value Sidebar / ColorPicker / Calendar+DatePicker.
-- **Reference only. No UI change, no dependency, no CLI run, nothing touched in `packages/ui`** without a DECISION.
+- **Licence: MIT**, Copyright (c) 2026 Micka Touillaud — read from the GitHub API and the raw `LICENSE`, not site copy (the site states none). Porting and commercial use would have been permitted; the condition would be one notice inside the published package (hard rule 3). **Declined — see Status.**
+- **Status: REFERENCE ONLY — Chris decided 2026-11-24.** No port, no dependency, no CLI run, no copy of its source into `@digithings-ai/ui`. It stays in this index for its write-up and the 14 screenshots. §4 of [`refs/fluidfunctionalism.md`](refs/fluidfunctionalism.md) is a map of our own gaps, not a shopping list.
+- **What matches, for the record:** Tailwind v4, a Base UI flavour with the same primitives, `motion` v12. **Type does not:** their body face is Inter with an `opsz` axis, ours is Geist Mono alone. Nothing is taken either way — this is why the source was worth reading.
+- **The system is the finding, not the components:** the fluid-hover primitive (one highlight element springing between rows, `nearest` so gaps never go dark — we have no equivalent), an 8-level surface ladder against our 2, a 36/28 size ladder against none, and reflow-free weight animation that they buy with `opsz` and we get free from monospace.
+- Ten components map onto named gaps: Sidebar, ColorPicker, Calendar, DatePicker, Combobox, Banner, DataTable, InputGroup, AskUserQuestions, Accordion — highest value Sidebar / ColorPicker / Calendar+DatePicker. A gap list for our own decisions, not a queue of ports.
+- **Nothing here authorises a UI change, a dependency, a CLI run or a `packages/ui` edit.**
 
 ## C. Vercel Board UI — DigiDev may build on it
 Recorded as a DigiDev build-on candidate (Chris's steer), with what I could verify:
@@ -110,7 +110,7 @@ All licences read from the npm registry or the repository on **2026-11-24**. Re-
 | **Lucide** 1.78.0 | Default icon set | ISC · DEP | free | `lucide-react` |
 | **Geist / Geist Mono** 1.9.2 | Our type. **The font** is a source; Vercel's design language is a *reference* | OFL (font) · DEP · Vercel DESIGN.md · INSP | free | `geist` package or the OFL files |
 | **design.how — Sodium theme** | Infrastructure/data surfaces: log viewer, code window, JSON view, tool-call rows, run progress — closest public match to our look | MIT (repo) · PORT | free | github.com/arla6ka/design.how; copy theme + skills; **replace its `taste.md` with ours** |
-| **fluidfunctionalism** | Motion-rich list/menu/calendar/picker surfaces; the fluid-hover primitive; 8-level surface ladder | MIT · PORT — **notice must ship inside our tarball** | free | registry `/r/<name>.json`, `/r/base/<name>.json` for Base UI. Note: `refs/fluidfunctionalism.md` |
+| **fluidfunctionalism** | Motion-rich list/menu/calendar/picker surfaces; the fluid-hover primitive; 8-level surface ladder | MIT · **REFERENCE ONLY** (2026-11-24) — no port, no dependency, no CLI | free | **not a source.** Read the write-up: `refs/fluidfunctionalism.md`; the index entry exists so the gap analysis stays findable |
 | **21st.dev** | Marketing blocks, hero sections, breadth of one-off components | **VERIFY** — marketplace, no blanket licence | free 2/day · $6/mo | copy the component, pin its source URL in `lock.md` |
 | **Vercel UI SDK** `@ui-sdk/core` 0.1.0-beta.16 | Behaviour primitives for components no library ships (transfer list, bespoke pickers); agent-operable UI | Apache-2.0 · DEP | free (beta) | dependency; beta — pin the version |
 | **Vercel Board** `@vercel/board` 0.56.1 | Agent coordination: boards, channels, threads, tasks; ships `@vercel/board/inspect` | Apache-2.0 · DEP | free (Experimental) | dependency; see §C above for the "which Board" caveat |
