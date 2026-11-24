@@ -51,9 +51,12 @@ const nextConfig: NextConfig = {
   output: "standalone",
   // sharp/libvips is an optional dependency of next, and the prebuilt
   // `@img/sharp-libvips-*` binaries bundle imagequant (GPL-3.0-or-later,
-  // digithings#96). Nothing in this app uses next/image and the image build
-  // installs with --omit=optional, so the optimiser must never be reached:
-  // fail closed rather than pull a GPL libvips into a shipped artifact.
+  // digithings#96). Nothing in this app uses next/image, so the optimiser must
+  // never be reached: fail closed rather than pull a GPL libvips into a shipped
+  // artifact. `unoptimized` is not enough on its own — npm ci installs next's
+  // optionalDependencies, so the Dockerfile deletes sharp and @img/sharp-* from
+  // the standalone tree before the runner stage copies it (measured in
+  // digithings#244).
   images: { unoptimized: true },
   // Separate `next dev` lock when previewing a second config (e.g. a baked skin YAML)
   // without stopping the dogfood server on :3005.

@@ -41,10 +41,20 @@ COPY tsconfig.base.json ./tsconfig.base.json
 # BYOK provider pins are imported from the repo-root config (#5020).
 COPY config/byok-providers.json ./config/byok-providers.json
 # Same bake as infra/docker/Dockerfile.digichat-cloudflare: health version matches package.json.
+# sharp is an optionalDependency of next, not a dependency of this app, so the
+# standalone trace carries it whatever apps/digichat/package.json says. Nothing
+# here loads the image optimiser (next.config.ts sets images.unoptimized and
+# tests/scripts/test_no_next_image.py keeps next/image out of compiled source),
+# and the prebuilt @img/sharp-libvips-* binaries bundle imagequant under
+# GPL-3.0-or-later (digithings#96, #244), so the module is deleted from the
+# standalone tree here — in the builder, before the runner COPY — because a
+# delete in the runner stage would still leave the binaries in a shipped layer.
 ARG DIGICHAT_VERSION
 RUN VERSION="${DIGICHAT_VERSION:-$(node -p "require('./apps/digichat/package.json').version")}" \
  && printf '%s' "$VERSION" > /tmp/digichat-version \
- && DIGICHAT_VERSION="$VERSION" npm run build --workspace apps/digichat
+ && DIGICHAT_VERSION="$VERSION" npm run build --workspace apps/digichat \
+ && rm -rf apps/digichat/.next/standalone/node_modules/sharp \
+           apps/digichat/.next/standalone/node_modules/@img/sharp-*
 
 FROM node:22-alpine AS runner
 WORKDIR /app
