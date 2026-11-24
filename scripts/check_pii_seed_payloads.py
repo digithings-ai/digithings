@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Refuse a commit that adds a seed payload carrying unmasked customer PII.
 
-The hole this fills: `scripts/secrets_audit.py` audits *secret names*, and
-`scripts/check_example_credentials.py` catches credential-shaped values in
-`.example`/`.template` files. Neither one looks at a data payload. On 2026-10-02
+The hole this fills: `scripts/check_example_credentials.py` catches
+credential-shaped values in `.example`/`.template` files, and the gitleaks job
+catches secrets. Neither one looks at a data payload. On 2026-10-02
 (#4987) `apps/digithings-stack-cloudflare/container/seed/tenantb_tickets.jsonl`
 landed on `main` carrying 791 rows that quote a customer email address, 86
 distinct customer display names and 372 internal staff-only notes, in a

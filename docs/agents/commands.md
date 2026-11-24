@@ -13,7 +13,6 @@ ruff check .            # lint standard; green at develop
 ruff format <paths>     # format only what you changed — `ruff format .` rewrites ~204 untouched files (#408)
 make stack-local        # the backend, host-native, no Docker
 make agents-init        # regenerate the agent surface from agents/sources/
-make hooks-install      # install the pre-push branch-name hook
 ```
 
 ## Services and ports

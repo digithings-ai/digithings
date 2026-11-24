@@ -65,8 +65,12 @@ paths = [
   # (file absent at HEAD, present in history). It carries the same three real
   # free-tier data-API keys (FRED / CoinGecko / Alpha Vantage) as the live path
   # below; the owner confirmed those keys dead/rotated (2026-06-18). Kept so a
-  # full-history scan (`make secrets-scan`) does not re-report the nine findings
-  # the base config already suppressed. NOT a generic fixture.
+  # full-history scan does not re-report the nine findings the base config
+  # already suppressed. The only full-history runs are a bare `gitleaks detect`:
+  # a push to `main`, or a workflow_dispatch of `.github/workflows/public-ci.yml`
+  # (`develop` runs the light workflow, which has no gitleaks job). `make
+  # secrets-scan` passes `--log-opts` and walks `BASE..HEAD`, so it never
+  # reaches this path. NOT a generic fixture.
   '''^apps/digiquant-atlas/config/mcp\.secrets\.env\.example$''',
 
   # digithings-mcp research example template: three real free-tier data-API keys

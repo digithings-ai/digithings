@@ -475,43 +475,8 @@ def main() -> int:
         path.write_text(content, encoding="utf-8")
         print(f"  wrote  {path.relative_to(REPO_ROOT)}")
 
-    _install_git_hooks()
-
     print(f"\nagents-init: OK — {len(outputs)} files generated from agents.yml + agents/sources/ (profile: {profile})")
     return 0
-
-
-def _install_git_hooks() -> None:
-    """Install the pre-push hook via scripts/install-hooks.sh.
-
-    Git hooks aren't tracked; this keeps every developer's clone consistent with
-    the policy in scripts/hooks/. The installer is shared with `make
-    hooks-install` rather than reimplemented here, because this ran on every
-    `make agents-init` and quietly copied whatever branch the working tree had
-    checked out — into a hooks dir that every linked worktree shares, so the
-    worktree that ran it last set the hook policy for all of them.
-
-    Deliberately non-fatal: this is a side effect of a generator, and a clone
-    that cannot reach origin/develop should still be able to regenerate the
-    agent surface. But it warns loudly instead of failing silently.
-    """
-    import subprocess
-
-    script = REPO_ROOT / "scripts" / "install-hooks.sh"
-    if not script.exists():
-        print(f"  WARNING: pre-push hook not installed — {script} is missing.")
-        return
-    result = subprocess.run(
-        ["bash", str(script)],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-    )
-    if result.returncode != 0:
-        print(f"  WARNING: pre-push hook not installed — {result.stderr.strip()}")
-        return
-    for line in result.stdout.strip().splitlines():
-        print(f"  {line}")
 
 
 if __name__ == "__main__":

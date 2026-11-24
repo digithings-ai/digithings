@@ -13,7 +13,6 @@ If you're a Claude Code session picking this up fresh, the later sections are th
 git clone https://github.com/digithings-ai/digithings
 cd digithings
 make agents-init         # regenerates .claude/, .cursor/rules, .github/copilot-instructions.md from agents.yml
-make hooks-install       # installs the pre-push guardrails from origin/develop
 gh auth login            # GitHub CLI — required for make pr and issue workflow
 ```
 
@@ -187,7 +186,6 @@ make pr                             # open PR with template
 make doc-check                      # validate internal markdown links
 make openapi-digigraph              # regenerate OpenAPI schema
 make agents-init                    # regenerate .claude/, cursor, copilot from agents.yml
-make hooks-install                  # (re)install pre-push hook
 make clean-imports [APPLY=1]        # remove unused imports
 make find-stale                     # find stale branches / artifacts
 ```
