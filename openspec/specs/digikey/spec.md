@@ -17,17 +17,23 @@
 - RS256 only — symmetric algorithms (HS256 etc.) are forbidden
 - API keys are hashed before storage; plaintext never persists
 - Scopes are always validated server-side — never trust client-supplied scope claims
-- `/healthz` and `/openapi.json` are auth-exempt
+- `/health`, `/healthz`, `/metrics`, `/docs`, `/redoc` and `/openapi.json` are auth-exempt (the `_PUBLIC_PATHS` set in `service_middleware.py`)
 
 ## Public API
+
+Method and path are authoritative in [`docs/openapi/digikey.json`](../../../docs/openapi/digikey.json); this table is the readable index of it.
 
 | Method | Path | Description |
 |--------|------|-------------|
 | GET | `/.well-known/jwks.json` | Public key set |
+| GET | `/health` | Legacy health check (auth-exempt) |
+| GET | `/healthz` | Liveness probe (auth-exempt) |
 | POST | `/v1/oauth/token` | Issue JWT (grant_type: api_key or bff_session) |
 | POST | `/v1/admin/keys` | Create scoped API key (admin) |
 | POST | `/v1/admin/keys/{key_id}/revoke` | Revoke API key (admin) |
-| GET | `/healthz` | Liveness probe |
+| POST | `/v1/admin/bff-sessions/revoke` | Revoke BFF sessions for a subject (admin) |
+| POST | `/v1/admin/licenses/{license_id}/revoke` | Revoke customer license (admin) |
+| POST | `/v1/licenses/heartbeat` | Customer license heartbeat (four-state allowlist read) |
 
 ## Shared Middleware
 
