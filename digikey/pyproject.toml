@@ -44,6 +44,12 @@ dev = ["pytest>=8,<10", "ruff>=0.16,<0.17", "mypy>=2,<3"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+# The D1 store opens this beside d1_store.py (`Path(__file__).with_name`), so
+# without the declaration a wheel installs with no schema and cannot initialise.
+# Same shape as digivault, which ships its *.sql the same way.
+"digikey.store" = ["d1_schema.sql"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
