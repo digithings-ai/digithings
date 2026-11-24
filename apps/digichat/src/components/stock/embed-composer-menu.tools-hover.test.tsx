@@ -282,7 +282,7 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
     expect(builtin.getAttribute("aria-describedby")).toBeNull();
   });
 
-  it("does not toggle description on desktop click, but toggles on touch tap when hover is none", async () => {
+  it("does not stick open on desktop click + mouse leave, and toggles on/off on touch tap even while focused", async () => {
     const user = userEvent.setup();
     const api = prefs({
       toolControl: "agent",
@@ -296,21 +296,36 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
     );
 
     const fnRow = screen.getByRole("menuitem", { name: /search_content/ });
-    // Desktop click (after mouse leaves) does not stick description open
+
+    // Realistic desktop hover -> pointerDown -> focus -> click -> mouseLeave sequence:
+    // the button retains DOM focus after click, yet leaving must close the description.
+    fireEvent.mouseEnter(fnRow);
+    expect(screen.getByText("Search indexed files across connectors.")).toBeTruthy();
     fireEvent.pointerDown(fnRow, { pointerType: "mouse" });
+    fnRow.focus();
     fireEvent.click(fnRow);
+    expect(document.activeElement).toBe(fnRow);
+    fireEvent.mouseLeave(fnRow);
+    expect(document.activeElement).toBe(fnRow);
     expect(screen.queryByText("Search indexed files across connectors.")).toBeNull();
 
-    // Touch tap toggles description on and off
+    // Realistic touch tap sequence (pointerDown touch + compatibility mouseEnter + focus + click):
+    // first tap opens; second tap closes even while the button stays focused.
     fireEvent.pointerDown(fnRow, { pointerType: "touch" });
+    fireEvent.mouseEnter(fnRow);
+    fnRow.focus();
     fireEvent.click(fnRow);
+    expect(document.activeElement).toBe(fnRow);
     expect(screen.getByText("Search indexed files across connectors.")).toBeTruthy();
 
     fireEvent.pointerDown(fnRow, { pointerType: "touch" });
+    fireEvent.mouseEnter(fnRow);
+    fnRow.focus();
     fireEvent.click(fnRow);
+    expect(document.activeElement).toBe(fnRow);
     expect(screen.queryByText("Search indexed files across connectors.")).toBeNull();
 
-    // Also works under matchMedia('(hover: none)')
+    // Media-query (hover: none) branch: opens on first tap and closes on second tap while focused.
     vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
       matches: query === "(hover: none)",
       media: query,
@@ -322,7 +337,12 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
       dispatchEvent: vi.fn(),
     }));
     await user.click(fnRow);
+    expect(document.activeElement).toBe(fnRow);
     expect(screen.getByText("Search indexed files across connectors.")).toBeTruthy();
+
+    await user.click(fnRow);
+    expect(document.activeElement).toBe(fnRow);
+    expect(screen.queryByText("Search indexed files across connectors.")).toBeNull();
   });
 
   it("keeps arrow navigation, Left back, and Escape close working with focusable description rows", async () => {

@@ -674,6 +674,7 @@ export function EmbedComposerMenu({
   // value has to subscribe or it stays stale after a toggle.
   const privateOn = useSyncExternalStore(subscribePrivateMode, isPrivateMode, () => false);
   const rowPointer = useRef("");
+  const lastInputModality = useRef<"keyboard" | "pointer">("keyboard");
   const lastPointerPos = useRef<{ x: number; y: number } | null>(null);
   const ignoreHover = useRef(false);
   const openKey = `${kind}\0${providerSeed ?? ""}\0${mcpSeed ?? ""}`;
@@ -1744,8 +1745,22 @@ export function EmbedComposerMenu({
       lastPointerPos.current = { x: event.clientX, y: event.clientY };
       ignoreHover.current = false;
     };
+    const onPointerDownWindow = () => {
+      lastInputModality.current = "pointer";
+    };
+    const onKeyDownModality = () => {
+      lastInputModality.current = "keyboard";
+    };
     window.addEventListener("mousemove", onPointerMove, { passive: true });
-    return () => window.removeEventListener("mousemove", onPointerMove);
+    window.addEventListener("pointerdown", onPointerDownWindow, { capture: true, passive: true });
+    window.addEventListener("mousedown", onPointerDownWindow, { capture: true, passive: true });
+    window.addEventListener("keydown", onKeyDownModality, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("mousemove", onPointerMove);
+      window.removeEventListener("pointerdown", onPointerDownWindow, true);
+      window.removeEventListener("mousedown", onPointerDownWindow, true);
+      window.removeEventListener("keydown", onKeyDownModality, true);
+    };
   }, []);
 
   const move = useCallback(
@@ -2369,7 +2384,9 @@ export function EmbedComposerMenu({
                 const isTouchOnly = () =>
                   typeof window !== "undefined" &&
                   typeof window.matchMedia === "function" &&
-                  window.matchMedia("(hover: none)").matches;
+                  (window.matchMedia("(hover: none)").matches ||
+                    window.matchMedia("(pointer: coarse)").matches);
+                const isTouchSequence = () => rowPointer.current === "touch" || isTouchOnly();
                 return (
                   <ComposerMenuRow
                     key={row.id}
@@ -2409,7 +2426,7 @@ export function EmbedComposerMenu({
                       }
                       if (!api.trialCommands) echoArmed.current = true;
                       setCursor(index);
-                      if (row.hoverDetail) setHoveredDetailId(row.id);
+                      if (row.hoverDetail && !isTouchSequence()) setHoveredDetailId(row.id);
                     }}
                     onMouseLeave={() => {
                       if (row.hoverDetail) {
@@ -2418,7 +2435,7 @@ export function EmbedComposerMenu({
                     }}
                     onFocus={(event) => {
                       setCursor(index);
-                      if (row.hoverDetail) {
+                      if (row.hoverDetail && lastInputModality.current === "keyboard") {
                         setFocusedDetailId(row.id);
                         event.currentTarget.scrollIntoView?.({ block: "nearest" });
                       }
@@ -2430,10 +2447,17 @@ export function EmbedComposerMenu({
                     }}
                     onPointerDown={(event) => {
                       rowPointer.current = event.pointerType;
+                      lastInputModality.current = "pointer";
+                      if (row.hoverDetail) {
+                        setFocusedDetailId(null);
+                        if (event.pointerType === "touch" || isTouchOnly()) {
+                          setHoveredDetailId(null);
+                        }
+                      }
                     }}
                     onClick={() => {
                       if (row.hoverDetail) {
-                        if (rowPointer.current === "touch" || isTouchOnly()) {
+                        if (isTouchSequence()) {
                           setTouchDetailId((cur) => (cur === row.id ? null : row.id));
                         }
                         return;
