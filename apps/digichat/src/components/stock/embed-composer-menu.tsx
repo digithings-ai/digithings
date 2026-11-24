@@ -112,6 +112,8 @@ export type ComposerMenuKind =
   | "density"
   | "theme"
   | "thinking"
+  | "toolbar"
+  | "scrollbar"
   | "provider"
   | "help"
   | "export";
@@ -126,6 +128,8 @@ type MenuView =
   | "density"
   | "theme"
   | "thinking"
+  | "toolbar"
+  | "scrollbar"
   | "tools"
   | "mcp"
   | "mcp-edit"
@@ -327,6 +331,8 @@ const MENU_PARENT: Record<MenuView, MenuView | null> = {
   density: "main",
   theme: "main",
   thinking: "main",
+  toolbar: "main",
+  scrollbar: "main",
   tools: "main",
   mcp: "main",
   "mcp-edit": "mcp",
@@ -347,6 +353,8 @@ const PANE_BACK_TOKEN: Partial<Record<MenuView, string>> = {
   density: "/density",
   theme: "/theme",
   thinking: "/thinking",
+  toolbar: "/toolbar",
+  scrollbar: "/scrollbar",
   tools: "/tools",
   mcp: "/mcp",
   provider: "/provider",
@@ -468,6 +476,8 @@ function initialView(kind: ComposerMenuKind): MenuView {
   if (kind === "density") return "density";
   if (kind === "theme") return "theme";
   if (kind === "thinking") return "thinking";
+  if (kind === "toolbar") return "toolbar";
+  if (kind === "scrollbar") return "scrollbar";
   if (kind === "tools") return "tools";
   if (kind === "mcp") return "mcp";
   if (kind === "provider") return "provider";
@@ -792,6 +802,8 @@ export function EmbedComposerMenu({
       density: "density",
       theme: "theme",
       thinking: "thinking",
+      toolbar: "toolbar",
+      scrollbar: "scrollbar",
       effort: "effort",
       "search-engine": "search-engine",
       byok: "provider",
@@ -807,8 +819,6 @@ export function EmbedComposerMenu({
           const node = NODE_BY_ID[command.id];
           const prefs = committedChatPrefs(api);
           const checks: Record<string, boolean | undefined> = {
-            toolbar: prefs.toolbar,
-            scrollbar: prefs.scrollbars === "always",
             private: privateOn,
           };
           const checked = api.trialCommands ? checks[command.id] : undefined;
@@ -1151,6 +1161,72 @@ export function EmbedComposerMenu({
           api.setThinking(id);
         },
       })),
+    [api],
+  );
+
+  const toolbarRows = useMemo(
+    (): MenuRow[] => [
+      {
+        id: "on",
+        label: slashName("on"),
+        value: "Show composer toolbar",
+        checked: committedChatPrefs(api).toolbar === true,
+        exclusive: true,
+        insert: optionDraft("/toolbar", "on"),
+        token: "on",
+        commits: true,
+        activate: () => {
+          api.setToolbar(true);
+        },
+      },
+      {
+        id: "off",
+        label: slashName("off"),
+        value: "Hide composer toolbar",
+        checked: committedChatPrefs(api).toolbar === false,
+        exclusive: true,
+        insert: optionDraft("/toolbar", "off"),
+        token: "off",
+        commits: true,
+        activate: () => {
+          api.setToolbar(false);
+        },
+      },
+    ],
+    [api],
+  );
+
+  const scrollbarRows = useMemo(
+    (): MenuRow[] => [
+      {
+        id: "always",
+        label: slashName("always"),
+        value: "Always visible",
+        checked: committedChatPrefs(api).scrollbars === "always",
+        exclusive: true,
+        insert: optionDraft("/scrollbar", "always"),
+        token: "always",
+        preview: { kind: "prefs", patch: { scrollbars: "always" } },
+        commits: true,
+        activate: () => {
+          api.setScrollbars("always");
+        },
+      },
+      {
+        id: "auto",
+        label: slashName("auto"),
+        value: "Show while scrolling",
+        checked: committedChatPrefs(api).scrollbars === "auto",
+        exclusive: true,
+        insert: optionDraft("/scrollbar", "auto"),
+        token: "auto",
+        preview: { kind: "prefs", patch: { scrollbars: "auto" } },
+        commits: true,
+        activate: () => {
+          api.setScrollbars("auto");
+        },
+      },
+    ],
     [api],
   );
 
@@ -1521,7 +1597,11 @@ export function EmbedComposerMenu({
               ? densityRows
               : view === "thinking"
               ? thinkingRows
-              : view === "theme"
+              : view === "toolbar"
+                ? toolbarRows
+                : view === "scrollbar"
+                  ? scrollbarRows
+                  : view === "theme"
                 ? themeRows
                 : view === "tools"
                     ? toolsRows
@@ -1571,10 +1651,14 @@ export function EmbedComposerMenu({
               ? "/density"
               : view === "theme"
               ? "/theme"
-              : view === "thinking"
-                ? "/thinking"
-                : view === "tools"
-                  ? "/tools"
+                : view === "thinking"
+                  ? "/thinking"
+                  : view === "toolbar"
+                    ? "/toolbar"
+                    : view === "scrollbar"
+                      ? "/scrollbar"
+                      : view === "tools"
+                        ? "/tools"
                   : view === "mcp" || view === "mcp-edit"
                     ? "/mcp"
                     : view === "provider" || view === "provider-key" || view === "provider-model"

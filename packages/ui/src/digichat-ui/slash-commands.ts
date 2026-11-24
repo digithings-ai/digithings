@@ -274,6 +274,7 @@ export const SLASH_COMMANDS: readonly SlashDef[] = [
     hint: "Show or hide the composer toolbar.",
     kind: "action",
     category: "setup",
+    pane: true,
   },
   {
     id: "scrollbar",
@@ -282,6 +283,7 @@ export const SLASH_COMMANDS: readonly SlashDef[] = [
     hint: "Show scrollbars always or while scrolling.",
     kind: "action",
     category: "setup",
+    pane: true,
   },
   {
     id: "artifacts",

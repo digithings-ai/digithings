@@ -191,6 +191,8 @@ export type StockComposerMenuKind =
   | "density"
   | "theme"
   | "thinking"
+  | "toolbar"
+  | "scrollbar"
   | "provider"
   | "help"
   | "export";
@@ -207,6 +209,8 @@ const STOCK_COMPOSER_MENU_KINDS: readonly StockComposerMenuKind[] = [
   "density",
   "theme",
   "thinking",
+  "toolbar",
+  "scrollbar",
   "provider",
   "help",
   "export",

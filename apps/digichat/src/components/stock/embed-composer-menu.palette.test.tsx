@@ -127,16 +127,19 @@ describe("composer palette sync", () => {
     expect(api.setComposerDraft).toHaveBeenCalledWith("/");
   });
 
-  it("toggles the trial scrollbar preference without closing the menu", async () => {
+  it("opens the /scrollbar submenu and selects auto without closing the menu", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
-    const api = prefs({ trialCommands: true });
+    const api = prefs({ trialCommands: true, paletteFromDraft: false });
     render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="settings" onClose={onClose} />
       </EmbedChatPrefsProvider>,
     );
-    await user.click(screen.getByRole("menuitemcheckbox", { name: /scrollbar/i }));
+    await user.click(screen.getByRole("menuitem", { name: /\/scrollbar/i }));
+    expect(api.setScrollbars).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu", { name: "/scrollbar" })).toBeTruthy();
+    await user.click(screen.getByRole("menuitemradio", { name: /\/auto/i }));
     expect(api.setScrollbars).toHaveBeenCalledWith("auto");
     expect(onClose).not.toHaveBeenCalled();
   });

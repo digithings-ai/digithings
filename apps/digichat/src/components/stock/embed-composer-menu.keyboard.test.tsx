@@ -249,18 +249,39 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     expect(draftValue()).toBe("/");
   });
 
-  it("ArrowRight on a toggle row flips it and keeps the menu open", async () => {
+  it("ArrowRight on /scrollbar and /toolbar enters their submenus; Enter picks a value (B2)", async () => {
     const user = userEvent.setup();
     const setScrollbars = vi.fn();
-    const { onClose } = trialHost("/", { setScrollbars });
-    const scrollbar = rowEls().findIndex((row) => /scrollbar/.test(row.textContent ?? ""));
+    const setToolbar = vi.fn();
+    const { onClose } = trialHost("/", { setScrollbars, setToolbar });
+
+    // /scrollbar opens submenu listing always / auto; no inline cycling
+    const scrollbar = rowEls().findIndex((row) => /\/scrollbar/.test(row.textContent ?? ""));
     expect(scrollbar).toBeGreaterThan(0);
     for (let i = 0; i < scrollbar; i++) await user.keyboard("{ArrowDown}");
     await user.keyboard("{ArrowRight}");
-    expect(setScrollbars).toHaveBeenCalledTimes(1);
+    expect(setScrollbars).not.toHaveBeenCalled();
+    expect(menuTitle()).toBe("/scrollbar");
+    expect(draftValue()).toBe("/scrollbar ");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(setScrollbars).toHaveBeenCalledWith("auto");
     expect(onClose).not.toHaveBeenCalled();
+
+    // Back to root, then /toolbar opens submenu listing on / off
+    await user.keyboard("{ArrowLeft}");
     expect(menuTitle()).toBe("Settings");
-    expect(cursorLabel()).toMatch(/scrollbar/);
+    const toolbar = rowEls().findIndex((row) => /\/toolbar/.test(row.textContent ?? ""));
+    expect(toolbar).toBeGreaterThan(0);
+    const startIdx = cursorIndex();
+    const steps = (toolbar - startIdx + rowEls().length) % rowEls().length;
+    for (let i = 0; i < steps; i++) await user.keyboard("{ArrowDown}");
+    await user.keyboard("{ArrowRight}");
+    expect(setToolbar).not.toHaveBeenCalled();
+    expect(menuTitle()).toBe("/toolbar");
+    expect(draftValue()).toBe("/toolbar ");
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(setToolbar).toHaveBeenCalledWith(false);
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("keeps aria roles on the cursor row: menu, menuitems, one data-cursor row", async () => {
@@ -368,17 +389,19 @@ describe("command menu closes completely and clears slash text (trial)", () => {
     expect(draftValue()).toBe("");
   });
 
-  it("a toggle keeps the menu open; the slash text goes when the menu finally closes", async () => {
+  it("picking a setting value in /toolbar keeps the menu open; Escape clears the slash text", async () => {
     const user = userEvent.setup();
     const setToolbar = vi.fn();
     const { onClose } = trialHost("/", { setToolbar });
-    const toolbar = rowEls().findIndex((row) => /toolbar/.test(row.textContent ?? ""));
+    const toolbar = rowEls().findIndex((row) => /\/toolbar/.test(row.textContent ?? ""));
     expect(toolbar).toBeGreaterThanOrEqual(0);
     for (let i = 0; i < toolbar; i++) await user.keyboard("{ArrowDown}");
     await user.keyboard("{Enter}");
-    expect(setToolbar).toHaveBeenCalledTimes(1);
+    expect(menuTitle()).toBe("/toolbar");
+    expect(setToolbar).not.toHaveBeenCalled();
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(setToolbar).toHaveBeenCalledWith(false);
     expect(onClose).not.toHaveBeenCalled();
-    expect(draftValue()).toBe("/");
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(draftValue()).toBe("");

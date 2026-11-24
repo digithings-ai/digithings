@@ -185,6 +185,14 @@ function paneStaysOpen(command: SlashDef, arg: string): boolean {
       return !raw;
     case "export":
       return !raw || !isExportFormat(raw);
+    case "toolbar": {
+      const v = raw.toLowerCase();
+      return !v || (v !== "on" && v !== "off");
+    }
+    case "scrollbar": {
+      const v = raw.toLowerCase();
+      return !v || (v !== "always" && v !== "auto");
+    }
     default:
       return true;
   }
@@ -491,12 +499,19 @@ export function executeSlashDef(def: SlashDef, arg: string, api: EmbedChatPrefsA
     case "settings":
       api.openSettings();
       return;
-    case "toolbar":
-      api.setToolbar(!(api.committedPrefs ?? api.prefs).toolbar);
+    case "toolbar": {
+      const v = arg.trim().toLowerCase();
+      if (v === "on") api.setToolbar(true);
+      else if (v === "off") api.setToolbar(false);
+      else api.setToolbar(!(api.committedPrefs ?? api.prefs).toolbar);
       return;
-    case "scrollbar":
-      api.setScrollbars((api.committedPrefs ?? api.prefs).scrollbars === "always" ? "auto" : "always");
+    }
+    case "scrollbar": {
+      const v = arg.trim().toLowerCase();
+      if (v === "always" || v === "auto") api.setScrollbars(v);
+      else api.setScrollbars((api.committedPrefs ?? api.prefs).scrollbars === "always" ? "auto" : "always");
       return;
+    }
     case "tools":
       api.openTools();
       return;
