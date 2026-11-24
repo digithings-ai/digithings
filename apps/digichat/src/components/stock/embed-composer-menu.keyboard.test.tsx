@@ -1,0 +1,439 @@
+// @vitest-environment happy-dom
+"use client";
+
+/**
+ * Keyboard + composer contract of the command menu (trial and stock hosts).
+ *
+ * The menu is driven by the composer text: a pane command plus a space is that
+ * pane, `/` is the root list. The harness below reproduces that loop with the
+ * same `paletteFrame`/`applyPaletteFrame` the skin uses, so a row that writes
+ * the composer really does move the menu, exactly as in the browser.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { EmbedComposerMenu, type ComposerMenuKind } from "./embed-composer-menu";
+import {
+  DEFAULT_EMBED_CHAT_PREFS,
+  EmbedChatPrefsProvider,
+  type EmbedChatPrefsApi,
+} from "@digithings-ai/ui/chat/stock";
+import {
+  applyPaletteFrame,
+  paletteFrame,
+  type PaletteKind,
+} from "@digithings-ai/ui/digichat-ui";
+
+function basePrefs(over: Partial<EmbedChatPrefsApi> = {}): EmbedChatPrefsApi {
+  return {
+    prefs: { ...DEFAULT_EMBED_CHAT_PREFS },
+    setWebSearch: vi.fn(),
+    setDigisearch: vi.fn(),
+    setVault: vi.fn(),
+    setExtraTool: vi.fn(),
+    extraToolOn: () => true,
+    setMcpConfig: vi.fn(),
+    removeMcpConfig: vi.fn(),
+    setLanguage: vi.fn(),
+    setView: vi.fn(),
+    setThinking: vi.fn(),
+    setModel: vi.fn(),
+    setEffort: vi.fn(),
+    setSearchEngine: vi.fn(),
+    setToolbar: vi.fn(),
+    setScrollbars: vi.fn(),
+    setDensity: vi.fn(),
+    setScroll: vi.fn(),
+    reset: vi.fn(),
+    tenantAllowsWeb: false,
+    showByok: false,
+    showModels: true,
+    hasDigisearch: false,
+    hasVault: false,
+    hasSessions: false,
+    hasArtifacts: false,
+    allowUserMcp: false,
+    allowAddMcp: false,
+    catalogTools: [],
+    mcpServers: [],
+    sessionKey: "t",
+    openSettings: vi.fn(),
+    openHelp: vi.fn(),
+    openTools: vi.fn(),
+    openMcp: vi.fn(),
+    openByok: vi.fn(),
+    openModels: vi.fn(),
+    openEffort: vi.fn(),
+    openSearchEngine: vi.fn(),
+    openView: vi.fn(),
+    openDensity: vi.fn(),
+    openThinking: vi.fn(),
+    openLanguage: vi.fn(),
+    openSessions: vi.fn(),
+    openArtifacts: vi.fn(),
+    newThread: vi.fn(),
+    compactThread: vi.fn(),
+    undo: vi.fn(),
+    redo: vi.fn(),
+    ...over,
+  };
+}
+
+function mountHost() {
+  const wrap = document.createElement("div");
+  wrap.setAttribute("data-thread-skin", "digichat");
+  wrap.innerHTML = `<div class="aui-composer-root"></div>`;
+  document.body.appendChild(wrap);
+}
+
+type Spies = Partial<EmbedChatPrefsApi> & { onClose: () => void };
+
+/**
+ * Composer text, palette sync and menu, wired the way `useSkinSlashPalette`
+ * and the prefs host wire them. `initialKind` is a button-opened menu.
+ */
+function Host({
+  trial,
+  initialDraft,
+  initialKind = null,
+  spies,
+}: {
+  trial: boolean;
+  initialDraft: string;
+  initialKind?: ComposerMenuKind | null;
+  spies: Spies;
+}) {
+  const [draft, setDraft] = useState(initialDraft);
+  const [kind, setKind] = useState<ComposerMenuKind | null>(initialKind);
+  const [query, setQuery] = useState("");
+  const [fromDraft, setFromDraft] = useState(false);
+  const prev = useRef<PaletteKind>("closed");
+  const { onClose, ...overrides } = spies;
+
+  useEffect(() => {
+    const frame = paletteFrame(draft);
+    const before = prev.current;
+    const next = applyPaletteFrame(before, frame);
+    prev.current = next.kind;
+    let sync = next;
+    if (trial && frame.kind === "commands") {
+      sync = { kind: "commands", menu: "settings", filter: frame.filter };
+    } else if (trial && before === "commands" && frame.kind === "closed") {
+      sync = { kind: "closed", menu: "close", filter: "" };
+    }
+    setQuery(sync.filter);
+    setFromDraft(sync.kind !== "closed");
+    if (sync.menu === "close") setKind(null);
+    else if (sync.menu !== "keep") setKind(sync.menu as ComposerMenuKind);
+  }, [draft, trial]);
+
+  const api = basePrefs({
+    trialCommands: trial,
+    paletteQuery: query,
+    paletteFromDraft: fromDraft,
+    composerDraftBound: true,
+    setComposerDraft: setDraft,
+    ...overrides,
+  });
+
+  return (
+    <EmbedChatPrefsProvider value={api}>
+      <textarea aria-label="Message" value={draft} onChange={(e) => setDraft(e.target.value)} />
+      {kind ? (
+        <EmbedComposerMenu
+          kind={kind}
+          onClose={() => {
+            onClose();
+            setKind(null);
+          }}
+        />
+      ) : null}
+    </EmbedChatPrefsProvider>
+  );
+}
+
+const draftValue = () => (screen.getByLabelText("Message") as HTMLTextAreaElement).value;
+const menuTitle = () => screen.queryByRole("menu")?.getAttribute("aria-label") ?? null;
+const rowEls = () =>
+  Array.from(
+    document.querySelectorAll<HTMLElement>(
+      "[data-embed-composer-menu] [data-slot='composer-menu-row']:not([data-composer-menu-back])",
+    ),
+  );
+const cursorIndex = () => rowEls().findIndex((row) => row.getAttribute("data-cursor") === "true");
+const cursorLabel = () => rowEls()[cursorIndex()]?.textContent ?? "";
+
+function trialHost(draft: string, spies: Partial<Spies> = {}) {
+  const onClose = vi.fn();
+  render(<Host trial initialDraft={draft} spies={{ onClose, ...spies }} />);
+  return { onClose };
+}
+
+describe("command menu keyboard (trial, draft-driven)", () => {
+  beforeEach(mountHost);
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("ArrowDown/ArrowUp cycle the ROOT list without opening a submenu, and wrap", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    expect(menuTitle()).toBe("Settings");
+    const count = rowEls().length;
+    expect(count).toBeGreaterThan(3);
+    expect(cursorIndex()).toBe(0);
+
+    // Down once: the cursor moves to the next root row. It must not enter
+    // that row's submenu (a pane draft such as `/language ` would).
+    await user.keyboard("{ArrowDown}");
+    expect(cursorIndex()).toBe(1);
+    expect(menuTitle()).toBe("Settings");
+    expect(draftValue()).toBe("/");
+
+    // Down through the whole list: still root, wraps to the first row.
+    for (let i = 1; i < count; i++) await user.keyboard("{ArrowDown}");
+    expect(cursorIndex()).toBe(0);
+    expect(menuTitle()).toBe("Settings");
+
+    // Up from the first row wraps to the last; up again walks back.
+    await user.keyboard("{ArrowUp}");
+    expect(cursorIndex()).toBe(count - 1);
+    await user.keyboard("{ArrowUp}");
+    expect(cursorIndex()).toBe(count - 2);
+    expect(menuTitle()).toBe("Settings");
+    expect(draftValue()).toBe("/");
+  });
+
+  it("ArrowDown/ArrowUp wrap inside a submenu and keep it open", async () => {
+    const user = userEvent.setup();
+    trialHost("/view ");
+    expect(menuTitle()).toBe("/view");
+    const count = rowEls().length;
+    expect(count).toBe(3);
+    const start = cursorIndex();
+    for (let i = 0; i < count; i++) await user.keyboard("{ArrowDown}");
+    expect(cursorIndex()).toBe(start);
+    await user.keyboard("{ArrowUp}");
+    expect(cursorIndex()).toBe((start - 1 + count) % count);
+    await user.keyboard("{ArrowUp}{ArrowUp}");
+    expect(cursorIndex()).toBe((start - 3 + count * 2) % count);
+    expect(menuTitle()).toBe("/view");
+  });
+
+  it("ArrowRight enters the focused submenu; ArrowLeft returns to the parent", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    const rows = rowEls();
+    const language = rows.findIndex((row) => row.textContent?.startsWith("/language"));
+    expect(language).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < language; i++) await user.keyboard("{ArrowDown}");
+    expect(cursorLabel()).toMatch(/^\/language/);
+
+    await user.keyboard("{ArrowRight}");
+    expect(menuTitle()).toBe("/language");
+    expect(draftValue()).toBe("/language ");
+
+    await user.keyboard("{ArrowLeft}");
+    expect(menuTitle()).toBe("Settings");
+    expect(draftValue()).toBe("/");
+  });
+
+  it("ArrowLeft at the root is a no-op: the menu stays open and the text stays", async () => {
+    const user = userEvent.setup();
+    const { onClose } = trialHost("/");
+    await user.keyboard("{ArrowLeft}{ArrowLeft}");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(menuTitle()).toBe("Settings");
+    expect(draftValue()).toBe("/");
+  });
+
+  it("ArrowRight on a toggle row flips it and keeps the menu open", async () => {
+    const user = userEvent.setup();
+    const setScrollbars = vi.fn();
+    const { onClose } = trialHost("/", { setScrollbars });
+    const scrollbar = rowEls().findIndex((row) => /scrollbar/.test(row.textContent ?? ""));
+    expect(scrollbar).toBeGreaterThan(0);
+    for (let i = 0; i < scrollbar; i++) await user.keyboard("{ArrowDown}");
+    await user.keyboard("{ArrowRight}");
+    expect(setScrollbars).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(menuTitle()).toBe("Settings");
+    expect(cursorLabel()).toMatch(/scrollbar/);
+  });
+
+  it("keeps aria roles on the cursor row: menu, menuitems, one data-cursor row", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getByRole("menu", { name: "Settings" })).toBeTruthy();
+    for (const row of rowEls()) {
+      expect(["menuitem", "menuitemcheckbox", "menuitemradio"]).toContain(row.getAttribute("role"));
+    }
+    expect(rowEls().filter((row) => row.getAttribute("data-cursor") === "true")).toHaveLength(1);
+  });
+});
+
+describe("command menu closes completely and clears slash text (trial)", () => {
+  beforeEach(mountHost);
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("Escape at the root closes the menu and clears the slash text", async () => {
+    const user = userEvent.setup();
+    const { onClose } = trialHost("/");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(draftValue()).toBe("");
+  });
+
+  it("Escape from a submenu closes the whole menu, not one level", async () => {
+    const user = userEvent.setup();
+    const { onClose } = trialHost("/view ");
+    expect(menuTitle()).toBe("/view");
+    await user.keyboard("{ArrowDown}");
+    expect(draftValue()).toMatch(/^\/view /);
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(draftValue()).toBe("");
+  });
+
+  it("Escape reached through ArrowRight -> submenu closes from that level too", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    await user.keyboard("{ArrowDown}{ArrowRight}");
+    expect(menuTitle()).not.toBe("Settings");
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(draftValue()).toBe("");
+  });
+
+  it("an outside click closes the menu and clears the slash text", async () => {
+    const { onClose } = trialHost("/view ");
+    act(() => {
+      fireEvent.pointerDown(document.body);
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(draftValue()).toBe("");
+  });
+
+  it("running a command closes the menu and clears the slash text", async () => {
+    const user = userEvent.setup();
+    const { onClose } = trialHost("/");
+    const row = rowEls().findIndex((el) => /^\/(new|clear)\b/.test(el.textContent ?? ""));
+    expect(row).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < row; i++) await user.keyboard("{ArrowDown}");
+    await user.keyboard("{Enter}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(draftValue()).toBe("");
+  });
+
+  it("a toggle keeps the menu open; the slash text goes when the menu finally closes", async () => {
+    const user = userEvent.setup();
+    const setToolbar = vi.fn();
+    const { onClose } = trialHost("/", { setToolbar });
+    const toolbar = rowEls().findIndex((row) => /toolbar/.test(row.textContent ?? ""));
+    expect(toolbar).toBeGreaterThanOrEqual(0);
+    for (let i = 0; i < toolbar; i++) await user.keyboard("{ArrowDown}");
+    await user.keyboard("{Enter}");
+    expect(setToolbar).toHaveBeenCalledTimes(1);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(draftValue()).toBe("/");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(draftValue()).toBe("");
+  });
+});
+
+describe("drafts typed before opening a button menu are preserved (1e1d614)", () => {
+  beforeEach(mountHost);
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  function buttonMenu(draft: string) {
+    const onClose = vi.fn();
+    render(<Host trial initialDraft={draft} initialKind="settings" spies={{ onClose }} />);
+    return { onClose };
+  }
+
+  it("Escape closes a button-opened menu and leaves ordinary text alone", async () => {
+    const user = userEvent.setup();
+    const { onClose } = buttonMenu("a half written question");
+    expect(menuTitle()).toBe("Settings");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(draftValue()).toBe("a half written question");
+  });
+
+  it("an outside click leaves ordinary text alone", () => {
+    const { onClose } = buttonMenu("keep me");
+    act(() => {
+      fireEvent.pointerDown(document.body);
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(draftValue()).toBe("keep me");
+  });
+
+  it("ArrowLeft at the root of a button-opened menu is a no-op", async () => {
+    const user = userEvent.setup();
+    const { onClose } = buttonMenu("keep me");
+    await user.keyboard("{ArrowLeft}");
+    expect(onClose).not.toHaveBeenCalled();
+    expect(menuTitle()).toBe("Settings");
+    expect(draftValue()).toBe("keep me");
+  });
+});
+
+describe("command menu on a stock (non-trial) host", () => {
+  beforeEach(mountHost);
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  it("Escape from a pane closes the menu and clears the slash text", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Host trial={false} initialDraft="/view " spies={{ onClose }} />);
+    expect(menuTitle()).toBe("/view");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(draftValue()).toBe("");
+  });
+
+  it("Escape keeps ordinary text when the menu was opened from the toolbar", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(<Host trial={false} initialDraft="hello" initialKind="settings" spies={{ onClose }} />);
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(draftValue()).toBe("hello");
+  });
+
+  it("Escape closes from a nested form page (provider key), not one level", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Host
+        trial={false}
+        initialDraft="hello"
+        initialKind="provider"
+        spies={{ onClose, showByok: true }}
+      />,
+    );
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(screen.getByRole("dialog", { name: "/provider" })).toBeTruthy();
+    expect(document.querySelector("input[type='password']")).not.toBeNull();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    expect(draftValue()).toBe("hello");
+  });
+});

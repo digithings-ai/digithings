@@ -774,24 +774,36 @@ describe("EmbedComposerMenu navigation tree", () => {
     // Opened at a leaf, so the root list is not on screen yet.
     expect(screen.queryByRole("menuitem", { name: /\/models/ })).toBeNull();
 
-    await user.keyboard("{Escape}");
+    await user.keyboard("{ArrowLeft}");
 
     expect(onClose).not.toHaveBeenCalled();
     expect(await screen.findByRole("menuitem", { name: /\/models/ })).toBeTruthy();
   });
 
-  it("closes only from the root", async () => {
+  it("Escape closes the whole menu from the root and from a leaf, Left never closes", async () => {
     const user = userEvent.setup();
     const api = prefs();
     const onClose = vi.fn();
-    render(
+    const { unmount } = render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="settings" onClose={onClose} />
       </EmbedChatPrefsProvider>,
     );
 
+    await user.keyboard("{ArrowLeft}");
+    expect(onClose).not.toHaveBeenCalled();
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const leafClose = vi.fn();
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="mcp" onClose={leafClose} />
+      </EmbedChatPrefsProvider>,
+    );
+    await user.keyboard("{Escape}");
+    expect(leafClose).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -1020,7 +1032,7 @@ describe("EmbedComposerMenu current value", () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
     render(
-      <EmbedChatPrefsProvider value={prefs()}>
+      <EmbedChatPrefsProvider value={prefs({ trialCommands: true })}>
         <EmbedComposerMenu kind="provider" onClose={onClose} />
       </EmbedChatPrefsProvider>,
     );
@@ -1029,10 +1041,11 @@ describe("EmbedComposerMenu current value", () => {
     await user.keyboard("{ArrowDown}");
     await user.keyboard("{Enter}");
 
-    // The key form is up: the provider list is gone.
+    // The key form is up: the provider list is gone. A form owns the arrow
+    // keys (caret movement), so its way back is the Back control.
     expect(screen.queryByRole("menuitemradio", { name: /\/openai/ })).toBeNull();
 
-    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Back" }));
 
     const openai = await screen.findByRole("menuitemradio", { name: /\/openai/ });
     expect(isCursorRow(openai)).toBe(true);
@@ -1053,18 +1066,23 @@ describe("EmbedComposerMenu current value", () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it("leaves the provider page on Escape when the composer writer is not bound", async () => {
+  it("goes up a page on Left and closes on Escape when the composer writer is not bound", async () => {
     const user = userEvent.setup();
     const setComposerDraft = vi.fn();
+    const onClose = vi.fn();
     render(
       <EmbedChatPrefsProvider value={prefs({ setComposerDraft })}>
-        <EmbedComposerMenu kind="provider" onClose={vi.fn()} />
+        <EmbedComposerMenu kind="provider" onClose={onClose} />
       </EmbedChatPrefsProvider>,
     );
     await screen.findByRole("menuitemradio", { name: /\/cheaperinference/ });
-    await user.keyboard("{Escape}");
+    await user.keyboard("{ArrowLeft}");
     expect(setComposerDraft).not.toHaveBeenCalled();
     expect(await screen.findByRole("menuitem", { name: /\/language/ })).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(setComposerDraft).not.toHaveBeenCalled();
   });
 });
 

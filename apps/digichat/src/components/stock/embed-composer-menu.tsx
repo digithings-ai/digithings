@@ -551,6 +551,17 @@ export function EmbedComposerMenu({
   mcpSeed?: string;
 }) {
   const api = useEmbedChatPrefs();
+  /**
+   * Close the menu for good, from any page. The composer text that was
+   * driving it (`/`, `/language nl`) goes with it so a closed menu never
+   * leaves stale command input behind. `paletteFromDraft` is the host's
+   * "the composer holds slash text" flag: ordinary text typed before a
+   * button opened the menu is not slash text and is never touched.
+   */
+  const dismiss = useCallback(() => {
+    if (api.composerDraftBound && api.paletteFromDraft) api.setComposerDraft?.("");
+    onClose();
+  }, [api, onClose]);
   const menuBodyRef = useRef<HTMLDivElement | null>(null);
   // The menu opens upward from the composer. A centred (empty-thread)
   // composer leaves less room above it than the list's cap, and the top rows
@@ -817,8 +828,7 @@ export function EmbedComposerMenu({
               : () => {
                   command.execute();
                   if (checked !== undefined) return;
-                  if (api.composerDraftBound) api.setComposerDraft?.("");
-                  onClose();
+                  dismiss();
                 },
           };
         }),
@@ -837,7 +847,7 @@ export function EmbedComposerMenu({
         },
       },
     ];
-  }, [api, onClose, privateOn]);
+  }, [api, dismiss, privateOn]);
 
   const languageRows = useMemo(
     (): MenuRow[] =>
@@ -1062,11 +1072,10 @@ export function EmbedComposerMenu({
             token: choice.value,
             activate: () => {
               if (!privateOn) api.exportThread?.(choice.value === "html" ? "html" : "md");
-              if (api.composerDraftBound) api.setComposerDraft?.("");
-              onClose();
+              dismiss();
             },
           })),
-    [api, exportStrings, onClose, privateOn],
+    [api, dismiss, exportStrings, privateOn],
   );
 
   const densityRows = useMemo(
@@ -1218,7 +1227,7 @@ export function EmbedComposerMenu({
           label: "No tools",
           value: "This install",
           activate: () => {
-            if (kind === "tools") onClose();
+            if (kind === "tools") dismiss();
             else {
               setView("main");
             }
@@ -1302,7 +1311,7 @@ export function EmbedComposerMenu({
           );
       return [group, ...subs, ...builtins];
     });
-  }, [agentToolDisclosure, api, kind, onClose, toggleTool, toolOnInput, toolRows]);
+  }, [agentToolDisclosure, api, dismiss, kind, toggleTool, toolOnInput, toolRows]);
 
   const mcpRows = useMemo((): MenuRow[] => {
     const readOnly = api.toolControl === "agent" || api.toolControl === "locked";
@@ -1410,9 +1419,9 @@ export function EmbedComposerMenu({
         return;
       }
       onActivateProvider(keyDraft.trim(), providerPick, model.trim());
-      onClose();
+      dismiss();
     },
-    [keyDraft, onActivateProvider, onClose, providerPick],
+    [dismiss, keyDraft, onActivateProvider, providerPick],
   );
 
   const submitProviderKey = useCallback(() => {
@@ -1450,7 +1459,7 @@ export function EmbedComposerMenu({
         exclusive: true,
         activate: () => {
           onClearProvider?.();
-          onClose();
+          dismiss();
         },
       },
       ...PROVIDER_MENU_ORDER.map((id) => ({
@@ -1471,7 +1480,7 @@ export function EmbedComposerMenu({
       })),
     ];
     return rows;
-  }, [onClearProvider, onClose, providerActive, providerPick]);
+  }, [dismiss, onClearProvider, providerActive, providerPick]);
 
   const providerModelRows = useMemo((): MenuRow[] => {
     return providerModelChoices(providerPick, liveModels).map((m) => ({
@@ -1623,9 +1632,14 @@ export function EmbedComposerMenu({
   useEffect(() => {
     if (!echoArmed.current) return;
     echoArmed.current = false;
+    // The echo shows the highlighted OPTION in the composer (`/view quiet`).
+    // On the root list a row's insert is its pane command (`/language `), and
+    // writing that is how a pane opens: arrowing past it would enter its
+    // submenu instead of moving the cursor. Only Right/Enter open a pane.
+    if (view === "main") return;
     const row = shown[cursor];
     if (row?.insert) api.setComposerDraft?.(row.insert);
-  }, [api, cursor, shown]);
+  }, [api, cursor, shown, view]);
 
   const move = useCallback(
     (delta: number) => {
@@ -1636,6 +1650,11 @@ export function EmbedComposerMenu({
     [shown],
   );
 
+  /**
+   * One level up (Left, the Back control). The root has nothing above it, so
+   * there it does nothing and never closes the menu; Escape is the only way
+   * out (`dismiss`).
+   */
   const goBack = useCallback(() => {
     // A custom-model draft is a sub-state of provider-model, not a page.
     if (view === "provider-model" && customModel) {
@@ -1643,18 +1662,7 @@ export function EmbedComposerMenu({
       return;
     }
     const parent = MENU_PARENT[view];
-    if (!parent) {
-      if (api.composerDraftBound && kind === "settings") {
-        if (!api.trialCommands) api.setComposerDraft?.("/settings");
-        else {
-          if (api.paletteFromDraft) api.setComposerDraft?.("");
-          onClose();
-        }
-        return;
-      }
-      onClose();
-      return;
-    }
+    if (!parent) return;
     const back = PANE_BACK_TOKEN[view];
     if (parent === "main" && api.composerDraftBound && back &&
       (!api.trialCommands || api.paletteFromDraft)) {
@@ -1669,18 +1677,18 @@ export function EmbedComposerMenu({
     // The page we land on seeds its own cursor (the current value, or the
     // provider row the user drilled into).
     setView(parent);
-  }, [api, customModel, kind, onClose, view]);
+  }, [api, customModel, view]);
 
   useEffect(() => {
     if (!api.trialCommands) return;
     const dismissOutsideComposer = (event: PointerEvent) => {
       const host = menuRootRef.current?.parentElement;
       if (!host || !(event.target instanceof Node) || host.contains(event.target)) return;
-      onClose();
+      dismiss();
     };
     document.addEventListener("pointerdown", dismissOutsideComposer);
     return () => document.removeEventListener("pointerdown", dismissOutsideComposer);
-  }, [api, onClose]);
+  }, [api, dismiss]);
 
   useEffect(() => {
     if (view === "provider-key") keyInputRef.current?.focus();
@@ -1692,11 +1700,13 @@ export function EmbedComposerMenu({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
+        // The id suggestion list is a popup inside the form, not a menu level:
+        // the first Escape folds it, the next closes the menu.
         if (view === "mcp-edit" && mcpIdDropdownOpen) {
           closeMcpIdDropdown();
           return;
         }
-        goBack();
+        dismiss();
         return;
       }
       // mcp-edit owns its keys (id-list arrows/Enter, auth radios). Do not steal them.
@@ -1749,7 +1759,7 @@ export function EmbedComposerMenu({
         runRow(shown[cursor]);
       }
     },
-    [api.trialCommands, closeMcpIdDropdown, cursor, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
+    [api.trialCommands, closeMcpIdDropdown, cursor, dismiss, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
   );
 
   useEffect(() => {

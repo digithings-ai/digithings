@@ -173,7 +173,7 @@ describe("EmbedComposerMenu live preview", () => {
     await user.click(await screen.findByRole("menuitem", { name: /\/view/ }));
     await user.hover(await screen.findByRole("menuitemradio", { name: /\/view quiet/ }));
     expect(page()).toMatch(/^quiet\|/);
-    await user.keyboard("{Escape}");
+    await user.keyboard("{ArrowLeft}");
     expect(await screen.findByRole("menuitem", { name: /\/view/ })).toBeTruthy();
     expect(page()).toMatch(/^balanced\|/);
     expect(onClose).not.toHaveBeenCalled();
