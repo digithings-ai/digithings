@@ -87,12 +87,12 @@ export default async function EmbedRouteShell({
   // the same colour from the first byte, not (as they were) white until a
   // post-mount `data-skin-canvas` effect landed. Resolve the one token here,
   // server-side, from what the paint already knows.
-  const embedCanvas =
-    seededCfg.skin === "digichat"
-      ? paintTheme === "dark"
-        ? "#121417" // canon-allow: the first parsed byte has no CSS var to read yet
-        : "#f1f0eb" // canon-allow: same literal pair as the product-chrome.css term-bg fallback
-      : "var(--background)";
+  // The digichat skin paints no ground of its own: the host page is the ground,
+  // so the old dark/light pair (#121417 / #f1f0eb) is gone and the embed is
+  // transparent from the first parsed byte. Tenant palettes and site embeds
+  // still resolve their own canvas below, and the theme-color meta keeps a real
+  // colour for the browser chrome (src/lib/embed-theme-messages.ts).
+  const embedCanvas = seededCfg.skin === "digichat" ? "transparent" : "var(--background)";
   const tenantPalettePin = (() => {
     const raw = parseEmbedPaletteParam(seededCfg.palette ?? null);
     return raw && raw !== "default" && isPaletteId(raw) ? raw : null;
@@ -103,7 +103,14 @@ export default async function EmbedRouteShell({
   const tenantCfgColorsCss = tenantColorsCss(seededCfg.colors);
 
   return (
-    <div className="dc-embed-shell flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground">
+    /* Server-side so the grain gate holds from the first painted frame: the
+       client effect in `embed/embed-client.tsx` re-applies the same value after
+       mount, but by then the 4% grain would already have covered the
+       transparent ground for a frame. */
+    <div
+      className="dc-embed-shell flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
+      data-skin-canvas={seededCfg.skin === "digichat" ? "1" : "0"}
+    >
       {/* The embed paints no colour of its own until the canvas below streams
           the tenant's surface (moved verbatim from `app/(digichat)/embed/layout.tsx`):
           the root layout's no-JS default is dark, and the light `--background`
@@ -119,26 +126,32 @@ export default async function EmbedRouteShell({
             "html{background:transparent}body.bg-background{background:transparent}.dc-embed-shell{background:transparent}",
         }}
       />
-      {/* The app owns its canvas, and it owns exactly ONE of them. The colour
-          is resolved server-side (skin + paint theme) into `--embed-canvas`,
-          so body, shell, thread and the attribution strip all paint the same
-          surface from the first parsed byte — the footer can never flash a
-          lighter or darker colour between hydration steps, and a late-landing
-          tenant/skin can no longer repaint the shell after the reader is
-          looking. The bare baseline view (no host/token) stays fully
+      {/* The app owns its canvas, and it owns exactly ONE of them — and for the
+          digichat skin that canvas is now `transparent`, so the host page is
+          the ground. A tenant palette still resolves its own colour
+          (`:root[data-palette]{--embed-canvas:var(--bg)}`) and a site embed
+          still follows the site's `--bg`, both server-side, so body, shell,
+          thread and the attribution strip agree from the first parsed byte and
+          the footer can never flash a lighter or darker colour between
+          hydration steps. The bare baseline view (no host/token) stays fully
           transparent so it is a clean baseline for future work. The host
-          iframe is always transparent; the scheme keeps widgets themed. */}
+          iframe is always transparent; the scheme keeps widgets themed.
+
+          The scheme is deliberately NOT on the root any more. `color-scheme:
+          dark` on `html`/`body` makes the UA paint the document's canvas with
+          its dark base colour (#121212) — measured: a 0.04-opacity grain over
+          black reads #141514, the dark base reads #121212, and either one
+          redraws the embed's rectangle on a black host. Scoping the scheme to
+          `.dc-embed-shell` keeps dark scrollbars, carets and form controls
+          while the canvas itself stays transparent, so the host ground shows
+          through. */}
       <style
         dangerouslySetInnerHTML={{
-          __html: `html{background:transparent}:root{--embed-canvas:${embedCanvas}}${
-            seededCfg.skin === "digichat"
-              ? ':root[data-theme="dark"]{--embed-canvas:#121417}:root[data-theme="light"]{--embed-canvas:#f1f0eb}' // canon-allow: keeps the canvas token correct when the theme flips before hydration
-              : ""
-          }${digichatNamedPaletteCanvas}${
+          __html: `html{background:transparent}:root{--embed-canvas:${embedCanvas}}${digichatNamedPaletteCanvas}${
             first(params.host) || token
               ? "body.bg-background{background:var(--embed-canvas)}.dc-embed-shell{background:var(--embed-canvas)}"
               : "body.bg-background{background:transparent!important}body *{background:transparent!important}"
-          }:root[data-embed-wide="1"] body.bg-background{background:transparent}:root[data-embed-wide="1"] .dc-embed-shell{background:transparent}:root[data-theme="dark"] body{color-scheme:dark}:root[data-theme="light"] body{color-scheme:light}${SITE_EMBED_CANVAS_CSS}`,
+          }:root[data-embed-wide="1"] body.bg-background{background:transparent}:root[data-embed-wide="1"] .dc-embed-shell{background:transparent}:root:root{color-scheme:light}:root[data-theme="dark"] .dc-embed-shell{color-scheme:dark}:root[data-theme="light"] .dc-embed-shell{color-scheme:light}${SITE_EMBED_CANVAS_CSS}`,
         }}
       />
       {/* Tenant colours (src/lib/tenant-colors.ts): the tenant's own light and

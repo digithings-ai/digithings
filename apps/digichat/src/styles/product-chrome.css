@@ -35,23 +35,20 @@
   text-decoration: underline;
 }
 
-/* The credit sits below the thread, outside its palette scope: mirror the
-   chat canvas at the shell so the strip reads as one surface with the
-   transcript (no band edge, no hairline) and paint the attribution with it. */
+/* The credit sits below the thread, outside its palette scope. The embed
+   paints no ground of its own: the host page is the ground beneath the
+   transcript, the footer and the attribution alike, so there is no band edge
+   to hide and no second surface. It is the thread element that drops the
+   paint (see the rule at the end of this sheet), not the token: `--term-bg`
+   stays a real colour here because dialogs and popovers inside the embed
+   inherit it, and an opaque panel over an unknown host is the one surface
+   that must not go transparent. */
 .dc-embed-shell {
   --term-bg: #08090b;
 }
 
 :root[data-theme="light"] .dc-embed-shell {
-  --term-bg: var(--embed-canvas, #f1f0eb);
-}
-
-.dc-embed-shell [data-thread-skin="digichat"] {
-  --term-bg: #08090b;
-}
-
-:root[data-theme="light"] .dc-embed-shell [data-thread-skin="digichat"] {
-  --term-bg: var(--embed-canvas, #f1f0eb);
+  --term-bg: #f1f0eb;
 }
 
 
@@ -437,6 +434,15 @@ body:has(.dc-embed-shell[data-wide="1"]) {
   --term-hair: #d4d1c8;
 }
 
+/* The grain is ground texture too: at 4% it is invisible on the product's own
+   canvas, but over an inherited host ground it repaints the embed's rectangle
+   (a 0.04-opacity noise layer is still a layer). Drop it where the ground is
+   the host's — the digichat skin with no named palette — and keep it wherever
+   the embed still owns a canvas. */
+:root:not([data-palette]) .dc-embed-shell[data-skin-canvas="1"] .dc-grain {
+  display: none;
+}
+
 [data-stock-product][data-thread-skin="digichat"][data-chrome-mode="app"] {
   background: var(--term-bg);
   color: var(--term-ink);
@@ -578,4 +584,25 @@ body:has([data-stock-product][data-thread-skin="digichat"][data-chrome-mode="app
     overflow-wrap: anywhere;
     min-width: 0;
   }
+}
+
+/* Embed ground (the seam). The digichat skin paints its own canvas on
+   `.digichat-thread` and flips it on the light scopes — a second surface
+   inside the host page, which is exactly the seam. In the embed the host page
+   is the ground, so the thread paints nothing: `background-color` is cleared
+   on the element that paints, at a specificity that wins against the skin
+   canvas and its light flip, without touching the first-party product
+   (`data-chrome-mode="app"`). The token itself is left alone so dialogs and
+   popovers nested in the thread keep an opaque canvas. Menus keep their own
+   (`--site-menu-canvas`). */
+:root[data-theme] .dc-embed-shell [data-stock-product] [data-thread-skin="digichat"].digichat-thread {
+  background-color: transparent;
+}
+
+/* Only the composer row loses its fill: scoped to the footer so message cards,
+   code blocks and tool output keep the `--surface` they paint with — a
+   transparent thread must not make content surfaces see-through. */
+:root[data-theme] .dc-embed-shell [data-thread-skin="digichat"] .digichat-thread__footer {
+  --surface: transparent;
+  --composer-bg: transparent;
 }
