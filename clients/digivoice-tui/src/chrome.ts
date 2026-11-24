@@ -88,12 +88,26 @@ export function headingLine(title: string, width: number): Line {
 }
 
 /** A menu: the selected row is marked with the cursor glyph. */
-export function menuRows(items: string[], index: number, width: number): Line[] {
+export function menuRows(items: readonly string[], index: number, width: number): Line[] {
   return items.map((item, i) => {
     const selected = i === index;
     const text = `${selected ? CURSOR : " "} ${clip(item, Math.max(1, width - 2))}`;
     return { text, tone: selected ? "ink" : "soft" };
   });
+}
+
+/**
+ * At most `height` menu rows, scrolled so the selection stays visible. A rail
+ * shorter than the menu used to overflow its box and paint over the footer, so
+ * at 40x15 the focused item was unreadable; this clips to the room available.
+ */
+export function menuWindow(items: readonly string[], index: number, width: number, height: number): Line[] {
+  const all = menuRows(items, index, width);
+  const rows = Math.max(1, Math.floor(height));
+  if (all.length <= rows) return all;
+  const selected = Math.min(Math.max(0, index), all.length - 1);
+  const start = Math.min(Math.max(0, selected - Math.floor(rows / 2)), all.length - rows);
+  return all.slice(start, start + rows);
 }
 
 export type DoctorStatus = "ok" | "missing" | "info";

@@ -117,7 +117,7 @@ export async function captureSetupPane(options?: {
     const { App } = await import("./app");
     setup = await testRender(<App />, { width, height });
     const captured = await settledFrame(setup);
-    const cropped = cropMainPane(captured, { railCols: railColumns(width) });
+    const cropped = cropMainPane(captured, { railCols: railColumns(width), height });
     // A frame without the setup header recorded a loading or error screen.
     if (!cropped.frame.includes(PANE_MARK)) {
       throw new Error("the captured frame does not show the digivoice setup");

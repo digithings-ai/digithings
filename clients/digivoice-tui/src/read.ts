@@ -69,6 +69,7 @@ export type SetupPayload = {
   rewrite_model_hint: string;
   setup_menu: string[];
   model_fields: string[];
+  postprocess_fields: string[];
   feature_fields: string[];
   hardware: Hardware;
 };
@@ -87,6 +88,12 @@ export function parseSetup(text: string): SetupPayload | null {
     : [];
   const menu = Array.isArray(root.setup_menu) ? root.setup_menu.map((m) => str(m)).filter(Boolean) : [];
   const modelFields = Array.isArray(root.model_fields) ? root.model_fields.map((m) => str(m)).filter(Boolean) : [];
+  // The CLI has split post-process out of the model fields since setup_public_dict
+  // gained `postprocess_fields`; a payload from before that keeps them in
+  // model_fields, so fall back to the rewrite_ prefix rather than an empty pane.
+  const postprocessFields = Array.isArray(root.postprocess_fields)
+    ? root.postprocess_fields.map((m) => str(m)).filter(Boolean)
+    : modelFields.filter((key) => key.startsWith("rewrite_"));
   const featureFields = Array.isArray(root.feature_fields) ? root.feature_fields.map((m) => str(m)).filter(Boolean) : [];
   const presetsRaw = obj(root.presets) ?? {};
   const presets: Record<string, string> = {};
@@ -109,6 +116,7 @@ export function parseSetup(text: string): SetupPayload | null {
     rewrite_model_hint: str(root.rewrite_model_hint),
     setup_menu: menu,
     model_fields: modelFields,
+    postprocess_fields: postprocessFields,
     feature_fields: featureFields,
     hardware: { tiers, pointer: str(hardware.pointer) },
   };
@@ -121,6 +129,8 @@ const META_KEYS = new Set([
   "rewrite_model_hint",
   "setup_menu",
   "model_fields",
+  "postprocess_fields",
+  "legacy_model_fields",
   "feature_fields",
   "hardware_recommendations",
 ]);

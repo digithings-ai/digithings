@@ -8,6 +8,7 @@ import {
   heading,
   historyRow,
   menuRows,
+  menuWindow,
   resultRow,
   statusRow,
   toneForDoctor,
@@ -93,4 +94,29 @@ test("statusRow spins while busy and flags errors", () => {
   expect(statusRow("recording", 0).tone).toBe("accent");
   expect(statusRow("error", 0).tone).toBe("danger");
   expect(statusRow("idle", 0).tone).toBe("soft");
+});
+
+// Regression: at 40x15 the rail box was shorter than the menu, so the rows
+// overflowed it and painted over the footer. The focused item has to stay
+// inside the window the box can actually show.
+test("menuWindow fits the rail and keeps the selection visible", () => {
+  const items = ["one", "two", "three", "four", "five", "six", "seven"];
+  expect(menuWindow(items, 0, 20, 10)).toHaveLength(7);
+
+  const top = menuWindow(items, 0, 20, 3);
+  expect(top).toHaveLength(3);
+  expect(top[0].text.startsWith(CURSOR)).toBe(true);
+
+  const bottom = menuWindow(items, 6, 20, 3);
+  expect(bottom).toHaveLength(3);
+  expect(bottom[2].text.startsWith(CURSOR)).toBe(true);
+  expect(bottom[0].text).toContain("five");
+
+  const middle = menuWindow(items, 3, 20, 3);
+  expect(middle.map((l) => l.text.slice(2))).toEqual(["three", "four", "five"]);
+  expect(middle.some((l) => l.text.startsWith(CURSOR))).toBe(true);
+
+  // A one-row rail still shows the selection rather than nothing.
+  expect(menuWindow(items, 4, 20, 1)[0].text.startsWith(CURSOR)).toBe(true);
+  expect(menuWindow(items, 6, 20, 0)).toHaveLength(1);
 });

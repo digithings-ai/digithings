@@ -146,3 +146,40 @@ test("parseSettings reads the public settings object", () => {
   expect(parseSettings('{"paste_on_stop":true}')).toEqual({ paste_on_stop: true });
   expect(parseSettings("nope")).toBeNull();
 });
+
+/**
+ * The Post-process pane is fed by a field group the CLI publishes separately
+ * (`postprocess_fields`, setup.py:215). A payload from before that split carries
+ * the same keys inside `model_fields`, so the pane must still fill.
+ */
+const PP_BASE = {
+  stt_model: "ggml-base.en",
+  rewrite_enabled: true,
+  rewrite_preset: "email",
+  paths: { data_dir: "/tmp/digivoice", settings_file: "/tmp/digivoice/settings.json" },
+  hotkeys: { dict_toggle: "right-option", speak_selection: "right-option+s", cancel: "escape" },
+  setup_menu: ["Models (STT / TTS)", "Post-process (rewrite + auto-route)"],
+  model_fields: ["stt_model", "tts_voice"],
+  feature_fields: ["paste_on_stop"],
+};
+
+test("parseSetup reads the postprocess group the CLI publishes", () => {
+  const setup = parseSetup(JSON.stringify({ ...PP_BASE, postprocess_fields: ["rewrite_enabled", "rewrite_preset"] }));
+  expect(setup?.postprocess_fields).toEqual(["rewrite_enabled", "rewrite_preset"]);
+  // The group is metadata, not a setting: it must not leak into `settings`.
+  expect(setup?.settings.postprocess_fields).toBeUndefined();
+  expect(setup?.settings.stt_model).toBe("ggml-base.en");
+});
+
+test("parseSetup falls back to the rewrite_ model fields for a pre-split payload", () => {
+  const setup = parseSetup(
+    JSON.stringify({ ...PP_BASE, model_fields: ["stt_model", "tts_voice", "rewrite_enabled", "rewrite_preset"] }),
+  );
+  expect(setup?.postprocess_fields).toEqual(["rewrite_enabled", "rewrite_preset"]);
+});
+
+test("parseSetup returns an empty postprocess group rather than undefined", () => {
+  // The pane maps over this list; undefined would crash it.
+  const setup = parseSetup(JSON.stringify(PP_BASE));
+  expect(setup?.postprocess_fields).toEqual([]);
+});
