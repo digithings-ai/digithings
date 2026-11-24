@@ -15,9 +15,16 @@ Three things make this safe by construction:
    ``npm run build`` into ``pages_build_output_dir``.  Nothing here adds a second
    production build path.
 3. **Production is gated.**  A real upload requires
-   ``DT_DEPLOY_APPROVED_BY=chris`` in the environment.  Agents never set it, never
-   read production secrets, and never run it.  ``--dry-run`` is the mode this
-   repository exercises.
+   ``DT_DEPLOY_APPROVED_BY=<approver>`` in the environment *and* an answer of
+   ``yes`` at an interactive prompt.  The variable records who approved; it is
+   compared against no constant, so publishing it grants nothing.  The prompt
+   makes the upload a deliberate act rather than the next thing a script does,
+   and it refuses every non-interactive caller.  It is **not** a capability
+   boundary: a caller that allocates a pty can answer it, and no check inside
+   this process can tell a pty from a terminal.  The credential that authorises
+   an upload is ``CLOUDFLARE_API_TOKEN``, which this module never reads.
+   ``--dry-run`` is the mode this repository exercises, and it never consults
+   this gate.
 
 Bindings are compared against ``config/self-host/parity-baseline.json``
 (``surface.wrangler``), which records the measured production census per config
@@ -30,10 +37,11 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Mapping, Sequence
+from typing import Any, Callable, Mapping, Sequence
 
 from scripts.localstack import render
 from scripts.localstack.orchestrate import (
@@ -55,10 +63,16 @@ SERVICES_REGISTRY = "config/contract/services.yaml"
 #: The measured production binding census, per config path.
 PARITY_BASELINE = "config/self-host/parity-baseline.json"
 
-#: A real upload needs this exact value in this exact variable.  the maintainer sets it
-#: interactively; no agent sets it.
+#: A real upload needs this variable to name its approver (the maintainer).  The
+#: name is an audit trail, not a shared secret: it is compared against nothing.
+#: What stands in front of an upload is the confirmation prompt below, which
+#: refuses every non-interactive caller.  That is a deliberate-action gate, not a
+#: capability boundary -- ``CLOUDFLARE_API_TOKEN`` is what authorises the upload.
 APPROVAL_ENV = "DT_DEPLOY_APPROVED_BY"
-APPROVAL_VALUE = "chris"
+
+#: The only answer that lets a production upload run.  Anything else, including
+#: an empty line, refuses.
+CONFIRM_ANSWER = "yes"
 
 #: There is no hosted dev Cloudflare stack, so a non-dry-run deploy has exactly
 #: one possible target and it is production.
@@ -427,12 +441,49 @@ def _wrangler_pin(root: Path) -> str:
     return str(version.get("version") or "latest")
 
 
-def approval_state(env: Mapping[str, str], target_env: str) -> tuple[bool, str]:
+def _interactive_approval(approver: str) -> tuple[bool, str]:
+    """Ask for a confirmation before a production upload.
+
+    A non-interactive caller is refused, and that is the case this gate is built
+    for: a script or an agent that runs ``dt deploy`` because it looked like the
+    next step stops here instead of uploading.  It is deliberately **not**
+    described as a capability boundary -- a caller that allocates a pty can
+    answer the prompt, and no check inside this process can tell a pty from a
+    terminal.  The credential that authorises the upload is
+    ``CLOUDFLARE_API_TOKEN``, which this module never reads.
+
+    The prompt goes to stderr so ``--json`` output on stdout stays parseable.
+    """
+    if not sys.stdin.isatty():
+        return False, (
+            "production needs a confirmation from an interactive terminal; stdin "
+            "is not a TTY, so nobody can answer the prompt"
+        )
+    sys.stderr.write(f"Deploy to production, approved by {approver}? [{CONFIRM_ANSWER}/NO] ")
+    sys.stderr.flush()
+    answer = sys.stdin.readline().strip()
+    if answer != CONFIRM_ANSWER:
+        return False, (
+            f"production deploy was not confirmed (answer was {answer!r}, "
+            f"needed {CONFIRM_ANSWER!r})"
+        )
+    return True, f"approved by {approver} at a terminal"
+
+
+def approval_state(
+    env: Mapping[str, str],
+    target_env: str,
+    *,
+    confirm: Callable[[str], tuple[bool, str]] | None = None,
+) -> tuple[bool, str]:
     """Whether a real upload may run, and the reason either way.
 
     A skip and a refusal are different: the caller reports them as SKIPPED and as
     a usage error respectively, so an agent cannot mistake "I needed a token" for
     "the build is broken".
+
+    ``confirm`` is injectable for tests only; production callers get the terminal
+    prompt.
     """
     if target_env not in TARGET_ENVS:
         return False, f"--env {target_env} is not one of {', '.join(TARGET_ENVS)}"
@@ -441,12 +492,13 @@ def approval_state(env: Mapping[str, str], target_env: str) -> tuple[bool, str]:
             "there is no hosted dev Cloudflare stack; a non-dry-run deploy has "
             "production as its only target"
         )
-    if env.get(APPROVAL_ENV) != APPROVAL_VALUE:
+    approver = (env.get(APPROVAL_ENV) or "").strip()
+    if not approver:
         return False, (
-            f"production needs {APPROVAL_ENV}={APPROVAL_VALUE}, set by the maintainer "
-            "interactively; agents never set it"
+            f"production needs {APPROVAL_ENV} to name the approver (the maintainer), "
+            "set interactively; agents never set it"
         )
-    return True, "approved"
+    return (confirm or _interactive_approval)(approver)
 
 
 def secret_rows(surface: Surface) -> tuple[tuple[str, str, str], ...]:
@@ -789,7 +841,7 @@ def render_parity_table(rows: Sequence[ParityRow]) -> str:
 
 __all__ = [
     "APPROVAL_ENV",
-    "APPROVAL_VALUE",
+    "CONFIRM_ANSWER",
     "DIFFERS",
     "MATCH",
     "PAGES",

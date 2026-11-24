@@ -23,10 +23,15 @@ orchestration subcommands.  Exit codes: 0 ok, 1 a check or a step failed, 2
 usage error.  ``dt status`` exits 1 on a failed check; ``--require-all`` also
 exits 1 when any check was skipped, which is how CI demands zero unknowns.
 
-``dt deploy`` refuses any real upload unless ``DT_DEPLOY_APPROVED_BY=chris`` is
-present in the environment.  That variable is set by the maintainer interactively.  No
-agent sets it, no agent runs a production deploy, and nothing here reads a
-production secret: bindings are reported by name and kind only.
+``dt deploy`` refuses any real upload unless ``DT_DEPLOY_APPROVED_BY`` names the
+approver (the maintainer) **and** ``yes`` is answered at an interactive prompt.  The
+variable is an audit trail, not a secret: it is published here and it grants nothing
+on its own.  The prompt makes an upload a deliberate act and refuses every
+non-interactive caller; it is **not** a capability boundary (a caller that allocates a
+pty can answer it), and the credential that authorises the upload is
+``CLOUDFLARE_API_TOKEN``.  ``--dry-run`` never consults the gate.  No agent runs a
+production deploy, and nothing here reads a production secret: bindings are reported
+by name and kind only.
 
 This script is a sibling of ``scripts/dt-secrets`` (S5) and the entry point the
 Makefile's ``local-stack*`` targets call; it does not replace either.
@@ -340,12 +345,18 @@ def cmd_deploy(args: argparse.Namespace, root: Path) -> int:
         )
         return 2
 
-    approved, reason = deploy.approval_state(env, args.env)
-    if not args.dry_run and not approved:
-        # A refusal is a usage error, not a failed step: nothing ran, and the
-        # reason must be legible so an agent stops rather than retries.
-        print(f"refusing a real deploy to {args.env}: {reason}", file=sys.stderr)
-        return 2
+    if args.dry_run:
+        # A dry run uploads nothing, so there is nothing to approve -- and asking
+        # would block a scripted `dt deploy --dry-run` on a prompt nobody asked
+        # for, then continue whatever the answer was.
+        approved, reason = False, "dry run: nothing is uploaded, so no approval is needed"
+    else:
+        approved, reason = deploy.approval_state(env, args.env)
+        if not approved:
+            # A refusal is a usage error, not a failed step: nothing ran, and the
+            # reason must be legible so an agent stops rather than retries.
+            print(f"refusing a real deploy to {args.env}: {reason}", file=sys.stderr)
+            return 2
 
     if surface.parse_error:
         emit(
