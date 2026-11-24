@@ -1,6 +1,7 @@
 # Licensing
 
-digithings is open-core under the [MIT license](../LICENSE) (© 2026 Digi Ecosystem).
+digithings is open-core under the [MIT license](../LICENSE) (© 2026 the digithings
+authors, as `LICENSE` states).
 This document covers the **third-party** license obligations that attach to code we
 ship, records the standing decisions for notable copyleft dependencies, and defines
 the audit step for new ones. Vulnerabilities are a separate policy — see
@@ -39,8 +40,8 @@ scope here; the audit step below covers it when it changes.
 | [`dompurify`](https://www.npmjs.com/package/dompurify/v/3.4.15) | 3.4.15 | MPL-2.0 OR Apache-2.0 | direct dependency of `@digithings-ai/ui` | client bundle |
 
 `@digithings-ai/ui` is [`packages/ui`](../packages/ui/package.json);
-its consumer is the digithings.ai static export
-(`apps/digithings-web`, built by `scripts/build-digithings.sh`).
+its consumers are the two Next.js apps that depend on it,
+`apps/digichat` and `apps/digiweb`.
 
 ## Decision: accept unmodified EPL-2.0 `elkjs@0.11.1` (#3964)
 
