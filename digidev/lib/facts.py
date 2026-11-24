@@ -370,7 +370,7 @@ def identity(repo, limit=200):
 
 # --- connectors ---------------------------------------------------------------
 
-HARNESSES = ("claude", "cursor", "codex", "opencode", "antigravity", "agents")
+HARNESSES = ("claude", "cursor", "codex", "opencode", "antigravity", "grok", "agents")
 
 # (harness, relative path, format, kind). Relative to the home directory for
 # machine level and to the repository for project level.
@@ -379,6 +379,8 @@ MACHINE = (
     ("claude", ".claude/settings.json", "claude-settings", "plugin"),
     ("cursor", ".cursor/mcp.json", "mcp-json", "mcp"),
     ("codex", ".codex/config.toml", "codex-toml", "mcp"),
+    # Grok's TOML is the same shape: `[mcp_servers.<name>]` in a `config.toml`.
+    ("grok", ".grok/config.toml", "codex-toml", "mcp"),
     ("opencode", ".config/opencode/opencode.json", "opencode", "mcp"),
     ("antigravity", ".gemini/config/mcp_config.json", "mcp-json", "mcp"),
 )
@@ -387,6 +389,7 @@ PROJECT = (
     ("claude", ".claude/settings.json", "claude-settings", "plugin"),
     ("cursor", ".cursor/mcp.json", "mcp-json", "mcp"),
     ("codex", ".codex/config.toml", "codex-toml", "mcp"),
+    ("grok", ".grok/config.toml", "codex-toml", "mcp"),
     ("opencode", "opencode.json", "opencode", "mcp"),
     ("opencode", "opencode.jsonc", "opencode", "mcp"),
     # One row per documented workspace root, so an alias config is not invisible.
@@ -399,6 +402,7 @@ PROJECT = (
 SKILL_DIRS = (
     ("claude", ".claude/skills"),
     ("codex", ".codex/skills"),
+    ("grok", ".grok/skills"),
     ("opencode", ".opencode/skills"),
     ("opencode", ".config/opencode/skills"),
     ("agents", ".agents/skills"),
@@ -410,6 +414,7 @@ SKILL_DIRS = (
 # Plugin installs are a directory per plugin, so the directory name is the
 # plugin and the manifest only marks it as one.
 PLUGIN_DIRS = (
+    ("grok", ".grok/plugins"),
     *(("antigravity", f"{root}/plugins") for root in ANTIGRAVITY_ROOTS),
     ("antigravity", ".gemini/config/plugins"),
 )
