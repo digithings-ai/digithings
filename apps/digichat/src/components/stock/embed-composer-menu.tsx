@@ -562,6 +562,14 @@ export function EmbedComposerMenu({
     if (api.composerDraftBound && api.paletteFromDraft) api.setComposerDraft?.("");
     onClose();
   }, [api, onClose]);
+  /**
+   * The menu may write command text into the composer (the echo of the
+   * highlighted option, the pane command of a row it enters) only while the
+   * composer already holds slash text. A host that says it does not
+   * (`paletteFromDraft === false`: the menu was opened from a button over an
+   * ordinary draft) is navigated in place and its draft is never touched.
+   */
+  const writesDraft = api.composerDraftBound === true && api.paletteFromDraft !== false;
   const menuBodyRef = useRef<HTMLDivElement | null>(null);
   // The menu opens upward from the composer. A centred (empty-thread)
   // composer leaves less room above it than the list's cap, and the top rows
@@ -822,7 +830,7 @@ export function EmbedComposerMenu({
             ...(checked !== undefined ? { checked, commits: true } : {}),
             activate: node
               ? () => {
-                  if (api.composerDraftBound && draft) api.setComposerDraft?.(draft);
+                  if (writesDraft && draft) api.setComposerDraft?.(draft);
                   else setView(node);
                 }
               : () => {
@@ -847,7 +855,7 @@ export function EmbedComposerMenu({
         },
       },
     ];
-  }, [api, dismiss, privateOn]);
+  }, [api, dismiss, privateOn, writesDraft]);
 
   const languageRows = useMemo(
     (): MenuRow[] =>
@@ -1622,11 +1630,11 @@ export function EmbedComposerMenu({
   const runRow = useCallback(
     (row: MenuRow | undefined) => {
       if (!row) return;
-      if (row.insert) api.setComposerDraft?.(row.insert);
+      if (row.insert && writesDraft) api.setComposerDraft?.(row.insert);
       if (row.commits) endPreview();
       row.activate();
     },
-    [api, endPreview],
+    [api, endPreview, writesDraft],
   );
 
   useEffect(() => {
@@ -1636,10 +1644,10 @@ export function EmbedComposerMenu({
     // On the root list a row's insert is its pane command (`/language `), and
     // writing that is how a pane opens: arrowing past it would enter its
     // submenu instead of moving the cursor. Only Right/Enter open a pane.
-    if (view === "main") return;
+    if (view === "main" || !writesDraft) return;
     const row = shown[cursor];
     if (row?.insert) api.setComposerDraft?.(row.insert);
-  }, [api, cursor, shown, view]);
+  }, [api, cursor, shown, view, writesDraft]);
 
   const move = useCallback(
     (delta: number) => {
@@ -1664,8 +1672,7 @@ export function EmbedComposerMenu({
     const parent = MENU_PARENT[view];
     if (!parent) return;
     const back = PANE_BACK_TOKEN[view];
-    if (parent === "main" && api.composerDraftBound && back &&
-      (!api.trialCommands || api.paletteFromDraft)) {
+    if (parent === "main" && writesDraft && back) {
       api.setComposerDraft?.(api.trialCommands ? "/" : back);
       return;
     }
@@ -1677,7 +1684,7 @@ export function EmbedComposerMenu({
     // The page we land on seeds its own cursor (the current value, or the
     // provider row the user drilled into).
     setView(parent);
-  }, [api, customModel, view]);
+  }, [api, customModel, view, writesDraft]);
 
   useEffect(() => {
     if (!api.trialCommands) return;

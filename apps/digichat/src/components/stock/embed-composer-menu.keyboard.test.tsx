@@ -381,6 +381,29 @@ describe("drafts typed before opening a button menu are preserved (1e1d614)", ()
     expect(draftValue()).toBe("keep me");
   });
 
+  it("never overwrites ordinary text while arrowing through a button-opened menu", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Host trial initialDraft="my draft" initialKind="language" spies={{ onClose }} />,
+    );
+    expect(menuTitle()).toBe("/language");
+    // Arrows inside the pane: the highlighted option is not echoed over the draft.
+    await user.keyboard("{ArrowDown}{ArrowDown}");
+    expect(draftValue()).toBe("my draft");
+    // Left goes up to the root list inside the menu; the draft is untouched.
+    await user.keyboard("{ArrowLeft}");
+    expect(menuTitle()).toBe("Settings");
+    expect(draftValue()).toBe("my draft");
+    // Right enters a pane in the menu without writing `/language ` into the composer.
+    await user.keyboard("{ArrowDown}{ArrowRight}");
+    expect(menuTitle()).not.toBe("Settings");
+    expect(draftValue()).toBe("my draft");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(draftValue()).toBe("my draft");
+  });
+
   it("ArrowLeft at the root of a button-opened menu is a no-op", async () => {
     const user = userEvent.setup();
     const { onClose } = buttonMenu("keep me");
