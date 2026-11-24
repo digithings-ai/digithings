@@ -186,6 +186,7 @@ export function useStockChatPrefs({
   useStoredScrollAfterMount(setChatPrefs);
   const [composerMenu, setComposerMenu] = useState<null | ComposerMenuKind>(null);
   const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteFromDraft, setPaletteFromDraft] = useState(false);
   const draftSink = useRef<(text: string) => void>(() => {});
   const [composerDraftBound, setComposerDraftBound] = useState(false);
   const syncPalette = useCallback(
@@ -195,6 +196,7 @@ export function useStockChatPrefs({
       filter: string;
     }) => {
       setPaletteQuery(next.filter);
+      setPaletteFromDraft(next.kind !== "closed");
       if (next.menu === "close") setComposerMenu(null);
       else if (next.menu !== "keep" && isStockComposerMenuKind(next.menu)) {
         setComposerMenu(next.menu);
@@ -430,6 +432,7 @@ export function useStockChatPrefs({
       themes: config.themes,
       trialCommands: config.trialCommands,
       paletteQuery,
+      paletteFromDraft,
       setComposerDraft,
       bindComposerDraft,
       composerDraftBound,
@@ -480,6 +483,7 @@ export function useStockChatPrefs({
       compaction.dividers,
       config.availableModels,
       paletteQuery,
+      paletteFromDraft,
       setComposerDraft,
       bindComposerDraft,
       composerDraftBound,

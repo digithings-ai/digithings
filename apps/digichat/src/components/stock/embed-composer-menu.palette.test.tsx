@@ -120,7 +120,7 @@ describe("composer palette sync", () => {
 
   it("uses one accessible pane shell with a back control on trial submenus", async () => {
     const user = userEvent.setup();
-    const api = prefs({ trialCommands: true });
+    const api = prefs({ trialCommands: true, paletteFromDraft: true });
     render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="language" onClose={vi.fn()} />

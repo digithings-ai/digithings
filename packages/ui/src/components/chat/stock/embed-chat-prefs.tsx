@@ -406,6 +406,7 @@ export type EmbedChatPrefsApi = {
   toolControl?: "toggle" | "locked" | "agent";
   /** Text after the pane command. The open pane filters on it. */
   paletteQuery?: string;
+  paletteFromDraft?: boolean;
   /** Composer writer used by menu rows. The skin binds it to `setText`. */
   setComposerDraft?: (text: string) => void;
   /**

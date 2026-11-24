@@ -1640,15 +1640,19 @@ export function EmbedComposerMenu({
     const parent = MENU_PARENT[view];
     if (!parent) {
       if (api.composerDraftBound && kind === "settings") {
-        api.setComposerDraft?.(api.trialCommands ? "" : "/settings");
-        if (api.trialCommands) onClose();
+        if (!api.trialCommands) api.setComposerDraft?.("/settings");
+        else {
+          if (api.paletteFromDraft) api.setComposerDraft?.("");
+          onClose();
+        }
         return;
       }
       onClose();
       return;
     }
     const back = PANE_BACK_TOKEN[view];
-    if (parent === "main" && api.composerDraftBound && back) {
+    if (parent === "main" && api.composerDraftBound && back &&
+      (!api.trialCommands || api.paletteFromDraft)) {
       api.setComposerDraft?.(api.trialCommands ? "/" : back);
       return;
     }
@@ -1667,7 +1671,6 @@ export function EmbedComposerMenu({
     const dismissOutsideComposer = (event: PointerEvent) => {
       const host = menuRootRef.current?.parentElement;
       if (!host || !(event.target instanceof Node) || host.contains(event.target)) return;
-      if (api.composerDraftBound) api.setComposerDraft?.("");
       onClose();
     };
     document.addEventListener("pointerdown", dismissOutsideComposer);
