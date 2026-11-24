@@ -35,6 +35,13 @@ dev = ["pytest>=8,<10", "ruff>=0.16,<0.17"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# Agent schedule definitions and the heartbeat checklist are read at runtime through
+# importlib.resources (scheduler.default_agents_dir, heartbeat_runner). Without this a
+# wheel installs with no agents — the scheduler raises agents_dir_missing — and the
+# heartbeat silently finds no checklist.
+[tool.setuptools.package-data]
+digibot = ["data/*.md", "data/agents/*.yaml"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

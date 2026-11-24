@@ -73,7 +73,7 @@ make up-heartbeat
 
 Adds the `heartbeat` service. Audit events are appended to the path defined by `AUDIT_LOG_PATH` (default `digiquant/results/audit/events.jsonl`). If ADDM reports strategy drift (when implemented), re-optimize is triggered automatically.
 
-See [digibot/docs/HEARTBEAT.md](../digibot/docs/HEARTBEAT.md) for the checklist the heartbeat agent follows.
+See [digibot/src/digibot/data/HEARTBEAT.md](../digibot/src/digibot/data/HEARTBEAT.md) for the checklist the heartbeat agent follows.
 
 ## digichat
 
@@ -464,5 +464,5 @@ direct probe of the route.
 - [LOCAL_STACK.md](LOCAL_STACK.md) — no-Docker dev loop details.
 - [apps/digichat/ARCHITECTURE.md](../apps/digichat/ARCHITECTURE.md) — digichat module architecture.
 - [docs/adr/0018-digichat-path-routing.md](adr/0018-digichat-path-routing.md) — digichat path-routing decision (supersedes the `chat.digithings.ai` subdomain plan).
-- [digibot/docs/HEARTBEAT.md](../digibot/docs/HEARTBEAT.md) — heartbeat checklist.
+- [digibot/src/digibot/data/HEARTBEAT.md](../digibot/src/digibot/data/HEARTBEAT.md) — heartbeat checklist.
 - [docs/adr/0002-domain-unification.md](adr/0002-domain-unification.md) — two-domain strategy and migration plan.

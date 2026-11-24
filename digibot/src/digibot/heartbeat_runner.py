@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import os
 import urllib.parse
+from importlib import resources
 from pathlib import Path
 
 import httpx
@@ -22,16 +23,23 @@ DIGIQUANT_URL = os.environ.get("DIGIQUANT_URL", "http://127.0.0.1:8001")
 
 
 def _heartbeat_checklist_path() -> Path | None:
-    """Resolve HEARTBEAT.md for Docker (repo mounted at /workspace) and local dev."""
+    """Resolve HEARTBEAT.md, preferring an operator copy over the packaged one.
+
+    Order: ``{DIGI_WORKSPACE}/HEARTBEAT.md``, the operator's own copy under the mounted
+    repository or a pre-#365 checkout, then the copy that ships inside the package. The
+    last one used to be ``Path(__file__).parents[2] / "docs"``, which exists only while
+    the checkout is there, so an installed digibot logged no checklist at all.
+    """
     workspace = Path(os.environ.get("DIGI_WORKSPACE", "."))
     for candidate in (
         workspace / HEARTBEAT_MD,
+        workspace / "digibot" / "src" / "digibot" / "data" / HEARTBEAT_MD,
         workspace / "digibot" / "docs" / HEARTBEAT_MD,
-        Path(__file__).resolve().parents[2] / "docs" / HEARTBEAT_MD,
     ):
         if candidate.is_file():
             return candidate
-    return None
+    packaged = Path(resources.files("digibot").joinpath("data", HEARTBEAT_MD))
+    return packaged if packaged.is_file() else None
 
 
 def _request(

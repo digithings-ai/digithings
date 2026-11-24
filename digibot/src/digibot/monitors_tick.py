@@ -1,7 +1,7 @@
 """digibot → digisearch scheduled-tick caller (Phase C, #4065 Task 8d).
 
 The ``web-watch-tick`` agent wakes digisearch every 60 seconds (see
-``digibot/agents/web-watch-tick.yaml``); this module POSTs
+``digibot/src/digibot/data/agents/web-watch-tick.yaml``); this module POSTs
 ``/v1/monitors/tick`` so digisearch runs every due watch (§4.8). The request
 carries a digikey service JWT minted through :mod:`digibase.service_auth` from
 the heartbeat's provisioned ``DIGIBOT_DIGIKEY_API_KEY`` (consumed, never

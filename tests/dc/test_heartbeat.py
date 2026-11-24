@@ -46,7 +46,7 @@ def test_heartbeat_checklist_respects_digi_workspace(
 
     path = _heartbeat_checklist_path()
     assert path is not None
-    assert path == repo_root / "digibot" / "docs" / "HEARTBEAT.md"
+    assert path == repo_root / "digibot" / "src" / "digibot" / "data" / "HEARTBEAT.md"
 
 
 @pytest.mark.unit
