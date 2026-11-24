@@ -233,7 +233,7 @@ Key request fields:
 | `format` | `str` | `default` \| `table` (markdown table in `response.formatted`) |
 | `workspace_id` | `str?` | Tenant/workspace isolation hint |
 
-Response includes `backend` field: `vectorize` | `azure_ai_search` | `chroma` | `stub`.
+Response includes `backend` field: `vectorize` | `azure_ai_search` | `chroma` | `sqlite` | `stub`.
 
 Multi-index fan-out (`index_name: "a,b"`) passes the caller's `skip`/`top_k`
 to each leg. Only stub legs are full-read then sliced; Vectorize/Chroma/Azure
@@ -1055,9 +1055,11 @@ then calls `run_mcp`. `run_mcp` fails loud through the shared
 `backend_require.require_real_search_backend()` gate — the same precedence the
 HTTP startup gate enforces (Cloudflare `CLOUDFLARE_ACCOUNT_ID` +
 `CLOUDFLARE_API_TOKEN` with legacy `VECTORIZE_*` / `D1_*` fallback → Azure →
-Chroma → `RuntimeError`), so without a backend and without
-`DIGISEARCH_ALLOW_STUB=1` the command exits non-zero instead of serving stub
-results. The stub fallback stays unit-tests-only: never set
+Chroma), and with none of those configured it falls through to the local
+SQLite exact-scan default, so the command serves from SQLite. The gate raises
+`RuntimeError` only for an unusable explicit `DIGISEARCH_INDEX_BACKEND` (an
+unknown value, a remote backend missing its credentials, or `stub` without
+`DIGISEARCH_ALLOW_STUB=1`); it never serves stub results otherwise. The stub fallback stays unit-tests-only: never set
 `DIGISEARCH_ALLOW_STUB` in production code paths, images, compose files,
 supervisord programs, or wrangler vars. Port resolves from `--port`, else
 `DIGISEARCH_MCP_PORT`, else `8765`; host from `DIGISEARCH_MCP_HOST`, else
@@ -1100,9 +1102,11 @@ so the container seed wrote its success marker over an empty corpus and digisear
 served nothing as healthy. See [Unseeded corpora](#unseeded-corpora-5045).
 
 **Note:** CLI and HTTP ingest both call `digisearch.pipeline.ingest.ingest_source`
-(batch via `ingest_paths`). That path writes through `route_add_chunks` —
-Chroma when `CHROMA_PATH` / `CHROMA_HOST` is set (Profile A seed), otherwise the
-in-memory stub only when `DIGISEARCH_ALLOW_STUB=1`. Optional `embedding_provider`
+(batch via `ingest_paths`). That path writes through `route_add_chunks`, which
+follows `DIGISEARCH_INDEX_BACKEND` (`sqlite`, `chroma`, `vectorize`, `stub`; `azure`
+is query-only and raises) and, when it is unset, the legacy `CHROMA_PATH` /
+`CHROMA_HOST` selection (Profile A seed), else the local SQLite default. The
+in-memory stub is written only with `DIGISEARCH_ALLOW_STUB=1`. Optional `embedding_provider`
 on the pipeline embeds chunks before the backend write. Chunk metadata always
 inherits `Document.source` as `source` / `path` / `source_url` (plus a basename
 `title` when missing) via `merge_document_metadata_into_chunks` so citation UIs
@@ -1177,7 +1181,7 @@ SearchResponse
 ├── results: list[Result]
 ├── facets: dict[str, list[{value, count}]]?  # Azure facet counts
 ├── total_count: int?          # full match count when include_total_count=True
-├── backend: str?              # "vectorize" | "azure_ai_search" | "chroma" | "stub" | "multi"
+├── backend: str?              # "vectorize" | "azure_ai_search" | "chroma" | "sqlite" | "stub" | "multi"
 └── index_names: list[str]     # every index queried; "multi" fan-out only
 ```
 
@@ -1208,7 +1212,7 @@ rename of anything that existed.
 | `rank` | `int?` | 1-based rank |
 | `score` | `float` | Backend-specific relevance |
 | `content` | `str` | Preview (max 500 chars by default) |
-| `content_length` | `int` | Full UTF-8 length before truncation |
+| `content_length` | `int` | Full length in Python characters (`len(str)`, not UTF-8 bytes) before truncation |
 | `content_truncated` | `bool` | True when preview is shorter than full chunk |
 | `metadata` | `dict` | Evidence metadata without `@search.*` keys |
 | `highlights` | `dict?` | Azure `@search.highlights` when present |
@@ -1447,7 +1451,7 @@ chat keeps working because digigraph forwards that chat's own tenant JWT on
 
 **Limitation: Azure AI Search serves one physical index.** The check above
 decides on the request's `index_name`, and it isolates tenants only where that
-name selects the physical index: Vectorize, Chroma and the stub. The Azure
+name selects the physical index: Vectorize, Chroma, SQLite and the stub. The Azure
 backend (`indexes/backends/azure_search.py`) opens a single `SearchClient` on
 the index named by `DIGISEARCH_INDEX_CONFIG` / `AZURE_SEARCH_INDEX_NAME`, and
 the request's `index_name` only labels its logs. The router tries Azure first,
@@ -1457,7 +1461,7 @@ Until Azure maps `index_name` to an index, a deployment with Azure configured
 must hold a single tenant's corpus in it, or scope it by `workspace_id`
 ([Multi-tenant isolation](#multi-tenant-isolation)), and must not rely on
 tenant-scoped index names to keep tenants apart. Ingest is not affected: it
-never writes to Azure (`route_add_chunks` goes to Vectorize, Chroma or the stub).
+never writes to Azure (`route_add_chunks` goes to Vectorize, Chroma, SQLite or the stub).
 
 ### Unseeded corpora (#5045)
 
@@ -1638,7 +1642,7 @@ core needs. The HTTP/MCP/CLI service stack and the parser deps are extras:
 | `[web-extract]` | `trafilatura` | optional extractor. The published image and the R5 stack input do not install it, because trafilatura pulls `tld` (digithings#134). Readability on `[web-search]` remains the installed fallback. |
 | `[dev]` | `[server]` + `[ingestion]` + pytest/ruff/langgraph | CI + local dev (so every dev install exercises and pip-audits the full shipped surface) |
 
-The **running service** installs `digisearch[server,ingestion,azure,chroma,web-search]`
+The **running service** installs `digisearch[server,ingestion,azure,minilm,web-search]`
 (see [Docker](#10-docker-and-mcp-composition)) so it retains every dependency it
 relied on before the split (the service additionally now ships pypdf for
 PDF ingest, which the old `[azure,chroma]`-only image lacked, plus the
@@ -1654,7 +1658,7 @@ only wants a parser can `pip install digisearch[ingestion]` without dragging in
 the server stack.
 
 digillm is deliberately absent from the image (REF-1407): the deployed image
-installs `[server,ingestion,azure,chroma,web-search]` and not `[embedding]`, so
+installs `[server,ingestion,azure,minilm,web-search]` and not `[embedding]`, so
 `digillm` (declared in `[embedding]`) stays out of the container. The board
 ruled the image does not need the remote embedding path, and installing
 `digillm` would drag `openai` in with it and make that path importable for the
@@ -1684,7 +1688,7 @@ query_index(query, index_name):
 
 When `DIGISEARCH_RERANK_ENABLED` is truthy and `Query.skip_rerank` is false, `_maybe_rerank` runs `Reranker` over `resp.results` with `top_n=query.top_k` before returning. Provider defaults to `bge` (`BAAI/bge-reranker-v2-m3` via `[rerank]` / sentence-transformers); override with `DIGISEARCH_RERANK_PROVIDER=cohere` (already-multilingual `rerank-multilingual-v3.0`). `digisearch_fetch_all` sets `skip_rerank=True` on every page because it shares `run_query` → `query_index` with single-shot `/query` — reordering a partial page would break exhaustive pagination (#2441 / ADR-0025 Phase 4).
 
-Azure is registered first (preferred), then Vectorize, then Chroma, stub last. Adding a new backend requires only calling `register_backend()` at import time. There is no configuration-driven selection — the first configured backend wins.
+Azure is registered first (preferred), then Vectorize, then Chroma, then the local SQLite exact scan; the stub is outside the registry and runs only with `DIGISEARCH_ALLOW_STUB=1`. Adding a new backend requires only calling `register_backend()` at import time. `DIGISEARCH_INDEX_BACKEND` (`sqlite`, `chroma`, `azure`, `vectorize`, `stub`) selects one backend explicitly (`backend_require.py`, `search/_stub.py`); each registered backend returns `None` when another is selected. With it unset, the first configured backend wins and SQLite is the default.
 
 **Fail-loud backends:** Azure (first) and Chroma (last) are optional local backends, but once one is *configured* a serving failure must not be silently answered from a different corpus. A failing `query_azure()` / `ChromaBackend.query()` now raises `SearchBackendError` (`indexes/backends/backend_errors.py`); `_stub.py`'s `_azure_backend` / `_chroma_backend` wrappers re-raise instead of returning `None`, and `SearchBackendError` is deliberately absent from `_BACKEND_ERRORS`, so `query_index` cannot swallow it and fall through (#3909). Only the "not configured" and optional-dependency-`ImportError` paths still return `None` so the router continues. Vectorize has the same contract via its own `VectorizeBackendError` — see below. A healthy backend with no matches still returns an empty result (not an error).
 
@@ -2084,7 +2088,7 @@ The current `EmbeddingCache` is SQLite-backed with no TTL, no expiry, and no cro
 
 - Each container has its own SQLite cache file (volume-mounted or ephemeral)
 - Parallel ingest workers redundantly re-embed the same chunks
-- No cache invalidation on model change
+- Entries are namespaced by provider/model id and dimensions (`embedding/cache.py` `_model_namespace`), so a model change misses the old entries instead of returning stale vectors; nothing deletes the old rows
 
 Redis would provide: shared cache across processes/containers, TTL-based expiry for model migration, atomic cache invalidation by model version namespace, and better concurrent write performance.
 
@@ -2103,7 +2107,7 @@ The architecture correctly identifies this as the ingest vs query boundary in `A
 
 `MultiIndexSearcher` fans queries to multiple `DigiIndex` instances in parallel. In `digisearch_fetch_all` (the orchestrator tool), pagination runs in a while loop: each page issues a new query, waits for the response, and accumulates results. For large result sets this can take seconds and holds the FastAPI worker for the duration.
 
-`digisearch_fetch_all` also has no hard ceiling on total results (only `max_results` when provided by the caller). A pathological query returning 10K results would collect all of them in one response and serialize them into a single JSON payload.
+`digisearch_fetch_all` clamps total results to a hard ceiling (`DIGISEARCH_FETCH_ALL_HARD_CEILING`, default 10000; `max_results` defaults to `DIGISEARCH_FETCH_ALL_DEFAULT_MAX`, 2000; `_resolve_fetch_all_max` in `server.py`). A query that hits the ceiling still serializes up to 10K results into a single JSON payload.
 
 ---
 
