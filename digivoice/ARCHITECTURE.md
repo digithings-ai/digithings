@@ -334,11 +334,11 @@ Always informational:
 | --- | --- |
 | `sox`, `ffmpeg` | Each binary, so a missing one is visible when the other satisfies `capture` |
 | `settings` | `ok` when settings.json parses and validates (reports banner pin and position); `info` when absent (defaults); `missing` when corrupt. A leftover `banner_density` still loads and is ignored. |
-| `hotkeys` | `ok` — defaults are Right Option / Esc / double-tap Left Option until `settings.json` `hotkey_bindings` replaces a row; see `hammerspoon/README.md` |
+| `hotkeys` | `ok` — defaults are Right Option / Esc / double-tap Left Option until `settings.json` `hotkey_bindings` replaces a row; see `src/digivoice/data/hammerspoon/README.md` |
 | `hammerspoon` | `ok` when the adapter dir/init.lua exists under `~/.hammerspoon/digivoice` or the data-dir hammerspoon path; `missing` otherwise |
 | `history` | JSONL path and whether the file exists |
 | `paths` | Active data directory, macOS models path, Linux models path, recordings directory |
-| `tcc` | Mic and Accessibility are not probed; see `hammerspoon/README.md` |
+| `tcc` | Mic and Accessibility are not probed; see `src/digivoice/data/hammerspoon/README.md` |
 | `rewrite` | Disabled by default (info). Names the configured local GGUF (default `qwen2.5-1.5b-instruct-q4_k_m.gguf`) and reports when that file is not installed. When rewrite is enabled: ok if local runner+GGUF ready, else missing (dict still uses raw transcript). The pass preserves the dictated words; context is format only. Cloud / URL models are not a doctor path. Setup → Post-process lists suggested local GGUFs (download + wire). |
 | `detection` | Always info (never required). `word_detection` / `spelling_detection` default off; stubs only, STT still uses whisper |
 | `interrupt` | Documents paste-on-stop + new-take behavior, and Esc / `digivoice cancel` discard |
@@ -376,7 +376,7 @@ wheel has it; nothing imports it, and Hammerspoon is never a hard dependency):
 - No digivoice menubar mark and no Hammerspoon launch toast (background ship; TUI is chrome for customize / Quit).
 - Banner settings (`live_banner`, `banner_position`, `banner_animations`, `banner_pinned`) are read from `settings.json` at the start of every take. `banner_pinned` decides whether the idle icon stays. `banner_animations` false holds one frame of the meter or mark. There is no density setting in the TUI or in `settings set`. A leftover `banner_density` in an old file still loads and is ignored.
 
-See `data/hammerspoon/README.md` for install and Mic + Accessibility TCC.
+See `src/digivoice/data/hammerspoon/README.md` for install and Mic + Accessibility TCC.
 
 ## Out of this package
 
