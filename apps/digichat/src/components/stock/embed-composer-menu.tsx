@@ -662,6 +662,8 @@ export function EmbedComposerMenu({
   // value has to subscribe or it stays stale after a toggle.
   const privateOn = useSyncExternalStore(subscribePrivateMode, isPrivateMode, () => false);
   const rowPointer = useRef("");
+  const lastPointerPos = useRef<{ x: number; y: number } | null>(null);
+  const ignoreHover = useRef(false);
   const openKey = `${kind}\0${providerSeed ?? ""}\0${mcpSeed ?? ""}`;
   const [appliedOpen, setAppliedOpen] = useState("");
 
@@ -1652,9 +1654,21 @@ export function EmbedComposerMenu({
     if (row?.insert) api.setComposerDraft?.(row.insert);
   }, [api, cursor, shown, view, writesDraft]);
 
+  useEffect(() => {
+    const onPointerMove = (event: MouseEvent) => {
+      const prev = lastPointerPos.current;
+      if (prev && prev.x === event.clientX && prev.y === event.clientY) return;
+      lastPointerPos.current = { x: event.clientX, y: event.clientY };
+      ignoreHover.current = false;
+    };
+    window.addEventListener("mousemove", onPointerMove, { passive: true });
+    return () => window.removeEventListener("mousemove", onPointerMove);
+  }, []);
+
   const move = useCallback(
     (delta: number) => {
       if (!shown.length) return;
+      ignoreHover.current = true;
       echoArmed.current = true;
       setCursor((c) => stepSelectable(c, delta, shown));
     },
@@ -1740,18 +1754,21 @@ export function EmbedComposerMenu({
       if (event.key === "ArrowRight") {
         event.preventDefault();
         event.stopPropagation();
+        ignoreHover.current = true;
         runRow(shown[cursor]);
         return;
       }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         event.stopPropagation();
+        ignoreHover.current = true;
         goBack();
         return;
       }
       if (event.key === "Home") {
         event.preventDefault();
         event.stopPropagation();
+        ignoreHover.current = true;
         echoArmed.current = true;
         setCursor(selectableIndexes(shown)[0] ?? 0);
         return;
@@ -1759,6 +1776,7 @@ export function EmbedComposerMenu({
       if (event.key === "End") {
         event.preventDefault();
         event.stopPropagation();
+        ignoreHover.current = true;
         echoArmed.current = true;
         const selectable = selectableIndexes(shown);
         setCursor(selectable[selectable.length - 1] ?? Math.max(0, shown.length - 1));
@@ -1768,6 +1786,7 @@ export function EmbedComposerMenu({
         if (event.target instanceof HTMLElement && event.target.closest("[data-composer-menu-back]")) return;
         event.preventDefault();
         event.stopPropagation();
+        ignoreHover.current = true;
         runRow(shown[cursor]);
       }
     },
@@ -2295,7 +2314,16 @@ export function EmbedComposerMenu({
                     branch={row.branch ? (row.treePrefix ?? "") + treeBranchGlyph(row.branch) : undefined}
                     aria-label={row.ariaLabel}
                     aria-selected={api.trialCommands ? undefined : index === cursor}
-                    onMouseEnter={() => {
+                    onMouseEnter={(event) => {
+                      const hasCoords = event.clientX !== 0 || event.clientY !== 0;
+                      if (ignoreHover.current && hasCoords) {
+                        const prev = lastPointerPos.current;
+                        if (!prev || (prev.x === event.clientX && prev.y === event.clientY)) return;
+                        ignoreHover.current = false;
+                      }
+                      if (hasCoords) {
+                        lastPointerPos.current = { x: event.clientX, y: event.clientY };
+                      }
                       if (!api.trialCommands) echoArmed.current = true;
                       setCursor(index);
                       if (row.hoverDetail) setHoveredDetailId(row.id);

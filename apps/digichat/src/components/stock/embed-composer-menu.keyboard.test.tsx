@@ -273,6 +273,41 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     }
     expect(rowEls().filter((row) => row.getAttribute("data-cursor") === "true")).toHaveLength(1);
   });
+
+  it("keeps selection on the toggled row when a layout shift fires mouseenter under a stationary pointer (B1)", async () => {
+    const user = userEvent.setup();
+    const setScroll = vi.fn();
+    trialHost("/", { setScroll });
+    const rows = rowEls();
+    const viewRow = rows.find((row) => /\/view/.test(row.textContent ?? ""))!;
+    const densityRow = rows.find((row) => /\/density/.test(row.textContent ?? ""))!;
+    const scrollIndex = rows.findIndex((row) => /\/scroll\s/.test(row.textContent ?? ""));
+    expect(viewRow).toBeTruthy();
+    expect(densityRow).toBeTruthy();
+    expect(scrollIndex).toBeGreaterThan(0);
+
+    // Mouse rests over /view at (400, 550)
+    fireEvent.mouseMove(window, { clientX: 400, clientY: 550 });
+    fireEvent.mouseEnter(viewRow, { clientX: 400, clientY: 550 });
+    expect(cursorLabel()).toMatch(/\/view/);
+
+    // Keyboard arrows move to /scroll and toggle it
+    const viewIndex = rows.indexOf(viewRow);
+    const steps = (scrollIndex - viewIndex + rows.length) % rows.length;
+    for (let i = 0; i < steps; i++) await user.keyboard("{ArrowDown}");
+    expect(cursorLabel()).toMatch(/\/scroll/);
+    await user.keyboard("{ArrowRight}");
+    expect(setScroll).toHaveBeenCalledTimes(1);
+
+    // Layout shift slides /density under the stationary pointer at (400, 550)
+    fireEvent.mouseEnter(densityRow, { clientX: 400, clientY: 550 });
+    expect(cursorLabel()).toMatch(/\/scroll/);
+
+    // Real pointer movement to new coordinates resumes hover selection
+    fireEvent.mouseMove(window, { clientX: 410, clientY: 555 });
+    fireEvent.mouseEnter(densityRow, { clientX: 410, clientY: 555 });
+    expect(cursorLabel()).toMatch(/\/density/);
+  });
 });
 
 describe("command menu closes completely and clears slash text (trial)", () => {
