@@ -44,8 +44,8 @@ the suite.
   `packages/ui/src/index.ts`; a new export appears without an edit here.
 - **The module banners** render from `BANNERS` in
   `@digithings-ai/ui/hero-banner/definitions`; nothing is copied.
-- **Brand studio assets** are a byte-identical mirror of `packages/brand/studio/`,
-  checked by `make brand-studio-check`.
+- **Brand studio assets** are the canonical originals in
+  `apps/digiweb/public/brand/studio/`; nothing is copied from another path.
 
 ## What it is meant to absorb
 
