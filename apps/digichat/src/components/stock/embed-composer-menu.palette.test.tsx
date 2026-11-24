@@ -114,7 +114,9 @@ describe("composer palette sync", () => {
     expect(builtin.getAttribute("aria-expanded")).toBe("false");
     await user.click(builtin);
     expect(builtin.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getAllByRole("menuitem", { name: "azure_ai_search" })).toHaveLength(2);
+    // No description reported: one placeholder line, not a child row that repeats the header.
+    expect(screen.getAllByRole("menuitem", { name: "azure_ai_search" })).toHaveLength(1);
+    expect(screen.getByText("No description reported")).toBeTruthy();
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
   });
 

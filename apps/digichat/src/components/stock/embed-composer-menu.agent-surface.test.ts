@@ -33,6 +33,17 @@ describe("agent surface menu rows", () => {
     expect(agentSurfaceMcpRows(WEBSITE)).toEqual([]);
   });
 
+  it("shows one description placeholder when disclosing a built-in without a description", () => {
+    const rows = agentSurfaceToolRows(WEBSITE, {
+      expanded: new Set(["agent-tools::azure_ai_search::0"]),
+      toggle: () => {},
+    });
+    expect(rows.map(({ label, heading }) => ({ label, heading }))).toEqual([
+      { label: "azure_ai_search", heading: undefined },
+      { label: "No description reported", heading: true },
+    ]);
+  });
+
   it("lists an Everything trial's tools, then each MCP server with its tool tree", () => {
     expect(shape(agentSurfaceToolRows(EVERYTHING))).toEqual([
       { label: "web_search", value: "datatap.stream" },

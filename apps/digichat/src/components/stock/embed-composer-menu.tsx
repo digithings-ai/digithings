@@ -398,6 +398,7 @@ function agentFunctionRows(
   header: MenuRow,
   functions: readonly AgentFunction[],
   disclosure?: AgentToolDisclosure,
+  emptyLabel = "No functions reported",
 ): MenuRow[] {
   const expanded = disclosure?.expanded.has(header.id) ?? true;
   const rows: MenuRow[] = [{
@@ -411,7 +412,7 @@ function agentFunctionRows(
   if (disclosure && functions.length === 0) {
     return [...rows, {
       id: `${header.id}::unavailable`,
-      label: "No functions reported",
+      label: emptyLabel,
       value: "",
       heading: true,
       activate: () => {},
@@ -460,12 +461,16 @@ export function agentSurfaceToolRows(
       token: disclosure ? tool.functionName ?? tool.label : tool.label,
       activate: () => {},
     };
-    // Foundry exposes each built-in as a single callable tool.
+    // Foundry exposes each built-in as a single callable tool. Without a
+    // description a child row would only repeat the header, so say so once.
+    const description = tool.description ?? tool.detail;
     return disclosure
-      ? agentFunctionRows(header, [{
-        name: tool.functionName ?? tool.label,
-        description: tool.description ?? tool.detail,
-      }], disclosure)
+      ? agentFunctionRows(
+        header,
+        description ? [{ name: tool.functionName ?? tool.label, description }] : [],
+        disclosure,
+        "No description reported",
+      )
       : [header];
   });
   return rows.concat(surface.mcp.flatMap((server) => agentMcpServerRows(server, "tools", disclosure)));
