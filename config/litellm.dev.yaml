@@ -1,5 +1,5 @@
 # LiteLLM — optional dev config with model fallbacks (local Ollama).
-# Use: docker compose ... with LITELLM_CONFIG=/app/config/litellm.dev.yaml (see DOCKER.md).
+# Use: docker compose ... with LITELLM_CONFIG=/app/config/litellm.dev.yaml (see ../docs/DEPLOYMENT.md).
 # Default stack uses litellm.yaml (no fallbacks).
 
 model_list:

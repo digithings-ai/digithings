@@ -1865,6 +1865,18 @@ def _sleep_transient_retry(delay: float, *, max_delay: float = 300.0) -> float:
     return min(delay * 2, max_delay)
 
 
+def _reject_empty_messages(messages: object) -> None:
+    """Raise a bounded 400-class error when no messages were supplied.
+
+    ``completion`` assembles the proxy request from this list for every caller.
+    With no messages LiteLLM forwards the request and returns a misleading 401
+    about credentials; refusing here keeps the error local and request-shaped.
+    The text is fixed — no upstream body and no key material can reach a caller.
+    """
+    if not isinstance(messages, list) or not messages:
+        raise ValueError("completion: messages must be a non-empty list")
+
+
 def _create_with_retry(
     client: OpenAI,
     *,
@@ -2127,6 +2139,11 @@ def completion(
         ValueError: when ``model`` is a banned id (house policy, #3078), or when
             both ``tools`` and ``response_format`` are provided.
     """
+    # Fail before any cache lookup, key resolution or network call: an empty
+    # message list is a bad request, not an auth failure. Every caller of the
+    # public completion API (MCP tool, structured output, digigraph) goes through
+    # here, and the proxy request is assembled below from this same list.
+    _reject_empty_messages(messages)
     if tools and response_format is not None:
         raise ValueError(
             "completion: tools and response_format are mutually exclusive; "
