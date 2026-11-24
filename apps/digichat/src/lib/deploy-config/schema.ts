@@ -401,6 +401,7 @@ export const FeaturesSchema = z.preprocess(
        */
       modelPicker: z.boolean().default(false),
       artifacts: z.boolean().optional(),
+      localCompaction: z.boolean().optional(),
       branchPicker: z.boolean().default(true),
       pageContext: PageContextModeSchema.default("visible"),
       /**

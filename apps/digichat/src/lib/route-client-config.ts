@@ -133,6 +133,8 @@ export function toStockChatPrefsConfig(
     defaultLanguage: clientConfig.chrome.defaultLanguage,
     contactEmail: clientConfig.chrome.contactEmail,
     themes: clientConfig.chrome.themes,
+    localCompaction: clientConfig.features.localCompaction === true &&
+      clientConfig.chrome.skin === "digichat" && clientConfig.backendType === "digigraph",
     defaultModel: clientConfig.models.default,
     availableModels: clientConfig.models.available,
     modelPicker: clientConfig.models.picker,

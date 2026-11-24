@@ -39,6 +39,8 @@ import type { SkinMcpServerConfig as SessionMcpConfig } from "./skin-types";
 import type { ThinkingMode, ViewMode } from "./skin-types";
 
 /** Narrow structural config: only the fields the prefs hook reads. */
+import { useThreadCompaction } from "./thread-compaction";
+
 export type StockChatPrefsConfig = {
   catalog: CatalogToolRow[];
   servers: CatalogToolRow[];
@@ -69,6 +71,7 @@ export type StockChatPrefsConfig = {
   themes?: readonly string[];
   /** The stateless trial command surface. */
   trialCommands?: boolean;
+  localCompaction?: boolean;
   /**
    * The backend that serves this chat, as a display label. The host owns
    * the provider vocabulary; absent means unknown.
@@ -214,6 +217,14 @@ export function useStockChatPrefs({
   }, []);
   const exportThread = useCallback((format: "md" | "html") => {
     exportSink.current?.(format);
+  }, []);
+  const compaction = useThreadCompaction(config.localCompaction);
+  const compactSink = useRef<(() => void) | null>(null);
+  const bindLocalCompaction = useCallback((run: () => void) => {
+    compactSink.current = run;
+    return () => {
+      if (compactSink.current === run) compactSink.current = null;
+    };
   }, []);
   const [providerSeed, setProviderSeed] = useState<string | undefined>();
   const [mcpSeed, setMcpSeed] = useState<string | undefined>();
@@ -385,7 +396,17 @@ export function useStockChatPrefs({
         });
         newThread();
       },
+      ...(config.localCompaction ? {
+        beginLocalCompaction: compaction.compact,
+        bindLocalCompaction,
+        compactingAfter: compaction.compactingAfter,
+        compactionDividers: compaction.dividers,
+      } : {}),
       compactThread: () => {
+        if (config.localCompaction) {
+          compactSink.current?.();
+          return;
+        }
         setChatPrefs({
           ...createDefaultEmbedChatPrefs({ language: deps.defaultLanguageCode }),
           extra: extraOffFromCatalog(catalogTools),
@@ -452,6 +473,11 @@ export function useStockChatPrefs({
       config.contactEmail,
       config.themes,
       config.trialCommands,
+      config.localCompaction,
+      bindLocalCompaction,
+      compaction.compact,
+      compaction.compactingAfter,
+      compaction.dividers,
       config.availableModels,
       paletteQuery,
       setComposerDraft,
@@ -490,6 +516,7 @@ export function useStockChatPrefs({
     getMcpSession,
     getEffort,
     getSearchEngine,
+    requestMessages: compaction.requestMessages,
     setWebSearch: (on: boolean) => setChatPrefs((p) => ({ ...p, webSearch: on })),
   };
 }

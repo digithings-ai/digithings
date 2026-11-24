@@ -48,6 +48,7 @@ import {
   resolveWorkDisclosure,
   type WorkVisibility,
 } from "../stock/skin-types";
+import { useEmbedChatPrefsOptional } from "../stock/embed-chat-prefs";
 import { BackendNotice } from "../stock/chat-notice";
 import { ToolFallback } from "../stock/tool-fallback.aui";
 import {
@@ -647,10 +648,24 @@ const ThreadMessage: FC = () => {
   const { AssistantMessage: AssistantMessageComponent = AssistantMessage } =
     useContext(ThreadComponentsContext);
   const role = useAuiState((s) => s.message.role);
+  const id = useAuiState((s) => s.message.id);
+  const prefs = useEmbedChatPrefsOptional();
   // Edits happen in the main composer (ComposerEditProvider); a message's own
   // edit composer is only opened transiently to submit, so never render it.
   if (role === "user") return <UserMessage />;
-  return <AssistantMessageComponent />;
+  return (
+    <>
+      <AssistantMessageComponent />
+      {prefs?.compactingAfter === id ? (
+        <div role="status" className="text-ink-mute mt-4 flex items-center gap-2 text-xs">
+          <DotMatrix state="compacting" decorative className="size-3.5" />
+          Compacting…
+        </div>
+      ) : prefs?.compactionDividers?.has(id) ? (
+        <hr className="border-hair my-4 border-0 border-t" aria-label="Context compacted" />
+      ) : null}
+    </>
+  );
 };
 
 const ThreadScrollToBottom: FC = () => {

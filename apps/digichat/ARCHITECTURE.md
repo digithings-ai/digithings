@@ -2140,7 +2140,11 @@ from a credential-free Streamable HTTP server. Set
 `DIGICHAT_FOUNDRY_MCP_METADATA_URLS` to the comma-separated exact HTTPS URLs the
 deployment trusts for metadata; the URL must match the agent definition.
 The five-minute agent-surface cache also covers discovery. A discovery
-failure leaves the agent's declared server and allowlist visible.
+failure leaves the agent's declared server and allowlist visible. If Foundry
+lists tools through a managed connection during a turn, the server caches
+the names and descriptions from that listing and refreshes the trial menu.
+The trial shell keeps its conversation ID in memory and discards it with
+the transcript on `/new` or `/clear`.
 
 ### Granular chrome / features / models (additive)
 
@@ -2159,6 +2163,7 @@ part-driven vs chrome-driven is indexed in digiweb
 | `chrome.favicon` | local `/icons/…` path | Tab icon for the primary deployment. Omit for the house icons. |
 | `chrome.themes` | list of palette-mode IDs | Limits the theme menu and typed theme selections. Omit for the full palette cycle. |
 | `features.artifacts` | bool | Set false to hide the product chat’s artifact command and panel. Omit for the existing product default. |
+| `features.localCompaction` | bool | Opt in on product digigraph chats using the digichat skin. `/compact` retains the transcript and starts subsequent requests after a local divider. Stateless Foundry trials hide the command. |
 | `features.attachments` | bool | Default **true** (composer attach). Product / tenant / dashboard YAML set false. |
 | `gate.showLanguageSelector` | bool | Reserved; language chrome is not mounted on the stock baseline |
 | `cli.enabled` | bool (default `false`) | Documents / gates the Ink CLI (see below) |

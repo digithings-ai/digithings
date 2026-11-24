@@ -61,6 +61,7 @@ import {
 export type DigichatClientFeatures = {
   attachments: boolean;
   artifacts?: boolean;
+  localCompaction?: boolean;
   dictation: boolean;
   speech: boolean;
   view: ViewMode;
