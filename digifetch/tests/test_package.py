@@ -44,7 +44,7 @@ def test_import_digifetch_does_not_import_playwright() -> None:
     env = dict(os.environ)
     parent_paths = [p for p in sys.path if p]
     existing = env.get("PYTHONPATH", "")
-    env["PYTHONPATH"] = os.pathsep.join(parent_paths + ([existing] if existing else ""))
+    env["PYTHONPATH"] = os.pathsep.join(parent_paths + ([existing] if existing else []))
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
     assert result.returncode == 0, result.stderr
 

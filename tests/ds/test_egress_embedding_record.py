@@ -139,14 +139,20 @@ def _is_requirement(declared: str, package: str) -> bool:
 
 @pytest.fixture
 def records(monkeypatch: pytest.MonkeyPatch) -> list[egress.EgressRecord]:
-    """Capture records in-process, with the JSONL sink pointed away from the repo."""
+    """Capture records in-process, with the JSONL sink pointed away from the repo.
+
+    The observer is installed through ``monkeypatch`` rather than
+    ``set_egress_observer`` because teardown must restore whatever was
+    registered *before* this test. ``digigraph.llm_client`` registers its audit
+    bridge on import, so the old hard ``set_egress_observer(None)`` here left
+    the bridge unregistered for every later test in the same process -- which
+    is exactly what made ``tests/dg/test_egress_audit.py`` record nothing when
+    the two suites ran in one pytest invocation.
+    """
     captured: list[egress.EgressRecord] = []
     monkeypatch.setenv(egress.EGRESS_LOG_PATH_ENV, "off")
-    egress.set_egress_observer(captured.append)
-    try:
-        yield captured
-    finally:
-        egress.set_egress_observer(None)
+    monkeypatch.setattr(egress, "_egress_observer", captured.append)
+    return captured
 
 
 def test_remote_embedding_call_emits_one_record(
