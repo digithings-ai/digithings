@@ -471,9 +471,31 @@ const SRCDOC_ATTR = 'srcdoc';
 // is additionally pinned byte-for-byte by the canonical STYLE/SCRIPT test, so a
 // same-id script whose text changed is owned there rather than here.
 const SCRIPT_TAG = 'script';
-const SCRIPT_SURFACE: Record<string, string[]> = {
-  'ui/reports.html': ['reports-script'],
-  'ui/card.html': [''],
+
+type DeclaredScript = { id: string; text: string };
+
+// card.html's script is not generated from a module, so its pinned text lives
+// here. The pin is exact rather than a search for a name: every edit moves the
+// text, including a name assembled from pieces, which a literal search would
+// miss. Changing that script means pasting the new text here, the same trade the
+// reports.html pin already makes.
+const CARD_SCRIPT = `// Theme from ?theme= only (default-dark / default-light for screenshots). No storage.
+(function(){
+  var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
+  var DARK={bg:'#0A0E0C',surface:'#121417','surface-2':'#171A1E',hair:'#202422',edge:'#707373',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#3DD6C4','accent-text':'#3DD6C4','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
+  var q=new URLSearchParams(location.search).get('theme');
+  var id=(q==='default-light'||q==='default-dark')?q
+    :(matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark');
+  var t=id==='default-light'?LIGHT:DARK;
+  var s=document.documentElement.style;
+  Object.keys(t).forEach(function(k){s.setProperty('--'+k,t[k]);});
+  s.colorScheme=id.endsWith('light')?'light':'dark';
+  document.documentElement.dataset.theme=id;
+})();`;
+
+const SCRIPT_SURFACE: Record<string, DeclaredScript[]> = {
+  'ui/reports.html': [{ id: 'reports-script', text: SCRIPT }],
+  'ui/card.html': [{ id: '', text: CARD_SCRIPT }],
 };
 
 // CSS `content:` puts text on the page with no text node behind it. The string
@@ -547,7 +569,7 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
   // Collected during the walk and resolved after it: a `content: attr()`
   // reference is document-wide, and the script surface is compared as a list.
   const attrRefs = new Set<string>();
-  const scripts: string[] = [];
+  const scripts: DeclaredScript[] = [];
   // Best effort: a decoded entity or a collapsed whitespace run is not verbatim
   // in the source, and then the file stands alone in the message.
   const lineOf = (value: string): number => {
@@ -577,7 +599,19 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
     // static check into a runtime with an unbounded covered surface. Its text is
     // therefore never walked; which scripts may exist is asserted after the walk.
     if (name === SCRIPT_TAG) {
-      scripts.push(element.getAttribute('id') ?? '');
+      // The page's own scripts, by id and exact text. The text is what closes this
+      // path: a script renders text the walk never sees, so rather than reading the
+      // script the guard pins it, and every edit — including a name assembled from
+      // pieces that a literal search would miss — shows up as a changed text. The
+      // id is compared too, so a second script is named rather than merely counted.
+      // Where a script sits is NOT compared: an unchanged script moved into a frame
+      // still matches, and an unchanged script renders nothing new. A depth check
+      // was written and dropped, because it would refuse that harmless case without
+      // adding protection the text pin does not already give.
+      scripts.push({
+        id: element.getAttribute('id') ?? '',
+        text: (element.textContent ?? '').trim(),
+      });
       return;
     }
     if (name === 'style') {
@@ -628,9 +662,9 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
   // list is compared rather than counted: the id names what changed.
   expect(
     scripts,
-    `${file}: page carries scripts ${JSON.stringify(scripts)}, declared ${JSON.stringify(
-      SCRIPT_SURFACE[file],
-    )} — a script renders text this walk never sees`,
+    `${file}: page carries ${scripts.map((s) => s.id || '(anonymous)').join(', ') || 'no scripts'}, ` +
+      `declared ${SCRIPT_SURFACE[file].map((s) => s.id || '(anonymous)').join(', ')} — ` +
+      'a script renders text this walk never sees, so id and exact text are compared',
   ).toEqual(SCRIPT_SURFACE[file]);
   // Resolved last, because a `content: attr()` reference is document-wide.
   for (const ref of attrRefs) {
