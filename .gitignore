@@ -62,7 +62,7 @@ docker-compose.override.yml
 !/projects/README.md
 # Confidential: Counsel's client data and data protection policy (never share).
 # Not source code, and not ours to extend this repository's MIT licence over —
-# Counsel version-controls it as a Paperclip issue document on DIG-1502 instead.
+# Counsel version-controls it as an issue-tracker document instead.
 # Anchored to repo root for the same reason as /projects/* above: an unanchored
 # rule would also match docs/knowledge/, which scripts/seed_knowledge_vault.py
 # uses as a real vault directory. The whole directory is ignored, not an allowlist
@@ -213,7 +213,7 @@ tenantb_tickets*.jsonl
 tenantb_tickets*.ndjson
 seed_tenantb_tickets*
 *_tenantb_tickets_snapshot*.json
-# Agent review/report/scratch files live on the Paperclip ticket, never in this repo (see AGENTS.md)
+# Agent review/report/scratch files live on the internal tracker, never in this repo (see AGENTS.md)
 docs/reviews/pr/
 docs/reviews/review-*.md
 docs/superpowers/plans/review-*

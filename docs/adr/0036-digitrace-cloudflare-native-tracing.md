@@ -30,8 +30,8 @@ The design this ADR records was reviewed end to end by the Claude bench
 verdict "approve with changes"; DIG-2664). the maintainer accepted the must-fix items on
 2026-10-09 at 22:28. This ADR is the written form of that decision and of the review's
 must-fix list. The scored candidate scan behind the decision is the v2.1 design
-summary attached to DIG-2664 (the file `/workspace/paperclip-review/free-tracing-options.md`
-is not in this repository); the hybrid scored 31.5 against a runner-up at 29.
+summary attached to DIG-2664 (that file is held outside this repository and is not
+part of it); the hybrid scored 31.5 against a runner-up at 29.
 
 ### The cost facts that decide the shape
 

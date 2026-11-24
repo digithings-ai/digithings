@@ -8,7 +8,7 @@ optimisation and accuracy. Do not route through the CodeRabbit Cursor plugin. Pr
 when it is available; do not re-run a paid bot on the same commit after trivial push-ups.
 
 **Every review run produces a review record.** Whatever the venue, post the findings on the record
-(a PR comment carrying `<!-- in-session-review -->`) and file the durable copy as a Paperclip ticket
+(a PR comment carrying `<!-- in-session-review -->`) and file the durable copy as an issue-tracker ticket
 attachment or in a private repo — never a committed file here: no `docs/reviews/pr/`, no `review-*.md`
 anywhere, no review, report, handoff or plan at the root. Plans go in `docs/plans/`, research in
 `docs/research/`, throwaway scratch in `.agent-tmp/`. The record carries the reviewer, the subject, the

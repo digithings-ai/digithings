@@ -27,7 +27,7 @@ critical review and not a merge authorization.
 **Ratification (Chris, 2026-11-19, via Orchestrator 13:55) — counsel + scope:**
 Chris answered the counsel card **A**: he ENGAGES COUNSEL HIMSELF on all five items
 (no agent contacts counsel) and RATIFIES A/B/C below. The counsel brief Chris sends
-as-is is `private/lanes/counsel-brief-licences-20261119.md`. Counsel answers gate RC1
+as-is is the licences counsel brief dated 2026-11-19, held outside this repository. Counsel answers gate RC1
 (2026-12-18), not #149's gate code.
 - **A) Base image = aggregate.** The OS/base-image layer (Debian GPL/LGPL binaries in
   `python:3.12-slim`, apt curl, pip/uv) is a mere aggregate (GPLv2 §2 / GPLv3 §5), NOT
@@ -413,7 +413,7 @@ for B/C.
 | H5: image-SBOM gate (SBOM package set ⊆ inventory closure + §1a OS layer), locked-hash install (no unconstrained re-resolve, no editable re-resolve), CODEOWNERS on images.json/licence-policy.json, `published-image` derived from the release workflow's push targets | **release lane** | deferred — needs the RC1 publish workflow; not yet enforced |
 | H6: npm closure scan for digichat (standalone node_modules + client bundle licence scan) | **PM/release** | deferred — RC1 blocker before digichat ships |
 | §1a pins: base-image digest pin, pip pin/drop, curl version record; pip/uv + vendored-bundle inventory rows | **release lane** (Dockerfile) / encoding child (inventory) | required, not yet applied |
-| H1, B2, H4 counsel questions (LGPL binary source route; container aggregation + pointer-vs-mirror; CC-BY/OFL shipped-data terms; NVIDIA optional-extra declaration) | **Chris** (engages counsel himself — ratification A; brief: `private/lanes/counsel-brief-licences-20261119.md`) | answers gate RC1 (2026-12-18), not #149's gate code |
+| H1, B2, H4 counsel questions (LGPL binary source route; container aggregation + pointer-vs-mirror; CC-BY/OFL shipped-data terms; NVIDIA optional-extra declaration) | **Chris** (engages counsel himself — ratification A; brief: the 2026-11-19 licences counsel brief (outside this repository)) | answers gate RC1 (2026-12-18), not #149's gate code |
 | H2: notice gate extended to every reproduction-required id, scoped to the shipped closure | tier-encoding child | gate evidence check only — the gate checks NOTICE evidence on the shipped closure (§6); the four shipped rows whose wheels carry no licence file are evidenced by verbatim NOTICE text in `notices.json`. The gate does not generate or ship the NOTICE file (next row) |
 | NOTICE file generation and shipping: generate the release NOTICE file from `notices.json` and copy it into the published digisearch image, so the notice text ships with the artifact | **release lane** | deferred — **RC1 blocker**; not implemented. The gate verifies evidence, not the shipped file |
 | M7: 15 missing GPU-chain inventory rows; install-docs NVIDIA note; no-NVIDIA-vendoring check on any future published wheel/sdist | release lane (inventory is lock-bound) / release docs (note) | pending — not in this change; `inventory.json` and `uv.lock` are untouched |

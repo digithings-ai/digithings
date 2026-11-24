@@ -101,6 +101,14 @@ def test_root_makefile_maps_to_tests_scripts():
     assert unmapped == []
 
 
+def test_root_gitignore_maps_to_tests_scripts():
+    """test_gitignore_knowledge_policy.py asserts .gitignore, so it is not docs-only."""
+    mode, paths, unmapped = ua.classify([".gitignore"])
+    assert mode == "affected"
+    assert paths == ["tests/scripts"]
+    assert unmapped == []
+
+
 def test_digidev_tests_carry_no_unit_markers_and_are_split_out():
     """digidev/tests has no @pytest.mark.unit, so `-m unit` selects nothing (exit 5).
 

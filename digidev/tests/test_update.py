@@ -38,7 +38,7 @@ state_dir = ".digidev"
 projects_dir = "projects"
 repos_dir = "."
 project_allowlist = ["digithings"]
-lane_brief_dir = "private/lanes"
+lane_brief_dir = ".digidev/lanes"
 brief_sections = "docs/lane-brief-sections.md"
 
 [[update.render]]
@@ -142,7 +142,7 @@ def workspace(tmp_path):
     write(root, "docs/lane-brief-sections.md", SECTIONS)
     write(root, "docs/routing.md", "# Routing\n\nStale copy.\n")
     write(root, "templates/routing.md", ROUTING)
-    write(root, "private/lanes/dev.md", BRIEF)
+    write(root, ".digidev/lanes/dev.md", BRIEF)
     write(root, "projects/digithings.md", PROJECT)
     # An allowlisted repo, present, with no projection yet.
     write(root, "digithings/.git/info/exclude", "# git ls-files --others\n")
@@ -157,7 +157,7 @@ def clean_workspace(workspace):
     write(workspace, "docs/routing.md", ROUTING)
     write(
         workspace,
-        "private/lanes/dev.md",
+        ".digidev/lanes/dev.md",
         BRIEF.replace("Old header text.", EXPECTED_HEADER).replace(
             "Old footer text.", EXPECTED_FOOTER
         ),
@@ -426,7 +426,7 @@ def test_absent_repo_is_skipped_not_drifted(workspace):
 def test_brief_splice_leaves_hand_maintained_regions_identical(workspace):
     result = update.apply(load(workspace), runner=fake_runner(behind=0))
     assert result["status"] == "applied"
-    text = (workspace / "private/lanes/dev.md").read_text(encoding="utf-8")
+    text = (workspace / ".digidev/lanes/dev.md").read_text(encoding="utf-8")
     assert EXPECTED_HEADER in text
     assert EXPECTED_FOOTER in text
     assert "Old header text." not in text
@@ -437,18 +437,18 @@ def test_brief_splice_leaves_hand_maintained_regions_identical(workspace):
 
 def test_brief_without_markers_is_untouched_and_skipped(workspace):
     original = "# Lane admin\n\nNo markers here.\n"
-    write(workspace, "private/lanes/admin.md", original)
+    write(workspace, ".digidev/lanes/admin.md", original)
     result = update.update_check(load(workspace))
     assert any("admin.md" in item["file"] for item in result["skipped"])
-    assert (workspace / "private/lanes/admin.md").read_text(encoding="utf-8") == original
+    assert (workspace / ".digidev/lanes/admin.md").read_text(encoding="utf-8") == original
 
 
 def test_brief_splice_is_idempotent(workspace):
     cfg = load(workspace)
     update.apply(cfg, runner=fake_runner(behind=0))
-    after_first = (workspace / "private/lanes/dev.md").read_bytes()
+    after_first = (workspace / ".digidev/lanes/dev.md").read_bytes()
     second = update.apply(cfg, runner=fake_runner(behind=0))
-    assert (workspace / "private/lanes/dev.md").read_bytes() == after_first
+    assert (workspace / ".digidev/lanes/dev.md").read_bytes() == after_first
     assert second["backup"] is None
 
 

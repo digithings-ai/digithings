@@ -1,6 +1,6 @@
 """Turn evidence into instruction proposals, classified by risk.
 
-`digidev tune` reads evidence (default `private/lanes/digidev-feedback.md`, plus
+`digidev tune` reads evidence (default `.digidev/lanes/digidev-feedback.md`, plus
 the counters `digidev check` keeps) and the instruction set. A directive line in
 an evidence file::
 
@@ -72,8 +72,8 @@ MAX_LINES = 10
 MAX_CHARACTERS = 400
 MAX_BUDGET_PERCENT = 5
 
-DEFAULT_EVIDENCE = ("private/lanes/digidev-feedback.md",)
-DEFAULT_LANE_BRIEF_DIR = "private/lanes"
+DEFAULT_EVIDENCE = (".digidev/lanes/digidev-feedback.md",)
+DEFAULT_LANE_BRIEF_DIR = ".digidev/lanes"
 
 # The root page's protected sections, and the one every lane brief carries.
 POLICY_SECTIONS = re.compile(r"^#{1,6}\s+(authority|scope|do not touch)\b", re.IGNORECASE)

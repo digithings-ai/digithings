@@ -1,7 +1,7 @@
 """Tests for the reusable licence gate module (licence_gate.py).
 
 Each regression is tagged with the review finding or probe it locks down
-(release-qa-policy-review-20261115.md, H1-H5 / M1-M5 / L1-L6, probes E7-E20).
+(the independent policy review of 2026-11-15, H1-H5 / M1-M5 / L1-L6, probes E7-E20).
 
 The module is product-ready: no absolute paths, no import-time file I/O.
 SPDX data is injected as dicts (or paths) and its version is asserted.

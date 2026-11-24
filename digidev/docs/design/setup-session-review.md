@@ -10,7 +10,7 @@ The session uncovered useful facts, protected unpublished work, adapted to corre
 
 This was a moving-target acceptance run: the kit changed during the session. The first run predates profiles. The parent explicitly injected Detailed mode at item 335, so bypassing the mode choice was partly our handoff's fault. The product still needs an explicit entry-depth choice for new runs; existing users can change depth without restarting.
 
-## 1. Survey and Paperclip rescue — items 0–108
+## 1. Survey and workspace rescue — items 0–108
 
 Observed: survey identified 70 checkouts; the user requested consolidation. The main thread then did extensive git rescue work, hit shell/ref-list errors, and discovered shallow/partial clone issues iteratively. At item 72 the user asked why it had taken about 20 minutes. The session later required repeated steering into orchestration.
 

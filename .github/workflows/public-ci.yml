@@ -1,6 +1,6 @@
 # Public CI — FULL (GitHub: PRs into main + develop→main sync PR)
 #
-# Chris 2026-11-21 card 03:35 / plan private/lanes/digithings/ci-split-plan.md
+# Approved 2026-11-21; rationale and workflow contract: docs/agents/PUBLIC_CI_SPLIT.md
 #
 # This workflow is the heavy suite. Forgejo develop does **not** run it: when
 # `.forgejo/workflows/` exists, Forgejo ignores `.github/workflows`. Local

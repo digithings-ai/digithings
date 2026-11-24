@@ -18,8 +18,8 @@ Definitions:
 | batch | The ordered set of changes that one promotion PR carries. |
 | commit in the batch | Every non-merge commit in `origin/develop..<promotion head>` on GitHub. |
 | head | The commit SHA a verdict, a CI run or a smoke run was made against. |
-| platform | One of `claude`, `cursor`, `grokbot` or `paperclip`. Attribution is by platform only (the maintainer, 29 Oct 2026). |
-| session | One run of an agent on a platform: a chat, a cloud-agent run or a Paperclip run. Each session has a stable id. |
+| platform | One of `claude`, `cursor`, `grokbot` or another registered agent platform. Attribution is by platform only (the maintainer, 29 Oct 2026). |
+| session | One run of an agent on a platform: a chat, a cloud-agent run or a board run. Each session has a stable id. |
 | verdict | `approve` or `changes-requested`, recorded against exactly one commit SHA, by one reviewer session. |
 
 Ownership: each change is owned by its author's platform, taken from the `Source-Platform:` trailer (W7). On GitHub, the promotion PR is owned by the platform whose agent pushes it. The PR carries that platform's `src:<platform>` label and lists every platform in the batch. **The `reviewed:*` labels (`reviewed:owner`, `reviewed:agent` and the rest) are retired.** The gate never reads them, and adding one changes nothing.

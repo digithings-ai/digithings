@@ -2,7 +2,7 @@
 
 Index of the digithings repository docs. Runtime behaviour lives in code and in each module's `ARCHITECTURE.md`. This directory is reference material.
 
-Paperclip is the live work tracker. Do not add new task lists here.
+Work is tracked on the internal board. Do not add new task lists here.
 
 ## Start here
 
@@ -31,8 +31,8 @@ Module architecture stays next to the module (`digiquant/ARCHITECTURE.md`, `digi
 | [architecture](architecture/) | Stack-level architecture notes |
 | [agents](agents/) | Agent workflow |
 | [agent-skills](agent-skills/) | Skill notes |
-| `agent-backlog/` (internal) | Historical task breakdowns. Live work is Paperclip. Kept in the internal repo, not published |
-| `backlog/` (internal) | Old epic write-ups. Live work is Paperclip. Kept in the internal repo, not published |
+| `agent-backlog/` (internal) | Historical task breakdowns. Live work is tracked internally. Kept in the internal repo, not published |
+| `backlog/` (internal) | Old epic write-ups. Live work is tracked internally. Kept in the internal repo, not published |
 | [design](design/) | Design notes |
 | [digichat](digichat/) | digichat reference |
 | [free-providers](free-providers/) | Free-model provider notes |
