@@ -156,29 +156,31 @@ describe("composer palette sync", () => {
   });
 
   it("lists foundry tools read-only", async () => {
+    // An agent surface renders the backend's own rows (5e6cd7dff16): the
+    // Foundry tool type is the label, with no `/` prefix, and nothing here is a
+    // control — there is no checkbox to toggle.
     const user = userEvent.setup();
     const api = prefs({
       toolControl: "agent",
-      catalogTools: [
-        { id: "file_search", label: "Search" },
-        {
-          id: "records",
-          label: "Records",
-          tools: [
-            { id: "records_list", label: "List connections" },
-            { id: "records_open", label: "Open item" },
-          ],
-        },
-      ],
+      agentSurface: {
+        agent: "trial-agent",
+        tools: [
+          { kind: "file_search", label: "file_search" },
+          { kind: "code_interpreter", label: "code_interpreter" },
+        ],
+        mcp: [
+          { label: "records", host: "records.example.invalid", tools: ["records_list", "records_open"] },
+        ],
+      },
     });
     const { unmount } = render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    const fileSearch = screen.getByRole("menuitemcheckbox", { name: /^\/file_search/ });
-    expect(fileSearch.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("menuitemcheckbox", { name: /^\/records/ })).toBeTruthy();
+    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+    const fileSearch = screen.getByRole("menuitem", { name: "file_search" });
+    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
     await user.click(fileSearch);
     expect(api.setExtraTool).not.toHaveBeenCalled();
@@ -190,7 +192,8 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="mcp" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitem", { name: /^records/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
   });
 
@@ -310,27 +313,47 @@ describe("/tools tree", () => {
   });
 
   it("keeps the tree when the agent owns the tools", () => {
-    const api = prefs({ toolControl: "agent", hasDigisearch: true, hasVault: true, mcpServers: servers });
+    // The install config is a second name source and is not used on an agent
+    // surface: the tree comes from the backend rows, display only, so the
+    // service rows carry a tool count and the tools carry no state
+    // (5e6cd7dff16). Same shape as the install list, one source.
+    const api = prefs({
+      toolControl: "agent",
+      hasDigisearch: true,
+      hasVault: true,
+      mcpServers: servers,
+      agentSurface: {
+        agent: "digichat-dev",
+        tools: [],
+        mcp: [
+          { label: "digisearch", tools: ["digisearch", "digisearch_fetch_all"] },
+          { label: "digivault", tools: ["digivault_search_notes", "digivault_get_note"] },
+          {
+            label: "desk",
+            tools: ["desk_search_tickets", "desk_get_ticket", "desk_ticket_report"],
+          },
+        ],
+      },
+    });
     render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
     expect(toolsTree()).toMatchInlineSnapshot(`
-      "/digisearch                  On
-        ├─ digisearch              On
-        └─ digisearch_fetch_all    On
-      /digivault                   On
-        ├─ digivault_search_notes  On
-        └─ digivault_get_note      On
-      /desk                        On
-        ├─ desk_search_tickets     On
-        ├─ desk_get_ticket         On
-        └─ desk_ticket_report      On"
+      "digisearch                   2 tools
+        ├─ digisearch
+        └─ digisearch_fetch_all
+      digivault                    2 tools
+        ├─ digivault_search_notes
+        └─ digivault_get_note
+      desk                         3 tools
+        ├─ desk_search_tickets
+        ├─ desk_get_ticket
+        └─ desk_ticket_report"
     `);
-    const switches = screen.queryAllByRole("menuitemcheckbox");
-    expect(switches.length).toBeGreaterThan(0);
-    expect(switches.every((row) => row.getAttribute("aria-checked") === "true")).toBe(true);
+    // Nothing on this page is a control the user can switch.
+    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
   });
 
   it("shows tool names only, without a note in parentheses", () => {

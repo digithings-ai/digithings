@@ -21,7 +21,8 @@ import { allowedForceTools } from "./force-tool";
 import { resolveBootLabVariant } from "@digithings-ai/ui/chat/boot-lab";
 import { THREAD_SKINS } from "@digithings-ai/ui/chat/skins";
 
-const examplesDir = resolve(__dirname, "../../../config/examples");
+const configDir = resolve(__dirname, "../../../config");
+const examplesDir = resolve(configDir, "examples");
 
 describe("DigichatConfigSchema", () => {
   it("parses a minimal single deployment", () => {
@@ -397,11 +398,11 @@ describe("DigichatConfigSchema", () => {
       }),
     ).toThrow(/user/);
 
-    // The trial config filename contains a tenant name. Assemble it so this
-    // public test file does not carry that literal.
-    const trialFile = ["data", "tap-trial-foundry.yaml"].join("");
+    // The per-trial overlay is a private client deployment asset; the
+    // foundry-trial fixture carries the same shape with no client data.
+    const trialFile = "fixtures/foundry-trial.yaml";
     const trial = materializeDigichatConfig(
-      loadYaml(readFileSync(resolve(__dirname, "../../../config", trialFile), "utf8")),
+      loadYaml(readFileSync(resolve(configDir, trialFile), "utf8")),
       trialFile,
     );
     expect(trial.deployment?.guardrails).toEqual({
@@ -483,7 +484,6 @@ describe("DigichatConfigSchema", () => {
   it("parses all example YAML files", () => {
     const files = [
       "digithings-ai-embed.yaml",
-      "tenantb-embed.yaml",
       "dashboard-modal.yaml",
       "operator-mcp.yaml",
       "local-app.yaml",
@@ -498,6 +498,18 @@ describe("DigichatConfigSchema", () => {
       const raw = readFileSync(resolve(examplesDir, name), "utf8");
       const doc = loadYaml(raw);
       const cfg = materializeDigichatConfig(doc, name);
+      expect(cfg.version).toBe(1);
+      expect(cfg.deployment || (cfg.hosts && Object.keys(cfg.hosts).length > 0)).toBeTruthy();
+    }
+    // Fixtures stand in for the client deployment assets this tree does not
+    // ship, so they must parse under the same rules.
+    const fixtureFiles = readdirSync(resolve(configDir, "fixtures")).filter((name) =>
+      name.endsWith(".yaml"),
+    );
+    expect(fixtureFiles.length).toBeGreaterThanOrEqual(3);
+    for (const name of fixtureFiles) {
+      const raw = readFileSync(resolve(configDir, "fixtures", name), "utf8");
+      const cfg = materializeDigichatConfig(loadYaml(raw), `fixtures/${name}`);
       expect(cfg.version).toBe(1);
       expect(cfg.deployment || (cfg.hosts && Object.keys(cfg.hosts).length > 0)).toBeTruthy();
     }
@@ -593,55 +605,58 @@ describe("DigichatConfigSchema", () => {
     expect(dt?.prompt).toContain("Web search is on");
     expect(allowedForceTools(dt)).toEqual(["digisearch", "digivault"]);
 
-    const tenantb = materializeDigichatConfig(
-      loadYaml(readFileSync(resolve(examplesDir, "tenantb-embed.yaml"), "utf8")),
-      "tenantb-embed.yaml",
+    // Client embed overlays are private client deployment assets, so the
+    // locked-tenant fixture carries the shape this tree no longer ships.
+    const locked = materializeDigichatConfig(
+      loadYaml(readFileSync(resolve(configDir, "fixtures", "locked-tenant.yaml"), "utf8")),
+      "fixtures/locked-tenant.yaml",
     );
-    const tenantbHost = tenantb.hosts?.["tenantb.example.com"];
-    expect(tenantbHost?.chrome.skin).toBe("digichat");
-    expect(tenantbHost?.backend.type).toBe("digigraph");
-    expect(tenantbHost?.guardrails).toEqual({
+    const lockedHost = locked.hosts?.["locked.test"];
+    expect(lockedHost?.chrome.skin).toBe("digichat");
+    expect(lockedHost?.backend.type).toBe("digigraph");
+    expect(lockedHost?.guardrails).toEqual({
       maxToolCallsPerTurn: 20,
       answerAt: 0.7,
       pauseAt: 0.9,
       rateLimit: false,
     });
-    expect(deploymentRateLimitEnabled(tenantbHost?.guardrails)).toBe(false);
+    expect(deploymentRateLimitEnabled(lockedHost?.guardrails)).toBe(false);
     // backend.digisearchIndex was retired; Help search reaches the model only as
-    // the digisearch MCP server, whose setup names the tenantb_help index.
-    expect(tenantbHost?.tools?.catalog).toEqual([]);
-    const tenantbServers = tenantbHost?.mcp?.servers ?? [];
-    expect(tenantbServers.find((s) => s.id === "digisearch")?.setup?.index_name).toBe("tenantb_help");
-    expect(tenantbServers.find((s) => s.id === "digisearch")?.allowedTools).toEqual([
+    // the digisearch MCP server, whose setup names the help index.
+    expect(lockedHost?.tools?.catalog).toEqual([]);
+    const lockedServers = lockedHost?.mcp?.servers ?? [];
+    expect(lockedServers.find((s) => s.id === "digisearch")?.setup?.index_name).toBe(
+      "locked_tenant_help",
+    );
+    expect(lockedServers.find((s) => s.id === "digisearch")?.allowedTools).toEqual([
       "semantic",
       "web_search",
     ]);
-    expect(tenantbServers.find((s) => s.id === "digivault")?.allowedTools).toEqual([
+    expect(lockedServers.find((s) => s.id === "digivault")?.allowedTools).toEqual([
       "search_notes",
       "search_tag",
       "backlinks",
     ]);
-    expect(tenantbHost?.gate?.webSearch).toBe(false);
-    expect(tenantbHost?.gate?.showContextMeter).toBeUndefined();
-    expect(tenantbHost?.gate?.lockSessionControls).toBe(true);
-    expect(tenantbHost?.features.modelPicker).toBe(true);
-    expect(tenantbHost?.models.catalog).toBe(true);
-    expect(tenantbHost?.models.allowPicker).toBe(true);
-    expect(tenantbHost?.models.picker?.presets[0]?.id).toBe("auto");
-    expect(tenantbHost?.models.tenantbPicker).toBeUndefined();
-    expect(tenantbHost?.models.costPerWindow).toBeUndefined();
-    expect(tenantbHost?.models.available).toContain("z-ai/glm-5.3");
-    expect(tenantbHost?.models.available).toContain("google/gemini-3.8-flash");
-    expect(tenantbHost?.guardrails?.tokensPerMinute).toBeUndefined();
-    expect(tenantbHost?.models.picker?.presets.find((preset) => preset.id === "reasoning")?.model).toBe(
+    expect(lockedHost?.gate?.webSearch).toBe(false);
+    expect(lockedHost?.gate?.showContextMeter).toBeUndefined();
+    expect(lockedHost?.gate?.lockSessionControls).toBe(true);
+    expect(lockedHost?.features.modelPicker).toBe(true);
+    expect(lockedHost?.models.catalog).toBe(true);
+    expect(lockedHost?.models.allowPicker).toBe(true);
+    expect(lockedHost?.models.picker?.presets[0]?.id).toBe("auto");
+    expect(lockedHost?.models.costPerWindow).toBeUndefined();
+    expect(lockedHost?.models.available).toContain("z-ai/glm-5.3");
+    expect(lockedHost?.models.available).toContain("google/gemini-3.8-flash");
+    expect(lockedHost?.guardrails?.tokensPerMinute).toBeUndefined();
+    expect(lockedHost?.models.picker?.presets.find((preset) => preset.id === "reasoning")?.model).toBe(
       "z-ai/glm-5.3-flash",
     );
-    expect(tenantbHost?.chrome.theme).toBe("light");
-    expect(tenantbHost?.mcp?.allowUserServers).toBe(false);
-    expect(tenantbHost?.mcp?.servers.map((s) => s.id)).toEqual(["zammad", "digisearch", "digivault"]);
-    expect(tenantbHost?.mcp?.servers[0]?.tokenEnv).toBe("ZAMMAD_API_TOKEN");
-    expect(tenantbHost?.mcp?.servers[0]?.authHeader).toBe("Authorization");
-    expect(allowedForceTools(tenantbHost)).toEqual(["zammad", "digisearch", "digivault"]);
+    expect(lockedHost?.chrome.theme).toBe("light");
+    expect(lockedHost?.mcp?.allowUserServers).toBe(false);
+    expect(lockedHost?.mcp?.servers.map((s) => s.id)).toEqual(["helpdesk", "digisearch", "digivault"]);
+    expect(lockedHost?.mcp?.servers[0]?.tokenEnv).toBe("HELPDESK_API_TOKEN");
+    expect(lockedHost?.mcp?.servers[0]?.authHeader).toBe("Authorization");
+    expect(allowedForceTools(lockedHost)).toEqual(["helpdesk", "digisearch", "digivault"]);
   });
 
   it("keeps the tenantb picker locked only when tenantbPicker is false", () => {

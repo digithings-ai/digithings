@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { describe, expect, it } from "vitest";
@@ -15,14 +15,12 @@ function clientFrom(rel: string, host?: string) {
   return toDigichatClientConfig(dep);
 }
 
+/**
+ * The one Foundry document with a bound tool catalog. The per-trial client
+ * overlay lives in the private client repo, so the fixture carries its shape.
+ */
 function foundryClient() {
-  const dir = resolve(__dirname, "../../config");
-  for (const name of readdirSync(dir)) {
-    if (!name.endsWith(".yaml")) continue;
-    const client = clientFrom(name);
-    if (client.backendType === "foundry") return client;
-  }
-  throw new Error("no foundry deployment");
+  return clientFrom("fixtures/foundry-trial.yaml");
 }
 
 describe("toolControlFor", () => {
@@ -32,7 +30,11 @@ describe("toolControlFor", () => {
     ).toBe("agent");
     const client = foundryClient();
     expect(client.backendType).toBe("foundry");
-    expect(client.tools.allowUserToggle).toBe(false);
+    // `allowUserToggle` is the config value, not a projection: a foundry host
+    // keeps whatever it declares. Read-only comes from `toolControlFor`, which
+    // returns "agent" for this backend (see the assertion below), so nothing
+    // here may flip the flag behind the operator's back.
+    expect(client.tools.allowUserToggle).toBe(true);
     expect(client.tools.catalog).toHaveLength(1);
     const tools = client.tools.catalog[0]?.tools ?? [];
     expect(tools).toHaveLength(42);
@@ -47,8 +49,8 @@ describe("toolControlFor", () => {
     ).toBe("agent");
   });
 
-  it("locks tenantb tools and still projects the MCP list", () => {
-    const client = clientFrom("examples/tenantb-embed.yaml", "tenantb.example.com");
+  it("locks a locked tenant's tools and still projects the MCP list", () => {
+    const client = clientFrom("fixtures/locked-tenant.yaml", "locked.test");
     expect(client.gate.lockSessionControls).toBe(true);
     const ids = client.mcp.servers.map((server) => server.id);
     expect(ids).toHaveLength(3);
