@@ -216,7 +216,7 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // names somebody remembered to list, byte-for-byte in every fixture. It cannot
 // show a sample is invented.
 //
-// The strong one is the other way round: every string a sample region renders is
+// The strong one is the other way round: every string a sample page renders is
 // declared verbatim, per file, so an undeclared string fails whether it is a
 // person, a company, a lower-case product word or a capitalised word nobody
 // listed. Matching is at element level, over a PARSED document: each text node's
@@ -224,18 +224,23 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // is the character a reader sees, so `&#65;da` is the string "Ada"), plus the
 // attributes that put a string in front of a reader or a screen reader.
 //
-// The attribute set is exactly: alt, title, aria-label, aria-description, value,
-// placeholder, `content` on <meta> (the name means something else elsewhere),
-// every `data-*` value, and srcdoc. data-* is in the set in full because CSS can
-// render any attribute value with content: attr(), so "a data-* value that is
-// rendered" cannot be decided by reading the markup — and a naming rule that
-// tried to decide it would be the same escape hatch this guard exists to close.
-// srcdoc's value is markup rather than a string, so it is parsed and the SAME
-// walk runs over it, frame inside frame, to a depth cap that fails the test
-// instead of stopping. <script> and <style> subtrees are code, not rendered
-// text, and are skipped; comments are not text nodes and never reach the walk.
-// There is no token splitting, no capitalisation rule and no structural
-// exception list.
+// The attribute set is exactly: alt, title, aria-label, aria-description,
+// aria-valuetext, aria-roledescription, aria-placeholder, value, placeholder,
+// `content` on <meta> (the name means something else elsewhere), every `data-*`
+// value, and srcdoc. data-* is in the set in full because CSS can render any
+// attribute value with content: attr(), so "a data-* value that is rendered"
+// cannot be decided by reading the markup — and a naming rule that tried to
+// decide it would be the same escape hatch this guard exists to close.
+// Text can also reach the page with no text node behind it: CSS `content:`
+// strings are collected from every <style> element and every inline style
+// attribute (see contentStrings below), and <title> is collected as
+// document.title because the head is now inside the walk. srcdoc's value is
+// markup rather than a string, so it is parsed and the SAME walk runs over it,
+// frame inside frame, to a depth cap that fails the test instead of stopping.
+// <script> subtrees are code and are not executed, so they are skipped; a
+// page-level assertion is the loud guard for that gap (see the note there).
+// Comments are not text nodes and never reach the walk. There is no token
+// splitting, no capitalisation rule and no structural exception list.
 //
 // The hole this replaces is exactly why there is no token allowlist. Two shapes
 // passed the old guard on head 9096f9cb9d: `<p>Next plc</p>` inside the sample
@@ -254,8 +259,13 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 //   - card.html carries no marker and its whole <main> is the fixture. It is
 //     pinned by canonical STYLE/SCRIPT tests, so the region is named here
 //     rather than added to the page.
-// The selector must match exactly ONE node. One that could match two is a hole,
-// so a second match fails the test instead of silently guarding the first.
+// The selector names WHICH page is being asserted; it does not bound the
+// extraction. The walk covers the whole document (head and body), because the
+// title, the meta contents, the <html> data-* hooks and anything referenced
+// from outside the region (aria-describedby, aria-labelledby) are still shown
+// to a reader or announced by a screen reader. The selector must match exactly
+// ONE node. One that could match two is a hole, so a second match fails the
+// test instead of silently guarding the first.
 const SAMPLE_ROOT: Record<string, string> = {
   'ui/reports.html': '[data-sample="fictional"]',
   'ui/card.html': 'main',
@@ -271,6 +281,13 @@ type DeclaredSampleString = { text: string; reason: string };
 // the structural judgement that was the hole.
 const REPORTS_SAMPLE: DeclaredSampleString[] = [
   { text: 'fictional', reason: 'the region marker attribute on <main>, not sample content' },
+  // The document around the sample region: the walk covers head and body, so
+  // the tab title, the two <meta> contents and the <html> theme hook are shown
+  // to a reader too and are declared like any other string.
+  { text: 'digidev · reports', reason: 'document.title, shown in the tab' },
+  { text: 'width=device-width,initial-scale=1', reason: 'meta viewport content in head' },
+  { text: 'light dark', reason: 'meta color-scheme content in head' },
+  { text: 'default-dark', reason: 'data-theme hook on <html>' },
   { text: 'Pages', reason: 'nav aria-label the page itself defines' },
   { text: 'Shell', reason: 'nav link text to the sibling shell page' },
   { text: 'digidev dashboard · reports', reason: 'page kicker, not sample content' },
@@ -317,6 +334,12 @@ const REPORTS_SAMPLE: DeclaredSampleString[] = [
 // five field labels and five values. That structure is why this list is longer
 // than the reports one — 40 would mean dropping rendered fields from the guard.
 const CARD_SAMPLE: DeclaredSampleString[] = [
+  // The document around the fixture: the walk covers head and body, so the tab
+  // title, the two <meta> contents and the <html> theme hook are declared too.
+  { text: 'digidev · card', reason: 'document.title, shown in the tab' },
+  { text: 'width=device-width,initial-scale=1', reason: 'meta viewport content in head' },
+  { text: 'light dark', reason: 'meta color-scheme content in head' },
+  { text: 'default-dark', reason: 'data-theme hook on <html>' },
   { text: 'digidev dashboard · leaf L3', reason: 'page kicker, not sample content' },
   { text: 'Card and status dot', reason: 'page heading' },
   { text: 'Fixture page for the six chrome states and the five status shapes. Title is the heading; the id is never the heading. No network, no storage.', reason: 'page meta sentence' },
@@ -405,11 +428,11 @@ const INVENTED_SAMPLE_TEXT: Record<string, DeclaredSampleString[]> = {
 };
 
 // The declared list is the whole surface, so it is bounded per file. reports.html
-// sits on the cap; card.html's six-card fixture renders 76 distinct strings and
-// is capped just above them.
+// has 45 rendered strings and sits on the cap; card.html's six-card fixture
+// renders 80 distinct strings and is capped just above them.
 const MAX_DECLARED: Record<string, number> = {
-  'ui/reports.html': 42,
-  'ui/card.html': 78,
+  'ui/reports.html': 45,
+  'ui/card.html': 82,
 };
 
 // A reason that only restates the string is decoration, not a justification.
@@ -418,11 +441,16 @@ const VACUOUS_REASON = /^(n\/?a|todo|tbd|reason|because|sample|text|content|boil
 // Attributes that show a string to a reader or assistive tech. `data-*` joins
 // this set in the walk (every value, no naming rule) and `content` only on
 // <meta>; the block comment above says why the set is exactly this one.
+// aria-valuetext, aria-roledescription and aria-placeholder are in the set
+// because they are announced in place of, or in addition to, the element's text.
 const RENDERED_ATTRS = [
   'alt',
   'title',
   'aria-label',
   'aria-description',
+  'aria-valuetext',
+  'aria-roledescription',
+  'aria-placeholder',
   'value',
   'placeholder',
 ];
@@ -433,8 +461,25 @@ const RENDERED_ATTRS = [
 // declaration and the denylist all apply to it with no second list.
 const SRCDOC_ATTR = 'srcdoc';
 
-// <script>/<style> text is code, not rendered text, so it is not sample content.
-const NOT_RENDERED = new Set(['script', 'style']);
+// <script> text is code and is never executed, so it is not sample content.
+// <style> is handled separately: its text is CSS, but its `content:` strings are
+// rendered, so those (and only those) are collected from it.
+const SCRIPT_TAG = 'script';
+
+// CSS `content:` puts text on the page with no text node behind it. Only the
+// string payload ("…" / '…') is text: `none` and `normal` render nothing, and
+// `counter()`/`attr()` render a counter or an attribute value rather than a
+// string in the stylesheet — a mechanism, not text this guard could compare —
+// so those forms are ignored rather than turned into a bogus sample string.
+const contentStrings = (css: string): string[] => {
+  const out: string[] = [];
+  for (const decl of css.matchAll(/(?:^|[;{\s])content\s*:\s*([^;}]*)/gi)) {
+    for (const str of decl[1].matchAll(/"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g)) {
+      out.push(str[1] ?? str[2] ?? '');
+    }
+  }
+  return out;
+};
 
 // A frame inside a frame is still one rendered page, so recursion is bounded
 // rather than unbounded. Hitting the cap FAILS the test (see the walk below):
@@ -457,16 +502,20 @@ const parsePage = (html: string): Document => {
   return window.document as unknown as Document;
 };
 
-// Every string the sample region of `file` renders, in document order, with the
+// Every string the sample page of `file` renders, in document order, with the
 // page line it comes from when that line is findable, so a failure names
-// file:line. `source` is the page text (default: read from disk) so a test can
-// run the guard over a mutated copy without touching the committed page.
+// file:line. The whole document is walked (head and body), because a title, a
+// meta description or a node referenced from the region is still read out; the
+// sample selector only pins which page is asserted. `source` is the page text
+// (default: read from disk) so a test can run the guard over a mutated copy
+// without touching the committed page.
 const sampleStrings = (file: string, source?: string): SampleString[] => {
   const html = source ?? read(path.join(DASH, file));
   expect(html, `${file} missing`).not.toBe('');
   const selector = SAMPLE_ROOT[file];
   expect(selector, `${file}: no sample region declared`).toBeTruthy();
-  const matches = Array.from(parsePage(html).querySelectorAll(selector));
+  const doc = parsePage(html);
+  const matches = Array.from(doc.querySelectorAll(selector));
   expect(
     matches.length,
     `${file}: "${selector}" matched ${matches.length} nodes, not one — a region selector that can match two is a hole`,
@@ -497,7 +546,20 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
     if (node.nodeType !== 1 /* element */) return;
     const element = node as Element;
     const name = element.localName.toLowerCase();
-    if (NOT_RENDERED.has(name)) return;
+    // A script is code, and executing a page inside this guard would turn a
+    // static check into a runtime with an unbounded covered surface. Its text is
+    // therefore never walked; the script gap is closed at page level instead.
+    if (name === SCRIPT_TAG) return;
+    if (name === 'style') {
+      for (const value of contentStrings(element.textContent ?? '')) record(value);
+      return;
+    }
+    // document.title is the page's own name and is shown in the tab, so it is
+    // collected as one string rather than as whatever nodes it was parsed from.
+    if (name === 'title') {
+      record(element.textContent ?? '');
+      return;
+    }
     for (const attr of Array.from(element.attributes)) {
       const attrName = attr.name.toLowerCase();
       if (attrName === SRCDOC_ATTR) {
@@ -510,6 +572,12 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
         walk(parsePage(attr.value).documentElement, depth + 1);
         continue;
       }
+      // An inline style attribute is CSS, not a rendered string: only its
+      // `content:` payloads are text.
+      if (attrName === 'style') {
+        for (const value of contentStrings(attr.value)) record(value);
+        continue;
+      }
       if (
         RENDERED_ATTRS.includes(attrName) ||
         attrName.startsWith('data-') ||
@@ -520,7 +588,8 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
     }
     for (const child of Array.from(node.childNodes)) walk(child, depth);
   };
-  walk(matches[0], 0);
+  expect(doc.documentElement, `${file}: parsed page has no document element`).toBeTruthy();
+  walk(doc.documentElement, 0);
   return out;
 };
 
