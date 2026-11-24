@@ -46,6 +46,9 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("digifetch/", ("digifetch/tests",)),
     ("digitrace/", ("tests",)),  # no dedicated short prefix; keep honest via tests/
     ("scripts/ci/", ("tests/scripts",)),
+    # The repo-local copy of the review gate (make review-gate) is pinned to
+    # digidev/lib/gate.py by tests/scripts/test_review_gate_copy.py.
+    (".digidev/", ("tests/scripts",)),
     ("scripts/", ("tests/scripts",)),
     # The R0 export pins are checked by tests/scripts.
     ("config/r0-export", ("tests/scripts",)),
