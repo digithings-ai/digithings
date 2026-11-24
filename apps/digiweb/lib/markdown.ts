@@ -174,7 +174,8 @@ Every UI brief names its sources; every UI PR body carries a "Sourced from:" lin
 
 $ ls packages/ui/design-library/
 - README.md            this index, in full (read order and layout)
-- need-to-source.md   the rule + need -> source lookup table
+- component-sourcing.md the rule + need -> source lookup table
+- component-sourcing-lookup.png  the same lookup as one sheet, for a glance
 - design-memory.md    the library index: 24 sources with best-for, licence, cost, how to pull
 - workflow.md         brief -> source -> tokens -> review, six steps
 - tokens.md           where the shipped values live; never hardcode them

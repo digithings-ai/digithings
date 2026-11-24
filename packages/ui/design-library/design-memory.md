@@ -89,7 +89,7 @@ This file remains the single reference index: every new reference gets one short
 
 # Library index — the single source index (2026-11-24)
 
-Rule: **source components, don't build them** (`need-to-source.md`). This index is the per-source record that rule depends on. Four fields, always: **best for · licence · cost · how to pull.**
+Rule: **source components, don't build them** (`component-sourcing.md`). This index is the per-source record that rule depends on. Four fields, always: **best for · licence · cost · how to pull.**
 Licence legend: **PORT** = we may copy/modify/ship the source, with its notice · **DEP** = add as a dependency · **INSP** = inspiration only, never copy code · **VERIFY** = per-item, read it at pull time.
 All licences read from the npm registry or the repository on **2026-11-24**. Re-read before any port that matters.
 
