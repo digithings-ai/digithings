@@ -1,0 +1,100 @@
+version: 1
+# Test fixture: a locked, embeddable tenant.
+#
+# This is NOT a shipped deployment and carries no client data. Real client
+# deployments (their palettes, MCP servers, vault prefixes and hosts) live in
+# the private client repo, never in this tree — the R0 export drops them, which
+# is why the tests that need the shape of one read this file instead.
+#
+# It exists to exercise the cases the tests pin: a light embed under
+# `digichat`, the public-house spend limits cleared, tool toggles locked at the
+# session, and three operator MCP servers with explicit allowlists.
+extends: defaults
+deployment: null
+hosts:
+  locked.test:
+    slug: locked-tenant
+    aliases: null
+    chrome:
+      mode: embed
+      theme: light
+      skin: digichat
+      title: Locked tenant
+      welcome:
+        title: Ask about the docs
+        body: Search the knowledge base, or ask about a support ticket.
+      placeholder: Ask a question
+      suggestions:
+        - How do I file a support ticket?
+        - Search the knowledge base for onboarding
+      attribution: true
+      launcher: null
+    features:
+      attachments: false
+      dictation: false
+      reasoning: true
+      toolCalls: true
+      sources: true
+      branchPicker: true
+      speech: false
+      modelPicker: true
+    # The picker is the inherited catalog; the premium spend meter stays off.
+    models:
+      costPerWindow: null
+    backend:
+      type: digigraph
+      digisearchIndex: null
+      vaultPathPrefix: null
+    # Per-visitor TPM off, request limiter off. The tool-call cap and the
+    # answer guard stay from defaults.
+    guardrails:
+      rateLimit: false
+      tokensPerMinute: null
+    prompt: null
+    tokenEnv: null
+    tools:
+      allowUserToggle: true
+      catalog: []
+    # Three operator MCP servers, each with its own allowlist. Placeholder
+    # hosts: the fixture never calls them.
+    mcp:
+      allowUserServers: false
+      allowAddForm: false
+      servers:
+        - id: helpdesk
+          url: http://helpdesk-mcp:8770/mcp
+          label: Helpdesk tickets
+          default: true
+          tokenEnv: HELPDESK_API_TOKEN
+          authHeader: Authorization
+          allowedTools:
+            - search_tickets
+            - list_tickets
+            - get_ticket
+            - ticket_report
+            - aggregate_tickets
+          mutatingTools: []
+        - id: digisearch
+          url: http://digisearch-mcp:8765/mcp
+          label: Help search
+          default: true
+          allowedTools: [semantic, web_search]
+          mutatingTools: []
+          setup:
+            index_name: locked_tenant_help
+        - id: digivault
+          url: http://digivault-mcp:8769/mcp
+          label: Knowledge vault
+          default: true
+          allowedTools: [search_notes, search_tag, backlinks]
+          mutatingTools: []
+          setup:
+            path_prefix: clients/example
+    gate:
+      mode: ungated
+      activityDetail: labels
+      showByok: false
+      lockSessionControls: true
+      webSearch: false
+      # `null` clears the inherited house meter: the invite is the only gate.
+      showContextMeter: null

@@ -157,6 +157,12 @@ deployment: &house
         label: digisearch
         default: true
         authScheme: jwt
+        # `defaults.yaml` carries these two lists on the compose rows; this
+        # file replaces the rows to swap the URLs, so it has to carry them too.
+        # A row with no `allowedTools` is refused whole by digigraph
+        # (orchestration/mcp_client.py:734-753).
+        allowedTools: [semantic, web_search]
+        mutatingTools: []
         setup:
           index_name: digithings_docs
       - id: digivault
@@ -164,6 +170,8 @@ deployment: &house
         label: digivault
         default: true
         authScheme: jwt
+        allowedTools: [search_notes, search_tag, backlinks]
+        mutatingTools: []
         setup:
           path_prefix: clients/digithings
   gate:

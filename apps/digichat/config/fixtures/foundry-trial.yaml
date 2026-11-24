@@ -1,0 +1,178 @@
+# Test fixture: a per-trial Foundry deployment with one agent-bound catalog.
+#
+# This is NOT a shipped deployment and carries no client data: no host, no
+# palette, no real Azure project and no tenant name. The real per-trial overlay
+# is a client deployment asset in the private client repo, so the tests that
+# need the shape of one read this file instead.
+#
+# The catalog is the agent's own tool set, bound under one service id; the
+# projection prefixes every tool id with that server id, which is the name the
+# backend actually calls.
+version: 1
+deployment:
+  slug: foundry-trial
+  chrome:
+    mode: app
+    theme: dark
+    skin: digichat
+    title: Foundry trial
+    welcome:
+      title: Ask about the sample archive
+      body: This is a trial chat.
+    placeholder: Ask a question
+    suggestions:
+    - Find an email about the archive
+    attribution: false
+  persistence: none
+  auth: anonymous
+  features:
+    attachments: false
+    dictation: false
+    speech: false
+  backend:
+    type: foundry
+    projectEndpoint: https://example.invalid/api/projects/trial
+    agentNameTemplate: trial-{trialId}
+  guardrails:
+    maxToolCallsPerTurn: 20
+    answerAt: 0.7
+    pauseAt: 0.9
+    rateLimit: true
+  tools:
+    allowUserToggle: true
+    catalog:
+    - id: trial-agent
+      label: Trial agent
+      default: true
+      tools:
+      - id: trial-agent__list_connections
+        label: list_connections
+        group: Connections and discovery
+      - id: trial-agent__connect_source
+        label: connect_source
+        group: Connections and discovery
+      - id: trial-agent__connect_destination
+        label: connect_destination
+        group: Connections and discovery
+      - id: trial-agent__disconnect_connection
+        label: disconnect_connection
+        group: Connections and discovery
+      - id: trial-agent__discover_users
+        label: discover_users
+        group: Connections and discovery
+      - id: trial-agent__discover_groups
+        label: discover_groups
+        group: Connections and discovery
+      - id: trial-agent__browse_source_items
+        label: browse_source_items
+        group: Connections and discovery
+      - id: trial-agent__preview_item
+        label: preview_item
+        group: Connections and discovery
+      - id: trial-agent__list_collectors
+        label: list_collectors
+        group: Collector management
+      - id: trial-agent__get_collector
+        label: get_collector
+        group: Collector management
+      - id: trial-agent__create_email_collector
+        label: create_email_collector
+        group: Collector management
+      - id: trial-agent__create_sharepoint_site_collector
+        label: create_sharepoint_site_collector
+        group: Collector management
+      - id: trial-agent__create_files_collector
+        label: create_files_collector
+        group: Collector management
+      - id: trial-agent__create_teams_collector
+        label: create_teams_collector
+        group: Collector management
+      - id: trial-agent__run_collector
+        label: run_collector
+        group: Collector management
+      - id: trial-agent__stop_collector
+        label: stop_collector
+        group: Collector management
+      - id: trial-agent__get_collector_status
+        label: get_collector_status
+        group: Collector management
+      - id: trial-agent__update_collector
+        label: update_collector
+        group: Collector management
+      - id: trial-agent__delete_collector
+        label: delete_collector
+        group: Collector management
+      - id: trial-agent__collect_email
+        label: collect_email
+        group: Composite collection setup
+      - id: trial-agent__collect_sharepoint_site
+        label: collect_sharepoint_site
+        group: Composite collection setup
+      - id: trial-agent__collect_files
+        label: collect_files
+        group: Composite collection setup
+      - id: trial-agent__create_restore_job
+        label: create_restore_job
+        group: Restore
+      - id: trial-agent__list_running_collectors
+        label: list_running_collectors
+        group: Job reporting and collection statistics
+      - id: trial-agent__get_running_collector_accounts
+        label: get_running_collector_accounts
+        group: Job reporting and collection statistics
+      - id: trial-agent__list_collector_reports
+        label: list_collector_reports
+        group: Job reporting and collection statistics
+      - id: trial-agent__get_collector_report_accounts
+        label: get_collector_report_accounts
+        group: Job reporting and collection statistics
+      - id: trial-agent__list_datamanagement_reports
+        label: list_datamanagement_reports
+        group: Job reporting and collection statistics
+      - id: trial-agent__get_datamanagement_report_accounts
+        label: get_datamanagement_report_accounts
+        group: Job reporting and collection statistics
+      - id: trial-agent__get_collection_stats
+        label: get_collection_stats
+        group: Job reporting and collection statistics
+      - id: trial-agent__get_collection_summary
+        label: get_collection_summary
+        group: Job reporting and collection statistics
+      - id: trial-agent__search_content
+        label: search_content
+        group: Content search and retrieval
+      - id: trial-agent__count_content
+        label: count_content
+        group: Content search and retrieval
+      - id: trial-agent__get_item
+        label: get_item
+        group: Content search and retrieval
+      - id: trial-agent__search_content_advanced
+        label: search_content_advanced
+        group: Content search and retrieval
+      - id: trial-agent__list_searchable_fields
+        label: list_searchable_fields
+        group: Content search and retrieval
+      - id: trial-agent__get_conversation_thread
+        label: get_conversation_thread
+        group: Content search and retrieval
+      - id: trial-agent__get_channel_thread
+        label: get_channel_thread
+        group: Content search and retrieval
+      - id: trial-agent__find_related_items
+        label: find_related_items
+        group: Content search and retrieval
+      - id: trial-agent__search_attachments
+        label: search_attachments
+        group: Content search and retrieval
+      - id: trial-agent__summarize_content
+        label: summarize_content
+        group: Content search and retrieval
+      - id: trial-agent__azure_ai_search
+        label: azure_ai_search
+        group: Azure AI Search
+  gate:
+    mode: ungated
+    activityDetail: full
+    showByok: false
+    showLanguageSelector: false

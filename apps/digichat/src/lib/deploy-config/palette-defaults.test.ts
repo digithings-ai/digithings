@@ -16,7 +16,9 @@ const configDir = resolve(__dirname, "../../../config");
 const SHIPPED = [
   // Every per-client config at the top of config/ (the trial configs today).
   ...readdirSync(configDir).filter((name) => name.endsWith(".yaml")),
-  "examples/tenantb-embed.yaml",
+  // The locked-tenant fixture stands in for the client overlays: those are
+  // client deployment assets in the private client repo, not shipped here.
+  "fixtures/locked-tenant.yaml",
   "examples/digithings-ai-embed.yaml",
 ];
 
