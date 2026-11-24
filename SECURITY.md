@@ -189,11 +189,15 @@ checksum (supply-chain hardening), and the job fails on any finding.
   `--strict-unresolved` does the same for `unresolved`. Both refuse to pass when a level
   could not be read. Passing `--secrets-file` keeps the whole run offline. It is a local
   check, not a CI gate.
-- **Allowlist policy.** `tests/`, top-level and `docs/**/*.md` markdown, and
+- **Allowlist policy.** Top-level and `docs/**/*.md` markdown, and
   `scripts/claude-hooks/fixtures/` are allowlisted because they only contain
   placeholder values, fake/ephemeral fixtures, or vendor-published example
-  tokens (e.g. `AKIAIOSFODNN7EXAMPLE`). Example templates are deliberately
-  **not** path-allowlisted: the root `.env.example` stays scanned, and the
+  tokens (e.g. `AKIAIOSFODNN7EXAMPLE`). `tests/` is **not** path-allowlisted
+  (#371): a real key pasted into a test file used to be invisible, so each
+  fixture value now carries an inline `# gitleaks:allow: <reason>` and the
+  values already baked into the initial-release commit are pinned by
+  file:rule:line in [`.gitleaksignore`](.gitleaksignore). Example templates are
+  deliberately **not** path-allowlisted: the root `.env.example` stays scanned, and the
   placeholder values it carries (`replace-with-…`, `your-…-here`, `<…>`) are
   filtered by the value patterns in `.gitleaks.toml`. Adding a new
   allowlist entry requires a comment in `.gitleaks.toml` justifying why the

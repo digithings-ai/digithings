@@ -779,7 +779,7 @@ def _criterion(
 def _criteria(*criteria: GateCriterion) -> HumanAuthoredGateCriteria:
     draft = HumanAuthoredGateCriteria.model_construct(
         schema_version="1.0",
-        criteria_key="phase4-golden-v1",
+        criteria_key="phase4-golden-v1",  # gitleaks:allow: a criteria key name, not a credential
         criteria_version_id=_CRITERIA_VERSION_ID,
         author="human-governance@dashboard",
         rationale="pre-versioned Phase 4 golden gate",

@@ -382,7 +382,7 @@ class TestLoadPriorContext:
             },
             {
                 "date": "2026-04-19",
-                "document_key": "deliberation/SPY",
+                "document_key": "deliberation/SPY",  # gitleaks:allow: a document key name, not a credential
                 "doc_type": "deliberation",
                 "payload": {},
             },
@@ -492,7 +492,7 @@ class TestContinuityLoaders:
         docs = [
             {
                 "date": "2026-06-17",
-                "document_key": "deliberation/SHY",
+                "document_key": "deliberation/SHY",  # gitleaks:allow: a document key name, not a credential
                 "payload": {
                     "net_stance": "neutral",
                     "conviction_delta": 0,
@@ -503,7 +503,7 @@ class TestContinuityLoaders:
             },
             {
                 "date": "2026-06-18",
-                "document_key": "deliberation/SHY",
+                "document_key": "deliberation/SHY",  # gitleaks:allow: a document key name, not a credential
                 "payload": {
                     "net_stance": "bearish",
                     "conviction_delta": -1,
