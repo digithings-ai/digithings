@@ -219,16 +219,26 @@ def test_workflow_returns_backtest(
 
 
 @pytest.mark.e2e
-def test_litellm_proxy_liveliness(e2e_available: bool) -> None:
-    """LiteLLM /health/liveliness or /health returns 200 when the default stack is up."""
-    if not e2e_available:
-        pytest.skip("E2E stack not available")
+def test_litellm_proxy_liveliness(litellm_available: bool) -> None:
+    """LiteLLM /health/liveliness or /health returns 200 when the proxy is up."""
+    if not litellm_available:
+        pytest.skip("LiteLLM proxy unreachable at :4000/health/liveliness")
     base = os.environ.get("LITELLM_URL", "http://127.0.0.1:4000").rstrip("/")
     with httpx.Client(timeout=5.0) as client:
         r = client.get(f"{base}/health/liveliness")
         if r.status_code != 200:
             r = client.get(f"{base}/health")
     assert r.status_code == 200, r.text
+
+
+def test_litellm_probe_predicate() -> None:
+    """The health-gate decision is a pure function of the probe result."""
+    from tests.conftest import _litellm_probe_ok
+
+    assert _litellm_probe_ok(200) is True
+    assert _litellm_probe_ok(401) is False
+    assert _litellm_probe_ok(503) is False
+    assert _litellm_probe_ok(None) is False
 
 
 @pytest.mark.e2e

@@ -4,7 +4,7 @@
 # Agents: when adding models, update config/model_modes.yaml and config/MODELS.md.
 #
 # Docker default: strict routing (no model fallbacks). For Ollama fallback behavior,
-# use litellm.dev.yaml (set LITELLM_CONFIG in compose or override the command — see DOCKER.md).
+# use litellm.dev.yaml (set LITELLM_CONFIG in compose or override the command — see ../docs/DEPLOYMENT.md).
 # BYOK (#3605): OPENAI_API_BASE is a LiteLLM proxy only when it is a declared
 # :4000 URL (or DIGILLM_TRUSTED_LITELLM_BASES). extra_body.api_base is regex-
 # pinned to catalog hosts; unrestricted ["api_key", "api_base"] is forbidden.

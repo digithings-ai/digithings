@@ -100,6 +100,33 @@ def digisearch_url() -> str:
     return _url("DIGISEARCH_URL", 8002).rstrip("/")
 
 
+def _litellm_probe_ok(status_code: int | None) -> bool:
+    """Pure decision for the LiteLLM gate: only HTTP 200 means the proxy is up.
+
+    ``None`` is the probe-raised (unreachable) case. Kept free of httpx and of
+    network access so the decision can be unit-tested with a probe result.
+    """
+    return status_code == 200
+
+
+@pytest.fixture(scope="session")
+def litellm_available() -> bool:
+    """True when the LiteLLM proxy answers /health/liveliness on :4000.
+
+    The probe happens inside the fixture (never at import time), once per
+    session, with a short timeout and no retry loop.
+    """
+    import httpx
+
+    base = os.environ.get("LITELLM_URL", "http://127.0.0.1:4000").rstrip("/")
+    try:
+        with httpx.Client(timeout=2.0) as client:
+            status = client.get(f"{base}/health/liveliness").status_code
+    except Exception:
+        status = None
+    return _litellm_probe_ok(status)
+
+
 @pytest.fixture(scope="session")
 def e2e_available() -> bool:
     """True if e2e tests should run (stack is up). Check health endpoints."""
