@@ -201,6 +201,48 @@ export function asOfStatus(
   return { label: `${dates} · ${age}${state === "fresh" ? "" : ` · ${state}`}`, age, state };
 }
 
+const YEAR_DATE = /\b\d{4}-(\d{2}-\d{2})\b/g;
+
+/**
+ * A pane footer that fits `width` cells without losing the age.
+ *
+ * The full label is 33 characters; a 26-column pane has 22 cells after its
+ * border and padding. Wrapping put `current session` on a clipped second row,
+ * so the date is shortened to month-day first, then the `as of` prefix and the
+ * separators, then the age words. A partial date is never painted: every
+ * candidate uses whole dates, and the last resort drops whole segments from
+ * the front and keeps the age at the tail.
+ */
+export function fitAsOfLabel(label: string, width: number): string {
+  const room = Math.max(0, Math.floor(width));
+  if (label.length <= room) return label;
+
+  const short = label.replace(YEAR_DATE, "$1");
+  const bare = short.replace(/^as of /, "").replace(/\bdata /g, "");
+  const tight = bare.replace(/ · /g, "·");
+  const compactAge = tight
+    .replace("current session", "current")
+    .replace(/\b(\d+) trading days? old\b/, "$1d old");
+  const candidates = [
+    short,
+    bare,
+    tight,
+    compactAge,
+    short.replace(/ · /g, "·"),
+  ];
+  for (const candidate of candidates) {
+    if (candidate.length <= room) return candidate;
+  }
+
+  const pieces = compactAge.split("·");
+  for (let start = 1; start < pieces.length; start++) {
+    const tail = pieces.slice(start).join("·");
+    if (tail.length <= room) return start === 1 ? tail : `…${tail}`;
+  }
+  const last = pieces[pieces.length - 1] ?? "";
+  return last.length <= room ? last : last.slice(-room);
+}
+
 /**
  * The state a pane is in while it paints. `loading` is the absence of a read;
  * `stub` is a read the API withheld on purpose, not a failure.

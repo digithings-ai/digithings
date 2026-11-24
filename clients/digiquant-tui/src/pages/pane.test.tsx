@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { act } from "react";
 import { testRender } from "@opentui/react/test-utils";
-import { CLOSE_HINT, OPEN_HINT, PaneFrame, PANE_HINT } from "./pane";
+import { CLOSE_HINT, OPEN_HINT, PaneFrame, PANE_HINT, paneFocusOnKey } from "./pane";
 import type { PaneBody } from "./shape";
 import { DOWN, INK, MUTE, UP } from "../theme";
 
@@ -61,6 +61,32 @@ describe("the pane footer paints its words", () => {
     expect(captured).toContain("· stale");
   });
 
+  test("the as-of age survives a 26-column pane and the tab hint steps aside", async () => {
+    // A 26-column pane has 22 content cells. The old footer wrapped the age
+    // onto a clipped second row; the fitted one keeps it and drops the hint.
+    const setup = await testRender(
+      <PaneFrame
+        title="Decision"
+        status="as of 2026-11-24 · current session"
+        focused
+        lines={["run  2026-11-24"]}
+        ink={INK}
+      />,
+      { width: 26, height: 6 },
+    );
+    await act(async () => {
+      await setup.renderOnce();
+    });
+    await act(async () => {
+      await setup.renderOnce();
+    });
+    const captured = setup.captureCharFrame();
+    act(() => setup.renderer.destroy());
+    expect(captured).toContain("current session");
+    expect(captured).not.toContain(PANE_HINT);
+    expect(captured).not.toContain("2026-11-24 ·");
+  });
+
   test("a focused pane still shows the tab hint beside the status", async () => {
     const captured = await frame(70, 6, STALE_FOOTER, true);
     expect(captured).toContain(PANE_HINT);
@@ -91,6 +117,30 @@ describe("the pane footer paints its words", () => {
     expect(rows[statusRow - 1]).toMatch(/^│─+│$/);
   });
 });
+describe("right/left walk panes exactly like tab", () => {
+  test("→ is tab and ← is shift-tab at every focus position", () => {
+    for (const current of [0, 1, 2, -1]) {
+      for (const count of [1, 3]) {
+        expect(paneFocusOnKey(current, count, { name: "right" })).toBe(
+          paneFocusOnKey(current, count, { name: "tab" }),
+        );
+        expect(paneFocusOnKey(current, count, { name: "left" })).toBe(
+          paneFocusOnKey(current, count, { name: "tab", shift: true }),
+        );
+      }
+    }
+    expect(paneFocusOnKey(0, 3, { name: "right" })).toBe(1);
+    expect(paneFocusOnKey(2, 3, { name: "right" })).toBe(0);
+    expect(paneFocusOnKey(0, 3, { name: "left" })).toBe(2);
+  });
+
+  test("other keys still do not walk panes", () => {
+    expect(paneFocusOnKey(0, 3, { name: "up" })).toBeNull();
+    expect(paneFocusOnKey(0, 3, { name: "down" })).toBeNull();
+    expect(paneFocusOnKey(0, 3, {})).toBeNull();
+  });
+});
+
 describe("signed figures take the up and down colours", () => {
   /** The hex the terminal stored for the first span whose text holds `needle`. */
   async function inkOf(blocks: PaneBody, needle: string): Promise<string | null> {
