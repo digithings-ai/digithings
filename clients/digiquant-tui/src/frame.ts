@@ -56,7 +56,11 @@ export function cropMainDeskPane(captured: string, options: CropOptions = {}): C
   const lines = captured.split('\n');
   // `captureCharFrame()` ends the frame with a newline; the empty tail is not a row.
   if (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
-  // The footer rule is the last row of the desk, so the body stops one row short.
+  // The footer is a rule row plus, now that the hints paint, a words row under
+  // it. Drop the words when a rule sits above them; the rule is dropped below.
+  if (lines.length > headerRows + 1 && /^─+$/.test(lines[lines.length - 2]?.trim() ?? '')) {
+    lines.pop();
+  }
   const body = lines.slice(headerRows, Math.max(headerRows, lines.length - 1));
 
   const cropped = body.map((line) => line.slice(railCols).replace(/[ \t]+$/, ''));

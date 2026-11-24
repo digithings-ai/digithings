@@ -1,7 +1,7 @@
 import { apiBase } from "./api";
 import { writeFile } from "node:fs/promises";
 import type { SubmitEvent } from "@opentui/core";
-import { useKeyboard, useRenderer } from "@opentui/react";
+import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Manifest } from "../../../packages/contract/src/desk-manifest";
 import { WEB_SLOTS } from "./web-slots";
@@ -17,6 +17,8 @@ import {
   type CommandHit,
 } from "./command";
 import { COLS, ROWS, nudge, type Layout } from "./grid";
+import { fitFooter } from "./footer";
+import { narrowLayout } from "./layout";
 import { MARK_COLS, MARK_ROWS, REVEAL_MS, glintCell, markDirection, markElapsed, markLines, revealedColumns } from "./mark";
 import type { DeskThread } from "./chat-model";
 import { BriefPage } from "./pages/brief";
@@ -154,6 +156,27 @@ function PathHits({
   );
 }
 
+/** The rail's narrow stand-in: one line naming the page and the walker's place.
+ *  `↑`/`↓` still move between pages through the same branch as the full rail.
+ *  No border: a one-row box with a bottom rule would spend its row on the rule. */
+function PageSelector({ path, index, count }: { path: string; index: number; count: number }) {
+  return (
+    <box
+      height={1}
+      paddingLeft={1}
+      paddingRight={1}
+      backgroundColor={SOLID}
+      flexDirection="row"
+      flexShrink={0}
+      overflow="hidden"
+    >
+      <text fg={MUTE}>{`↑↓ pages ${index + 1}/${count}`}</text>
+      <box flexGrow={1} />
+      <text fg={INK}>{path}</text>
+    </box>
+  );
+}
+
 function canOpen(manifest: Manifest | null, path: string): boolean {
   if (!manifest || !isPublicPage(path)) return false;
   return deskChoices(manifest).some((desk) => publicRailPaths(manifest, desk.id).includes(path));
@@ -186,6 +209,8 @@ function publicDeskId(manifest: Manifest, path: string): string {
 
 export function App({ initialManifest }: AppProps = {}) {
   const renderer = useRenderer();
+  const { width: termWidth } = useTerminalDimensions();
+  const compact = narrowLayout(termWidth);
   const [manifest, setManifest] = useState<Manifest | null>(initialManifest ?? null);
   const [manifestReady, setManifestReady] = useState(initialManifest !== undefined);
   const [unavailable, setUnavailable] = useState<string | null>(null);
@@ -278,6 +303,7 @@ export function App({ initialManifest }: AppProps = {}) {
   const shownReads = aligned ? reads : {};
   const shownFocus = aligned ? focus : -1;
   const rows = manifest ? publicRailRows(manifest, desk) : [];
+  const railPages = manifest ? publicRailPaths(manifest, desk) : [];
   const hits =
     manifest && mode === "path" ? searchCommandPages(manifest, draft, desk).slice(0, COMMAND_LIMIT) : [];
   const selectedHit = hits.length ? Math.min(hitIndex, hits.length - 1) : 0;
@@ -532,29 +558,35 @@ export function App({ initialManifest }: AppProps = {}) {
     />
   ) : catalog || undrawn ? null : mountedView(path);
   const selected = catalog && shownFocus >= 0 ? shown[shownFocus] : undefined;
-  const footer =
+  const footerSegments =
     mode === "path"
-      ? "↑↓ choose   enter open   esc"
+      ? ["↑↓ choose", "enter open", "esc"]
       : deskOpen
-        ? "↑↓ desk   enter   esc   d close"
+        ? ["↑↓ desk", "enter", "esc", "d close"]
         : [
-            catalog ? (selected ? "tab block   arrows move   shift+arrows resize" : "↑↓ page   → block") : "↑↓ page",
+            catalog && selected ? "tab block" : "↑↓ page",
+            ...(catalog && selected ? ["arrows move", "shift+arrows resize"] : ["→ block"]),
             "[ ] sidebar",
             "d desk",
             "/ path",
             "q quit",
             selected ? `${selected.id} ${selected.x},${selected.y} ${selected.w}×${selected.h}` : path,
             note,
-          ]
-            .filter(Boolean)
-            .join("   ");
+          ].filter(Boolean);
+  const footer = fitFooter(
+    termWidth - 2,
+    footerSegments,
+    footerSegments.includes("q quit") ? ["q quit"] : [footerSegments[footerSegments.length - 1] ?? ""],
+  );
 
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={BG}>
       <box flexShrink={0} flexDirection="column" backgroundColor={BG}>
         <box flexDirection="row">
           <box paddingLeft={1} paddingRight={1}>
-            <PixelMark />
+            {/* The braille mark is 40 columns; below the threshold a text brand
+                is the whole lockup and leaves the header to desk + path. */}
+            {compact ? <text fg={INK}>digiquant</text> : <PixelMark />}
           </box>
           <box flexGrow={1} flexDirection="column">
             <box height={MARK_ROWS} flexDirection="column" justifyContent="center">
@@ -590,8 +622,11 @@ export function App({ initialManifest }: AppProps = {}) {
         </box>
         <box height={1} border={["bottom"]} borderColor={HAIR} />
       </box>
-      <box flexGrow={1} flexDirection="row">
-        <box width={railCols} border={["right"]} borderColor={HAIR_STRONG} flexDirection="column" flexShrink={0}>
+      <box flexGrow={1} flexDirection={compact ? "column" : "row"}>
+        {compact ? (
+          <PageSelector path={path} index={Math.max(0, railPages.indexOf(path))} count={railPages.length} />
+        ) : (
+        <box width={railCols} border={["right"]} borderColor={HAIR_STRONG} flexDirection="column" flexShrink={0} overflow="hidden">
           <box height={1} paddingLeft={1} border={["bottom"]} borderColor={HAIR} flexDirection="row">
             <text fg={MUTE}>~/pages</text>
             <box flexGrow={1} />
@@ -639,6 +674,7 @@ export function App({ initialManifest }: AppProps = {}) {
             </box>
           ) : null}
         </box>
+        )}
         <box flexGrow={1} position="relative" overflow="hidden">
           <box key={path} width="100%" height="100%" position="relative" overflow="hidden">
           {undrawn ? (
@@ -687,7 +723,9 @@ export function App({ initialManifest }: AppProps = {}) {
           ) : null}
         </box>
       </box>
-      <box height={1} paddingLeft={1} paddingRight={1} border={["top"]} borderColor={HAIR} flexDirection="row">
+      {/* A box with a top border spends its first row on the rule: one row for
+          that rule and one for the fitted hints, so the words actually paint. */}
+      <box height={2} paddingLeft={1} paddingRight={1} border={["top"]} borderColor={HAIR} flexDirection="row">
         <text fg={MUTE}>{footer}</text>
       </box>
     </box>

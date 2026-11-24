@@ -3,7 +3,7 @@ import { useKeyboard } from "@opentui/react";
 import { useState } from "react";
 import { expandLayout } from "../expand";
 import { COLS, ROWS, type Layout } from "../grid";
-import { toneOf } from "../format";
+import { fitAsOfLabel, toneOf } from "../format";
 import { BG, DOWN, HAIR, INK, MUTE, SOLID, UP } from "../theme";
 import { compactBody, hiddenLabel } from "./pane-fit";
 import { shapeLines, tidyBody, type PaneBody } from "./shape";
@@ -14,7 +14,25 @@ export const CLOSE_HINT = "[esc] close";
 
 type FocusState = { resetKey: string; focus: number; open: boolean };
 
-/** Tab moves the focused pane. Enter opens it in place, Esc closes it, and
+/**
+ * The next focused pane for the keys that walk panes. `right` is `tab` and
+ * `left` is shift-`tab`, so a page with panes answers the same keys on its
+ * catalog and bespoke routes. `null` means the key does not walk panes.
+ */
+export function paneFocusOnKey(
+  current: number,
+  count: number,
+  key: { name?: string; shift?: boolean },
+): number | null {
+  const name = key.name ?? "";
+  if (name !== "tab" && name !== "right" && name !== "left") return null;
+  if (count <= 0) return null;
+  const index = current >= 0 && current < count ? current : 0;
+  const back = Boolean(key.shift) || name === "left";
+  return back ? (index - 1 + count) % count : (index + 1) % count;
+}
+
+/** Tab (and →/←) moves the focused pane. Enter opens it in place, Esc closes it, and
  *  focus stays on it. A click on a pane focuses and opens it, and a second
  *  click closes it. A new reset key returns focus to the first pane, closed. */
 export function useFocusedPane(count: number, resetKey = ""): [number, (index: number) => void, boolean] {
@@ -24,10 +42,10 @@ export function useFocusedPane(count: number, resetKey = ""): [number, (index: n
   useKeyboard((key) => {
     const name = key.name ?? "";
     if (count <= 0) return;
-    if (name === "tab") {
+    if (name === "tab" || name === "right" || name === "left") {
       setState((current) => {
         const index = current.resetKey === resetKey && current.focus >= 0 && current.focus < count ? current.focus : 0;
-        const next = key.shift ? (index - 1 + count) % count : (index + 1) % count;
+        const next = paneFocusOnKey(index, count, key) ?? 0;
         return { resetKey, focus: next, open: current.resetKey === resetKey && current.open };
       });
       return;
@@ -186,6 +204,11 @@ export function PaneFrame({
   const face = open || fit === null ? { body: full, hidden: null } : compactBody(full, fit);
   const body = face.body;
   const more = face.hidden ? hiddenLabel(face.hidden) : null;
+  const footer = more ? `${status} · ${more}` : status;
+  const shownStatus = fitAsOfLabel(footer, fit?.chars ?? footer.length);
+  // The hint is optional chrome: at 26 columns its ten cells are the difference
+  // between an age that fits and a timestamp clipped mid-date.
+  const showHint = focused && (fit === null || shownStatus.length + 1 + PANE_HINT.length <= fit.chars);
   const measure = function (this: BoxRenderable) {
     const chars = Math.max(1, this.width - 2);
     const rows = Math.max(1, this.height - 1);
@@ -219,9 +242,9 @@ export function PaneFrame({
           at all and every page in this client drew a blank footer. One row for
           the rule, one for the words. */}
       <box height={2} paddingLeft={1} paddingRight={1} border={["top"]} borderColor={HAIR} flexDirection="row" flexShrink={0}>
-        <text fg={MUTE}>{more ? `${status} · ${more}` : status}</text>
+        <text fg={MUTE}>{shownStatus}</text>
         <box flexGrow={1} />
-        {focused ? <text fg={MUTE}>{PANE_HINT}</text> : null}
+        {showHint ? <text fg={MUTE}>{PANE_HINT}</text> : null}
       </box>
     </box>
   );

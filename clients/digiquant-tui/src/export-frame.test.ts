@@ -7,9 +7,15 @@ import { parseArgs } from "./export-frame";
 
 const ARTIFACT = resolve(dirname(fileURLToPath(import.meta.url)), "../fixtures/digiquant-tui.json");
 
-/** The capture date is the only thing that moves between two captures. */
+/**
+ * The capture date is the only thing that moves between two captures.
+ *
+ * The as-of footers in a narrow pane print the short form (`11-24`), so both
+ * shapes have to be normalised or the artifact would only reproduce on the day
+ * it was written. The full date is matched first: the alternation is ordered.
+ */
 function normalize(frame: string): string {
-  return frame.replace(/\d{4}-\d{2}-\d{2}/g, "<date>");
+  return frame.replace(/\d{4}-\d{2}-\d{2}|\d{2}-\d{2}/g, "<date>");
 }
 
 describe("the exporter command line", () => {
