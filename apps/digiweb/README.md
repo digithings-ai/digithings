@@ -38,10 +38,14 @@ the suite.
 
 ## The design library
 
-`library/` is the durable half of digiweb: the documents a design job needs,
-written to be read **one page at a time** rather than browsed. Start at
-[`library/README.md`](library/README.md) — it is an index (the rule, the read
-order, the layout) and the only page you need before choosing what to open.
+The design library left this app on 2026-11-24 (Chris, via Orchestrator): the
+documents a design job needs now live beside the tokens, at
+[`packages/ui/design-library/`](../../packages/ui/design-library/), so the system
+that owns the rules owns the pages. Start at its
+[`README.md`](../../packages/ui/design-library/README.md) — it is an index (the
+rule, the read order, the layout) and the only page you need before choosing
+what to open. `taste.md` and the mirrored third-party `DESIGN.md` texts are in
+the private design kit, not in the repo.
 
 It carries the standing rule — **source components, don't build them** — the
 need → source lookup, the library index of reference sources with their

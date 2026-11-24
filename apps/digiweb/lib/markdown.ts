@@ -160,6 +160,8 @@ const LIBRARY = `# digiweb — design library
 
 The single home for digithings design knowledge, and the entry point every
 agent reads first. This is an index: read the row you need, open one page.
+The docs live beside the tokens, at packages/ui/design-library/; taste.md and
+the mirrored third-party DESIGN.md texts live in the private design kit.
 
 ## the rule it serves
 
@@ -170,12 +172,11 @@ Every UI brief names its sources; every UI PR body carries a "Sourced from:" lin
 
 ## index
 
-$ ls library/
+$ ls packages/ui/design-library/
 - README.md            this index, in full (read order and layout)
 - need-to-source.md   the rule + need -> source lookup table
 - design-memory.md    the library index: 24 sources with best-for, licence, cost, how to pull
 - workflow.md         brief -> source -> tokens -> review, six steps
-- taste.md            what "looks like us" means, and the traps
 - tokens.md           where the shipped values live; never hardcode them
 - motion.md           motion budget and the film system
 - checklist.md        the visual review gate, including the sourcing block
@@ -185,10 +186,11 @@ $ ls library/
 
 ## pull it into context
 
-- from a checkout: apps/digiweb/library/<page>.md
+- from a checkout: packages/ui/design-library/<page>.md
 - without one: this route, or any page's .md twin
 - never paste the whole directory into a context - the index exists so you
   do not have to
+- taste.md (brand reasoning) is private: the private design kit, profiles/digithings/taste.md
 
 ## not here on purpose
 
