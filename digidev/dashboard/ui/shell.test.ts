@@ -194,6 +194,16 @@ describe('no storage, no requests, sources stay canonical', () => {
     expect(missing, `nav targets not on disk: ${missing.join(', ')}`).toEqual([]);
   });
 
+  it('links to the reports page, the one real page besides the shell (D3)', () => {
+    const html = read(SHELL_HTML);
+    expect(html, 'shell.html missing').not.toBe('');
+    const hrefs = [...html.matchAll(/<a\b[^>]*>/g)]
+      .map((m) => m[0])
+      .filter((tag) => /\bdata-nav\b/.test(tag))
+      .map((tag) => tag.match(/\bhref="([^"]+)"/)?.[1] ?? '');
+    expect(hrefs).toContain('reports.html');
+  });
+
   it('inline :root carries exactly the 15 L0 tokens from tokens.css', () => {
     const css = read(TOKENS_CSS);
     const html = read(SHELL_HTML);
@@ -283,9 +293,8 @@ describe('no storage, no requests, sources stay canonical', () => {
 });
 
 describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
-  // design-spec 9 focus order: Skip to content, digidev, Board, Lane,
-  // Open items, 4 awaiting you, Theme, then the board filters and cards.
-  // The shell owns the first seven stops; the rest belong to leaf L4.
+  // design-spec 9 focus order: Skip to content, digidev, Reports, Theme.
+  // The shell owns those four stops; everything else belongs to a leaf page.
   // Any cached headless-shell build works; the newest wins. The pinned
   // revision below is only the fallback when discovery finds nothing, so a
   // Playwright cache update does not break this suite (L1 review medium).
@@ -332,11 +341,11 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
     await browser?.close();
   });
 
-  it('tab order is skip, digidev, Theme — then leaves the shell', async () => {
+  it('tab order is skip, digidev, Reports, Theme — then leaves the shell', async () => {
     const page = await newPage();
     await page.goto(URL);
     const stops: { text: string; label: string | null }[] = [];
-    for (let i = 0; i < 4; i += 1) {
+    for (let i = 0; i < 5; i += 1) {
       await page.keyboard.press('Tab');
       stops.push(
         await page.evaluate(() => {
@@ -347,14 +356,16 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
     }
     expect(stops[0].text).toBe('Skip to content');
     expect(stops[1].label ?? stops[1].text).toBe('digidev');
-    expect(stops[2].label).toMatch(/^Theme/);
-    // Exactly three shell stops (D3 removed the three dead page tabs and the
-    // awaiting badge stopped being a link); the fourth Tab leaves the shell.
+    expect(stops[2].text).toBe('Reports');
+    expect(stops[3].label).toMatch(/^Theme/);
+    // Exactly four shell stops (D3 removed the three dead page tabs and the
+    // awaiting badge stopped being a link; the Reports entry is the one real
+    // page the shell can reach); the fifth Tab leaves the shell.
     const tabbable = await page.evaluate(
       () => document.querySelectorAll('a[href],button,input,select,textarea,[tabindex]:not([tabindex="-1"])').length,
     );
-    expect(tabbable).toBe(3);
-    expect(stops[3].label).toBeNull();
+    expect(tabbable).toBe(4);
+    expect(stops[4].label).toBeNull();
     expect(await page.evaluate(() => document.activeElement?.tagName)).toBe('BODY');
     expect(page.net).toEqual([]);
     await page.context().close();
@@ -388,8 +399,9 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
     }));
     expect(state.theme).toBe('tokyonight-dark');
     expect(state.bg.toLowerCase()).toBe('#1a1b26');
-    // D3: the wordmark is the only remaining data-nav link.
-    expect(state.hrefs.length).toBe(1);
+    // D3: only the wordmark and the Reports entry are data-nav links.
+    expect(state.hrefs.length).toBe(2);
+    expect(state.hrefs.some((h) => h.startsWith('reports.html?'))).toBe(true);
     for (const href of state.hrefs) expect(href).toContain('theme=tokyonight-dark');
     await page.context().close();
   }, 30000);
@@ -474,7 +486,7 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
     await page.context().close();
   }, 30000);
 
-  it('390px header is one row plus a full-width tab row; no overflow at 320', async () => {
+  it('390px header is one row (wordmark, Reports, badge, theme); no overflow at 320', async () => {
     const page = await newPage({ viewport: { width: 390, height: 844 } });
     await page.goto(URL);
     const layout = await page.evaluate(() => {
@@ -485,6 +497,7 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
       };
       return {
         brand: r('.brand'),
+        tab: r('.tab'),
         badge: r('.await-link'),
         theme: r('.theme-btn'),
         tabs: [...document.querySelectorAll('.tabs a')].map((a) => {
@@ -495,12 +508,14 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
         overflow: document.documentElement.scrollWidth - window.innerWidth,
       };
     });
-    // Row one: wordmark leads at the gutter, then badge, then theme button.
+    // Row one: wordmark leads at the gutter, then Reports, badge, theme button.
     expect(layout.brand.left).toBeLessThanOrEqual(16);
-    expect(layout.brand.left).toBeLessThan(layout.badge.left);
+    expect(layout.brand.left).toBeLessThan(layout.tab.left);
+    expect(layout.tab.left).toBeLessThan(layout.badge.left);
+    expect(layout.brand.top).toBe(layout.tab.top);
     expect(layout.brand.top).toBe(layout.badge.top);
     expect(layout.badge.top).toBe(layout.theme.top);
-    // D3: no page tabs remain, so row one stands alone.
+    // D3: no dead page tabs remain; the single real page link is inline.
     expect(layout.tabs).toHaveLength(0);
     expect(layout.overflow).toBeLessThanOrEqual(0);
     await page.setViewportSize({ width: 320, height: 844 });

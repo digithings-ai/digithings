@@ -8,6 +8,11 @@
 <!-- digidev dashboard · reports view (AUT-04a). Single file, zero requests,
      no storage, no framework, no build step. Tokens from theme/tokens.css (L0).
 
+     The #reports-style and #reports-script blocks are CANONICAL in reports.ts
+     (this fixture has no build step, so they are plain constants there) and
+     reports.test.ts asserts these bytes equal it — do not edit them alone.
+     The nav link carries the current ?theme= to the shell.
+
      This is a SNAPSHOT of the end-of-day report, not a renderer: the real
      report is produced by .digidev-workspace/tools/eod_report.py render() and
      written to private/reports/eod/{YYYY-MM-DD,latest}.html. Nothing here
@@ -20,7 +25,7 @@
      directly. This page never loads it: a file:// page has no request-free
      way to read a sibling file, and adding a fetch/iframe would break the
      zero-request rule. -->
-<style>
+<style id="reports-style">
 :root{--bg:#0A0E0C;--surface:#121417;--surface-2:#171A1E;--hair:#202422;--edge:#707373;--ink:#ECEEF0;--soft:#9AA0A6;--mute:#7D8389;--accent:#3DD6C4;--accent-text:#3DD6C4;--on-accent:#000000;--ok:#1EC98A;--warn:#E0B341;--info:#5AD4F0;--danger:#E94959;color-scheme:dark;
 --s1:2px;--s2:4px;--s3:8px;--s4:12px;--s5:16px;--s6:24px;--s7:32px;
 --fs-0:.75rem;--fs-1:.8125rem;--fs-2:.875rem;
@@ -45,12 +50,14 @@ li{font-size:var(--fs-1);line-height:var(--lh-1);overflow-wrap:anywhere}
 .lane{color:var(--soft);margin-right:var(--s2)}
 .tag{color:var(--info);margin-right:var(--s2)}
 .empty{color:var(--mute)}
+.nav{display:flex;gap:var(--s4)}
+.nav a{color:var(--accent-text);text-underline-offset:3px}
 .meter{height:8px;border:1px solid var(--edge);background:var(--surface);margin:var(--s2) 0}
 .meter-fill{height:100%;width:42%;background:var(--ok)}
 @media (max-width:760px){:root{--gut:var(--s4)}}
 @media (prefers-reduced-motion:no-preference){.meter-fill{transition:width .12s}}
 </style>
-<script>
+<script id="reports-script">
 // Theme from ?theme= only (default-dark / default-light). No storage.
 (function(){
   var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
@@ -63,11 +70,20 @@ li{font-size:var(--fs-1);line-height:var(--lh-1);overflow-wrap:anywhere}
   Object.keys(t).forEach(function(k){s.setProperty('--'+k,t[k]);});
   s.colorScheme=id.endsWith('light')?'light':'dark';
   document.documentElement.dataset.theme=id;
+  // The return link keeps the theme this page is showing.
+  document.addEventListener('DOMContentLoaded',function(){
+    document.querySelectorAll('a[data-nav]').forEach(function(l){
+      var h=new URL(l.getAttribute('href')||'',location.href);
+      h.searchParams.set('theme',id);
+      l.setAttribute('href',h.pathname.split('/').pop()+h.search+h.hash);
+    });
+  });
 })();
 </script>
 </head>
 <body>
 <main id="main" data-sample="fictional">
+  <nav class="nav" aria-label="Pages"><a data-nav href="shell.html">Shell</a></nav>
   <header>
     <p class="kicker">digidev dashboard · reports</p>
     <h1>End of day · 2031-04-01</h1>
@@ -115,7 +131,7 @@ li{font-size:var(--fs-1);line-height:var(--lh-1);overflow-wrap:anywhere}
   </section>
 
   <section>
-    <h2>Decisions waiting on Chris</h2>
+    <h2>Decisions waiting on the operator</h2>
     <ul>
       <li>Sample decision: approve the fictional plan.</li>
     </ul>

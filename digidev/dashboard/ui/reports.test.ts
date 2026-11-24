@@ -13,6 +13,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STYLE, SCRIPT } from './reports';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DASH = path.dirname(HERE);
@@ -24,27 +25,75 @@ const LOCAL_COPY = 'digidev/dashboard/ui/reports.local.html';
 
 const read = (p: string): string => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
 
+// Every committed fixture page, not just this one: a fake sample is only fake
+// if none of them names a real person or a real client repo.
+const fixtures = (dir: string = DASH): string[] => {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...fixtures(p));
+    else if (entry.name.endsWith('.html')) out.push(p);
+  }
+  return out;
+};
+
+// Short, literal denylist. digidev itself is the product this fixture belongs
+// to and stays allowed; every other repo, client and person does not.
+const REAL_IDENTIFIERS = [
+  'Chris',
+  'Stefan',
+  'Apollo',
+  'Gaia',
+  'Zeus',
+  'DataTap',
+  '12X',
+  'digithings',
+  'digichat',
+  'digigraph',
+  'digiquant',
+  'digisearch',
+  'digivault',
+  'digitrace',
+  'digikey',
+  'digibot',
+  'digibase',
+  'digiweb',
+];
+
 const SECTION_HEADINGS = [
   'Shipped today',
   'RC1 burn-down',
   'Tracks',
   'Risks + blockers',
   'Lanes',
-  'Decisions waiting on Chris',
+  'Decisions waiting on the operator',
   'Cost snapshot',
   'Dashboard snapshot',
 ];
 
 describe('reports.html — end-of-day snapshot page', () => {
-  it('exists as a single self-contained file with no network references', () => {
+  it('issues no request of any kind: no fetch, XHR, import(), storage or remote URL', () => {
     const html = read(PAGE);
     expect(html, 'reports.html missing').not.toBe('');
     expect(html).toMatch(/^<!doctype html>/i);
-    expect(html).not.toMatch(/https?:\/\//);
-    expect(html).not.toMatch(
-      /<link[^>]+href|<img|src\s*=\s*["']http|@import|url\(\s*["']?http/i,
-    );
-    expect(html).not.toMatch(/<script[^>]+\bsrc=/i);
+    // Prose may describe what the page must not do; executable content may not.
+    const code = html.replace(/<!--[\s\S]*?-->/g, '');
+    // A relative fetch() is still a request from a file:// page, so the APIs
+    // are banned outright rather than only absolute URLs.
+    for (const banned of [
+      /\bfetch\b/,
+      /\bXMLHttpRequest\b/,
+      /\bimport\s*\(/,
+      /localStorage|sessionStorage|indexedDB/,
+    ]) {
+      expect(code, `reports.html uses ${banned}`).not.toMatch(banned);
+    }
+    expect(code).not.toMatch(/https?:\/\//);
+    // Protocol-relative references are requests too and are not matched above.
+    expect(code).not.toMatch(/\b(?:src|href)\s*=\s*["']?\s*\/\//i);
+    expect(code).not.toMatch(/url\(\s*["']?\/\//i);
+    expect(code).not.toMatch(/<link[^>]+href|<img|src\s*=\s*["']http|@import|url\(\s*["']?http/i);
+    expect(code).not.toMatch(/<script[^>]+\bsrc=/i);
   });
 
   it('never touches storage (the report source had localStorage; this page must not)', () => {
@@ -79,6 +128,16 @@ describe('reports.html — end-of-day snapshot page', () => {
     expect(html).not.toMatch(/#\d+\s+[A-Z][a-z]/);
   });
 
+  it('links back to the shell, which links here (D3: both real pages are reachable)', () => {
+    const html = read(PAGE);
+    const shell = read(path.join(HERE, 'shell.html'));
+    expect(html, 'reports.html missing').not.toBe('');
+    expect(shell, 'shell.html missing').not.toBe('');
+    // A usable return path: the reports page is not reachable only by typing a URL.
+    expect(html).toMatch(/<a\b[^>]*\bdata-nav\b[^>]*\bhref="shell\.html"/);
+    expect(shell).toMatch(/<a\b[^>]*\bdata-nav\b[^>]*\bhref="reports\.html"/);
+  });
+
   it('documents the real-copy path as local and gitignored', () => {
     const html = read(PAGE);
     expect(html, 'reports.html missing').not.toBe('');
@@ -104,10 +163,44 @@ describe('reports.html — end-of-day snapshot page', () => {
     expect(Object.keys(pairs(rootBlock))).toHaveLength(15);
   });
 
+  it('inline style and script are exactly the canonical blocks in reports.ts', () => {
+    const html = read(PAGE);
+    expect(html, 'reports.html missing').not.toBe('');
+    const grab = (tag: string, id: string): string => {
+      const m = html.match(new RegExp(`<${tag} id="${id}">([\\s\\S]*?)</${tag}>`));
+      expect(m, `${tag}#${id} missing`).toBeTruthy();
+      return m![1].trim();
+    };
+    expect(grab('style', 'reports-style')).toBe(STYLE);
+    expect(grab('script', 'reports-script')).toBe(SCRIPT);
+  });
+
   it('the local real copy is gitignored so private priorities cannot be committed', () => {
     const ignore = read(GITIGNORE);
     expect(ignore, '.gitignore missing').not.toBe('');
     const lines = ignore.split(/\r?\n/).map((l) => l.trim());
     expect(lines).toContain(LOCAL_COPY);
+  });
+});
+
+describe('committed dashboard fixtures are entirely fictional', () => {
+  it('no fixture page under dashboard/**/*.html names a real person, client or repo', () => {
+    const files = fixtures();
+    // A zero here would mean the walker is broken, not that the tree is clean.
+    expect(files.length).toBeGreaterThan(1);
+    const hits: string[] = [];
+    for (const file of files) {
+      const src = read(file);
+      for (const id of REAL_IDENTIFIERS) {
+        const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp(`\\b${escaped}\\b`, 'i').test(src)) {
+          hits.push(`${path.relative(DASH, file)}: ${id}`);
+        }
+      }
+      for (const mail of src.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) {
+        hits.push(`${path.relative(DASH, file)}: ${mail}`);
+      }
+    }
+    expect(hits, `real identifiers in committed fixtures: ${hits.join('; ')}`).toEqual([]);
   });
 });
