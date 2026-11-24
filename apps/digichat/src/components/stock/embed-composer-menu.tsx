@@ -559,7 +559,9 @@ export function EmbedComposerMenu({
    * "the composer holds slash text" flag: ordinary text typed before a
    * button opened the menu is not slash text and is never touched.
    */
+  const providerRequestIdRef = useRef(0);
   const dismiss = useCallback(() => {
+    providerRequestIdRef.current += 1;
     if (api.composerDraftBound && api.paletteFromDraft) api.setComposerDraft?.("");
     onClose();
   }, [api, onClose]);
@@ -688,12 +690,22 @@ export function EmbedComposerMenu({
     mcpDraftRef.current = mcpDraft;
   }, [mcpDraft]);
 
+  const invalidateProviderRequests = useCallback(() => {
+    providerRequestIdRef.current += 1;
+    setProviderPending(false);
+  }, []);
+
   useEffect(() => {
     aliveRef.current = true;
     return () => {
       aliveRef.current = false;
+      providerRequestIdRef.current += 1;
     };
   }, []);
+
+  useEffect(() => {
+    providerRequestIdRef.current += 1;
+  }, [openKey]);
 
   if (appliedOpen !== openKey) {
     setAppliedOpen(openKey);
@@ -723,6 +735,7 @@ export function EmbedComposerMenu({
     setModelDraft("");
     setCustomModel(false);
     setProviderError(null);
+    setProviderPending(false);
     setLiveModels(undefined);
     setMcpFieldName("");
     setMcpFieldValue("");
@@ -1421,10 +1434,11 @@ export function EmbedComposerMenu({
         setView("provider-model");
         return;
       }
+      const requestId = ++providerRequestIdRef.current;
       setProviderPending(true);
       setProviderError(null);
       const result = await pingByokKey(keyDraft, providerPick, model);
-      if (!aliveRef.current) return;
+      if (!aliveRef.current || providerRequestIdRef.current !== requestId) return;
       setProviderPending(false);
       const refuse = byokActivationGate(result);
       if (refuse) {
@@ -1451,9 +1465,10 @@ export function EmbedComposerMenu({
     setView("provider-model");
     setCustomModel(false);
     if (wantsProviderKeyPing(providerPick)) {
+      const requestId = ++providerRequestIdRef.current;
       setProviderPending(true);
       void pingByokKey(keyDraft, providerPick, "", { requireModel: false }).then((result) => {
-        if (!aliveRef.current) return;
+        if (!aliveRef.current || providerRequestIdRef.current !== requestId) return;
         setProviderPending(false);
         if (result.ok && result.models?.length) setLiveModels(result.models);
       });
@@ -1471,6 +1486,7 @@ export function EmbedComposerMenu({
         checked: !providerActive,
         exclusive: true,
         activate: () => {
+          invalidateProviderRequests();
           onClearProvider?.();
           dismiss();
         },
@@ -1482,6 +1498,7 @@ export function EmbedComposerMenu({
         checked: providerActive?.provider === id,
         exclusive: true,
         activate: () => {
+          invalidateProviderRequests();
           setProviderPick(id);
           setKeyDraft("");
           setModelDraft("");
@@ -1493,7 +1510,7 @@ export function EmbedComposerMenu({
       })),
     ];
     return rows;
-  }, [dismiss, onClearProvider, providerActive, providerPick]);
+  }, [dismiss, invalidateProviderRequests, onClearProvider, providerActive]);
 
   const providerModelRows = useMemo((): MenuRow[] => {
     return providerModelChoices(providerPick, liveModels).map((m) => ({
@@ -1669,6 +1686,11 @@ export function EmbedComposerMenu({
    * out (`dismiss`).
    */
   const goBack = useCallback(() => {
+    // Leaving a provider form (or custom-model sub-state) abandons any in-flight
+    // key check or model lookup so its completion cannot activate or mutate state.
+    if (view === "provider-key" || view === "provider-model") {
+      invalidateProviderRequests();
+    }
     // A custom-model draft is a sub-state of provider-model, not a page.
     if (view === "provider-model" && customModel) {
       setCustomModel(false);
@@ -1689,7 +1711,7 @@ export function EmbedComposerMenu({
     // The page we land on seeds its own cursor (the current value, or the
     // provider row the user drilled into).
     setView(parent);
-  }, [api, customModel, view, writesDraft]);
+  }, [api, customModel, invalidateProviderRequests, view, writesDraft]);
 
   useEffect(() => {
     if (!api.trialCommands) return;
