@@ -64,6 +64,7 @@ import {
   parseMcpSeed,
   type SessionMcpConfig,
 } from "@/components/stock/embed-mcp-flow";
+import { languageEnglishName, languageMenuRowLabel } from "@/lib/languages";
 import {
   applyThemePick,
   allowedThemeSteps,
@@ -861,16 +862,20 @@ export function EmbedComposerMenu({
     (): MenuRow[] =>
       languages.map((o) => {
         const selected = committedChatPrefs(api).language === o.value;
-        const native = o.native !== o.label ? o.native : "";
+        const english = languageEnglishName(o.value);
+        const label = languageMenuRowLabel(o.value, o.native);
+        const aliases = [o.value, o.label, o.native, english].filter(
+          (a, i, arr) => Boolean(a) && arr.indexOf(a) === i,
+        );
         return {
           id: o.value,
-          label: api.trialCommands ? o.value : `${o.value}  ${o.label}`,
-          value: api.trialCommands ? "" : native,
+          label,
+          value: "",
           checked: selected,
           exclusive: true,
           insert: optionDraft("/language", api.trialCommands ? o.value : o.label),
           token: api.trialCommands ? o.value : o.label,
-          aliases: api.trialCommands ? [o.label, o.native] : native ? [native] : undefined,
+          aliases,
           commits: true,
           activate: () => {
             api.setLanguage(o.value);

@@ -196,13 +196,13 @@ describe("EmbedComposerMenu exclusive pickers", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const english = await screen.findByRole("menuitemradio", { name: /en\s+English/i });
+    const english = await screen.findByRole("menuitemradio", { name: /en · English/i });
     expect(english).toHaveAttribute("aria-checked", "true");
     expect(english.textContent).not.toMatch(/\bon\b/i);
     expect(isCursorRow(english)).toBe(true);
     expect(hasDiamond(english)).toBe(true);
 
-    const dutch = screen.getByRole("menuitemradio", { name: /nl\s+Dutch/i });
+    const dutch = screen.getByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i });
     await user.click(dutch);
     expect(api.setLanguage).toHaveBeenCalledWith("nl");
     // A setting pick keeps the menu open on the same page.
@@ -880,8 +880,8 @@ describe("EmbedComposerMenu current value", () => {
 
     const rows = await screen.findAllByRole("menuitemradio");
     expect(rows.map((row) => row.textContent?.trim().slice(0, 2))).toEqual(["en", "fr"]);
-    expect(screen.queryByRole("menuitemradio", { name: /nl\s+Dutch/i })).toBeNull();
-    await user.click(screen.getByRole("menuitemradio", { name: /fr\s+French/i }));
+    expect(screen.queryByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i })).toBeNull();
+    await user.click(screen.getByRole("menuitemradio", { name: /fr · Français — French/i }));
     expect(api.setLanguage).toHaveBeenCalledWith("fr");
     expect(onClose).not.toHaveBeenCalled();
   });
@@ -899,7 +899,7 @@ describe("EmbedComposerMenu current value", () => {
     const rows = await screen.findAllByRole("menuitemradio");
     expect(rows).toHaveLength(1);
     expect(rows[0]).toHaveAttribute("aria-checked", "true");
-    expect(screen.queryByRole("menuitemradio", { name: /en\s+English/i })).toBeNull();
+    expect(screen.queryByRole("menuitemradio", { name: /en · English/i })).toBeNull();
   });
 
   it("opens /language on the language that is set", async () => {
@@ -912,9 +912,9 @@ describe("EmbedComposerMenu current value", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const dutch = await screen.findByRole("menuitemradio", { name: /nl\s+Dutch/i });
+    const dutch = await screen.findByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i });
     expect(isCursorRow(dutch)).toBe(true);
-    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /en\s+English/i }))).toBe(false);
+    expect(isCursorRow(screen.getByRole("menuitemradio", { name: /en · English/i }))).toBe(false);
 
     await user.keyboard("{Enter}");
     expect(api.setLanguage).toHaveBeenCalledWith("nl");

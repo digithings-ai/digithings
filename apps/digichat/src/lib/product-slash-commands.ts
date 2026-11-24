@@ -311,25 +311,6 @@ export function tenantLanguageCodes(
   return codes.length ? codes : null;
 }
 
-/** Featured language rows so `/dutch` etc. still resolve. */
-function featuredLanguageCommands(
-  setLanguage: (code: string) => void,
-  allowed: readonly string[] | null = null,
-): ProductSlashCommand[] {
-  const codes = allowed
-    ? FEATURED_LANGUAGE_CODES.filter((code) => allowed.includes(code))
-    : FEATURED_LANGUAGE_CODES;
-  return codes.map((code) => {
-    const label = languageLabel(code);
-    return {
-      id: label.toLowerCase(),
-      label: `/${label.toLowerCase()}`,
-      description: `Reply in ${label}`,
-      execute: () => setLanguage(code),
-    };
-  });
-}
-
 export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashCommand[] {
   const vis = visibilityFromPrefs(api);
   // Values read the chosen prefs, not a live hover preview.
@@ -387,9 +368,6 @@ export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashC
     });
   }
 
-  if (!api.trialCommands) {
-    rows.push(...featuredLanguageCommands(api.setLanguage, tenantLanguageCodes(api)));
-  }
   rememberSlashValues(rows);
   return rows;
 }

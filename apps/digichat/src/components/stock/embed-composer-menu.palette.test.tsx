@@ -129,7 +129,8 @@ describe("composer palette sync", () => {
       </EmbedChatPrefsProvider>,
     );
     expect(screen.getByRole("menu", { name: "/language" })).toBeTruthy();
-    expect(screen.getByRole("menuitemradio", { name: "nl" })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: "nl · Nederlands — Dutch" })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: "en · English" })).toBeTruthy();
     await user.click(screen.getByRole("menuitem", { name: "Back" }));
     expect(api.setComposerDraft).toHaveBeenCalledWith("/");
   });
@@ -194,8 +195,8 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="language" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitemradio", { name: /en\s+English/i })).toBeTruthy();
-    expect(screen.queryByRole("menuitemradio", { name: /nl\s+Dutch/i })).toBeNull();
+    expect(screen.getByRole("menuitemradio", { name: /en · English/i })).toBeTruthy();
+    expect(screen.queryByRole("menuitemradio", { name: /nl · Nederlands — Dutch/i })).toBeNull();
 
     api.paletteQuery = "";
     document.body.replaceChildren();
@@ -206,7 +207,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="language" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    await user.click(screen.getByRole("menuitemradio", { name: /en\s+English/i }));
+    await user.click(screen.getByRole("menuitemradio", { name: /en · English/i }));
     expect(open.setLanguage).toHaveBeenCalledWith("en");
     expect(open.setComposerDraft).toHaveBeenCalledWith("/language English");
   });

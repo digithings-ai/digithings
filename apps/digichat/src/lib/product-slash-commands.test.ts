@@ -161,7 +161,7 @@ describe("buildProductSlashCommands", () => {
     for (const id of ["undo", "copy", "compact"]) expect(ids).not.toContain(id);
   });
 
-  it("includes catalog tools, mcp, models, and featured languages without per-row icons", () => {
+  it("includes catalog tools, mcp, models, and /language without featured top-level language shortcuts or per-row icons", () => {
     const cmds = buildProductSlashCommands(api({ allowUserMcp: true }));
     const ids = cmds.map((c) => c.id);
     expect(ids).not.toContain("websearch");
@@ -169,7 +169,8 @@ describe("buildProductSlashCommands", () => {
     expect(ids).not.toContain("digivault");
     expect(ids).toContain("mcp");
     expect(ids).toContain("models");
-    expect(ids).toContain("dutch");
+    expect(ids).not.toContain("dutch");
+    expect(ids).not.toContain("english");
     expect(ids).toContain("language");
     expect(ids).not.toContain("search");
     expect(ids).not.toContain("toggle-digisearch");
@@ -328,7 +329,7 @@ describe("executeSlashDef", () => {
     expect(languageSelectOptions(tenantLanguageCodes(open))).toEqual(languageSelectOptions());
     executeSlashDef(def, "dutch", open);
     expect(open.setLanguage).toHaveBeenCalledWith("nl");
-    expect(buildProductSlashCommands(open).map((c) => c.id)).toContain("dutch");
+    expect(buildProductSlashCommands(open).map((c) => c.id)).not.toContain("dutch");
   });
 
   it("keeps a single-language tenant on its language for typed /language", () => {

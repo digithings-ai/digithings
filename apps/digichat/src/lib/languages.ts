@@ -162,3 +162,44 @@ export function languageDisplayName(code: string): string {
   if (foldLangKey(row.native) === foldLangKey(row.label)) return row.label;
   return `${row.label} · ${row.native}`;
 }
+
+let englishLanguageNames: Intl.DisplayNames | null | undefined;
+
+function getEnglishLanguageNames(): Intl.DisplayNames | null {
+  if (englishLanguageNames !== undefined) return englishLanguageNames;
+  try {
+    englishLanguageNames =
+      typeof Intl !== "undefined" && typeof Intl.DisplayNames === "function"
+        ? new Intl.DisplayNames(["en"], { type: "language" })
+        : null;
+  } catch {
+    englishLanguageNames = null;
+  }
+  return englishLanguageNames;
+}
+
+/** English language name via `Intl.DisplayNames`, falling back to the allowlist label. */
+export function languageEnglishName(code: string): string {
+  const fallback = languageLabel(code);
+  try {
+    const resolved = getEnglishLanguageNames()?.of(code);
+    if (resolved && resolved.toLowerCase() !== code.toLowerCase()) return resolved;
+  } catch {
+    /* invalid language tag */
+  }
+  return fallback;
+}
+
+/**
+ * `/language` submenu row label: `code · Native — English` (or `code · Native`
+ * when the native name already matches the English name, e.g. `en · English`).
+ */
+export function languageMenuRowLabel(code: string, nativeOverride?: string): string {
+  const row = LANGUAGES.find((l) => l.code === code);
+  const english = languageEnglishName(code);
+  const native = nativeOverride ?? row?.native ?? english;
+  if (foldLangKey(native) === foldLangKey(english)) {
+    return `${code} · ${native}`;
+  }
+  return `${code} · ${native} — ${english}`;
+}

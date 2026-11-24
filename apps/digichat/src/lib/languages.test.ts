@@ -4,6 +4,8 @@ import {
   FEATURED_LANGUAGE_CODES,
   LANGUAGES,
   detectBrowserLanguageCode,
+  languageEnglishName,
+  languageMenuRowLabel,
   matchLanguageQuery,
   resolveLanguageCode,
 } from "@/lib/languages";
@@ -86,5 +88,15 @@ describe("detectBrowserLanguageCode", () => {
     vi.stubGlobal("navigator", undefined);
     expect(detectBrowserLanguageCode()).toBe("en");
     vi.unstubAllGlobals();
+  });
+});
+
+describe("languageMenuRowLabel", () => {
+  it("formats code · native — English using Intl.DisplayNames", () => {
+    expect(languageEnglishName("nl")).toBe("Dutch");
+    expect(languageMenuRowLabel("nl")).toBe("nl · Nederlands — Dutch");
+    expect(languageMenuRowLabel("fr")).toBe("fr · Français — French");
+    expect(languageMenuRowLabel("ja")).toBe("ja · 日本語 — Japanese");
+    expect(languageMenuRowLabel("en")).toBe("en · English");
   });
 });
