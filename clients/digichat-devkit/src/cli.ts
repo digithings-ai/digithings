@@ -28,8 +28,10 @@ export const HELP = [
   "  validate <file.yaml>                   validate a YAML file against the schema",
   "",
   "flags",
+  "  --help         print this help (-h)",
+  "  --version      print the version and exit (-v)",
   "  --url <base>   devkit config service (default DIGICHAT_DEVKIT_URL, else " + DEFAULT_URL + ")",
-  "  --json         machine-readable output",
+  "  --json         machine-readable output (including errors)",
   "  --string       keep the value as a string when it looks like a number or boolean",
   "",
   "<look> matches an entry id, its file path, its file name, or its label (slug).",
@@ -54,7 +56,7 @@ export type WriteResult = { ok: boolean; backup?: string; issues?: string[]; det
 
 export type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
-export type Io = { out: (line: string) => void; err: (line: string) => void };
+export type Io = { out: (line: string) => void; err: (line: string) => void; json?: boolean };
 
 export const DEFAULT_IO: Io = {
   out: (line) => console.log(line),
@@ -402,8 +404,14 @@ export async function validateText(base: string, text: string, fetchImpl: FetchL
 // ------------------------------------------------------------------------ main
 
 function fail(io: Io, detail: string, code = 1): number {
-  io.err(detail);
+  io.err(io.json ? JSON.stringify({ error: detail, exit: code }) : detail);
   return code;
+}
+
+/** The version comes from package.json, never from a second hard-coded copy. */
+async function versionText(): Promise<string> {
+  const pkg = (await Bun.file(new URL("../package.json", import.meta.url)).json()) as { version: string };
+  return `digichat-devkit ${pkg.version}`;
 }
 
 async function loadOrReport(base: string, fetchImpl: FetchLike, io: Io): Promise<CliEntry[] | number> {
@@ -427,11 +435,18 @@ async function resolveWritable(
   return entry;
 }
 
-export async function main(argv: string[], io: Io = DEFAULT_IO, fetchImpl: FetchLike = fetch): Promise<number> {
+export async function main(argv: string[], rawIo: Io = DEFAULT_IO, fetchImpl: FetchLike = fetch): Promise<number> {
   const { command, args, flags } = parseArgs(argv);
   const json = flags.json === true;
+  // Mark a per-call copy so --json errors stay scoped to this invocation; tests interleave.
+  const io: Io = json ? { ...rawIo, json: true } : rawIo;
   const base = typeof flags.url === "string" ? flags.url : DEFAULT_URL;
   const emitJson = (value: unknown) => io.out(JSON.stringify(value, null, 2));
+
+  if (flags.version === true || command === "-v") {
+    io.out(await versionText());
+    return 0;
+  }
 
   if (command === "help" || command === "-h" || flags.help === true) {
     io.out(HELP);

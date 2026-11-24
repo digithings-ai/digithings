@@ -382,4 +382,33 @@ describe("main", () => {
     expect(await main(["wat"], io, configsFetch())).toBe(2);
     expect(err[0]).toContain("unknown command");
   });
+
+  test("--version and -v print one line from package.json and exit 0", async () => {
+    const pkg = (await Bun.file(new URL("../package.json", import.meta.url)).json()) as { version: string };
+    for (const flag of ["--version", "-v"]) {
+      const { io, out, err } = recorder();
+      expect(await main([flag], io, configsFetch())).toBe(0);
+      expect(out).toEqual([`digichat-devkit ${pkg.version}`]);
+      expect(err).toEqual([]);
+    }
+  });
+
+  test("--json emits one JSON error line and leaves plain text unchanged", async () => {
+    const down: FetchLike = async () => {
+      throw new Error("ECONNREFUSED");
+    };
+    const detail = "configs unreachable at http://127.0.0.1:9";
+
+    const withJson = recorder();
+    expect(await main(["looks", "--json", "--url", "http://127.0.0.1:9"], withJson.io, down)).toBe(1);
+    expect(withJson.err).toHaveLength(1);
+    const parsed = JSON.parse(withJson.err[0]) as { error: string; exit: number };
+    expect(parsed.error).toBe(detail);
+    expect(parsed.exit).toBe(1);
+    expect(withJson.out).toEqual([]);
+
+    const plain = recorder();
+    expect(await main(["looks", "--url", "http://127.0.0.1:9"], plain.io, down)).toBe(1);
+    expect(plain.err).toEqual([detail]);
+  });
 });

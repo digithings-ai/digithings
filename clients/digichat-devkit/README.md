@@ -46,8 +46,11 @@ bun src/cli.ts validate look.yaml
 `mode` maps the spoken names onto the `chrome.mode` enum (`fullscreen` → `app`,
 `popup` → `modal`, `embedded` → `embed`, `sidebar` → `sidebar`). `<look>` matches
 an id, a path, a file name, or a label. `--url` overrides `DIGICHAT_DEVKIT_URL`
-(default `http://127.0.0.1:3000`), `--json` prints machine output, and `--string`
-keeps a `set` value as a string.
+(default `http://127.0.0.1:3000`), `--json` prints machine output for results and
+errors alike, and `--string` keeps a `set` value as a string. `--help` prints the
+usage text and `--version` prints the installed version. There is deliberately no
+health or status subcommand: this is a local workbench CLI, and reachability is
+`looks`.
 
 A `set` edits the YAML surgically: it replaces the one value line and keeps every
 comment, blank line and key order, then posts the text to
