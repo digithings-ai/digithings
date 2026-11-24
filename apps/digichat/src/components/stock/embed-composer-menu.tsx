@@ -1912,7 +1912,7 @@ export function EmbedComposerMenu({
       title={title}
       form={formView || (api.trialCommands === true && view === "help")}
       canNavigate={canNavigate}
-      explicitHeader={api.trialCommands}
+      explicitHeader={api.trialCommands || formView}
       onBack={view !== "main" ? goBack : undefined}
     >
           {view === "provider-key" ? (

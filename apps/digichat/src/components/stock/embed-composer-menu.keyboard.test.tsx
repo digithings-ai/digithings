@@ -459,4 +459,45 @@ describe("command menu on a stock (non-trial) host", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(draftValue()).toBe("hello");
   });
+
+  it("shows a visible Back button on the non-trial provider-key form that returns to /provider", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Host
+        trial={false}
+        initialDraft="/provider "
+        initialKind="provider"
+        spies={{ onClose, showByok: true }}
+      />,
+    );
+    await user.keyboard("{ArrowDown}{Enter}");
+    expect(screen.getByRole("dialog", { name: "/provider" })).toBeTruthy();
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(back).toBeTruthy();
+    await user.click(back);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu", { name: "/provider" })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /\/openai/ })).toHaveAttribute("data-cursor", "true");
+  });
+
+  it("shows a visible Back button on the non-trial mcp-edit form that returns to /mcp", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <Host
+        trial={false}
+        initialDraft="/mcp "
+        initialKind="mcp"
+        spies={{ onClose, allowUserMcp: true, allowAddMcp: true }}
+      />,
+    );
+    await user.click(screen.getByRole("menuitem", { name: /\/mcp new/i }));
+    expect(screen.getByRole("dialog", { name: "/mcp" })).toBeTruthy();
+    const back = screen.getByRole("button", { name: "Back" });
+    expect(back).toBeTruthy();
+    await user.click(back);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu", { name: "/mcp" })).toBeTruthy();
+  });
 });

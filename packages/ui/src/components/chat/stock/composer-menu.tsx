@@ -68,7 +68,7 @@ export function ComposerMenuShell({
       <div className="text-ink-mute px-3 py-1 font-mono text-[0.68rem]">
         {explicitHeader ? "" : `${title} · `}
         {canNavigate ? "↑↓ navigate · ⏎/→ submit · " : ""}
-        {onBack ? "← back · " : ""}esc close
+        {onBack && !form ? "← back · " : ""}esc close
       </div>
     </div>
   );
