@@ -23,7 +23,7 @@ scans, design mine, landing demos, and the static spec/smoke pages were removed
 so the next design reference can be built in digiweb (`apps/digiweb`) instead
 of extended here. **Copy & IA:** [`COPY_GUIDE.md`](COPY_GUIDE.md).
 
-See [ADR-0009 — Frontend umbrella](../../docs/adr/0009-frontend-umbrella.md)
+See [ADR-0009 — Frontend umbrella](../../../docs/adr/0009-frontend-umbrella.md)
 for the layout rationale.
 
 ## Consumers
