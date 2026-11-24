@@ -116,7 +116,7 @@ def test_span_attribute_allowlist_drops_unknown_and_non_scalars() -> None:
         {
             "gen_ai.request.model": "openai/gpt-4o",
             "prompt": "secret",
-            "api_key": "sk-abcdefghij1234567",
+            "api_key": "sk-abcdefghij1234567",  # gitleaks:allow: fake API key
             "digi.input.preview": "",
             "gen_ai.usage.input_tokens": 3,
             "not.allowed": {"nested": "payload"},
@@ -263,7 +263,7 @@ def test_otel_leg_ignores_arbitrary_kwargs(monkeypatch: pytest.MonkeyPatch) -> N
         "openai/gpt-4o",
         [],
         prompt="private prompt text",
-        api_key="sk-abcdefghij1234567",
+        api_key="sk-abcdefghij1234567",  # gitleaks:allow: fake API key
     )
 
     attrs = spans[0]["attributes"]

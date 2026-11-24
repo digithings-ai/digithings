@@ -197,7 +197,7 @@ FROZEN_TRUE_PROBES = [
     "sk-ant-api03-A1b2C3d4E5f6G7h8I9j0K1l2",
     "ghp_proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",
     "gho_proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",
-    "glpat-proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",
+    "glpat-proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",  # gitleaks:allow: shape-test fixture
 ]
 
 # ---------------------------------------------------------------------------
@@ -288,9 +288,9 @@ LOCATOR_CARRYING_A_CREDENTIAL = [
     "jdbc:postgresql://app:Xk8pQ2vN6zLw2026@db.prod:5432/app",
     "https://admin:Q7xR2vN9mK4pL6tB@crm.force.com",
     # a query parameter
-    "https://api.x.ai/v1/chat/completions?api_key=sk-proj-AbCdEf123456GhIjKlMnOpQr",
+    "https://api.x.ai/v1/chat/completions?api_key=sk-proj-AbCdEf123456GhIjKlMnOpQr",  # gitleaks:allow: shape-test fixture
     # userinfo in a git remote
-    "git+https://ghs_16C7e42F292c6912E7710c838347Ae178B4a@github.com/acme/app.git",
+    "git+https://ghs_16C7e42F292c6912E7710c838347Ae178B4a@github.com/acme/app.git",  # gitleaks:allow: shape-test fixture
     # the path
     "https://hooks.slack.com/services/T00000/B11111/abcDEF123456ghiJKL789",
 ]
@@ -490,7 +490,7 @@ def test_measured_example_password_is_deliberately_reported(value: str) -> None:
 # probe holding it, and nothing else.
 # ---------------------------------------------------------------------------
 WEAK_STEMS_HELD_BY_A_FROZEN_PROBE = {
-    "secret": "my_secret_passphrase_2024_ok",
+    "secret": "my_secret_passphrase_2024_ok",  # gitleaks:allow: shape-test fixture
     "passphrase": "my_secret_passphrase_2024_ok",
     "correct": "correct-horse-9-Battery-S7",
     "horse": "correct-horse-9-Battery-S7",

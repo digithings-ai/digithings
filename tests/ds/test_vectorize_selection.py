@@ -268,7 +268,7 @@ def test_vectorize_backend_canonical_wins_over_legacy_values(
     monkeypatch.setenv("D1_ACCOUNT_ID", "legacy-d1-acct")
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "canonical-tok")
     monkeypatch.setenv("VECTORIZE_API_TOKEN", "legacy-vectorize-tok")
-    monkeypatch.setenv("D1_API_TOKEN", "legacy-d1-tok")
+    monkeypatch.setenv("D1_API_TOKEN", "legacy-d1-tok")  # gitleaks:allow: fake D1 token
 
     captured: dict[str, object] = {}
 

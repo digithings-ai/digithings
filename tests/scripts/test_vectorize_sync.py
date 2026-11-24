@@ -402,7 +402,7 @@ def test_main_canonical_wins_over_legacy_values(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setenv("D1_ACCOUNT_ID", "legacy-d1-acct")
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "canonical-tok")
     monkeypatch.setenv("VECTORIZE_API_TOKEN", "legacy-vectorize-tok")
-    monkeypatch.setenv("D1_API_TOKEN", "legacy-d1-tok")
+    monkeypatch.setenv("D1_API_TOKEN", "legacy-d1-tok")  # gitleaks:allow: fake D1 token
 
     exit_code = vectorize_sync_module.main(
         ["--prefix", "clients/acme", "--index", "acme-docs", "--database", "db-1"]

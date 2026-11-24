@@ -13,7 +13,7 @@ pytestmark = pytest.mark.unit
 
 
 def test_exchange_and_cache(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
     calls = []
 
@@ -82,7 +82,7 @@ def test_distinct_keys_sharing_prefix_get_distinct_entries(
 
 
 def test_missing_digikey_url_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.delenv("DIGIKEY_URL", raising=False)
     service_auth.clear_service_jwt_cache()
     with pytest.raises(service_auth.ServiceAuthError):
@@ -90,7 +90,7 @@ def test_missing_digikey_url_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_empty_access_token_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -110,7 +110,7 @@ def test_empty_access_token_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_exchange_failure_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
 
     def _fake_post(url: str, payload: dict) -> dict:
@@ -123,7 +123,7 @@ def test_exchange_failure_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_expired_entry_reexchanges(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
     calls = []
 
@@ -158,7 +158,7 @@ def test_expired_entry_reexchanges(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_null_access_token_raises(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -180,7 +180,7 @@ def test_null_access_token_raises(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_distinct_digikey_bases_get_distinct_entries(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey-a:8005")
     calls = []
 
@@ -210,7 +210,7 @@ def test_distinct_digikey_bases_get_distinct_entries(
 def test_comma_scope_tuple_collision_regression(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
     calls = []
 
@@ -291,7 +291,7 @@ def test_first_call_read_timeout_is_retried(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A cold digikey must not fail the exchange on one read timeout (#4050)."""
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
     # Keep the backoff instant; count the sleeps so the retry pacing is pinned.
     sleeps: list[float] = []
@@ -322,7 +322,7 @@ def test_first_call_read_timeout_is_retried(
 
 def test_401_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     """A rejected key stays rejected — 4xx auth failures fail fast (#4050)."""
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
     sleeps: list[float] = []
     monkeypatch.setattr("digibase.service_auth.time.sleep", lambda seconds: sleeps.append(seconds))
@@ -345,7 +345,7 @@ def test_persistent_read_timeout_raises_after_bounded_attempts(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A permanently cold digikey still bounds the retry budget at 3 attempts (#4050)."""
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
     sleeps: list[float] = []
     monkeypatch.setattr("digibase.service_auth.time.sleep", lambda seconds: sleeps.append(seconds))
@@ -367,7 +367,7 @@ def test_persistent_read_timeout_raises_after_bounded_attempts(
 
 def test_server_error_is_not_retried(monkeypatch: pytest.MonkeyPatch) -> None:
     """Retries are for transport failures only — an HTTP error response is terminal (#4050)."""
-    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")
+    monkeypatch.setenv("DIGIQUANT_DIGIKEY_API_KEY", "dgk_live_testkey1234567890")  # gitleaks:allow: fake digikey test value
     monkeypatch.setenv("DIGIKEY_URL", "http://digikey:8005")
     sleeps: list[float] = []
     monkeypatch.setattr("digibase.service_auth.time.sleep", lambda seconds: sleeps.append(seconds))

@@ -44,7 +44,7 @@ _PUBLIC_URL = "https://93.184.216.34/hook"
 # signature-check.txt). The timestamp is historical, so the vector test runs
 # with a tolerance wide enough to accept it.
 
-_LIVE_EVENT_SECRET = "iwz3Z24SKOEHaznoRrHN72YM2kFZYoR8"
+_LIVE_EVENT_SECRET = "iwz3Z24SKOEHaznoRrHN72YM2kFZYoR8"  # gitleaks:allow: fake Exa webhook secret
 _LIVE_EVENT_SIGNATURE = (
     "t=1789559832,v1=b4b259813ea052cbecf92c52195ce1d1df5290be005fb98f8a7d160d51a0508b"
 )
@@ -373,7 +373,7 @@ def test_exa_create_posts_monitor_and_returns_created_response(monkeypatch):
         "nextRunAt": None,
         "createdAt": "2026-09-16T11:57:10.434Z",
         "updatedAt": "2026-09-16T11:57:10.478Z",
-        "webhookSecret": "iwz3Z24SKOEHaznoRrHN72YM2kFZYoR8",
+        "webhookSecret": "iwz3Z24SKOEHaznoRrHN72YM2kFZYoR8",  # gitleaks:allow: fake Exa webhook secret
     }
 
     def handler(request: httpx.Request) -> httpx.Response:

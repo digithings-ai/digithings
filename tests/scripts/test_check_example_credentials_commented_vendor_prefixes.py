@@ -99,7 +99,7 @@ MISSING_PREFIX_KEYS = [
     ("google_aiza", "AIza" + BODY),
     ("aws_akia", "AKIA" + BODY),
     ("huggingface_hf", "hf_" + BODY),
-    ("slack_xoxb", "xoxb-123456789012-1234567890123-" + BODY[:20]),
+    ("slack_xoxb", "xoxb-123456789012-1234567890123-" + BODY[:20]),  # gitleaks:allow: shape-test fixture
     ("sendgrid_sg", "SG." + BODY + "-_x"),
     ("sk_standard_b64_plus", "sk-" + B64_BODY),
     ("sk_standard_b64_slash", "sk-" + B64_BODY.replace("+", "/", 1)),
