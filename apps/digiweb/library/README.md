@@ -28,7 +28,7 @@ Every UI brief names its source components; every UI PR body carries a
 | touch colour, type, spacing, radius | [`tokens.md`](./tokens.md) | you know which token, not which hex |
 | add motion or an arrival | [`motion.md`](./motion.md) | you are inside the budget |
 | review a visual change | [`checklist.md`](./checklist.md) | every box has evidence |
-| go deeper on a reference | [`refs/INDEX.md`](./refs/INDEX.md), then `refs/north-star/<site>/DESIGN.md` | you have the traits, not the pixels |
+| go deeper on a reference | [`refs/INDEX.md`](./refs/INDEX.md), then `refs/north-star/<site>/SOURCE.md` (provenance; the text is in the private design kit) | you have the traits, not the pixels |
 
 ## Layout
 
@@ -44,7 +44,7 @@ library/
   checklist.md         the visual review gate, including the sourcing block
   refs/
     INDEX.md           the four north-star references and what to borrow
-    north-star/<site>/ DESIGN.md (the reference) + SOURCE.md (where it came from)
+    north-star/<site>/ SOURCE.md (repo, commit, SHA256) — the DESIGN.md text is private, not vendored
     fluidfunctionalism.md  a full reference with its licence check
 ```
 

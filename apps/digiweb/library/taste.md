@@ -38,4 +38,4 @@ A terminal that reports state precisely: pure grounds — true black in dark, tr
 Official file, unaltered, or nothing. If the owner's terms need approval, leave it out; never substitute plain text. See `logos.md`.
 
 ## References we adapt (never clone)
-Linear, Vercel, x.ai, OpenCode: `refs/north-star/`. Borrow structure (spacing scale, type steps, hierarchy by weight and ink), never a palette, logo, signature graphic or hero.
+Linear, Vercel, x.ai, OpenCode: `refs/north-star/<site>/SOURCE.md` for provenance, text in the private design kit. Borrow structure (spacing scale, type steps, hierarchy by weight and ink), never a palette, logo, signature graphic or hero.

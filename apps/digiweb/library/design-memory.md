@@ -40,7 +40,7 @@ Stats: 56 resources mapped · 27 in the core stack, all free · 2 connected unpa
 brief (5 lines: job, surface, audience, one message, done bar) → collect (6–12 refs, **≥2 north-star** from Linear/Vercel/xAI/OpenCode, saved to `refs/<job>/` with source links) → pick (one leading direction + ≤2 borrowed traits, written as **lock.md**: carry / reject / token commitments) → adapt → review (automated checks, screenshots at 3 widths, Chris's screenshot OK before anything ships) → **archive (keep every version + the lock so the next job starts from the last approved one)**.
 
 ## North-star brands (reference only)
-Vercel **Geist**, Linear brand, x.ai, OpenCode — the four DESIGN.md files already mirrored in `refs/north-star/` (INDEX.md has the per-site borrow traits).
+Vercel **Geist**, Linear brand, x.ai, OpenCode — the four DESIGN.md references, whose provenance is `refs/north-star/<site>/SOURCE.md` and whose text is in the private design kit (INDEX.md has the per-site borrow traits).
 
 ## Paid / connected, no plan
 Refero MCP (Pro $17/mo · Lifetime $250 — best for web/marketing) · Mobbin MCP (Pro $120/yr — best for app flows) · Figma MCP remote (20 calls/mo free · Dev seat $12/mo) · 21st.dev (free 2/day · $6/mo) · Rive ($9/seat beyond splash) · Remotion free ≤3 people. Superdesign, Playwright MCP, motion.dev docs MCP, Canva MCP: connected/free tiers.
@@ -60,7 +60,7 @@ The pure-grounds direction work already ran this workflow: refs (opencode.ai liv
 # Additions, 2026-11-24 (this file stays the ONE reference index)
 
 ## A. Vercel design language — reaffirmed north-star
-Chris reaffirmed Vercel's design language on 2026-11-23/24 as a **north-star**, not a source to clone. It was already one of the four mirrored DESIGN.md references (`refs/north-star/`, Vercel **Geist**); nothing changes in the stack, the inclusion is now explicit and current rather than inherited from the 23 Nov map.
+Chris reaffirmed Vercel's design language on 2026-11-23/24 as a **north-star**, not a source to clone. It was already one of the four reference DESIGN.md files (`refs/north-star/vercel/SOURCE.md`, Vercel **Geist**); nothing changes in the stack, the inclusion is now explicit and current rather than inherited from the 23 Nov map.
 Carry: Geist's typographic discipline, density and neutral chrome. Reject: their palette, hero layouts and any literal component port — our tokens, Geist Mono, lowercase digi* names, official logos only.
 Recorded on digithings#342 as a reference (Chris reaffirmed 2026-11-24): Vercel's design language.
 
@@ -116,7 +116,7 @@ All licences read from the npm registry or the repository on **2026-11-24**. Re-
 | **Vercel Board** `@vercel/board` 0.56.1 | Agent coordination: boards, channels, threads, tasks; ships `@vercel/board/inspect` | Apache-2.0 · DEP | free (Experimental) | dependency; see §C above for the "which Board" caveat |
 | **Remotion** 4.0.546 | Programmatic film: brand-exact type, deterministic frames | Custom (not OSI) · DEP — free ≤3 people, company licence above | free ≤3 | `remotion` |
 | **@react-pdf/renderer** 4.9.0 | Invoice/quote PDFs from data | MIT · DEP | free | dependency |
-| **Vercel / Linear / x.ai / OpenCode DESIGN.md** | Direction and judgement — how these teams reason about type, density, restraint | INSP (docs, not code) | free | already mirrored in `refs/north-star/` |
+| **Vercel / Linear / x.ai / OpenCode DESIGN.md** | Direction and judgement — how these teams reason about type, density, restraint | INSP (docs, not code) | free | provenance in `refs/north-star/`; text in the private design kit |
 | **OpenMotion · Impeccable · Rive · Figma · Refero · Mobbin** | Not component sources — tools and references | — (see §"Paid / connected") | paid / pilot | see above in this file |
 
 A source enters this index with its licence filled, or it does not enter. When a source is dropped it moves to `not_adopted` in `refs/INDEX.md` with the reason, so the next person does not rediscover it.
