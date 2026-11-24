@@ -28,6 +28,12 @@ dev = ["pytest>=8,<10", "ruff>=0.16,<0.17"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+# The rewrite-model catalog is read at import time (digivoice/catalog.py), so it has to
+# travel inside the wheel. Without this the package installed from a built artifact
+# raised FileNotFoundError at import and no subcommand ran — --version included.
+[tool.setuptools.package-data]
+digivoice = ["data/*.json"]
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"
