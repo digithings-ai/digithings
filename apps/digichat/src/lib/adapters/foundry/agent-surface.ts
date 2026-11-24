@@ -159,14 +159,17 @@ export type AgentSurfaceTarget = Omit<SummarizeInput, "agentName"> & {
 };
 
 type McpMetadata = NonNullable<Awaited<ReturnType<typeof listMcpMetadata>>>;
-type McpMetadataGetter = (url: string, target: AgentSurfaceTarget) => Promise<McpMetadata | null>;
+// undefined means no probe was permitted; null means a permitted probe failed.
+type McpMetadataGetter = (
+  url: string, target: AgentSurfaceTarget,
+) => Promise<McpMetadata | null | undefined>;
 
 async function enrichMcpSurface(
   surface: AgentSurface,
   agent: unknown,
   target: AgentSurfaceTarget,
   getMetadata: McpMetadataGetter,
-): Promise<AgentSurface> {
+): Promise<{ value: AgentSurface; discoveryFailed: boolean }> {
   const definition = latestDefinition(agent);
   const raw = Array.isArray(definition?.tools) ? definition.tools.slice(0, MAX_TOOLS) : [];
   const servers = raw.map(record).filter((tool) => tool?.type === "mcp");
@@ -176,7 +179,7 @@ async function enrichMcpSurface(
     const description = displayName(tool?.server_description, 1200);
     const metadata = index < 8 && typeof url === "string"
       ? await getMetadata(url, target).catch(() => null)
-      : null;
+      : undefined;
     const functions = metadata?.functions.filter(({ name }) =>
       !server.tools.length || server.tools.includes(name),
     );
@@ -186,16 +189,24 @@ async function enrichMcpSurface(
       : functions;
     const summary = description ?? metadata?.description;
     return {
-      ...server,
-      ...(summary ? { description: summary } : {}),
-      ...(combined ? { functions: combined } : {}),
+      server: {
+        ...server,
+        ...(summary ? { description: summary } : {}),
+        ...(combined ? { functions: combined } : {}),
+      },
+      failed: metadata === null,
     };
   }));
-  return { ...surface, mcp };
+  return {
+    value: { ...surface, mcp: mcp.map(({ server }) => server) },
+    discoveryFailed: mcp.some(({ failed }) => failed),
+  };
 }
 
 /** Five minutes: an agent's tools change on a provisioning run, not per turn. */
 export const AGENT_SURFACE_TTL_MS = 5 * 60_000;
+/** Let the agent's declared metadata carry the UI through a short MCP outage. */
+const FAILED_MCP_DISCOVERY_TTL_MS = 20_000;
 /** Distinct agents held at once. A shared trial container serves many. */
 const MAX_CACHED_AGENTS = 512;
 
@@ -203,7 +214,8 @@ const MAX_CACHED_AGENTS = 512;
  * Cached, fail-soft reader. A success is kept per agent for `ttlMs`; any
  * failure (not found, no credential, an outage, a body without a
  * definition) answers null and is not cached, so the toolbar shows the
- * agent, provider and language only and the next mount tries again.
+ * agent, provider and language only and the next mount tries again. If only
+ * an MCP probe fails, keep the agent's fallback metadata for a shorter TTL.
  */
 export function createAgentSurfaceReader({
   getAgent,
@@ -216,24 +228,26 @@ export function createAgentSurfaceReader({
   now?: () => number;
   ttlMs?: number;
 }): (target: AgentSurfaceTarget) => Promise<AgentSurface | null> {
-  const cache = new Map<string, { at: number; value: AgentSurface }>();
+  const cache = new Map<string, { expiresAt: number; value: AgentSurface }>();
   return async function readAgentSurface(target) {
     const key = `${target.projectEndpoint}\n${target.agentName}\n${target.discoverMcp === true}`;
     const hit = cache.get(key);
-    if (hit && now() - hit.at < ttlMs) return hit.value;
+    if (hit && now() < hit.expiresAt) return hit.value;
     let value: AgentSurface | null;
+    let discoveryFailed = false;
     try {
       const agent = await getAgent(target.projectEndpoint, target.agentName);
       value = summarizeFoundryAgent(agent, target);
       if (value && target.discoverMcp && getMcpMetadata) {
-        value = await enrichMcpSurface(value, agent, target, getMcpMetadata);
+        ({ value, discoveryFailed } = await enrichMcpSurface(value, agent, target, getMcpMetadata));
       }
     } catch {
       return null;
     }
     if (!value) return null;
     cache.delete(key);
-    cache.set(key, { at: now(), value });
+    const cacheTtl = discoveryFailed ? Math.min(ttlMs, FAILED_MCP_DISCOVERY_TTL_MS) : ttlMs;
+    cache.set(key, { expiresAt: now() + cacheTtl, value });
     if (cache.size > MAX_CACHED_AGENTS) {
       const oldest = cache.keys().next().value;
       if (oldest !== undefined) cache.delete(oldest);
@@ -277,7 +291,7 @@ function canDiscoverMcp(url: string, target: AgentSurfaceTarget): boolean {
 /** The process-wide reader: the dev fixture first, else the live agent. */
 const readCachedAgentSurface = createAgentSurfaceReader({
   getMcpMetadata: async (url, target) =>
-    canDiscoverMcp(url, target) ? listMcpMetadata(url) : null,
+    canDiscoverMcp(url, target) ? listMcpMetadata(url) : undefined,
   getAgent: async (projectEndpoint, agentName) =>
     devAgentFixture(agentName) ??
     (await defaultFoundryAgentClient(projectEndpoint).agents.get(agentName)),

@@ -11,6 +11,7 @@ export async function listMcpMetadata(url: string) {
     body: JSON.stringify({ jsonrpc: "2.0", ...body }),
     signal,
     cache: "no-store",
+    credentials: "omit",
     redirect: "error",
   });
   const initialized = await post({
@@ -26,7 +27,6 @@ export async function listMcpMetadata(url: string) {
   if (!hello) return null;
   const version = hello.protocolVersion;
   if (typeof version !== "string" || !/^20\d\d-\d\d-\d\d$/.test(version)) return null;
-  headers.set("MCP-Protocol-Version", version);
   const sessionId = initialized.headers.get("Mcp-Session-Id");
   if (sessionId) headers.set("Mcp-Session-Id", sessionId);
   try {
@@ -51,8 +51,9 @@ export async function listMcpMetadata(url: string) {
         if (functions.size > 256) return null;
       }
       if (result.nextCursor === undefined) {
+        const description = detail(object(hello.serverInfo)?.description);
         return {
-          description: detail(hello.instructions),
+          ...(description ? { description } : {}),
           functions: [...functions.values()],
         };
       }
@@ -64,7 +65,9 @@ export async function listMcpMetadata(url: string) {
   } finally {
     if (sessionId && !signal.aborted) {
       try {
-        const ended = await fetch(url, { method: "DELETE", headers, signal, redirect: "error" });
+        const ended = await fetch(url, {
+          method: "DELETE", headers, signal, redirect: "error", credentials: "omit",
+        });
         await ended.body?.cancel();
       } catch {
         // Read-only metadata remains valid if the server does not support DELETE.

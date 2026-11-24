@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -314,6 +314,28 @@ describe("createAgentSurfaceReader", () => {
     expect(getMcpMetadata).toHaveBeenCalledWith("https://datatap-dev-mcp.azurewebsites.net/", trial);
   });
 
+  it("retries failed MCP discovery after 20 seconds while caching the fallback briefly", async () => {
+    let clock = 0;
+    const getMcpMetadata = vi.fn()
+      .mockRejectedValueOnce(new Error("MCP unavailable"))
+      .mockResolvedValue({ functions: [{ name: "search_content" }] });
+    const read = createAgentSurfaceReader({
+      getAgent: async () => EVERYTHING,
+      getMcpMetadata,
+      now: () => clock,
+    });
+    const trial = { ...target, discoverMcp: true };
+    expect((await read(trial))?.mcp[0]?.functions).toBeUndefined();
+    clock = 19_999;
+    expect((await read(trial))?.mcp[0]?.functions).toBeUndefined();
+    expect(getMcpMetadata).toHaveBeenCalledTimes(1);
+    clock = 20_000;
+    expect((await read(trial))?.mcp[0]?.functions).toEqual([{ name: "search_content" }]);
+    clock += AGENT_SURFACE_TTL_MS - 1;
+    await read(trial);
+    expect(getMcpMetadata).toHaveBeenCalledTimes(2);
+  });
+
   it("caches a read per agent for five minutes", async () => {
     let clock = 0;
     const getAgent = vi.fn(async () => WEBSITE);
@@ -348,6 +370,44 @@ describe("createAgentSurfaceReader", () => {
     expect(await read(target)).toBeNull();
     expect((await read(target))?.tools).toHaveLength(1);
     expect(getAgent).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe("MCP discovery URL pinning", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each([
+    { name: "an unpinned HTTPS path", url: "https://mcp.example.test/other",
+      pin: "https://mcp.example.test/mcp", probe: false },
+    { name: "a pinned HTTP host", url: "http://mcp.example.test/mcp",
+      pin: "http://mcp.example.test/mcp", probe: false },
+    { name: "the dev fixture loopback", url: "http://127.0.0.1:18748/mcp",
+      pin: "", probe: true },
+  ])("probes only permitted URLs ($name)", async ({ name, url, pin, probe }) => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-pinning-"));
+    dirs.push(dir);
+    const file = join(dir, "agents.json");
+    writeFileSync(file, JSON.stringify({
+      [name]: agent([{ type: "mcp", server_label: "example", server_url: url }]),
+    }));
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("DIGICHAT_DEV_AGENT_FIXTURES", file);
+    vi.stubEnv("DIGICHAT_FOUNDRY_MCP_METADATA_URLS", pin);
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchImpl);
+    const result = await readAgentSurface({
+      projectEndpoint: "https://project.example.test",
+      agentName: name,
+      discoverMcp: true,
+    });
+    expect(result?.mcp).toEqual([{ label: "example", host: new URL(url).hostname, tools: [] }]);
+    expect(fetchImpl).toHaveBeenCalledTimes(probe ? 1 : 0);
+    if (probe) expect(fetchImpl.mock.calls[0]?.[0]).toBe(url);
   });
 });
 
