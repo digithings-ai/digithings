@@ -2,8 +2,21 @@
 
 from __future__ import annotations
 
+import socket
+
 import pytest
+from digisearch.ingestion import web_scrape
 from digisearch.ingestion.web_scrape import filter_scrape_hrefs, is_allowed_scrape_url
+
+
+@pytest.fixture
+def public_dns(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Resolve every host to a deterministic public address (no real DNS)."""
+
+    def _fake_getaddrinfo(host, *args, **kwargs):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 0))]
+
+    monkeypatch.setattr(web_scrape.socket, "getaddrinfo", _fake_getaddrinfo)
 
 
 @pytest.mark.unit
@@ -22,12 +35,12 @@ def test_is_allowed_scrape_url_blocks_unsafe(url: str) -> None:
 
 
 @pytest.mark.unit
-def test_is_allowed_scrape_url_allows_public_https() -> None:
+def test_is_allowed_scrape_url_allows_public_https(public_dns: None) -> None:
     assert is_allowed_scrape_url("https://example.com/doc") is True
 
 
 @pytest.mark.unit
-def test_filter_scrape_hrefs() -> None:
+def test_filter_scrape_hrefs(public_dns: None) -> None:
     hrefs = [
         "https://example.com/a",
         "file:///etc/passwd",
