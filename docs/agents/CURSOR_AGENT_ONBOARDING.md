@@ -129,7 +129,7 @@ The full rules are in `.cursor/rules/digithings.mdc`. Key constraints:
 - **Pydantic v2** — model_validator, field_validator; no v1 syntax
 - **No comments** unless the WHY is non-obvious
 - **No error handling for impossible scenarios** — trust framework guarantees
-- **Ruff clean** — `ruff check . && ruff format .` must pass
+- **Ruff clean** — `ruff check .` must pass. `ruff format` is not enforced repo-wide: format only the files you changed (#408)
 - **Tests required** — every change needs a unit test in `tests/unit/`
 - **Never touch** `digikey/`, `config/litellm.yaml`, `docs/scoring/`, `SECURITY.md`
 

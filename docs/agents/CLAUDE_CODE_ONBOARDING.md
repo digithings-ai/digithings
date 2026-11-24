@@ -127,7 +127,7 @@ Canonical rules in `AGENTS.md` + `agents.yml`. Key constraints:
 - **NautilusTrader** for quant
 - **No comments** unless the WHY is non-obvious
 - **No error handling for impossible scenarios** — trust framework guarantees
-- **Ruff clean** — `ruff check . && ruff format .` must pass
+- **Ruff clean** — `ruff check .` must pass. `ruff format` is not enforced repo-wide: format only the files you changed (#408)
 - **Tests required** — every change needs a unit test where applicable
 - **Never touch without human approval:** `SECURITY.md`, `docs/scoring/`,
   `config/litellm.yaml`, `projects/`, live-trading paths

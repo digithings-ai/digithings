@@ -1,6 +1,10 @@
-# Root ruff configuration — applies when `ruff check .` or `ruff format .`
+# Root ruff configuration — applies when `ruff check .` or `ruff format <paths>`
 # is invoked from the repo root. Per-component settings live in each
 # component's pyproject.toml and override this file for that tree.
+#
+# `ruff check .` is green at develop. The tree is NOT formatted to this config
+# yet: `ruff format .` would rewrite ~204 files, so format only the files a
+# change touches (#408).
 
 line-length = 100
 target-version = "py312"
