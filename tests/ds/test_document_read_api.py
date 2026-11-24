@@ -13,6 +13,7 @@ import httpx
 import pytest
 from digisearch.document_read_api import (
     DocumentDateMismatch,
+    DocumentDateRejected,
     DocumentKeyRejected,
     DocumentNotFound,
     DocumentReadConfig,
@@ -346,3 +347,78 @@ def test_accepts_a_date_object_for_the_requested_date() -> None:
     )
     assert fetched is not None
     assert fetched["date"] == "2026-04-21"
+
+
+@pytest.mark.unit
+def test_a_dated_read_sends_the_date_filter() -> None:
+    seen: list[httpx.Request] = []
+    row = read_document(
+        CONFIG,
+        document_key="research/technology",
+        at_date="2026-04-21",
+        client=_client(seen, body=_envelope(_row())),
+    )
+
+    assert row["date"] == "2026-04-21"
+    sent = seen[0].url.params
+    assert sent["date"] == "2026-04-21"
+    assert sent["key"] == "research/technology"
+
+
+@pytest.mark.unit
+def test_a_newer_row_returned_despite_the_date_filter_is_refused() -> None:
+    seen: list[httpx.Request] = []
+
+    # The route ignoring date= (or a lagging projection) must not index the
+    # newest edition under the date that was asked for.
+    with pytest.raises(DocumentDateMismatch):
+        read_document(
+            CONFIG,
+            document_key="research/technology",
+            at_date="2026-04-20",
+            client=_client(seen, body=_envelope(_row(date="2026-04-21"))),
+        )
+    assert len(seen) == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    "bad", ["2026-4-1", "2026-02-30", "21-04-2026", "  ", "2026-04-21T00:00:00"]
+)
+def test_a_bad_date_is_rejected_before_any_request(bad: str) -> None:
+    seen: list[httpx.Request] = []
+
+    with pytest.raises(DocumentDateRejected):
+        read_document(
+            CONFIG,
+            document_key="research/technology",
+            at_date=bad,
+            client=_client(seen, body=_envelope(_row())),
+        )
+    assert seen == []
+
+
+@pytest.mark.unit
+def test_contradictory_dates_are_rejected_before_any_request() -> None:
+    seen: list[httpx.Request] = []
+
+    with pytest.raises(DocumentDateRejected):
+        read_document(
+            CONFIG,
+            document_key="research/technology",
+            at_date="2026-04-20",
+            expect_date="2026-04-21",
+            client=_client(seen, body=_envelope(_row())),
+        )
+    assert seen == []
+
+
+@pytest.mark.unit
+def test_the_ingest_adapter_addresses_the_date_it_names() -> None:
+    seen: list[httpx.Request] = []
+    row = fetch_research_row_from_app_api(
+        CONFIG, "2026-04-21", "research/technology", client=_client(seen, body=_envelope(_row()))
+    )
+
+    assert row is not None
+    assert seen[0].url.params["date"] == "2026-04-21"

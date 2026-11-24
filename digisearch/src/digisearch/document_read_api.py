@@ -15,12 +15,14 @@ last of those is asserted server-side and cannot be proven by a client test —
 nothing here claims otherwise.
 
 Date semantics are the one place this client is deliberately stricter than the
-expected route. Under ``order=date.desc&limit=1`` a key names the newest row for
-that key, not a date's row. A caller that knows which date it wants passes
-``expect_date``: a row for any other date raises :class:`DocumentDateMismatch`
-instead of being indexed as the wrong day. That is the safe failure for a
-historical or resumed ingest, which cannot be addressed by key alone until the
-route accepts a date filter.
+expected route. Without a date the route resolves a key to its newest row
+(``order=date.desc&limit=1``), which is not what a historical or resumed ingest
+wants. Such a caller passes ``at_date``: the read is addressed with
+``date=YYYY-MM-DD`` (the route's exact-edition filter) and the returned row is
+still checked against that date, so a route that ignores the filter, or a
+projection that lags it, raises :class:`DocumentDateMismatch` instead of
+indexing the wrong day. There is no "latest strictly before a date" here yet —
+that shape needs ``before=`` upstream (digiquant-stack#139).
 
 Two things this client does not do, because they are the route's job:
 
@@ -44,6 +46,7 @@ from __future__ import annotations
 import logging
 import re
 from dataclasses import dataclass
+from datetime import date as _date
 from typing import Any, Mapping
 from urllib.parse import urlencode
 
@@ -60,6 +63,11 @@ MAX_DOCUMENT_KEY = 200
 #: The key alphabet this client will send. A key outside it is treated as a
 #: client bug, not as a document that happens not to exist.
 DOCUMENT_KEY_RE = re.compile(r"^[A-Za-z0-9 ._:@/+\-]+$")
+
+#: The only date shape this client will send. The route's ``date=`` filter is an
+#: exact edition, so a partial or timestamped value would address something the
+#: caller did not mean (or be refused upstream after a round trip).
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
 class DocumentReadError(RuntimeError):
@@ -84,6 +92,10 @@ class DocumentReadUnavailable(DocumentReadError):
 
 class DocumentDateMismatch(DocumentReadError):
     """The returned row is for a different date than the caller asked for."""
+
+
+class DocumentDateRejected(DocumentReadError):
+    """The date cannot be sent: not an ISO calendar day, or self-contradictory."""
 
 
 @dataclass(frozen=True)
@@ -115,11 +127,25 @@ def validate_document_key(document_key: str) -> str:
     return key
 
 
+def _iso_day(value: object, field: str) -> str:
+    """Return ``value`` as ``YYYY-MM-DD``, or raise :class:`DocumentDateRejected`."""
+    text = value.isoformat() if hasattr(value, "isoformat") else str(value)
+    text = text.strip()
+    if not DATE_RE.match(text):
+        raise DocumentDateRejected(f"{field} must be an ISO date (YYYY-MM-DD)")
+    try:
+        _date.fromisoformat(text)
+    except ValueError as exc:
+        raise DocumentDateRejected(f"{field} is not a calendar day: {text}") from exc
+    return text
+
+
 def read_document(
     config: DocumentReadConfig,
     *,
     document_key: str,
     include_content: bool = True,
+    at_date: str | None = None,
     expect_date: str | None = None,
     client: httpx.Client | None = None,
 ) -> Mapping[str, Any]:
@@ -134,6 +160,11 @@ def read_document(
     include_content:
         Ask for the body (``include=content``). Off means a metadata-only read,
         which the expected route serves without the ``content`` column at all.
+    at_date:
+        The edition to address, sent as the route's ``date=YYYY-MM-DD`` filter.
+        A string or a ``date``. Anything that is not an ISO calendar day raises
+        :class:`DocumentDateRejected` before a request is made. Also applied as
+        the returned row's date check.
     expect_date:
         The ISO date the caller believes the row belongs to. When given, a row
         whose ``date`` differs raises :class:`DocumentDateMismatch`; nothing is
@@ -151,12 +182,23 @@ def read_document(
     Raises
     ------
     DocumentKeyRejected, DocumentNotFound, DocumentReadRejected,
-    DocumentReadUnavailable, DocumentDateMismatch
+    DocumentReadUnavailable, DocumentDateMismatch, DocumentDateRejected
         See each class. Every failure is a typed exception so callers can tell
         "absent" from "refused" from "broken".
     """
     key = validate_document_key(document_key)
+    addressed = None if at_date is None else _iso_day(at_date, "at_date")
+    if expect_date is not None:
+        expected = _iso_day(expect_date, "expect_date")
+        if addressed is not None and addressed != expected:
+            raise DocumentDateRejected(
+                f"at_date {addressed!r} contradicts expect_date {expected!r}"
+            )
+    else:
+        expected = addressed
     params: dict[str, str] = {"key": key}
+    if addressed is not None:
+        params["date"] = addressed
     if include_content:
         params["include"] = "content"
     url = f"{config.base_url.rstrip('/')}/documents?{urlencode(params)}"
@@ -202,8 +244,7 @@ def read_document(
         # A wrong row under the right status is worse than an error.
         raise DocumentReadUnavailable(f"documents read returned key {returned_key!r} for {key!r}")
 
-    if expect_date is not None:
-        expected = str(expect_date)[:10]
+    if expected is not None:
         actual = str(row.get("date") or "")[:10]
         if actual != expected:
             raise DocumentDateMismatch(
@@ -216,7 +257,9 @@ def read_document(
 __all__ = [
     "DOCUMENT_KEY_RE",
     "MAX_DOCUMENT_KEY",
+    "DATE_RE",
     "DocumentDateMismatch",
+    "DocumentDateRejected",
     "DocumentKeyRejected",
     "DocumentNotFound",
     "DocumentReadConfig",

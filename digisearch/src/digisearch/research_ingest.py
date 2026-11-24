@@ -353,14 +353,16 @@ def fetch_research_row_from_app_api(
     ``None`` covers two cases. A 404 is an absent row; the expected route makes
     an unknown key and another workspace's key indistinguishable (a server-side
     guarantee this client relies on but cannot test). A resolved row for a
-    different date is the other: the expected route answers with the newest row
-    for a key, so a caller addressing a specific date gets ``None`` and a
-    warning that names both dates, never the wrong day's document indexed under
-    this one.
+    different date is the other: the read is addressed with ``date=``, so a
+    route that ignores the filter (or a projection that lags it) gets ``None``
+    and a warning that names both dates, never the wrong day's document indexed
+    under this one.
     """
     date_str = date.isoformat() if isinstance(date, DateType) else str(date)[:10]
     try:
-        return read_document(config, document_key=document_key, expect_date=date_str, client=client)
+        # Addressed, not merely checked: the route gets date=... so a resumed or
+        # historical ingest reads the edition it named instead of the newest one.
+        return read_document(config, document_key=document_key, at_date=date_str, client=client)
     except DocumentNotFound:
         return None
     except DocumentDateMismatch as exc:
