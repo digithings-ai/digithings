@@ -40,7 +40,13 @@ export function isCompact(height: number): boolean {
  * two-row credit footer; at compact height the two lines only.
  */
 export function chromeRows(height: number): { header: number; footer: number } {
-  return isCompact(height) ? { header: 1, footer: 2 } : { header: 5 + 1, footer: 1 + 1 + 2 };
+  const chrome = isCompact(height) ? { header: 1, footer: 2 } : { header: 5 + 1, footer: 1 + 1 + 2 };
+  // A terminal shorter than its own chrome has no body left to paint. Hand out
+  // the rows that actually exist (header first), so callers size the body from
+  // what is on the screen rather than from a floor the box cannot honour.
+  if (chrome.header + chrome.footer <= height) return chrome;
+  const header = Math.min(chrome.header, height);
+  return { header, footer: height - header };
 }
 
 export const HEADER_ROWS = chromeRows(DEFAULT_FRAME_HEIGHT).header;

@@ -319,7 +319,7 @@ export function App() {
   // the recorded crop and this paint cannot disagree about the chrome height.
   const compact = isCompact(height);
   const chrome = chromeRows(height);
-  const bodyHeight = Math.max(3, height - chrome.header - chrome.footer);
+  const bodyHeight = Math.max(1, height - chrome.header - chrome.footer);
 
   const toneOf = (t: Tone) => TONE[t];
   const Row = ({ line, selected }: { line: Line; selected: boolean }) => (
