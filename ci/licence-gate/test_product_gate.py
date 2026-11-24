@@ -90,7 +90,7 @@ class PolicyFileTests(unittest.TestCase):
             for key, record in table.items():
                 if record["ecosystem"] != "pypi":
                     continue
-                self.assertIn(rec_sha := record["artifact_sha256"], artifacts.get(key, []), key)
+                self.assertIn(record["artifact_sha256"], artifacts.get(key, []), key)
 
 
 class NecessityEvidenceTests(unittest.TestCase):

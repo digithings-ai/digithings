@@ -239,14 +239,14 @@ _EXTRA_OPTION = re.compile(
     rf"(?:(?P<q>['\"])(?P<quoted>{_EXTRA_NAME})(?P=q)|(?P<bare>{_EXTRA_NAME})(?![A-Za-z0-9_-]))"
 )
 _BRACKET_EXTRAS = re.compile(
-    rf"(?<![A-Za-z0-9_./-])"
-    rf"(?:\.[A-Za-z0-9_./-]*|[A-Za-z0-9][A-Za-z0-9_./-]*)"
-    rf"\[(?P<body>[^\]]*)\]"
+    r"(?<![A-Za-z0-9_./-])"
+    r"(?:\.[A-Za-z0-9_./-]*|[A-Za-z0-9][A-Za-z0-9_./-]*)"
+    r"\[(?P<body>[^\]]*)\]"
 )
 _EXTRAS_SYNTAX = re.compile(
     r"(?<![A-Za-z0-9])--(?:all-extras|extras|extra)(?![A-Za-z0-9])"
     r"|"
-    rf"(?<![A-Za-z0-9_./-])(?:\.[A-Za-z0-9_./-]*|[A-Za-z0-9][A-Za-z0-9_./-]*)\["
+    r"(?<![A-Za-z0-9_./-])(?:\.[A-Za-z0-9_./-]*|[A-Za-z0-9][A-Za-z0-9_./-]*)\["
 )
 _NAME_EXACT = re.compile(rf"{_EXTRA_NAME}\Z")
 

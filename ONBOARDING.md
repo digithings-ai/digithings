@@ -108,7 +108,8 @@ Every code change must trace to an issue on [Project #1](https://github.com/orgs
 make status                         # list open agent-task issues (or: /task → worktree-task-start skill)
 make task ISSUE=N                   # branches task/N-<slug> in an isolated worktree
 # ... do the work ...
-ruff check . && ruff format .
+ruff check .                        # lint standard; green at develop
+ruff format <changed files>         # your files only — `ruff format .` rewrites ~204 others (#408)
 make test-unit                      # pytest -m unit
 make commit MSG="feat(digiquant): short imperative subject (#N)"
 make pr                             # opens the PR with template pre-filled (requires gh)

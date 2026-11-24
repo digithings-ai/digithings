@@ -195,10 +195,6 @@ where = ["src"]
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-# research legacy scripts (pandas/yfinance, migrated from digiquant/src/digiquant/research/scripts/
-# in #316) opt out of the strict Polars-only lint rules. They are not actively
-# maintained — slated for further trim in subsequent research-engine cleanup.
-extend-exclude = ["scripts/research"]
 
 [tool.ruff.format]
 # Markdown is not source — see the root ruff.toml and #1705. This component config

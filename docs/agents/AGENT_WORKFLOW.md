@@ -37,7 +37,7 @@ Prefer `agents.yml` `components[].test_cmd` (kept in sync with
 | digichat | `npm run test --workspace digichat` |
 | All | `make test-unit` |
 
-Run `ruff check . && ruff format --check .` after all Python changes.
+Run `ruff check .` after all Python changes. It is green at `develop`, and it is the stricter check: the lint job runs a fixed path list, not `.`. `ruff format` is **not** enforced, and the tree is not yet formatted to this config — point it at the files you changed, never at `.` (that rewrites ~204 unrelated files; #408).
 
 ---
 
