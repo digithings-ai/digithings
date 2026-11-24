@@ -44,7 +44,7 @@ const defaultMetadata: Metadata = {
 export function generateMetadata(): Metadata {
   // A deployment favicon is emitted once, by the layout's <head> below. Passing
   // it through `icons` as well made the browser end up with two identical tags.
-  return deployChrome()?.favicon ? { ...defaultMetadata, icons: null } : defaultMetadata;
+  return deployChrome()?.favicon ? { ...defaultMetadata, icons: { icon: [] } } : defaultMetadata;
 }
 
 // Pre-paint companion to the shared themeInitScript: mirror [data-theme] onto
