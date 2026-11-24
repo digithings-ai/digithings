@@ -159,11 +159,15 @@ ruff check digillm/src digillm/tests && ruff format --check digillm/src digillm/
 uv pip install --dry-run -e digillm/
 ```
 
-> CI gate: `.github/workflows/` holds exactly one workflow, `public-ci.yml`, and it does
-> not run `digillm/tests` — it installs with `uv sync --frozen --all-packages
-> --all-extras` then runs `pytest tests -m unit` (repo-root `tests/` only), a named
-> `tests/dq` list, and `digidev/tests`. There is no `test-digillm.yml` and no `ci.yml`.
-> The suite below is green locally; it is not executed by any workflow in this repo.
+> CI gate: this repository carries two workflows — the full `.github/workflows/public-ci.yml`
+> on GitHub and the light `.forgejo/workflows/public-ci-light.yml` on Forgejo
+> ([the split](../docs/agents/PUBLIC_CI_SPLIT.md)). The full suite's `unit` job does not run
+> `digillm/tests`: it installs with `uv sync --frozen --all-packages --all-extras` then runs
+> `pytest tests -m unit` (repo-root `tests/` only), a named `tests/dq` list, `digidev/tests`
+> and `digifetch/tests`. The light `unit-affected` job does run it — `scripts/ci/unit_affected.py`
+> maps `digillm/` to `digillm/tests`, so a PR that touches this component executes the suite
+> below with `-m unit` on Forgejo. There is no `test-digillm.yml` and no `ci.yml`.
+> The suite below is green locally.
 >
 > The suite is mostly `unit`-marked (`pytestmark = pytest.mark.unit` in
 > `test_byok_isolation.py`, `test_digillm.py`, `test_fail_fast.py`,

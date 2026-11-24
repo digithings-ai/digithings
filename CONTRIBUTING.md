@@ -15,9 +15,9 @@ Supported developer platforms are macOS and Linux. Windows works through WSL2 on
 
 The repo has no `.nvmrc`, `.node-version`, or `.tool-versions`. The workspace root `package.json` has no `engines` field. `digidev/package.json` requires Node `>=18`. `apps/digichat/cli/package.json` requires Node `>=20`. Node 20 or newer satisfies both.
 
-Public CI is `.github/workflows/public-ci.yml`. Every job runs on `ubuntu-latest`. The workflow declares no strategy matrix. Jobs that install uv use `astral-sh/setup-uv@v5` with uv `0.12.24`.
+CI is split by host. The full `.github/workflows/public-ci.yml` runs on GitHub for PRs into `main` and pushes to `main`; the light `.forgejo/workflows/public-ci-light.yml` runs on Forgejo for every PR and push to `develop`, where it runs `scope`, `lint` and a path-mapped `unit-affected` behind the same protected `Public CI / gate`. [docs/agents/PUBLIC_CI_SPLIT.md](docs/agents/PUBLIC_CI_SPLIT.md) maps every pre-split job to where it runs now. Every job in both workflows runs on `ubuntu-latest`, neither declares a strategy matrix, and jobs that install uv use `astral-sh/setup-uv@v5` with uv `0.12.24`.
 
-This repository is R0, the public core; [docs/REPO_MAP.md](docs/REPO_MAP.md) maps the eight split repositories. `scripts/split/manifest.py` is absent, so every Public CI job runs. The scope job keeps that file test as a guard for the retired export tree, which skipped the other jobs when the manifest was present; that export is gone, and there is no upstream copy of this workflow. From a fresh clone:
+This repository is R0, the public core; [docs/REPO_MAP.md](docs/REPO_MAP.md) maps the eight split repositories. `scripts/split/manifest.py` is absent, so the manifest test never skips a job; the light lane's own skips are narrower than that — `lint` does not run on a merge push and `unit-affected` does not run for a docs-only change, and [the split page](docs/agents/PUBLIC_CI_SPLIT.md) lists both. The scope job keeps that file test as a guard for the retired export tree, which skipped the other jobs when the manifest was present; that export is gone, and there is no upstream copy of this workflow. From a fresh clone:
 
 ```bash
 uv python install 3.12
