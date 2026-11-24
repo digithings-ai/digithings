@@ -194,7 +194,7 @@ digivoice settings set banner_animations false    # still grid frame instead of 
 digivoice settings set banner_pinned true         # keep the icon up (default false, retracts when idle)
 ```
 
-Read per take — no Hammerspoon reload needed for settings. See [`hammerspoon/README.md`](hammerspoon/README.md).
+Read per take — no Hammerspoon reload needed for settings. See [`src/digivoice/data/hammerspoon/README.md`](src/digivoice/data/hammerspoon/README.md).
 
 ### Interrupt safety
 
@@ -202,7 +202,7 @@ Stopping a toggle capture (Right Option again / stop-file / SIGINT) **keeps the 
 
 ### Hotkeys (sample)
 
-See [`hammerspoon/README.md`](hammerspoon/README.md):
+See [`src/digivoice/data/hammerspoon/README.md`](src/digivoice/data/hammerspoon/README.md):
 
 - **Right Option** → dict toggle (stop-file) with a status banner for the whole capture
 - **Esc** → cancel the active take (discard; no paste, no history)

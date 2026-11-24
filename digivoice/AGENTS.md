@@ -12,7 +12,7 @@ Agents drive setup without a TTY: `digivoice setup --print` (or `DIGIVOICE_SETUP
 
 1. [`ARCHITECTURE.md`](ARCHITECTURE.md) — paths, CLI, the `dict` / `speak` pipelines, doctor checks, early-stop toggle
 2. [`README.md`](README.md) — install paths and how to run commands
-3. [`hammerspoon/README.md`](hammerspoon/README.md) — hotkey binds and Mic + Accessibility TCC
+3. [`src/digivoice/data/hammerspoon/README.md`](src/digivoice/data/hammerspoon/README.md) — hotkey binds and Mic + Accessibility TCC
 4. [`../AGENTS.md`](../AGENTS.md) — stack-wide rules
 
 ## Pre-flight
