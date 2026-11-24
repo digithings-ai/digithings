@@ -67,6 +67,11 @@
 .accent-digilink   { --accent: var(--accent-digilink);   --on-accent: #06110f; }
 .accent-digivault  { --accent: var(--accent-digivault);  --on-accent: #06110f; }
 
+/* Default ground. An absent or unknown data-theme still resolves the dark
+   ground; the light block below wins for [data-theme="light"] by attribute
+   specificity. Module accents live on descendant scopes, so they still win
+   over the inherited --accent by inheritance, not same-element specificity. */
+:root,
 :root[data-theme="dark"] {
 
   color-scheme: dark;
