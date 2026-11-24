@@ -50,9 +50,7 @@ import {
 } from "@digithings-ai/ui/chat/boot-signal";
 import type { DigichatClientConfig, DigichatClientFeatures } from "@/lib/deploy-config";
 import { DEFAULT_CLIENT_CONFIG } from "@/lib/deploy-config";
-import { applyDeployedPalette, readEffectiveThemeState } from "@/lib/palette-prefs";
-import { allowedThemeSteps } from "@/lib/product-slash-commands";
-import { applyDocumentTheme, readPaintedTheme } from "@digithings-ai/ui/theme";
+import { applyDeploymentThemePolicy } from "@/lib/palette-prefs";
 import {
   effectiveReasoningMode,
   effectiveToolCallsMode,
@@ -185,20 +183,12 @@ export function ProductStockShell({
   const toolCallsMode = effectiveToolCallsMode(view);
 
   useEffect(() => {
-    applyDeployedPalette(cfg.chrome.palette);
-    if (!cfg.chrome.themes || document.documentElement.dataset.themePin === "1") return;
-    document.documentElement.setAttribute("data-theme-default", cfg.chrome.theme);
-    const state = readEffectiveThemeState();
-    const painted = readPaintedTheme();
-    const steps = allowedThemeSteps(cfg.chrome.themes);
-    if (
-      painted.resolved === state.resolved &&
-      steps.some(({ palette, mode }) => palette === state.palette && mode === state.resolved)
-    ) {
-      return;
-    }
-    const fallback = steps.find(({ mode }) => mode === state.resolved) ?? steps[0];
-    if (fallback) applyDocumentTheme(fallback.mode, fallback.palette, document, { persist: false });
+    applyDeploymentThemePolicy({
+      defaultMode: cfg.chrome.theme,
+      defaultPalette: cfg.chrome.palette,
+      allowedThemes: cfg.chrome.themes,
+      fixedDefaultMode: Boolean(cfg.chrome.themes?.length),
+    });
   }, [cfg.chrome.palette, cfg.chrome.theme, cfg.chrome.themes]);
 
   // Boot animation lifecycle: sweep, park after BOOT_MIN_MS, fade, unmount.
