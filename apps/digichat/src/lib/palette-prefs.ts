@@ -221,6 +221,7 @@ export function buildDeploymentThemeScript(policy: DeploymentThemePolicy): strin
     "e.setAttribute('data-theme',t);" +
     "if(p==='default')e.removeAttribute('data-palette');else e.setAttribute('data-palette',p);" +
     "var m=document.querySelector('meta[name=\"theme-color\"]');" +
+    "if(!m&&document.head){m=document.createElement('meta');m.setAttribute('name','theme-color');document.head.appendChild(m);}" +
     "if(m)m.setAttribute('content',c);" +
     "}catch(err){}})();"
   );
@@ -262,7 +263,12 @@ export function applyDeploymentThemePolicy(policy: DeploymentThemePolicy): void 
   });
   const painted = readPaintedTheme(document);
   if (painted.resolved === resolved.mode && painted.palette === resolved.palette) {
-    const meta = document.querySelector('meta[name="theme-color"]');
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta && document.head) {
+      meta = document.createElement("meta");
+      meta.setAttribute("name", "theme-color");
+      document.head.appendChild(meta);
+    }
     if (meta && meta.getAttribute("content") !== resolved.themeColor) {
       meta.setAttribute("content", resolved.themeColor);
     }

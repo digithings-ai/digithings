@@ -380,4 +380,41 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     applyDeploymentThemePolicy(allowlistOnlyPolicy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
   });
+
+  it("creates meta[name=theme-color] when missing under blocked storage in both pre-paint and hydration fast path", () => {
+    vi.stubGlobal("localStorage", {
+      getItem: () => {
+        throw new Error("blocked");
+      },
+      setItem: () => {
+        throw new Error("blocked");
+      },
+      removeItem: () => {
+        throw new Error("blocked");
+      },
+    });
+    const policy: DeploymentThemePolicy = {
+      defaultMode: "light",
+      defaultPalette: "datatap",
+      allowedThemes: ["datatap-light", "datatap-dark"],
+      fixedDefaultMode: true,
+    };
+
+    // Pre-paint script with no existing meta[name="theme-color"] element.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
+    expect(document.querySelector('meta[name="theme-color"]')).toBeNull();
+    new Function(buildDeploymentThemeScript(policy))();
+    const createdByScript = document.querySelector('meta[name="theme-color"]');
+    expect(createdByScript).not.toBeNull();
+    expect(createdByScript?.getAttribute("content")).toBe(themeColorFor("datatap", "light"));
+
+    // Hydration fast path (attributes already match resolved mode/palette) with meta missing.
+    document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    applyDeploymentThemePolicy(policy);
+    const createdByHydration = document.querySelector('meta[name="theme-color"]');
+    expect(createdByHydration).not.toBeNull();
+    expect(createdByHydration?.getAttribute("content")).toBe(themeColorFor("datatap", "light"));
+  });
 });
