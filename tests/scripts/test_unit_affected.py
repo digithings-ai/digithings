@@ -110,6 +110,18 @@ def test_root_gitignore_maps_to_tests_scripts():
     assert unmapped == []
 
 
+def test_root_ruff_config_needs_lint_not_unit():
+    """ruff.toml is read by the lint job, which runs on every PR, and by no pytest suite.
+
+    Unmapped it fails `scope` closed, so a ruff-config-only change could not open a
+    pull request at all (#281).
+    """
+    mode, paths, unmapped = ua.classify(["ruff.toml"])
+    assert mode == "docs"
+    assert paths == []
+    assert unmapped == []
+
+
 def test_digidev_tests_carry_no_unit_markers_and_are_split_out():
     """digidev/tests has no @pytest.mark.unit, so `-m unit` selects nothing (exit 5).
 
