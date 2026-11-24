@@ -7,9 +7,11 @@
 <meta name="color-scheme" content="light dark">
 <!-- digidev dashboard · leaf L5 meter. Single file, zero requests, no storage.
      Tokens from theme/tokens.css (L0). The track is 8px: surface-2, accent
-     fill, ink tick. Numbers sit outside the track. -->
+     fill, ink tick. Numbers sit outside the track. In the default palette
+     --accent is ink (no base accent), so the fill is chrome; a third-party
+     palette keeps its own livery by switching --accent. -->
 <style>
-:root{--bg:#0A0E0C;--surface:#121417;--surface-2:#171A1E;--hair:#202422;--edge:#707373;--ink:#ECEEF0;--soft:#9AA0A6;--mute:#7D8389;--accent:#3DD6C4;--accent-text:#3DD6C4;--on-accent:#000000;--ok:#1EC98A;--warn:#E0B341;--info:#5AD4F0;--danger:#E94959;color-scheme:dark;
+:root{--bg:#000000;--surface:#101214;--surface-2:#16181C;--hair:#1f1f1f;--edge:#6a6b6c;--ink:#ECEEF0;--soft:#9AA0A6;--mute:#7D8389;--accent:#ECEEF0;--accent-text:#ECEEF0;--on-accent:#000000;--ok:#1EC98A;--warn:#E0B341;--info:#5AD4F0;--danger:#E94959;color-scheme:dark;
 --s2:4px;--s3:8px;--s4:12px;--s5:16px;
 --fs-0:.75rem;--fs-2:.875rem;--fs-3:1rem;
 --lh-0:1rem;--lh-2:1.25rem;--lh-3:1.5rem;
@@ -37,8 +39,8 @@ main{padding:var(--s5);display:grid;gap:var(--s5);max-width:52rem}
 <script>
 // Theme from ?theme= only (default-dark / default-light). No storage.
 (function(){
-  var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
-  var DARK={bg:'#0A0E0C',surface:'#121417','surface-2':'#171A1E',hair:'#202422',edge:'#707373',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#3DD6C4','accent-text':'#3DD6C4','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
+  var LIGHT={bg:'#FFFFFF',surface:'#F5F5F7','surface-2':'#EDEDF0',hair:'#e6e6e6',edge:'#898b8c',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#14181B','accent-text':'#14181B','on-accent':'#FFFFFF',ok:'#177954',warn:'#895e1f',info:'#1a7488',danger:'#C32232'};
+  var DARK={bg:'#000000',surface:'#101214','surface-2':'#16181C',hair:'#1f1f1f',edge:'#6a6b6c',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#ECEEF0','accent-text':'#ECEEF0','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
   var q=new URLSearchParams(location.search).get('theme');
   var id=(q==='default-light'||q==='default-dark')?q
     :(matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark');
