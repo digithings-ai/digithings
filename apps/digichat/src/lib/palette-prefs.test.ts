@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { THEME_CHANGE_EVENT } from "@digithings-ai/ui/theme";
 
 import {
-  applyDeployedPalette,
   applyDeploymentThemePolicy,
   applyThemeModeKeepingPalette,
   buildDeploymentThemeScript,
@@ -13,7 +12,7 @@ import {
 } from "./palette-prefs";
 import { themeColorFor } from "@digithings-ai/ui/theme";
 
-describe("deployment palette default", () => {
+describe("palette prefs and mode helpers", () => {
   let store: Map<string, string>;
   beforeEach(() => {
     store = new Map();
@@ -29,35 +28,11 @@ describe("deployment palette default", () => {
     });
     document.documentElement.setAttribute("data-theme", "dark");
     document.documentElement.removeAttribute("data-palette");
+    document.documentElement.removeAttribute("data-theme-pin");
+    document.documentElement.removeAttribute("data-theme-default");
   });
   afterEach(() => {
     vi.unstubAllGlobals();
-  });
-
-  it("paints the deployment palette without writing storage, and tells the provider", () => {
-    const changed = vi.fn();
-    window.addEventListener(THEME_CHANGE_EVENT, changed);
-    applyDeployedPalette(" Dracula ");
-    window.removeEventListener(THEME_CHANGE_EVENT, changed);
-    expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
-    expect(store.size).toBe(0);
-    expect(changed).toHaveBeenCalledTimes(1);
-    expect(readEffectiveThemeState().palette).toBe("dracula");
-  });
-
-  it("leaves a stored palette choice alone", () => {
-    store.set("dt-palette", "aura");
-    document.documentElement.setAttribute("data-palette", "aura");
-    applyDeployedPalette("dracula");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("aura");
-    expect(store.get("dt-palette")).toBe("aura");
-    expect(readEffectiveThemeState().palette).toBe("aura");
-  });
-
-  it("treats an unknown stored palette as no choice", () => {
-    store.set("dt-palette", "draculaa");
-    applyDeployedPalette("dracula");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
   });
 
   it("reads the painted palette when storage throws", () => {
@@ -101,46 +76,6 @@ describe("deployment palette default", () => {
     applyThemeModeKeepingPalette("light");
     window.removeEventListener(THEME_CHANGE_EVENT, onChange);
     expect(seen).toEqual(["light"]);
-  });
-
-  it("paints the deployment palette when storage access throws (no stored choice)", () => {
-    vi.stubGlobal("localStorage", {
-      getItem: () => {
-        throw new Error("blocked");
-      },
-      setItem: () => {
-        throw new Error("blocked");
-      },
-      removeItem: () => {
-        throw new Error("blocked");
-      },
-    });
-    applyDeployedPalette("dracula");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
-  });
-
-  it("leaves a pinned embed document alone", () => {
-    const meta = document.createElement("meta");
-    meta.setAttribute("name", "theme-color");
-    meta.setAttribute("content", "#121417");
-    document.head.append(meta);
-    document.documentElement.setAttribute("data-theme-pin", "1");
-    const changed = vi.fn();
-    window.addEventListener(THEME_CHANGE_EVENT, changed);
-    applyDeployedPalette("dracula");
-    window.removeEventListener(THEME_CHANGE_EVENT, changed);
-    document.documentElement.removeAttribute("data-theme-pin");
-    expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
-    expect(meta.getAttribute("content")).toBe("#121417");
-    expect(changed).not.toHaveBeenCalled();
-    meta.remove();
-  });
-
-  it("ignores an unknown or default deployment palette", () => {
-    applyDeployedPalette("not-a-palette");
-    applyDeployedPalette("default");
-    applyDeployedPalette(null);
-    expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
   });
 });
 
@@ -416,5 +351,55 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     const createdByHydration = document.querySelector('meta[name="theme-color"]');
     expect(createdByHydration).not.toBeNull();
     expect(createdByHydration?.getAttribute("content")).toBe(themeColorFor("datatap", "light"));
+  });
+
+  it("normalizes defaultPalette without writing storage and notifies ThemeProvider", () => {
+    const changed = vi.fn();
+    window.addEventListener(THEME_CHANGE_EVENT, changed);
+    applyDeploymentThemePolicy({ defaultMode: "dark", defaultPalette: " Dracula " });
+    window.removeEventListener(THEME_CHANGE_EVENT, changed);
+    expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
+    expect(store.size).toBe(0);
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(readEffectiveThemeState().palette).toBe("dracula");
+  });
+
+  it("leaves a valid stored palette choice alone when no allowlist excludes it", () => {
+    store.set("dt-palette", "aura");
+    document.documentElement.setAttribute("data-theme", "dark");
+    document.documentElement.setAttribute("data-palette", "aura");
+    applyDeploymentThemePolicy({ defaultMode: "dark", defaultPalette: "dracula" });
+    expect(document.documentElement.getAttribute("data-palette")).toBe("aura");
+    expect(store.get("dt-palette")).toBe("aura");
+    expect(readEffectiveThemeState().palette).toBe("aura");
+  });
+
+  it("leaves a pinned embed document alone in both pre-paint script and shell policy", () => {
+    meta.setAttribute("content", "#121417");
+    document.documentElement.setAttribute("data-theme", "dark");
+    document.documentElement.setAttribute("data-theme-pin", "1");
+    const policy: DeploymentThemePolicy = {
+      defaultMode: "light",
+      defaultPalette: "dracula",
+      allowedThemes: ["dracula-light"],
+      fixedDefaultMode: true,
+    };
+    const changed = vi.fn();
+    window.addEventListener(THEME_CHANGE_EVENT, changed);
+    new Function(buildDeploymentThemeScript(policy))();
+    applyDeploymentThemePolicy(policy);
+    window.removeEventListener(THEME_CHANGE_EVENT, changed);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
+    expect(meta.getAttribute("content")).toBe("#121417");
+    expect(changed).not.toHaveBeenCalled();
+  });
+
+  it("ignores unknown, default, or null deployment palettes when no allowlist is set", () => {
+    for (const defaultPalette of ["not-a-palette", "default", null] as const) {
+      document.documentElement.removeAttribute("data-palette");
+      applyDeploymentThemePolicy({ defaultMode: "dark", defaultPalette });
+      expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
+    }
   });
 });

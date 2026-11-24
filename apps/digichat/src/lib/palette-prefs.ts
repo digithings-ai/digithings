@@ -11,7 +11,6 @@ import {
   DEFAULT_THEME_ATTR,
   PALETTE_IDS,
   PALETTE_STORAGE_KEY,
-  THEME_CHANGE_EVENT,
   THEME_STORAGE_KEY,
   applyDocumentTheme,
   isPaletteId,
@@ -63,32 +62,6 @@ export function readEffectiveThemeState(): ThemeState {
     /* storage unreadable: what is painted is the truth */
   }
   return { ...state, palette: readPaintedTheme().palette };
-}
-
-/** Paint a deployment palette only when this browser has no palette choice. */
-export function applyDeployedPalette(palette: string | null | undefined): void {
-  if (typeof document === "undefined") return;
-  // A pinned embed owns its document (the pin removes data-palette and sets
-  // the embed canvas theme-color); a deployment default must not repaint it.
-  if (document.documentElement.getAttribute("data-theme-pin") === "1") return;
-  try {
-    if (storedPaletteChoice() != null) return;
-  } catch {
-    /* storage unreadable: no stored choice, so the deployment default paints */
-  }
-  const id = (palette ?? "").trim().toLowerCase();
-  if (!id || id === "default" || !isPaletteId(id)) return;
-  const root = document.documentElement;
-  root.setAttribute("data-palette", id);
-  const resolved = root.getAttribute("data-theme") === "light" ? "light" : "dark";
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", themeColorFor(id, resolved));
-  // Let ThemeProvider re-read the painted palette (it syncs only on this event).
-  try {
-    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
-  } catch {
-    /* ignore */
-  }
 }
 
 export type DeploymentThemePolicy = {
