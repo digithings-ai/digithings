@@ -127,15 +127,15 @@ function useShellThreadRuntime(
   resetConversationRef?: { current: () => void },
 ) {
   const conversationId = useRef<string | undefined>(undefined);
-  const getConversationId = useCallback(() => conversationId.current, []);
   const transport = useMemo(
     () =>
+      // eslint-disable-next-line react-hooks/refs -- the transport reads conversationId in its send-time callback
       new AssistantChatTransport<UIMessage>({
         api: p("/api/chat"),
         credentials: "include",
         prepareSendMessagesRequest: ({ messages, id, body, headers }) => {
           const h = new Headers(headers as HeadersInit | undefined);
-          const externalConversation = trialId ? getConversationId() : undefined;
+          const externalConversation = trialId ? conversationId.current : undefined;
           if (externalConversation) h.set("X-External-Conversation", externalConversation);
           const threadKey = typeof id === "string" && id ? id : sessionKey;
           h.set("X-Digichat-Session", threadKey);
@@ -197,7 +197,7 @@ function useShellThreadRuntime(
           };
         },
       }),
-    [sessionKey, getLanguage, getModel, getDisabledTools, getEnableWebSearch, getMcpSession, getEffort, getSearchEngine, trialId, requestMessages, getConversationId],
+    [sessionKey, getLanguage, getModel, getDisabledTools, getEnableWebSearch, getMcpSession, getEffort, getSearchEngine, trialId, requestMessages],
   );
 
   const chat = useChat<UIMessage>({
