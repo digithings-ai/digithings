@@ -180,7 +180,7 @@ $ ls library/
 - motion.md           motion budget and the film system
 - checklist.md        the visual review gate, including the sourcing block
 - refs/INDEX.md       the four north-star references and what to borrow
-- refs/north-star/    the reference DESIGN.md files, one folder per site
+- refs/north-star/    SOURCE.md per site (repo, commit, SHA256); the DESIGN.md text is private
 - refs/fluidfunctionalism.md   a full reference with its licence check
 
 ## pull it into context
