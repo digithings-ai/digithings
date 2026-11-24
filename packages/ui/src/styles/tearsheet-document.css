@@ -1,0 +1,345 @@
+/* ==========================================================================
+   @digithings-ai/ui — tearsheet-document CSS (multi-page A4 grammar)
+
+   The multi-page print family (#L1, digiquant paper update): A4 pages with
+   CSS break-after pagination, a running header/footer and page n/N
+   numbering on top of the adopted finance-tearsheet primitives (KpiStrip,
+   TradeLogTable, the pure-SVG charts). Structure only — every visual
+   value is consumed from tearsheet-document-tokens.css, the one swappable
+   token file. Geometry follows the approved 2026-11-23 mock: @page A4 with
+   12mm 14mm margins, pages sized 182×273mm, footer pinned to the page
+   bottom by flex.
+
+   Import PLAINLY after finance-tearsheet.css:
+     @import "@digithings-ai/ui/styles/tearsheet-document-tokens.css";
+     @import "@digithings-ai/ui/styles/tearsheet-document.css";
+   The static render path (scripts/render-tearsheet-document.ts) inlines
+   both plus finance-tearsheet.css into one standalone HTML document.
+   ========================================================================== */
+
+@page {
+  size: A4;
+  margin: 12mm 14mm;
+}
+
+/* ---- document root ---- */
+.td-doc {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+/* ---- one A4 page ---- */
+.td-page {
+  width: var(--td-page-w);
+  height: var(--td-page-h);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  break-after: page;
+  page-break-after: always;
+}
+.td-page:last-child {
+  break-after: auto;
+  page-break-after: auto;
+}
+
+/* ---- running header ---- */
+.td-runhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--td-s3);
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-micro);
+  letter-spacing: var(--td-track-wide);
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: var(--td-s2);
+  margin-bottom: var(--td-s3);
+}
+.td-runhead b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- running footer ---- */
+.td-runfoot {
+  margin-top: auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--td-s3);
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-micro);
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  border-top: 1px solid var(--hair);
+  padding-top: var(--td-s2);
+}
+
+/* ---- page body scaffold ---- */
+.td-page-body {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.td-section {
+  margin-bottom: var(--td-s4);
+}
+.td-section:last-child {
+  margin-bottom: 0;
+}
+.td-slabel {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-label);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  border-bottom: 1px solid var(--hair);
+  padding-bottom: var(--td-s1);
+  margin-bottom: var(--td-s2);
+}
+
+/* ---- page header block (title + badge) ---- */
+.td-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--td-s3);
+  margin-bottom: var(--td-s3);
+}
+.td-name {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: var(--td-lh-tight);
+  color: var(--ink);
+  margin: 0;
+}
+.td-sub {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+  color: var(--ink-soft);
+  margin: var(--td-s2) 0 0;
+}
+.td-badge {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink);
+  border: 1px solid var(--ink);
+  padding: var(--td-s1) 1.8mm;
+  flex-shrink: 0;
+}
+
+/* ---- KPI strips (density overrides on the adopted .ts-kpis grammar) ---- */
+.td-doc .ts-kpis {
+  --ts-kpi-min: 26mm;
+  --ts-kpi-gap: 0;
+  --ts-kpi-mb: 0;
+}
+.td-doc .ts-kpi {
+  padding: var(--td-s2) 1.8mm;
+}
+.td-doc .ts-kpi-label {
+  font-size: var(--td-fs-micro);
+}
+.td-doc .ts-kpi-value {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-value);
+  font-weight: 600;
+  line-height: var(--td-lh-tight);
+  font-variant-numeric: tabular-nums;
+}
+.td-doc .ts-kpi-sub {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-micro);
+  color: var(--ink-soft);
+}
+
+/* ---- risk metric line + insufficient-history chip ---- */
+.td-riskline {
+  display: flex;
+  align-items: center;
+  gap: var(--td-s4);
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+  color: var(--ink-soft);
+  margin-top: var(--td-s2);
+}
+.td-riskline b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.td-insuff {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-label);
+  color: var(--ink-mute);
+  border: 1px solid var(--hair-2);
+  padding: var(--td-s1) 1.6mm;
+}
+
+/* ---- chart panels ---- */
+.td-charts {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: var(--td-s4);
+}
+.td-panel {
+  border: 1px solid var(--hair);
+  padding: var(--td-s2);
+}
+.td-doc .td-chart {
+  /* The family .ts-chart defaults to screen clamp(); the document pins a
+     print density so a full page always fits the fixed 273mm sheet.
+     GEOMETRY COUPLING: this 46mm height, the 182mm page body, the
+     .td-charts 1.55fr/1fr grid with a 2.6mm gap (--td-s4) and the .td-panel
+     1.4mm padding (--td-s2) together define the chart box the TS constant
+     PRINT_CHART_BOX (document-model.ts) mirrors for static (no-JS) renders —
+     change any of them here and PRINT_CHART_BOX must move with it. */
+  height: 46mm;
+}
+.td-pt {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-label);
+  letter-spacing: var(--td-track-wide);
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  margin-bottom: var(--td-s1);
+}
+
+/* ---- positions ---- */
+.td-flat {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+  color: var(--ink-soft);
+  border: 1px solid var(--hair);
+  padding: var(--td-s2) 2mm;
+}
+.td-flat b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- tables (density overrides on the adopted .ts-table grammar) ---- */
+.td-doc .ts-table {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+  font-variant-numeric: tabular-nums;
+}
+.td-doc .ts-table th {
+  font-size: var(--td-fs-label);
+  font-weight: 600;
+}
+.td-doc .ts-table td,
+.td-doc .ts-table th {
+  padding: var(--td-s1) 1.2mm;
+}
+.td-doc .td-na {
+  color: var(--ink-mute);
+}
+.td-table-foot {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-label);
+  color: var(--ink-soft);
+  margin-top: var(--td-s1);
+}
+
+/* ---- allocation ---- */
+.td-alloc {
+  border: 1px solid var(--hair);
+  padding: var(--td-s2) 2mm;
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+}
+.td-alloc-bar {
+  height: 3.4mm;
+  background: var(--hair);
+  margin: var(--td-s1) 0 var(--td-s2);
+}
+.td-alloc-bar > div {
+  height: 100%;
+  background: var(--ink);
+}
+.td-note {
+  font-family: var(--font-sans);
+  font-size: var(--td-fs-micro);
+  color: var(--ink-mute);
+  line-height: 1.5;
+  margin-top: var(--td-s1);
+}
+
+/* ---- alerts & health ---- */
+.td-health {
+  border: 1px solid var(--hair);
+  padding: var(--td-s2) 2mm;
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+  color: var(--ink-soft);
+}
+.td-health b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.td-health-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--td-s3);
+  padding: var(--td-s1) 0;
+}
+.td-ev {
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-body);
+  color: var(--ink-soft);
+  border: 1px solid var(--hair);
+  padding: var(--td-s2) 2mm;
+}
+.td-ev b {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ---- legend + evidence footnote ---- */
+.td-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--td-s3);
+  font-family: var(--font-mono);
+  font-size: var(--td-fs-label);
+  color: var(--ink-soft);
+  margin-top: var(--td-s1);
+}
+.td-legend-swatch {
+  display: inline-block;
+  width: 3mm;
+  height: 2px;
+  margin-right: 1mm;
+  vertical-align: middle;
+  background: var(--sw);
+}
+.td-footnote {
+  font-family: var(--font-sans);
+  font-size: var(--td-fs-micro);
+  color: var(--ink-mute);
+  line-height: 1.5;
+  margin-top: var(--td-s2);
+}
+.td-footnote b {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .td-charts {
+    grid-template-columns: 1fr;
+  }
+}
