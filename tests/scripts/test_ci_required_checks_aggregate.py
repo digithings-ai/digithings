@@ -87,7 +87,7 @@ def test_main_exits_one_on_blocking_failure(
     assert "Failed or cancelled required jobs" in capsys.readouterr().out
 
 
-# ── The push tightening (DIG-2305) ───────────────────────────────────────────
+# ── The push tightening (REF-2305) ───────────────────────────────────────────
 # `skipped` is tolerated by design — it is what lets this aggregator exist at all,
 # since no path-gated job can be named in develop's branch protection. The defect was
 # that the tolerance also covered a lane which never ran on develop at all: npm-audit

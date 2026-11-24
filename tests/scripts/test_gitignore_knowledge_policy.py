@@ -4,7 +4,7 @@
 policy. It is not source code and must not be published under this repository's
 MIT licence — Counsel version-controls it as an issue-tracker document instead.
 
-Until DIG-1522 the directory was merely *untracked*, not ignored, and that is a
+Until REF-1522 the directory was merely *untracked*, not ignored, and that is a
 different thing. `dt-snapshot`'s capture step stages the whole working tree with
 `git read-tree HEAD` into a temporary index followed by `git add -A`, and
 `git add -A` stages every path that is not ignored. Five
@@ -24,7 +24,7 @@ the text is edited. Git never descends into an excluded directory, so a
 `.gitignore` inside `knowledge/` could not shadow the rule even if one existed;
 what the last test guards is the rule being *moved* out of the repo root.
 
-DIG-1522.
+REF-1522.
 """
 
 from __future__ import annotations

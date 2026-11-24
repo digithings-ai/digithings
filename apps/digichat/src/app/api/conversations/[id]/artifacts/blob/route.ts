@@ -28,7 +28,7 @@
  * `/api/embed/tenant-config`, which resolve the tenant through
  * `resolveVerifiedEmbedTenant`, not here. An earlier version of this comment
  * claimed the tenant invite key was honoured "exactly as it is on the list
- * endpoint"; that was false (DIG-3241), and the comparison was also
+ * endpoint"; that was false (REF-3241), and the comparison was also
  * self-referential, since the list endpoint runs this same gate and reads
  * these same two credentials. See the sibling route's comment for why
  * admitting an embed caller is not a one-line change.
@@ -36,7 +36,7 @@
  * `serveArtifact` re-checks the gate after the handoff; the second call is
  * idempotent and keeps that function honest for its other caller.
  *
- * Lifetime has no TTL by decision (DIG-2638): links die on reload or session
+ * Lifetime has no TTL by decision (REF-2638): links die on reload or session
  * end. `isLiveSessionLink` is true only for a link bound to a session that is
  * still registered, and `registerSession` retires a client's previous session
  * when a new id arrives for the same client key - that is the reload rule.

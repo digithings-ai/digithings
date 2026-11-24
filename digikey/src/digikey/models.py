@@ -45,7 +45,7 @@ class DigiAuthContext(BaseModel):
     """True only when tenant_slug came from the decoded, signature-verified JWT
     claim. False when empty. service_middleware.jwt_context no longer fills
     tenant_slug from the unsigned X-Digi-Tenant / X-Digichat-Tenant headers
-    (#2303, DIG-3585), so a non-empty tenant_slug from the middleware is always
+    (#2303, REF-3585), so a non-empty tenant_slug from the middleware is always
     verified; consumers doing real tenant *authorization* (not just
     routing/logging) still check this flag, so a context built any other way
     cannot be trusted by accident."""

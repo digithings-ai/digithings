@@ -101,7 +101,7 @@ export const DIGIKEY_BFF_RETRY_BUDGET_MS = 100_000;
  *
  * The three used to collapse into one `null`, so a cold digikey was reported as
  * "check DIGIKEY_BFF_TOKEN" and a real one-sided rotation looked the same
- * (DIG-4424).
+ * (REF-4424).
  */
 export type DigikeyBffSessionFailureReason = "rejected" | "not_configured" | "unreachable";
 

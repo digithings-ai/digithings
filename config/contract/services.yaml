@@ -1,4 +1,4 @@
-# Config contract — services, ports, env, bindings (epic DIG-2758 §8).
+# Config contract — services, ports, env, bindings (epic REF-2758 §8).
 #
 # Prod inventory verified 2026-10-10 at base develop@404b816c:
 #   compose services/ports/profiles <- docker-compose.yml
@@ -212,7 +212,7 @@ workers:
     durable_objects: []
     r2_buckets: [ARCHIVE]
     contract_vars: false # [vars] is the Supabase project URL; no generated DT_* block.
-    note: OTLP/HTTP ingest Worker (DIG-2657, ADR-0036). Receiver in `fetch`, Queue
+    note: OTLP/HTTP ingest Worker (REF-2657, ADR-0036). Receiver in `fetch`, Queue
       consumer in `queue`. Registered here as a build surface; the deploy workflow
       is .github/workflows/deploy-digitrace-ingest.yml, behind the `production`
       environment. The public route for trace.digithings.ai is a human step and

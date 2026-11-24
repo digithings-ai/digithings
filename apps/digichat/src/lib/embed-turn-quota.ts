@@ -55,7 +55,7 @@ export function isOverEmbedTrialLimit(ip: string): boolean {
  * A server-side decision only: the degraded quota path bounds an entitlement
  * it could not verify at the trial cap. It is never called from a
  * client-asserted value — the client-asserted unlock header was deleted from
- * the chat route (DIG-4525), so nothing the browser sends reaches this cap.
+ * the chat route (REF-4525), so nothing the browser sends reaches this cap.
  */
 export function unlockEmbedTrial(
   ip: string,

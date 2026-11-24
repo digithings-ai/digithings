@@ -1,4 +1,4 @@
-"""Acceptance test 5 (DIG-912 §5.4, reviewer correction A2) — BOTH digivault seams.
+"""Acceptance test 5 (REF-912 §5.4, reviewer correction A2) — BOTH digivault seams.
 
 digivault runs TWO separate ASGI applications: the FastAPI app in `server.py`,
 and a distinct `FastMCP("digivault")` in `mcp_server.py:23` listening on
@@ -21,8 +21,8 @@ Every refusal test asserts the markdown file is ABSENT from disk, and the
 positive-control tests write a clean note through both seams, so a screen that
 refuses everything cannot pass vacuously.
 
-Provenance: spec §5.4 + acceptance test 5 on DIG-912; reviewer correction A2 on
-DIG-912; plan L8 on DIG-959; leaf DIG-1081.
+Provenance: spec §5.4 + acceptance test 5 on REF-912; reviewer correction A2 on
+REF-912; plan L8 on REF-959; leaf REF-1081.
 """
 
 from __future__ import annotations

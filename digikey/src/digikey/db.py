@@ -77,7 +77,7 @@ def init_sqlalchemy() -> None:
     # the old shape, which rehydrate/revoke reference.
     upgrade_jti_issued_table(engine)
     # Same reason: a persistent volume can hold a ``digikey_licenses`` table from
-    # before DIG-4290 with no ``terms_version`` column, which the first
+    # before REF-4290 with no ``terms_version`` column, which the first
     # ``license-mint`` would then fail on. No-op when the table is absent (a
     # fresh install — ``create_all`` creates it complete) or already upgraded.
     upgrade_licenses_table(engine)

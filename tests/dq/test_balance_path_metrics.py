@@ -1,4 +1,4 @@
-"""Regression tests: Sharpe and max drawdown come from the balance path, DIG-462.
+"""Regression tests: Sharpe and max drawdown come from the balance path, REF-462.
 
 ``nautilus_trader``'s portfolio analyzer holds one return per *closed position*, so
 reading ``Sharpe Ratio (252 days)`` from it annualised a per-trade series by 252

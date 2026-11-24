@@ -1,7 +1,7 @@
 # @digithings-ai/tui-frame
 
 One declaration of a recorded TUI frame, shared by the TUI exporters and the
-dashboard (DIG-2698, ADR D7).
+dashboard (REF-2698, ADR D7).
 
 A TUI preview is a recorded frame, not a live socket: the client renders itself
 through OpenTUI `captureCharFrame()`, crops the pane it wants to show, and

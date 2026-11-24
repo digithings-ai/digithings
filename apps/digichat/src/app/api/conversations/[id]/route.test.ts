@@ -17,7 +17,7 @@ vi.mock("@/lib/conversations-repo", () => ({
   deleteConversation: vi.fn(),
 }));
 
-// Art. 9 screening hop (DIG-1178 leaf 12d): mocked to allow by default so the
+// Art. 9 screening hop (REF-1178 leaf 12d): mocked to allow by default so the
 // pre-existing PUT tests keep passing; refusal paths are pinned below. This is
 // expected, not a regression.
 vi.mock("@/lib/art9-screen", () => ({

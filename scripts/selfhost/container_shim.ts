@@ -1,5 +1,5 @@
 /**
- * Self-host container shim (DIG-2771, plan slice S3).
+ * Self-host container shim (REF-2771, plan slice S3).
  *
  * `wrangler dev` cannot run Cloudflare Containers reliably, so a local
  * `wrangler dev` session must map each container class to a service published

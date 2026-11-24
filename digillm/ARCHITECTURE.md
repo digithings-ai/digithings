@@ -495,7 +495,7 @@ produced 83 records and the full `pytest digillm/tests` produced 156, every one 
 ledger of `absent` records proves egress *happened* and *where it went*, not what was sent.
 
 `decision` is `unscreened` on every call that reaches the wire. This leaf screens nothing
-— the filter is L3 (DIG-1085, DIG-959). `unscreened` is the honest value and the baseline
+— the filter is L3 (REF-1085, REF-959). `unscreened` is the honest value and the baseline
 the filter will later be judged against. `EgressDecision` also defines `pass` / `masked` /
 `refused` so L3 has somewhere to write its verdict without changing the record's shape,
 and `EgressCategoryId` closes the Art. 9 category set to the eight GDPR special-category
@@ -602,7 +602,7 @@ Required separation in staging and production:
   whatever secret store the deployment uses — `env_file` for the whole stack, or a
   per-service `environment:` entry (which is per-service, so one service's pepper does not
   reach the others). (A GitHub org secret is workflow-scoped and does **not** reach
-  compose; Bitwarden Secrets Manager is still an open migration in this repo, DIG-95, so do
+  compose; Bitwarden Secrets Manager is still an open migration in this repo, REF-95, so do
   not plan around `bws`.) Never a committed `.env`, never a value in `.env.example`.
 - One key per environment, never shared. A reused pepper makes every deployment's digests
   comparable, so a copy of one ledger becomes a dictionary for all of them.

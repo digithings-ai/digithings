@@ -152,7 +152,7 @@ describe("WorkChain header", () => {
     expect(headerText(container)).toBe("Worked");
   });
 
-  it("names the chain trigger by its title only (DIG-4669)", () => {
+  it("names the chain trigger by its title only (REF-4669)", () => {
     aui.parts = [doneTool("digisearch"), answer];
     render(
       <WorkChain indices={[0, 1]} followedByText>

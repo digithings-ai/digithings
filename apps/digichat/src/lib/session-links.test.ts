@@ -9,7 +9,7 @@ import {
 } from "./session-links";
 
 /**
- * The two cases the decision on DIG-2638 names explicitly: a reload and a new
+ * The two cases the decision on REF-2638 names explicitly: a reload and a new
  * session must both kill the link. There is no TTL here on purpose, so these
  * tests are the only thing that could regress it into one.
  */

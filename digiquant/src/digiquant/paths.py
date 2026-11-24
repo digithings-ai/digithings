@@ -33,7 +33,7 @@ def resolve_under(root: str | Path, path: str | Path, *, label: str = "path") ->
     it, never the original argument, so ``..``/symlink ambiguity cannot
     redirect the operation. This is the CodeQL-counted check for
     py/path-injection sinks: the containment lives at the sink, not only at
-    the request boundary (see REM-055 / DIG-4057 batch A).
+    the request boundary (see REM-055 / REF-4057 batch A).
     """
     base = Path(os.fspath(root)).expanduser().resolve()
     resolved = Path(os.fspath(path)).expanduser().resolve()
@@ -61,12 +61,12 @@ def validate_data_paths(
 def canonicalize_path(path: str | Path) -> Path:
     """Canonicalize *path* (symlinks, ``.``/``..``) without confining it.
 
-    .. deprecated:: DIG-4057 batch B
+    .. deprecated:: REF-4057 batch B
        For any path that crosses a caller/request boundary use
        :func:`resolve_under_data_root` (data inputs) or the explicit-base
        :func:`resolve_under` (named-output sinks) instead — ``py/path-injection``
        counts the containment at the sink, and pure canonicalization keeps the
-       taint alive (DIG-4057 batch B evidence). Retained for the remaining
+       taint alive (REF-4057 batch B evidence). Retained for the remaining
        installed-layout constant paths only.
     """
     real = os.path.realpath(os.path.normpath(os.fspath(path)))

@@ -19,7 +19,7 @@ describe("isAllowlistedMonitorToken", () => {
 
   it("uses a header name that is neither the published embed token nor the chat token", () => {
     // The tenant token (X-Embed-Token) is a Stripe-style publishable key: it is
-    // rendered into the embedding page by design (DIG-619), so a bypass keyed
+    // rendered into the embedding page by design (REF-619), so a bypass keyed
     // on it would be a public bypass. The chat token belongs to the consumeUrl
     // path. The monitor must have a header of its own.
     expect(EMBED_MONITOR_TOKEN_HEADER).toBe("x-embed-monitor-token");

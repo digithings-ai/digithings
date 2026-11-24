@@ -1,6 +1,6 @@
-"""Unit tests for the digisearch congress-trades refusal ([DIG-1307](/DIG/issues/DIG-1307)).
+"""Unit tests for the digisearch congress-trades refusal ([REF-1307](/DIG/issues/REF-1307)).
 
-CTO disposition on [DIG-1291](/DIG/issues/DIG-1291) (i) is REFUSED: the
+CTO disposition on [REF-1291](/DIG/issues/REF-1291) (i) is REFUSED: the
 congressional trade-level feed is not distributable as an indexed record, so
 digisearch must refuse the whole path. The refusal is **deny-only and
 fail-closed** — the code constant refuses `congress-trades` unconditionally and
@@ -288,7 +288,7 @@ def test_fetch_boundary_refuses_url_fragment_on_any_host() -> None:
     Repointing the feed constant at another aggregator relocates the violation
     rather than resolving it, so the fragment denylist must still refuse — and
     must refuse before the transport is touched. Added by the implementer:
-    DIG-1329 requires this guard and no other test in the suite reaches it.
+    REF-1329 requires this guard and no other test in the suite reaches it.
     """
     repointed = "https://aggregator.invalid/mirror/congress/trades/latest.json"
     assert "/congress/trades/" in congress.CODE_REFUSED_URL_FRAGMENTS

@@ -236,7 +236,7 @@ function HomeStockClientSingle({
 }) {
   const sessionKey = userId ? `app:${userId}` : "app:anon";
   const redoRef = useRef<() => void>(() => {});
-  // DIG-2882 DoD 4: this shell has no session store, so the panel opens in its
+  // REF-2882 DoD 4: this shell has no session store, so the panel opens in its
   // "no session" state rather than silently listing nothing.
   const [artifactsOpen, setArtifactsOpen] = useState(false);
   const openArtifacts = useCallback(() => setArtifactsOpen(true), []);
@@ -313,7 +313,7 @@ function HomeStockClientMemory({
   const sessionKey = userId ? `app:${userId}` : "app:anon";
   const redoByThread = useRef(new Map<string, () => void>());
   const runtimeRef = useRef<AssistantRuntime | null>(null);
-  // DIG-2882 DoD 1/4: the panel is scoped to one conversation, and the main
+  // REF-2882 DoD 1/4: the panel is scoped to one conversation, and the main
   // thread id is read at open time rather than subscribed per render - the
   // same ref `redo` already reads. null means "closed".
   const [artifactsConversation, setArtifactsConversation] = useState<string | null>(null);

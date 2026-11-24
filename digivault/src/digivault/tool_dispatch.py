@@ -264,11 +264,11 @@ def dispatch_vault_tool(
     handle runtime-only tools should check :data:`VAULT_HANDLERS` first).
     """
     handler = VAULT_HANDLERS[name]
-    # Art. 9 seam 2 of 2 (DIG-1081). This is the ONLY route the MCP application
+    # Art. 9 seam 2 of 2 (REF-1081). This is the ONLY route the MCP application
     # has to a vault tool: mcp_server.py owns no handler and mounts no
     # middleware, so a screen living only in server.py would leave MCP
     # unprotected while every test stayed green (reviewer correction A2 on
-    # DIG-912). Screened before the handler runs, so a refused call never
+    # REF-912). Screened before the handler runs, so a refused call never
     # reaches the vault. Every tool's arguments go through it, which is also
     # what makes a tool added later covered without a second edit.
     screen = art9.screen_request(args or {})

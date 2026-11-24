@@ -4,7 +4,7 @@
  *
  * GET /api/deploy/chrome?host=<hostname>
  *
- * An invite-only host (DIG-3585) answers 404 unless the request carries that
+ * An invite-only host (REF-3585) answers 404 unless the request carries that
  * deployment's own token in `X-Embed-Token`. The edge adds that header on the
  * invite page's own calls. The token is never read from the query string, so
  * it stays out of URLs and logs.

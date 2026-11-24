@@ -1,11 +1,11 @@
 # The no-invent guard: one canonical grounding rule, two services
 
-The guard behind DIG-100 is a single instruction, delivered twice:
+The guard behind REF-100 is a single instruction, delivered twice:
 
 | Service | Slot | Leaf |
 |---|---|---|
-| digigraph (the `tenantb` tenant) | `research_system_prompt` on the `tenantb` entry of `DIGI_TENANT_CORPUS_MAP` | 1a (DIG-1117) — this doc |
-| digichat → Foundry (tenanta) | request input prepended on the turn that creates the conversation | 1b (DIG-1118) |
+| digigraph (the `tenantb` tenant) | `research_system_prompt` on the `tenantb` entry of `DIGI_TENANT_CORPUS_MAP` | 1a (REF-1117) — this doc |
+| digichat → Foundry (tenanta) | request input prepended on the turn that creates the conversation | 1b (REF-1118) |
 
 **This file owns the text. Leaf 1b reads it and copies it. Leaf 1b does not edit it.** If the rule changes, it changes here first, and the pinned test below is what notices.
 
@@ -168,7 +168,7 @@ PY
 
 ## 4. The digichat / tenanta side — leaf 1b
 
-Owned by DIG-1118, which **reads §1 from this file and copies the text**. It does not edit this file.
+Owned by REF-1118, which **reads §1 from this file and copies the text**. It does not edit this file.
 
 Foundry has no per-call system-prompt slot on this path, so the rule arrives as request input. The pinned shape, from leaf 1b's tests in [`stream.test.ts`](../../apps/digichat/src/lib/adapters/foundry/stream.test.ts):
 
@@ -184,9 +184,9 @@ It must not be routed through `applyLanguageDirective`, which returns the messag
 
 Recorded here so they are not rediscovered as bugs. Neither is solved by this guard; both are known and accepted for now.
 
-1. **The injected item is user-role, so Foundry's silent expiry applies to it.** A user message is not a standing instruction; it ages out with the conversation the way any other turn does, and Foundry does not tell us when it does. A guard that can expire silently is weaker than a system instruction. The alternative — a developer-role item injected once per conversation — is leaf 3 (DIG-1121), which is gated on the Foundry agent-path probe.
+1. **The injected item is user-role, so Foundry's silent expiry applies to it.** A user message is not a standing instruction; it ages out with the conversation the way any other turn does, and Foundry does not tell us when it does. A guard that can expire silently is weaker than a system instruction. The alternative — a developer-role item injected once per conversation — is leaf 3 (REF-1121), which is gated on the Foundry agent-path probe.
 2. **`edit_last_user` replaces it in that conversation.** `mutateFoundryConversationForTurnMode` deletes through and including the last user message and creates a fresh one from the edited raw text ([`stream.ts:141`](../../apps/digichat/src/lib/adapters/foundry/stream.ts)). When the edit lands on the conversation's first turn, the item carrying the block is the one deleted — and the conversation keeps running without it.
 
 ## 6. What this is, honestly
 
-This is an instruction, not an enforcement: nothing here stops a model from inventing an answer, it tells it not to and gives it the words to refuse with. It does not eliminate the SEV1 behaviour — it reduces the likelihood of a repeat. The detector that would tell us it is working is separate (leaf 2a, DIG-1119: did a retrieval actually run this turn?), and until that fires we have a rule and no evidence about it.
+This is an instruction, not an enforcement: nothing here stops a model from inventing an answer, it tells it not to and gives it the words to refuse with. It does not eliminate the SEV1 behaviour — it reduces the likelihood of a repeat. The detector that would tell us it is working is separate (leaf 2a, REF-1119: did a retrieval actually run this turn?), and until that fires we have a rule and no evidence about it.

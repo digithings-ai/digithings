@@ -1,8 +1,8 @@
-"""In-place upgrade of a pre-DIG-4290 ``digikey_licenses`` table.
+"""In-place upgrade of a pre-REF-4290 ``digikey_licenses`` table.
 
 digikey has no migration framework: ``init_db()`` is ``create_all`` only, which
 creates missing tables but never alters existing ones. A persistent SQLite
-volume from before DIG-4290 therefore still has a ``digikey_licenses`` table
+volume from before REF-4290 therefore still has a ``digikey_licenses`` table
 with no ``terms_version`` column, and the first ``license-mint`` after the
 deploy would hard-fail with
 ``table digikey_licenses has no column named terms_version``. Starting digikey
@@ -18,7 +18,7 @@ import pytest
 
 pytestmark = pytest.mark.unit
 
-# Exact shape of ``digikey_licenses`` before DIG-4290 (no ``terms_version``),
+# Exact shape of ``digikey_licenses`` before REF-4290 (no ``terms_version``),
 # plus one issued licence so we can prove the row survives and reads NULL.
 _OLD_LICENSES_SCHEMA = """
 CREATE TABLE digikey_licenses (

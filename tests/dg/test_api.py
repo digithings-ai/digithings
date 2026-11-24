@@ -251,7 +251,7 @@ class TestOpenAICompatible:
     def test_chat_completions_stream_accepts_a_locked_tenant(
         self, client: TestClient, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """DIG-4587: a locked tenant's streaming request is accepted.
+        """REF-4587: a locked tenant's streaming request is accepted.
 
         The tenant corpus map carries lockSessionControls. The server writes it
         into the request extras, so the request model must own that key — else

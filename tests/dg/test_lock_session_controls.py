@@ -1,6 +1,6 @@
-"""DIG-1210: a locked tenant never exposes the session control tools.
+"""REF-1210: a locked tenant never exposes the session control tools.
 
-DIG-4459: the same lock also needs a carrier. The corpus map's
+REF-4459: the same lock also needs a carrier. The corpus map's
 ``lockSessionControls`` value travels map -> override -> request -> graph
 state, and each hop needs its own link. The request model has to declare the
 key (the streaming path builds the request from the carrier dict, so an
@@ -93,7 +93,7 @@ def _locked_tenant_request() -> SimpleNamespace:
 def test_the_server_carrier_dict_builds_a_valid_request(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The server's carrier dict must validate against the request model (DIG-4459).
+    """The server's carrier dict must validate against the request model (REF-4459).
 
     The streaming path builds ``WorkflowRequest(**wf_kw)`` from the carrier
     dict, so a key the model does not declare raised "Extra inputs are not
@@ -109,7 +109,7 @@ def test_the_server_carrier_dict_builds_a_valid_request(
 
 
 def test_the_lock_reaches_the_graph_state(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A locked tenant's lock must land in the graph state (DIG-4459).
+    """A locked tenant's lock must land in the graph state (REF-4459).
 
     ``research.py`` reads ``state.get("lock_session_controls")``, so a request
     that carries the value without the state carrying it is a silent no-lock.
@@ -134,7 +134,7 @@ def test_an_unlocked_tenant_clears_the_lock_in_state(
 
 
 def test_every_corpus_map_field_has_a_declared_carrier() -> None:
-    """A map field without a request + state carrier breaks the chat (DIG-4459).
+    """A map field without a request + state carrier breaks the chat (REF-4459).
 
     The corpus map reaches the graph state through three hand-written hops:
     map entry -> override field -> request field -> WorkflowState key. A field

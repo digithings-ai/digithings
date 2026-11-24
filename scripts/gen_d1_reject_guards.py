@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Derive D1 (SQLite) RAISE(ABORT) append-only triggers from the Postgres migrations.
 
-DIG-2894 (supabase exit 6). Every ``reject_*_mutation`` guard defined in
+REF-2894 (supabase exit 6). Every ``reject_*_mutation`` guard defined in
 ``digiquant/supabase/migrations/*.sql`` becomes a SQLite ``BEFORE UPDATE`` /
 ``BEFORE DELETE`` trigger whose body is ``SELECT RAISE(ABORT, <message>)``.
 
@@ -168,7 +168,7 @@ def render_sql(guard_functions, triggers, unsupported) -> str:
     out.append("-- Source of truth: scripts/gen_d1_reject_guards.py, which reads")
     out.append("-- digiquant/supabase/migrations/*.sql. Run it after touching a migration.")
     out.append("--")
-    out.append("-- Ticket: DIG-2894 (supabase exit 6). Reviewer: DIG-2892 (exit 4).")
+    out.append("-- Ticket: REF-2894 (supabase exit 6). Reviewer: REF-2892 (exit 4).")
     out.append("--")
     out.append("-- The Postgres guards are BEFORE UPDATE OR DELETE ... FOR EACH ROW, i.e.")
     out.append("-- append-only: INSERT stays legal and corrections must INSERT a superseding")
@@ -207,7 +207,7 @@ def render_sql(guard_functions, triggers, unsupported) -> str:
         out.append("-- ----------------------------------------------------------------------")
         out.append("-- Worker-side obligations. NOT enforced by this file: SQLite has no")
         out.append("-- TRUNCATE and no statement-level trigger. The Worker data API must")
-        out.append("-- refuse these operations in application code. See DIG-2894 / DIG-2892.")
+        out.append("-- refuse these operations in application code. See REF-2894 / REF-2892.")
         out.append("-- ----------------------------------------------------------------------")
         for op, table, fn, migration in unsupported:
             out.append(f"--   {op:<9} ON {table:<42} (Postgres {fn}, {migration})")

@@ -1,4 +1,4 @@
-# Config contract — variant model (epic DIG-2758 §7).
+# Config contract — variant model (epic REF-2758 §7).
 #
 # Source of truth for variant identity. NOTHING else in the repo may define
 # DT_VARIANT / DT_TARGET / DT_BASE_URL defaults: generators emit them into

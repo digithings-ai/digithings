@@ -25,7 +25,7 @@ export function proxy(request: NextRequest) {
   const isEmbedMode =
     pathname === "/" && searchParams.get("mode") === "embed";
   if (!isEmbedPath && !isEmbedMode) return NextResponse.next();
-  // DIG-3523: keep ?token= out of the server render. Next.js serialises the
+  // REF-3523: keep ?token= out of the server render. Next.js serialises the
   // request URL into the flight payload ("c"/"q"), so a token in the query
   // lands in the HTML body (CDN cache, view-source, HAR). Strip it here and
   // forward it as the x-embed-token request header on an internal rewrite —

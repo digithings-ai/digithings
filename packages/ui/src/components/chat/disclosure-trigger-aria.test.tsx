@@ -25,7 +25,7 @@ import {
 } from "./stock/tool-group.aui";
 
 /**
- * DIG-4669: a control is named by its visible text, once.
+ * REF-4669: a control is named by its visible text, once.
  *
  * PR #6034 replaced the nameless lucide glyphs in the chat triggers with
  * DotMatrix instances that carry a label, and DotMatrix renders that label as

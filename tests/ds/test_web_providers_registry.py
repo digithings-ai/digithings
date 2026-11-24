@@ -175,7 +175,7 @@ def test_route_auto_with_every_key_set_still_runs_the_in_house_tool(monkeypatch)
         raise AssertionError("an external vendor HTTP call must never happen on auto")
 
     monkeypatch.setattr(providers_base.httpx, "request", _no_external_transport)
-    # EXA posts through the digifetch seam (DIG-912 §5.3), so the seam's fetch is
+    # EXA posts through the digifetch seam (REF-912 §5.3), so the seam's fetch is
     # what has to stay undialalled — httpx.post is no longer on that path.
     monkeypatch.setattr(digifetch.HttpFetcher, "fetch", _no_external_transport)
     monkeypatch.setattr(

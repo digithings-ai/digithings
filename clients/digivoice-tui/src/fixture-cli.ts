@@ -1,6 +1,6 @@
 /**
  * Deterministic stand-in for the digivoice CLI, so a recorded frame never
- * depends on a live backend (DIG-2698, ADR D7: recorded frames, not live
+ * depends on a live backend (REF-2698, ADR D7: recorded frames, not live
  * sockets).
  *
  * The exporter points the client at this script through DIGIVOICE_BIN. The

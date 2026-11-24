@@ -527,7 +527,7 @@ class TestBuildResult:
         )
         assert r.symbols == ["MSFT"]
 
-    # --- honest_rate population (DIG-845 L3) ---
+    # --- honest_rate population (REF-845 L3) ---
 
     def test_k_and_n_come_from_one_normalized_series(self) -> None:
         r = self._result(realized={"p1": 120.5, "p2": -40.0, "p3": 3.0})
@@ -539,7 +539,7 @@ class TestBuildResult:
             assert 0 <= hr.k <= hr.n
 
     def test_n_and_num_trades_are_the_same_population(self) -> None:
-        # DIG-1808: 4 closed positions -> num_trades=4 and n=4. They are the same
+        # REF-1808: 4 closed positions -> num_trades=4 and n=4. They are the same
         # population (closed round trips), so a caller cannot pair them wrongly.
         # The derivation itself is pinned at the _run_backtest_ohlcv level in
         # TestNumTradesCountsClosedRoundTrips below.
@@ -1081,7 +1081,7 @@ class TestMultiSymbolHonestStatus:
 
 
 class TestBedPathContainment:
-    """DIG-4057 batch B: data_path/data_dir stay under DIGIQUANT_DATA_ROOT."""
+    """REF-4057 batch B: data_path/data_dir stay under DIGIQUANT_DATA_ROOT."""
 
     def test_data_path_outside_root_raises(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -1109,7 +1109,7 @@ class TestBedPathContainment:
         ) is None
         assert not (tmp_path / "escape.csv").exists()
 # ---------------------------------------------------------------------------
-# DIG-1808: num_trades counts closed round trips, not order fills
+# REF-1808: num_trades counts closed round trips, not order fills
 # ---------------------------------------------------------------------------
 
 # Four closed positions, two of them profitable. Every closed position realizes
@@ -1148,7 +1148,7 @@ class _RoundTripEngine(_StubEngine):
     """An engine whose fill report and realized-PnL series disagree on purpose.
 
     A closed round trip produces two order fills (entry + exit), so the default
-    is exactly that 2:1 shape — which is the whole defect DIG-1808 removes.
+    is exactly that 2:1 shape — which is the whole defect REF-1808 removes.
     """
 
     def __init__(self, analyzer, account_report, *, fill_rows: int = 1) -> None:

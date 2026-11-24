@@ -34,7 +34,7 @@ function effectiveSource(rule: HeaderRule, basePath?: string): string {
 }
 
 /**
- * DIG-5121: the app is served under a base path (/chat) on digithings.ai.
+ * REF-5121: the app is served under a base path (/chat) on digithings.ai.
  * Under that base path the global rule's source becomes
  * "/chat/((?!embed$|embed/).*)" — whose compiled regex does not match the
  * canonical root "/chat" (Next redirects "/chat/" → "/chat") — so the explicit

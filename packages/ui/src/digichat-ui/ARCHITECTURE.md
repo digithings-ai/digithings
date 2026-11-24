@@ -31,7 +31,7 @@ Do not reintroduce a second transcript renderer here.
 - **The view-level wording lives here.** `VIEW_LABELS` in `src/slash-commands.ts`
   is the one home of the wording for the view levels, and `VIEW_CHOICES` and the
   palette's `/view` choice options are built from it. A consumer that needs the
-  wording imports it; a second copy is a drift (DIG-4665).
+  wording imports it; a second copy is a drift (REF-4665).
 - **Class names are API.** Consumers style/target `.dc-*` and `.dt-*`/`.dtc-*`
   directly. digichat layers `.dc-term-*` chrome around the stock Thread.
 - Styles read colour tokens from canon (`--ink`, `--accent`, `--hair`, …) under

@@ -144,7 +144,7 @@ const Items: FC<ItemsProps> = ({ emptyLabel, loadingLabel }) => {
  * It lives inside `Unstable_TriggerPopover` because the popover scope is the
  * only place that exposes the picker's own `close()`. A synthetic Escape
  * dispatched on `document` has `document` as its target, so it never reaches
- * the composer's own keydown handler and the picker stayed open (DIG-4599).
+ * the composer's own keydown handler and the picker stayed open (REF-4599).
  */
 const TriggerPopoverArrowKeys: FC = () => {
   const { open, close } = unstable_useTriggerPopoverScopeContext();

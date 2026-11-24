@@ -1,5 +1,5 @@
 /**
- * D9 recorded-frame export: the digiquant TUI (DIG-2698).
+ * D9 recorded-frame export: the digiquant TUI (REF-2698).
  *
  * ADR D7: TUI previews are not live sockets in 1.0. Each TUI exports recorded
  * frames with OpenTUI `captureCharFrame()`, and the dashboard renders them as

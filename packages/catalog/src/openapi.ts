@@ -1,7 +1,7 @@
 /**
  * Shared OpenAPI service registry — one entry per committed spec under
  * `docs/openapi/*.json`. Moved from `apps/digithings-web/lib/openapiCatalog.ts`
- * (DIG-3695). The per-app public path mapping (`openApiSpecPath`) stays in
+ * (REF-3695). The per-app public path mapping (`openApiSpecPath`) stays in
  * digithings-web: same-origin serving is an app concern, not a catalog one.
  */
 

@@ -69,7 +69,7 @@ export async function PUT(req: Request, ctx: RouteContext) {
     return Response.json({ error: "messages_required" }, { status: 400 });
   }
 
-  // Art. 9 screening (DIG-1178 leaf 12d): after the body is parsed and
+  // Art. 9 screening (REF-1178 leaf 12d): after the body is parsed and
   // validated, before any database handle exists. A refused transcript is
   // never written to conversation_messages.payload. Fail-closed.
   const verdict = await screenConversationWrite({

@@ -180,7 +180,7 @@ describe("canvas renderer", () => {
   });
 });
 
-describe("digiquant shows red and green days (DIG-2866)", () => {
+describe("digiquant shows red and green days (REF-2866)", () => {
   const tones = (t: number, extra: Partial<Parameters<typeof sampleBanner>[1]> = {}) => {
     const out = new Set<string>();
     for (const p of sampleBanner(BANNERS.digiquant, { t, ...extra }).frame.pixels) if (p) out.add(p.tone);

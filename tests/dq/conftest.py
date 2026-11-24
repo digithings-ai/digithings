@@ -79,9 +79,9 @@ def pytest_configure(config: object) -> None:
 
 @pytest.fixture(autouse=True)
 def _dq_data_root(monkeypatch: pytest.MonkeyPatch) -> None:
-    """DIGIQUANT_DATA_ROOT defaults to the shared temp base (DIG-4057 batch B).
+    """DIGIQUANT_DATA_ROOT defaults to the shared temp base (REF-4057 batch B).
 
-    Path sinks refuse anything outside DIGIQUANT_DATA_ROOT (REM-055 / DIG-4057).
+    Path sinks refuse anything outside DIGIQUANT_DATA_ROOT (REM-055 / REF-4057).
     Defaulting to the temp base keeps every test's sink inside the temp tree
     whether the test uses pytest's ``tmp_path`` (a subdirectory of TMPDIR) or
     stdlib ``tempfile``. A test that needs another root (e.g. packaged fixture

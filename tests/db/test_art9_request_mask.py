@@ -1,7 +1,7 @@
 """Art. 9 masking, the audit record, and the irreversibility guarantee.
 
-Leaf L2 of DIG-1084. Leaf L0 (DIG-1070) put the route registry in
-`digibase/art9.py` and leaf L1 (DIG-1071) put the detector there too. This file
+Leaf L2 of REF-1084. Leaf L0 (REF-1070) put the route registry in
+`digibase/art9.py` and leaf L1 (REF-1071) put the detector there too. This file
 covers the third and last piece: what happens to a payload once a category has
 been found — the mask, the audit record, and the promise that the mask cannot be
 undone.
@@ -74,7 +74,7 @@ SECRET_B = "stage III sarcoma carrying rs4988235"
 FRAGMENT_A = "943 476 5919"
 FRAGMENT_B = "rs4988235"
 
-#: Keys that would mean this record had grown into DIG-1139's egress record, or
+#: Keys that would mean this record had grown into REF-1139's egress record, or
 #: had started retaining an original. Deliberately broad substrings.
 FORBIDDEN_RECORD_KEY = re.compile(
     r"destination|dest|digest|raw|original|plaintext|cleartext|secret|token|payload_hash",
@@ -195,7 +195,7 @@ def test_audit_record_never_carries_the_raw_value(
 def test_audit_record_carries_no_destination_and_no_digest() -> None:
     """This record is not the egress record.
 
-    DIG-1139 owns the outbound seam: destination and a keyed non-reversible
+    REF-1139 owns the outbound seam: destination and a keyed non-reversible
     payload digest live there. Duplicating either here is how the two drift, and
     drift is how an unkeyed digest fallback sneaks back in. So the keys are
     absent by test, not by review.

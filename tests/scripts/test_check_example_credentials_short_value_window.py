@@ -1,6 +1,6 @@
-"""The 9-to-11-character window under a credential name (DIG-149).
+"""The 9-to-11-character window under a credential name (REF-149).
 
-DIG-119 set ``CRED_MIN_VALUE_LEN = 12``, which left the bottom of the
+REF-119 set ``CRED_MIN_VALUE_LEN = 12``, which left the bottom of the
 brief's window open: an opaque, non-placeholder value of 9 to 11 characters
 under a credential-named variable reported clean. Dropping the floor to 9 for
 every credential name would make every 9-to-11-character ordinary word a
@@ -14,7 +14,7 @@ weaker names in ``CRED_VAR_PATTERNS`` (``*_PASSWORD``, ``*_TOKEN``, ...)
 carry the same word-shaped false-positive risk and keep the 12 floor.
 
 Every probe below is synthetic, built from the consonant/digit alphabet the
-DIG-119 contract uses. No credential value appears in this file.
+REF-119 contract uses. No credential value appears in this file.
 """
 import importlib.util
 from pathlib import Path
@@ -80,7 +80,7 @@ def test_the_window_is_closed_with_no_variable_name():
 def test_eight_characters_stay_clean_under_a_strong_credential_name():
     """`postgres` is 8, and it is why the floor cannot go below 9.
 
-    The other three are the ordinary words DIG-149 named as the false-positive
+    The other three are the ordinary words REF-149 named as the false-positive
     risk. All four measure 8, which puts them below the window rather than in
     it - worth recording, because it means the words the brief worried about
     were never the ones an unconditional drop to 9 would have caught.
@@ -124,7 +124,7 @@ def test_short_prose_stays_clean_under_a_strong_credential_name():
 
 
 def test_single_argument_call_still_reports_the_dig_119_probes():
-    """DIG-119's fences call `looks_cred_val` with one argument."""
+    """REF-119's fences call `looks_cred_val` with one argument."""
     for value in ('69qm52xx9xb7', '5nx2m7mzqm5zqmqq', '9z63367327xqzbz426',
                   '8391274650391847562'):
         assert cec.looks_cred_val(value) is True

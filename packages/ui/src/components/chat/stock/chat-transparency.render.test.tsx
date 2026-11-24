@@ -12,7 +12,7 @@ import { highlightJson, tokenizeJson } from "./json-view";
 import { toolErrorText } from "./tool-fallback.aui";
 
 /**
- * DIG-4459 chat transparency: full tool arguments, the tool's error under
+ * REF-4459 chat transparency: full tool arguments, the tool's error under
  * them (never instead of them), and one boxed notice family for errors and
  * status lines. Mocked messages only.
  */

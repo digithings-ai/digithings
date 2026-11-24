@@ -18,7 +18,7 @@ So the invariant is mechanical and cheap: **a tracked payload may not contain
 an email address that is not a reserved example domain.** Detection, not
 judgement — this script does not know what a person is called and will not try.
 A display name or an internal tag has no reliable shape, so it is out of
-scope here; that residual is tracked as the free-text-name item on DIG-1230, and
+scope here; that residual is tracked as the free-text-name item on REF-1230, and
 masking it is a product decision, not a lint rule.
 
 Three deliberate design points, each a trap this has already walked into:
@@ -44,7 +44,7 @@ Wired into `.github/workflows/security-gitleaks.yml` as a non-blocking-in-spirit
 PR step, diff-scoped. It is deliberately **not** a required status check on
 `main` or `develop` while the committed payload is still contained there: a
 required check that is red on arrival gets suppressed rather than fixed. Making
-it required is the last step of DIG-1230, once containment has landed.
+it required is the last step of REF-1230, once containment has landed.
 
 A fourth mode scans an arbitrary directory: ``--dir PATH``. It exists for a
 seed corpus fetched from another repository at build time
@@ -352,7 +352,7 @@ def _report(findings: list[Finding], scanned: int, scope: str, as_json: bool) ->
     print(
         "\nAddresses are not printed. Use a reserved example domain "
         "(RFC 2606: .test / .example / .invalid / .localhost) in fixtures, and "
-        "mask real data before it is committed. See DIG-1210."
+        "mask real data before it is committed. See REF-1210."
     )
     return 1
 

@@ -86,7 +86,7 @@ digichat needs `AUTH_SECRET`, `AUTH_URL`, and `DIGIKEY_BFF_TOKEN` in `.env`. Aut
 
 ## LiteLLM
 
-LiteLLM is the only LLM router. Compose runs the `digillm` service (`ghcr.io/digithings-ai/digillm:0.1.0`, built from `infra/docker/Dockerfile.digillm`: `litellm[proxy]==1.83.14` from PyPI, never the vendor image — DIG-1780; network alias `litellm`, port 4000) with explicit `--config` and a `/health/liveliness` healthcheck.
+LiteLLM is the only LLM router. Compose runs the `digillm` service (`ghcr.io/digithings-ai/digillm:0.1.0`, built from `infra/docker/Dockerfile.digillm`: `litellm[proxy]==1.83.14` from PyPI, never the vendor image — REF-1780; network alias `litellm`, port 4000) with explicit `--config` and a `/health/liveliness` healthcheck.
 
 **Auth modes:**
 
@@ -154,7 +154,7 @@ One public domain serves marketing + chat shell:
 - **Marketing shell:** `digithings.ai` — Cloudflare Pages (R4 `digithings-ai/digithings-web`, `apps/digithings-web/`).
 - **Visitor chat:** `digithings.ai/chat` — today a Pages iframe → digichat Node `/embed`
   (`NEXT_PUBLIC_DIGICHAT_EMBED_ORIGIN`, e.g. Tunnel hostname `digichat.digithings.ai`); after the
-  DIG-5121 cutover the digichat **app** answers `/chat` itself, served by the digichat Worker under
+  REF-5121 cutover the digichat **app** answers `/chat` itself, served by the digichat Worker under
   the base path `/chat`.
   Backend: digichat → digigraph → digillm → LiteLLM (+ digivault tools).
 - digithings has **no Azure**. tenanta digichat ACA is client-only.
@@ -166,7 +166,7 @@ Do **not** use `chat.digithings.ai` as the marketing host. Customer digichat `/e
 (tenanta etc.) is separate from digithings’ own marketing chat. Path routing:
 [ADR-0018](adr/0018-digichat-path-routing.md).
 
-**Correction (2026-10-10, DIG-2843):** an earlier revision of this file said the digithings
+**Correction (2026-10-10, REF-2843):** an earlier revision of this file said the digithings
 Containers scaffold was removed on 2026-08-06 and never had a deploy path. It was true when
 written — the Cloudflare account was on Workers Free then, and Containers need Workers Paid
 (`docs/superpowers/specs/2026-08-05-digichat-phase3-unification-design.md` records the gate) —
@@ -174,7 +174,7 @@ and it stopped being true when the account moved. It was not kept with a caveat:
 simply removed. R5 `digithings-ai/digithings-stack`: `apps/digichat-cloudflare/` (Worker `digithings-digichat` + Container) is live in
 the tree, requires Workers Paid, declares twelve `digithings.ai` route patterns in its
 `wrangler.toml`, and is covered by the CI build matrix. What was missing was not the app but its
-**deploy lane**, re-derived on 2026-10-22 (DIG-5120) — see
+**deploy lane**, re-derived on 2026-10-22 (REF-5120) — see
 [Cloudflare Workers and Containers](#cloudflare-workers-and-containers).
 
 digichat Node for digithings still runs on operator Compose + Cloudflare Tunnel; that is a
@@ -205,14 +205,14 @@ To update the landing page: edit `apps/digithings-web/`, run the build script lo
 > tenanta Azure digichat is client-only.
 
 - **Shell (today):** `digithings.ai/chat` on Cloudflare Pages embeds digichat `/embed` via
-  `NEXT_PUBLIC_DIGICHAT_EMBED_ORIGIN` (e.g. `https://digichat.digithings.ai`). After the DIG-5121
+  `NEXT_PUBLIC_DIGICHAT_EMBED_ORIGIN` (e.g. `https://digichat.digithings.ai`). After the REF-5121
   cutover (below) the app itself answers `/chat` and this shell only serves `/chat/tenantb`.
 - **Backend:** digichat BFF → digigraph (not a Pages Function OpenRouter loop).
 - **Operator host:** Compose + Cloudflare Tunnel — see
   `infra/digichat-digithings/README.md`.
-- **Cutover (DIG-5121, in `develop`, not live yet):** the digichat Worker claims
+- **Cutover (REF-5121, in `develop`, not live yet):** the digichat Worker claims
   `digithings.ai/chat*` and the Container is built with `DIGICHAT_BASE_PATH=/chat`, so the
-  **app** — not the Pages shell — answers `/chat` once the deploy lane (DIG-5120) and the maintainer's
+  **app** — not the Pages shell — answers `/chat` once the deploy lane (REF-5120) and the maintainer's
   approval of the production environment land. `/chat/tenantb` stays a Pages shell behind the invite
   gate. Compatibility window: `/embed*` stays **indefinitely** (the tenantb shell's iframe and the
   marketing site both point at `digithings.ai/embed?host=…`); the legacy `/api/chat*`,
@@ -316,7 +316,7 @@ See also [docs/adr/0002-domain-unification.md](adr/0002-domain-unification.md) f
 
 **"Deploy" means three different things in this repo, and only one of them is an actual deploy.**
 This section is the authority on which is which. Measured at `develop` `c326332bd`
-(DIG-2843, 2026-10-10); the machine check is a single grep:
+(REF-2843, 2026-10-10); the machine check is a single grep:
 
 ```bash
 grep -rn "wrangler deploy" .github/workflows/
@@ -330,7 +330,7 @@ It returns exactly two files.
 `environment: production`, with `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID`.
 `deploy-digithings-cron.yml` is the second one, and uses
 `cloudflare/wrangler-action@v3` rather than the CLI. Both push to `main` behind
-`environment: production` (DIG-3129 moved the cron lane off a push on `develop`
+`environment: production` (REF-3129 moved the cron lane off a push on `develop`
 and off the ungated `cron` environment).
 
 ### 2. A build check that deploys nothing (`.github/workflows/ci.yml`, job `worker-build`)
@@ -366,7 +366,7 @@ a Docker CLI locally for `wrangler deploy` to build the image.
 
 Both `infra/docker/Dockerfile.digichat-cloudflare` and `infra/docker/Dockerfile.digithings-stack-cloudflare` are live at
 the repo root, and both lanes now exist on `develop`: the stack lane was re-derived on
-2026-10-20 (DIG-4612) and the digichat lane on 2026-10-22 (DIG-5120). Both sit behind the
+2026-10-20 (REF-4612) and the digichat lane on 2026-10-22 (REF-5120). Both sit behind the
 `production` environment, whose required reviewer is the maintainer. The **digichat** lane deploys only
 on a manual dispatch, so a merge to `main` runs its validation gate and deploys nothing; the
 **stack** lane still deploys on a push to `main`, behind the maintainer's approval.
@@ -394,24 +394,24 @@ The caveats those files carried are now stale: both said `CLOUDFLARE_API_TOKEN` 
 (ops/SECRETS_INVENTORY.md).
 
 Restoring either lane is a **production deploy path**, so it was not done unilaterally in a
-documentation change. The restore decision is recorded on DIG-2843 in the company board; if it
+documentation change. The restore decision is recorded on REF-2843 in the company board; if it
 is taken, follow the precedent set by
 ops/digichat-tenanta-aca.md: **re-derive the lane, do not
 `git revert` it**, because the deleted digichat lane pinned no `wranglerVersion` for a
 documented reason (4.28.0 rejects `deploy --message`) and re-deriving it keeps that.
 
-**Update (2026-10-20, DIG-4612):** that decision has been taken for the **stack** lane.
+**Update (2026-10-20, REF-4612):** that decision has been taken for the **stack** lane.
 `deploy-digithings-stack-cloudflare.yml` is re-derived on `develop` - by the same precedent,
 not by a revert - because the reason the lane was deleted is gone: the Container id is derived
 from the deploying commit, so a deploy can no longer ship the previous instance, and the lane
 deploys through `npm run deploy` (the rev-injecting wrapper) instead of a bare
 `npx wrangler deploy`.
 
-**Update (2026-10-22, DIG-5120):** the same decision is now taken for the **digichat** lane.
+**Update (2026-10-22, REF-5120):** the same decision is now taken for the **digichat** lane.
 `deploy-digichat-cloudflare-container.yml` is re-derived on `develop` the same way, with three
 things the deleted file did not have: a `production` environment gate (the deleted file pushed
 to `main` with **no** gate, so a push-triggered successor would have shipped production on
-every merge with nobody's approval — DIG-4612 ruled on that by name), a deploy job that only
+every merge with nobody's approval — REF-4612 ruled on that by name), a deploy job that only
 runs on a manual `workflow_dispatch`, and the rev-injecting wrapper `npm run deploy`, so the
 Container id is derived from the deployed commit. Both lanes keep a `push: main` trigger
 because this repo's own invariant requires every deploy-capable workflow to fire on a push to
@@ -422,7 +422,7 @@ One caveat stays live, and it is about the ref, not about the lane: a dispatch s
 of the ref it names, so `inputs.ref` decides what production gets. As of 2026-10-22 `main` is
 **at** the live digichat Worker (the live rev `eef1ee72c20f` is `main`'s tip — it was promoted
 by #6226), so a dispatch at `ref: main` ships the live tree, tenantb gate included. That is a
-measurement, not a guarantee, and it moves as soon as `main` moves. DIG-3390 owns keeping the
+measurement, not a guarantee, and it moves as soon as `main` moves. REF-3390 owns keeping the
 ref honest.
 
 A second caveat sits on the `production` environment's branch policy: it allows `main`

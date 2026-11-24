@@ -262,7 +262,7 @@ def build_grounding(
         # Supabase data / research-tools layer failed to build (missing creds,
         # import failure) the segment degrades to its previous tool-less path
         # rather than arming a tool loop on delayed enrichment data alone.
-        # Repo-split 1.2 (DIG-3691): the dispatcher is R2; R0 resolves it through
+        # Repo-split 1.2 (REF-3691): the dispatcher is R2; R0 resolves it through
         # the plugin and degrades exactly as it did for a missing import.
         try:
             from digiquant import plugin as _plugin

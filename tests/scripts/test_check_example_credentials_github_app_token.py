@@ -1,6 +1,6 @@
-"""DIG-4809 item 5: the `ghs_<appid>_<jwt>` token format is accepted, and a real one is caught.
+"""REF-4809 item 5: the `ghs_<appid>_<jwt>` token format is accepted, and a real one is caught.
 
-The digithings App plan (DIG-4803) issues four GitHub Apps, and the tokens
+The digithings App plan (REF-4803) issues four GitHub Apps, and the tokens
 those apps mint are installation tokens. GitHub writes those as `ghs_` plus an
 opaque body; the plan writes the shape down as `ghs_<appid>_<jwt>` - the
 numeric app id, an underscore, then the token body.
@@ -63,7 +63,7 @@ JWT_HEAD = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9."
 JWT_BODY = "eyJpc3MiOiIxMjM0NTY3ODkwIn0."
 JWT_SIGN = "SflKxwRJSMeKKF2QT4" + "fwpMeJf36POk6yJV_adQssw5c"
 
-#: The app token of DIG-4803: prefix, app id, separator, body.
+#: The app token of REF-4803: prefix, app id, separator, body.
 APP_TOKEN = "ghs_" + APP_ID + "_" + JWT_HEAD + JWT_BODY + JWT_SIGN
 
 #: The plain installation token GitHub issues: the prefix and an opaque body,

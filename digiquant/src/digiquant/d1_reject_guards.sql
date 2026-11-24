@@ -4,7 +4,7 @@
 -- Source of truth: scripts/gen_d1_reject_guards.py, which reads
 -- digiquant/supabase/migrations/*.sql. Run it after touching a migration.
 --
--- Ticket: DIG-2894 (supabase exit 6). Reviewer: DIG-2892 (exit 4).
+-- Ticket: REF-2894 (supabase exit 6). Reviewer: REF-2892 (exit 4).
 --
 -- The Postgres guards are BEFORE UPDATE OR DELETE ... FOR EACH ROW, i.e.
 -- append-only: INSERT stays legal and corrections must INSERT a superseding
@@ -733,7 +733,7 @@ COMMIT;
 -- ----------------------------------------------------------------------
 -- Worker-side obligations. NOT enforced by this file: SQLite has no
 -- TRUNCATE and no statement-level trigger. The Worker data API must
--- refuse these operations in application code. See DIG-2894 / DIG-2892.
+-- refuse these operations in application code. See REF-2894 / REF-2892.
 -- ----------------------------------------------------------------------
 --   TRUNCATE  ON broker_connections                         (Postgres reject_broker_connection_credential_mutation, 099_broker_connections.sql)
 --   TRUNCATE  ON broker_executions                          (Postgres reject_broker_mirror_mutation, 102_kairos_broker_mirror.sql)

@@ -47,7 +47,7 @@ export type DigigraphErrorPayload = {
  *
  * Internal reason codes (`art9:genetic:rs_id`, `art9_refused`) are operator
  * detail — `art9-screen` says so explicitly — and one reached a live chat as the
- * visible message (DIG-5715). A user gets copy, not a code. The shape lives in
+ * visible message (REF-5715). A user gets copy, not a code. The shape lives in
  * `isInternalReasonCode` so this path and `formatEmbedChatError` cannot drift.
  */
 export function digigraphErrorToEmbedPayload(err: DigigraphErrorPayload): string {
@@ -554,7 +554,7 @@ export async function createDigigraphTraceStreamResponse(opts: {
                 writer.write({
                   type: "data-connection",
                   id: "digigraph-connection",
-                  // The status line the chat shows (DIG-4459): the client
+                  // The status line the chat shows (REF-4459): the client
                   // has no default copy, so the server names the wait.
                   data: { state: "warming_up", message: "Waking up services…" },
                 });

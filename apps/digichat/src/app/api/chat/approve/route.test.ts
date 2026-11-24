@@ -58,7 +58,7 @@ beforeEach(() => {
 describe("POST /api/chat/approve", () => {
   it("answers 503 upstream_unavailable when digikey is cold", async () => {
     // A cold digikey is retryable, so the decision path must not report an
-    // auth failure for it (DIG-4424).
+    // auth failure for it (REF-4424).
     vi.mocked(resolveDigigraphUpstreamAuth).mockRejectedValue(
       new DigigraphUpstreamUnavailableError(
         "digikey did not answer the bff_session exchange (it is cold or unreachable). This is not a DIGIKEY_BFF_TOKEN problem — retry in a few seconds."

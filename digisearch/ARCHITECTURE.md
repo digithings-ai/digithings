@@ -282,7 +282,7 @@ YAML `chunker:` via `DigiSearchConfig`.
 `index_name` must be exactly one plain index name (a comma list or a malformed
 name is a 422), and a tenant-scoped index takes writes only from its own
 verified tenant (403 otherwise, before the source is read) — see
-[Tenant-scoped indexes](#tenant-scoped-indexes-dig-3585).
+[Tenant-scoped indexes](#tenant-scoped-indexes-ref-3585).
 
 #### `POST /ingest/url`
 
@@ -1278,7 +1278,7 @@ digisearch/src/digisearch/
 ├── server.py                  # FastAPI app: HTTP endpoints, rate limiting, correlation IDs
 ├── backend_require.py         # Shared real-backend gate (HTTP startup + MCP run_mcp)
 ├── mcp_server.py              # FastMCP: MCP tool server (port 8765)
-├── tenant_index_scope.py      # tenant-scoped index guard for /query, orchestrator invoke and MCP (DIG-3585)
+├── tenant_index_scope.py      # tenant-scoped index guard for /query, orchestrator invoke and MCP (REF-3585)
 ├── orchestrator_tools.py      # OpenAI-style tool manifest for digigraph orchestration
 ├── cli.py                     # Typer CLI (digisearch) — thin wrapper over pipeline.ingest
 ├── pipeline/
@@ -1287,8 +1287,8 @@ digisearch/src/digisearch/
 │                              # + fetch_json_feed (JSON feeds, e.g. trackers)
 ├── trackers_ingest.py         # luxalgo market-trackers-data CC0-1.0 ingest (#4826):
 │                              # per-dataset adapter pattern, per-family limits
-│                              # classified DIG-1464; refused at its entry points
-│                              # since DIG-1307 (no fetch, no write)
+│                              # classified REF-1464; refused at its entry points
+│                              # since REF-1307 (no fetch, no write)
 ├── trackers_wave2_ingest.py   # wave-2 ticker datasets (#4849): insider →
 │                              # 13F → short-volume → lobbying → gov-contracts
 │                              # (same pattern via a TRACKER_DATASETS table)
@@ -1410,7 +1410,7 @@ digisearch/src/digisearch/
     └── edgar_sample_export.py # EDGAR-CORPUS slice exporter (dev/test only)
 ```
 
-### Tenant-scoped indexes (DIG-3585)
+### Tenant-scoped indexes (REF-3585)
 
 `tenant_index_scope.py` binds an index to the tenants that own it. Ownership is
 read from `DIGI_TENANT_CORPUS_MAP` (the map digigraph and digivault already
@@ -1517,8 +1517,8 @@ container reports `/health` degraded, which is accurate.
 
 CC0-1.0 public-records layer **beside Gloomberg** (never replacing the terminal
 digest). `trackers_ingest.py` is where the per-dataset adapter pattern was
-proven — on the one dataset now **refused** (DIG-1307, closing counsel item
-(i) of DIG-1291). Its entry points raise `RefusedDatasetError` before any
+proven — on the one dataset now **refused** (REF-1307, closing counsel item
+(i) of REF-1291). Its entry points raise `RefusedDatasetError` before any
 fetch and before any index write, so nothing parsed from it reaches the
 `trackers` index. The mechanics below are still live — the live wave-2
 adapters implement every one of them:
@@ -1631,7 +1631,7 @@ core needs. The HTTP/MCP/CLI service stack and the parser deps are extras:
 | `[ingestion]` | `beautifulsoup4`, `python-docx`, `pypdf`, `chardet`, `chonkie[semantic]` | functional parsers (html/docx/pdf/plaintext) + Chonkie Semantic/Token chunkers; `polars` for the CSV parser is already in base |
 | `[chroma]` | `chromadb` | Chroma backend |
 | `[azure]` | `azure-search-documents`, `azure-core` | Azure AI Search backend |
-| `[embedding]` | `openai`, `digillm>=0.1.0` (declared, not base) | OpenAI embedder; digillm client behind lazy-import guards on the web-research/websets path (`web/answer.py`, `web/structured.py`, `websets/verify.py`, `websets/enrich.py`) + `digillm.egress_record` (DIG-1141) |
+| `[embedding]` | `openai`, `digillm>=0.1.0` (declared, not base) | OpenAI embedder; digillm client behind lazy-import guards on the web-research/websets path (`web/answer.py`, `web/structured.py`, `websets/verify.py`, `websets/enrich.py`) + `digillm.egress_record` (REF-1141) |
 | `[rerank]` | `sentence-transformers` | BGE cross-encoder (`Reranker` provider=`bge`); kept separate from `[embedding]` so OpenAI-only installs stay light (#2441) |
 | `[agent]` | `langgraph` | research-turn graph (§11) |
 | `[web-search]` | `digifetch`, `ddgs`, `readability-lxml`, `markdownify` | proprietary web search: searxng sidecar (httpx, base only) + ddgs fallback + digifetch fetch → readability extract enrichment (§3 `POST /v1/web_search`; #3853). The published image installs this extra. |
@@ -1653,7 +1653,7 @@ the extra explicitly. A consumer that
 only wants a parser can `pip install digisearch[ingestion]` without dragging in
 the server stack.
 
-digillm is deliberately absent from the image (DIG-1407): the deployed image
+digillm is deliberately absent from the image (REF-1407): the deployed image
 installs `[server,ingestion,azure,chroma,web-search]` and not `[embedding]`, so
 `digillm` (declared in `[embedding]`) stays out of the container. The board
 ruled the image does not need the remote embedding path, and installing
@@ -1786,7 +1786,7 @@ exactly those indexes — so an index written with bge-m3 and queried with the d
 provider gets a 384-dim vector against 1024-dim vectors and matches nothing. The list
 ships in `apps/digithings-stack-cloudflare/wrangler.toml` [vars] and reaches the
 digisearch process through the container `envVars` whitelist in
-`apps/digithings-stack-cloudflare/src/index.ts` (DIG-4657); before that the override was
+`apps/digithings-stack-cloudflare/src/index.ts` (REF-4657); before that the override was
 code with no configuration path, so the list was always empty and every index was
 queried with the default provider. Two rules keep the pairing honest: every index in
 the list must be written with bge-m3, and every index written with bge-m3 must be in
@@ -2359,7 +2359,7 @@ Live verification record (2026-09-11, #3859 Task 10 — honest not-measured + wh
 | `DIGISEARCH_CACHE_PATH` | `.digisearch_embed_cache.db` | SQLite embedding cache path |
 | `DIGISEARCH_EMBED` | `1` (on when unset) | Set `0` to skip pipeline-level embed on ingest |
 | `DIGISEARCH_EMBEDDING_PROVIDER` | _(unset)_ | `minilm` \| `openai` \| model id (`Xenova/paraphrase-multilingual-MiniLM-L12-v2`) — explicit provider or model (fails loud if unloadable) |
-| `DIGISEARCH_WORKERS_AI_INDEXES` | _(unset)_ | Comma-separated index names queried with Cloudflare Workers AI `@cf/baai/bge-m3` (1024 dims) instead of the configured default provider; every other index keeps the default. Every listed index must be **written** with bge-m3 too (the corpus-index worker writes those), or the query vector does not match the stored vectors and retrieval silently misses. The stack container forwards it from `apps/digithings-stack-cloudflare/wrangler.toml` [vars] (DIG-4657) |
+| `DIGISEARCH_WORKERS_AI_INDEXES` | _(unset)_ | Comma-separated index names queried with Cloudflare Workers AI `@cf/baai/bge-m3` (1024 dims) instead of the configured default provider; every other index keeps the default. Every listed index must be **written** with bge-m3 too (the corpus-index worker writes those), or the query vector does not match the stored vectors and retrieval silently misses. The stack container forwards it from `apps/digithings-stack-cloudflare/wrangler.toml` [vars] (REF-4657) |
 | `DIGISEARCH_BGE_M3_EMBED_URL` | _(unset)_ | Optional dedicated embed endpoint for the bge-m3 indexes above (used instead of the account-scoped Workers AI URL when **both** this and `DIGISEARCH_BGE_M3_EMBED_TOKEN` are set); a deployment that uses it must forward both into the digisearch process — the stack container's `envVars` whitelist forwards neither today |
 | `DIGISEARCH_BGE_M3_EMBED_TOKEN` | _(unset)_ | Bearer token for `DIGISEARCH_BGE_M3_EMBED_URL`; unset ⇒ the bge-m3 indexes are queried through the account-scoped Workers AI URL with the Vectorize credential (`CLOUDFLARE_API_TOKEN`), which then needs Workers AI permission |
 | `DIGISEARCH_MULTILINGUAL_MODEL_DIR` | _(unset)_ | Directory holding a pre-downloaded multilingual ONNX model (`onnx/model_quantized.onnx` + `tokenizer.json`), used instead of fetching from the HuggingFace Hub on first embed. Resolved **per provider load**, local `stat()`s only — `huggingface_hub` is never imported when it is set; unset and unreachable ⇒ `RuntimeError`. The stack image bakes it and sets `HF_HUB_OFFLINE=1` after the bake, so a missing bake fails the image build rather than the first cold start on the request path (#5045) |

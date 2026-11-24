@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * A stopped or failed turn stops every animation it started (DIG-4459).
+ * A stopped or failed turn stops every animation it started (REF-4459).
  *
  * Production wiring with a mocked stream: useChat + useAISDKRuntime +
  * DefaultChatTransport over a fetch that returns a hand-fed UI message stream.

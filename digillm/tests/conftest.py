@@ -36,12 +36,16 @@ def _isolate_egress_sink(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> Any
 
     Autouse for the whole directory, so no module opts out by forgetting to
     isolate itself: the leak is the default, and a default that has to be opted
-    out of per module is not a default. ``monkeypatch`` restores the variable
-    afterwards, and the teardown drops an observer a test registered, so neither
-    the path nor the callback escapes into the next test.
+    out of per module is not a default. Both the path and the observer go
+    through ``monkeypatch``, so teardown restores the previous values instead of
+    dropping them: ``digigraph.llm_client`` registers the fleet audit bridge as
+    the egress observer on import, and the old hard
+    ``set_egress_observer(None)`` here unregistered it for every test that ran
+    after this directory in the same process (observed as six failures in
+    ``tests/dg/test_egress_audit.py`` when a repo-wide diff ran both suites in
+    one pytest invocation).
     """
     sink = tmp_path / "egress" / "records.jsonl"
     monkeypatch.setenv(egress_record.EGRESS_LOG_PATH_ENV, str(sink))
-    egress_record.set_egress_observer(None)
+    monkeypatch.setattr(egress_record, "_egress_observer", None)
     yield
-    egress_record.set_egress_observer(None)

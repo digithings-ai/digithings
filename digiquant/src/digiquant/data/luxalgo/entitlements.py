@@ -1,6 +1,6 @@
 """Per-tool entitlement declarations for the LuxAlgo hosted family (#4779 P0, #4844).
 
-The trackers data licence was classified in DIG-1464: CC0-1.0, with
+The trackers data licence was classified in REF-1464: CC0-1.0, with
 per-family limits on congress-trades and short-volume that every note
 mentioning the licence has to carry.
 
@@ -25,7 +25,7 @@ Deliberately NOT wrapped (see scope §P0, #4844):
 * ``library_get_source_code`` — CC BY-NC-SA: no paid-product embed without a
   commercial license;
 * ``trackers_query`` — ad-hoc dump search; the CC0-1.0 dumps (limits per
-  DIG-1464) stay the source
+  REF-1464) stay the source
   of record and live queries are freshness/ad-hoc lookups only;
 * ``broker_*`` — local-only keys; broker credentials are never sent to the
   hosted MCP;
@@ -80,7 +80,7 @@ ENTITLEMENT_DESCRIPTIONS: dict[Entitlement, str] = {
 #: entitlement note is read by the model *before* the call, so a permissive
 #: sentence here is the more dangerous of the two places it could live — "CC0
 #: public records" with no limit reads as permission for congress-trades and
-#: short-volume alike, and neither one is that (DIG-1464, DIG-1472).
+#: short-volume alike, and neither one is that (REF-1464, REF-1472).
 _TRACKERS_ENTITLEMENT_NOTE = (
     "Entitlement: free (anonymous; no key needed). Trackers rows are CC0-1.0 "
     "public records — cite the primary source (provenance.sourceUrl); the "
@@ -91,8 +91,8 @@ _TRACKERS_ENTITLEMENT_NOTE = (
     "LuxAlgo; short-volume rows are FINRA's own compilation, whose Equity Data "
     "Specific Terms §2.3 cap End User use at non-commercial use at no charge, so "
     "commercial redistribution is prohibited and no vendor licence cures it "
-    "(Counsel, PROHIBITED, DIG-1521) — in service by dated business decision, "
-    "which is not a clearance. Do not present either as plain CC0. DIG-1472."
+    "(Counsel, PROHIBITED, REF-1521) — in service by dated business decision, "
+    "which is not a clearance. Do not present either as plain CC0. REF-1472."
 )
 
 #: Per-tool note overrides (#4844): the Edge Stats and Trackers families share
@@ -101,7 +101,7 @@ _TRACKERS_ENTITLEMENT_NOTE = (
 #: so the trackers note repeats the per-family limits from
 #: :data:`attribution.LUXALGO_TRACKERS_DATA_CAVEATS` — congress-trades under
 #: 5 U.S.C. 13107 and short-volume under FINRA's own terms, ruled PROHIBITED in
-#: DIG-1521 and in service by dated business decision against that advice.
+#: REF-1521 and in service by dated business decision against that advice.
 TOOL_NOTES: dict[str, str] = {
     "luxalgo_edge_symbols": (
         "Entitlement: free (anonymous; no key needed). Edge Stats content is "

@@ -1,6 +1,6 @@
 # Free-model benchmark, 12 Oct 2026
 
-- Issue: DIG-3067
+- Issue: REF-3067
 - Author: OpenCode Go consultant
 - Date: 12 Oct 2026
 

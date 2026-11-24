@@ -1,4 +1,4 @@
-"""The honest denominator (DIG-428, L1 of DIG-474; analyzer records in DIG-937).
+"""The honest denominator (REF-428, L1 of REF-474; analyzer records in REF-937).
 
 One function decides which points of a returns/PnL series count toward a sample
 size, so a rate, a chart and a guard can never disagree about N. Non-finite and
@@ -33,7 +33,7 @@ def _finite_or_none(value: Any) -> float | None:
     special-cased — the chart path casts Boolean to 1.0/0.0, so a boolean row
     has to count here too or the rate and the chart disagree about N.
 
-    (Both of these arrived with PR #5126 for DIG-843. This branch re-creates
+    (Both of these arrived with PR #5126 for REF-843. This branch re-creates
     that commit rather than stacking on it, so the pair is repeated here
     verbatim; see the note at the foot of the record test module.)
     """

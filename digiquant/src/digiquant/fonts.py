@@ -1,4 +1,4 @@
-"""The one place the client-facing tearsheet names its monospace face (DIG-2375).
+"""The one place the client-facing tearsheet names its monospace face (REF-2375).
 
 The tearsheet is generated HTML, not a Next.js app, so it has no ``next/font``
 config: it links Google Fonts and lets the browser pick the first family in the
@@ -29,7 +29,7 @@ MONO_FONT_STACK = (
 )
 
 #: Google Fonts request for the tearsheet. ``IBM Plex Sans`` stays: the sans
-#: face did not change in DIG-2375.
+#: face did not change in REF-2375.
 GOOGLE_FONTS_HREF = (
     "https://fonts.googleapis.com/css2"
     f"?family={MONO_FONT_FAMILY.replace(' ', '+')}:wght@300;400;500;600"

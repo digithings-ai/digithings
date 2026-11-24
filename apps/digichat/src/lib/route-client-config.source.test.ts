@@ -169,7 +169,7 @@ describe("the static composer provider chip", () => {
  *
  * Every app module that needs the id reads it from there: the composer chip,
  * the static surfaces, and the provider menu, which used to write the id
- * inline, twice, while the chip read the constant (DIG-4887). A copy of the
+ * inline, twice, while the chip read the constant (REF-4887). A copy of the
  * value cannot drift away from the constant if it is not written anywhere
  * else.
  *

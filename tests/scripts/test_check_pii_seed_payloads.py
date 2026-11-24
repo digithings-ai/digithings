@@ -260,7 +260,7 @@ class TestRealRepoTree:
             result.stdout,
         )
         assert findings, "the committed payload carries addresses; the guard must see them"
-        # 919 rows, 791 of them quoting an address (DIG-1210 measurement). Assert
+        # 919 rows, 791 of them quoting an address (REF-1210 measurement). Assert
         # a floor rather than the exact figure so an unrelated upstream refresh
         # does not turn this into a brittle test.
         assert sum(f.count for f in findings) > 500

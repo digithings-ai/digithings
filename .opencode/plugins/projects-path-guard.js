@@ -1,12 +1,12 @@
 /**
  * Agent-runtime path guard — default-deny reads under `projects/*`.
  *
- * DIG-1302. Compensating control approved by the CTO on DIG-785: `projects/`
+ * REF-1302. Compensating control approved by the CTO on REF-785: `projects/`
  * holds client data for every engagement, every agent runs as one unix user,
  * and the only barrier was a sentence in `AGENTS.md`. This plugin is the
  * barrier.
  *
- * Rule (Security's specification, DIG-1302):
+ * Rule (Security's specification, REF-1302):
  *   Default-deny under `projects/`. Allow exactly:
  *     1. `projects/README.md`          — tracked in git, not client data.
  *     2. `projects/<engagement-dir>/**` — the one engagement bound to this run.

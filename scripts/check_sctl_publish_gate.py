@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Guard the ``sctl publish`` gate declared in ``.sctl.yml`` (DIG-4608).
+"""Guard the ``sctl publish`` gate declared in ``.sctl.yml`` (REF-4608).
 
 ``sctl publish`` (digiforge) reads the FIRST ``test:`` line of ``.sctl.yml``,
 splits the remainder on any whitespace run and executes the result as an argv

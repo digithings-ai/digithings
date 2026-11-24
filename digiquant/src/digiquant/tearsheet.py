@@ -81,7 +81,7 @@ def create_tearsheet(
         raise ImportError("Tearsheet requires plotly. pip install digiquant[visualization]") from e
 
     # The hub already confines tearsheet_path. This check is in the function
-    # that writes, which is the check CodeQL counts (DIG-4057 batch B).
+    # that writes, which is the check CodeQL counts (REF-4057 batch B).
     out = resolve_under(Path.cwd() / "backtest_results", output_path, label="tearsheet_path")
     out.parent.mkdir(parents=True, exist_ok=True)
 

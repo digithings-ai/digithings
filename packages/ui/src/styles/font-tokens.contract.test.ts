@@ -10,7 +10,7 @@ const tokens = at("packages/ui/design/tokens.css");
 const digichatTheme = at("packages/ui/src/styles/digichat-app-theme.css");
 
 /**
- * One font loader for every surface (DIG-3000). `packages/ui/design/fonts.ts` is
+ * One font loader for every surface (REF-3000). `packages/ui/design/fonts.ts` is
  * the only file allowed to call `next/font`. Each surface config re-exports it.
  */
 const LOADER = "packages/ui/design/fonts.ts";
@@ -25,7 +25,7 @@ const SURFACES = [
 
 /**
  * digichat still loads Inter, IBM Plex and Geist Mono in its route layouts.
- * It rejoins SURFACES when [DIG-3449] applies the 14 Oct Geist Mono decision.
+ * It rejoins SURFACES when [REF-3449] applies the 14 Oct Geist Mono decision.
  * Until then the contract does not police it.
  *
  * digiquant-app still loads Inter, JetBrains Mono and Geist Mono through its own

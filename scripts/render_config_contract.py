@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the config contract (config/contract/*.yaml) into consuming artifacts.
 
-Epic DIG-2758 S1: the contract is the source of truth; these files are not.
+Epic REF-2758 S1: the contract is the source of truth; these files are not.
 Every managed region is delimited by BEGIN/END config-contract markers —
 never hand-edit inside them, edit the YAML and re-render:
 

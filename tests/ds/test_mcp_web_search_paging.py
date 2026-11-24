@@ -31,7 +31,7 @@ def _page_results(n: int) -> list[dict]:
 def _patch_exa_post(monkeypatch, results: list[dict], seen: dict) -> None:
     """Fake the digifetch seam EXA posts through, honoring ``numResults``.
 
-    EXA is not dialled directly any more (DIG-912 §5.3): ``web_exa._post`` goes
+    EXA is not dialled directly any more (REF-912 §5.3): ``web_exa._post`` goes
     through ``digifetch.HttpFetcher``, so the double has to intercept the seam's
     ``fetch`` and hand back the :class:`digifetch.FetchResult` the seam returns
     on success (status + text body), not a raw ``httpx`` response.

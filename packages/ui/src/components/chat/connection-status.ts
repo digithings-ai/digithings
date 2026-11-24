@@ -1,5 +1,5 @@
 /**
- * The pre-response status line (DIG-4459).
+ * The pre-response status line (REF-4459).
  *
  * Before the agent answers, the loading row shows the animation on its own.
  * It carries text only when the server actually told us something: a

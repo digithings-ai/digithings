@@ -658,7 +658,7 @@ def get_note(name: str, request: Request) -> Note:
 def _write_note_request(vault: Vault, req: CreateNoteRequest) -> Note:
     """Write one validated request through an already-open vault.
 
-    Art. 9 seam 1 of 2 (DIG-1081). The screen sits in this funnel, not in the
+    Art. 9 seam 1 of 2 (REF-1081). The screen sits in this funnel, not in the
     two route handlers, so a write route added later inherits it: POST
     /v1/notes and POST /v1/notes/batch both come through here. The refusal
     precedes vault.write_note, so nothing reaches disk, and it is raised as an

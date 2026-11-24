@@ -1,6 +1,6 @@
 # digithings design evolution
 
-**Status:** Historical ledger. The competitor scans, design mine, landing demos, spec HTML, and smoke page were removed (DIG-3422). Build the next design reference in digiweb (`apps/digiweb`). Do not extend this file.
+**Status:** Historical ledger. The competitor scans, design mine, landing demos, spec HTML, and smoke page were removed (REF-3422). Build the next design reference in digiweb (`apps/digiweb`). Do not extend this file.
 
 **Last updated:** 2026-07-05
 

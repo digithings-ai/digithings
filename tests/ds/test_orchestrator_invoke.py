@@ -166,7 +166,7 @@ def test_orchestrator_invoke_web_search_forwards_offset(
             content_type="application/json",
         )
 
-    # EXA posts through the shared digifetch seam (DIG-912 §5.3), not httpx
+    # EXA posts through the shared digifetch seam (REF-912 §5.3), not httpx
     # directly, so the double has to intercept digifetch.HttpFetcher.fetch.
     monkeypatch.setattr(digifetch.HttpFetcher, "fetch", fake_fetch)
     r = client.post(

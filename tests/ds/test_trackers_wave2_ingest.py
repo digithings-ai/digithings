@@ -1,6 +1,6 @@
 """Unit tests for luxalgo market-trackers-data wave-2 ingest (#4849).
 
-DIG-1175 / DIG-959 leaf 15: all five wave-2 feeds are refused in code until
+REF-1175 / REF-959 leaf 15: all five wave-2 feeds are refused in code until
 the client-side Art. 9 facts justify them, so the fetch → normalize →
 ``index_chunks`` path below is closed at every ingest entry point. What stays
 live: the pure row→payload mapper (:func:`normalize_tracker_row`), pinned
@@ -405,7 +405,7 @@ def test_normalize_requires_upstream_id(dataset: str) -> None:
 @pytest.mark.unit
 @pytest.mark.parametrize("dataset", _DATASET_IDS)
 def test_fetch_refuses_before_transport(dataset: str) -> None:
-    """DIG-1175: fetch refuses naming the dataset; transport untouched."""
+    """REF-1175: fetch refuses naming the dataset; transport untouched."""
     case = _CASES[dataset]
     fetcher = _FakeFetcher(dataset, [case["ticker_row"]])
     with pytest.raises(RefusedDatasetError, match=dataset):
@@ -417,7 +417,7 @@ def test_fetch_refuses_before_transport(dataset: str) -> None:
 @pytest.mark.unit
 @pytest.mark.parametrize("dataset", _DATASET_IDS)
 def test_ingest_wrappers_refuse_before_transport(dataset: str) -> None:
-    """DIG-1175: per-dataset wrappers refuse; nothing is written."""
+    """REF-1175: per-dataset wrappers refuse; nothing is written."""
     case: dict[str, Any] = _CASES[dataset]
     ingest: Callable[..., Any] = case["ingest"]
     fetcher = _FakeFetcher(dataset, [case["ticker_row"], case["null_row"]])
@@ -430,7 +430,7 @@ def test_ingest_wrappers_refuse_before_transport(dataset: str) -> None:
 @pytest.mark.unit
 @pytest.mark.parametrize("dataset", _DATASET_IDS)
 def test_ingest_dataset_refuses_before_transport(dataset: str) -> None:
-    """DIG-1175: the generic bulk entry point refuses; nothing is written."""
+    """REF-1175: the generic bulk entry point refuses; nothing is written."""
     case = _CASES[dataset]
     fetcher = _FakeFetcher(dataset, [case["ticker_row"], case["null_row"]])
     with pytest.raises(RefusedDatasetError, match=dataset):
@@ -442,7 +442,7 @@ def test_ingest_dataset_refuses_before_transport(dataset: str) -> None:
 @pytest.mark.unit
 @pytest.mark.parametrize("dataset", _DATASET_IDS)
 def test_refusal_takes_precedence_over_stale_manifest(dataset: str) -> None:
-    """DIG-1175: refusal fires before the freshness check, stale or not."""
+    """REF-1175: refusal fires before the freshness check, stale or not."""
     case = _CASES[dataset]
     fetcher = _FakeFetcher(dataset, [case["ticker_row"]], manifest=_stale_manifest(dataset))
     with pytest.raises(RefusedDatasetError, match=dataset):
@@ -454,7 +454,7 @@ def test_refusal_takes_precedence_over_stale_manifest(dataset: str) -> None:
 @pytest.mark.unit
 @pytest.mark.parametrize("dataset", _DATASET_IDS)
 def test_keyless_row_still_refused_at_dataset_level(dataset: str) -> None:
-    """DIG-1175: refusal is per-feed, so a keyless row never reaches counting."""
+    """REF-1175: refusal is per-feed, so a keyless row never reaches counting."""
     case = _CASES[dataset]
     fetcher = _FakeFetcher(dataset, [case["ticker_row"], {"ticker": "ORPHAN"}])
     with pytest.raises(RefusedDatasetError, match=dataset):
@@ -465,7 +465,7 @@ def test_keyless_row_still_refused_at_dataset_level(dataset: str) -> None:
 
 @pytest.mark.unit
 def test_all_five_wrappers_refuse() -> None:
-    """DIG-1175: every named wrapper is closed — no feed has a live path."""
+    """REF-1175: every named wrapper is closed — no feed has a live path."""
     for dataset in TRACKER_DATASET_ORDER:
         case = _CASES[dataset]
         fetcher = _FakeFetcher(dataset, [case["ticker_row"]])
@@ -475,15 +475,15 @@ def test_all_five_wrappers_refuse() -> None:
     assert not _stub_index.get(TRACKERS_INDEX_NAME)
 
 
-# DIG-1307: `test_congress_bulk_scans_stub_index_once` was removed here.
+# REF-1307: `test_congress_bulk_scans_stub_index_once` was removed here.
 # The congress-trades path is now refused before any fetch, so the O(n) bulk
 # key-scan it pinned is unreachable. The same perf pin stays covered by
 # `test_wave2_bulk_scans_stub_index_once` below, which drives the identical
 # `_natural_keys_in_index` memo through a dataset that is still live.
 
 
-# DIG-1175: `test_wave2_bulk_scans_stub_index_once` was removed here.
+# REF-1175: `test_wave2_bulk_scans_stub_index_once` was removed here.
 # Bulk ingest is refused before any fetch, so the O(n) key-scan it pinned is
-# unreachable — the same reasoning as the DIG-1307 removal above. If the feeds
+# unreachable — the same reasoning as the REF-1307 removal above. If the feeds
 # are ever re-opened with per-dataset Art. 9 clearance, the pin must be
 # restored alongside the entry points.

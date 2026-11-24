@@ -128,7 +128,7 @@ def _tool_error(exc: BaseException) -> str:
 def _plugin_tool_error(name: str) -> str:
     """JSON envelope for a tool whose private plugin distribution is absent.
 
-    Repo-split 1.2 (DIG-3691): the SDCA MCP tools are implemented in R1. R0
+    Repo-split 1.2 (REF-3691): the SDCA MCP tools are implemented in R1. R0
     publishes their names and descriptions and routes the call through
     ``digiquant.plugin``; without the plugin installed the tool answers this
     typed error instead of a traceback.
@@ -220,8 +220,8 @@ def _r2_is_stale(manifest_as_of: str, resolved_as_of: str) -> bool:
 # ``digiquant.data.gloomberb.agent_tools``) and are imported at the top of this
 # module under ``_build_gloomberb_client`` / ``_gloomberb_envelope_json``. The
 # builder remains the patchable seam tests use to inject a MockTransport-backed
-# client. ``GLOOMBERB_ENABLED`` defaults ON since the DIG-2752 rescope (decision
-# d4922299, which superseded the DIG-1233 opt-in); set it to 0 to stop the family.
+# client. ``GLOOMBERB_ENABLED`` defaults ON since the REF-2752 rescope (decision
+# d4922299, which superseded the REF-1233 opt-in); set it to 0 to stop the family.
 # the session cookie is never logged or echoed into tool payloads.
 
 
@@ -748,7 +748,7 @@ def create_mcp_server(
     )
     _LUXALGO_ENTITLEMENTS, _luxalgo_note = _entitlements("digiquant.data.luxalgo.entitlements")
 
-    # DIG-3907: the Gloomberb session-cookie path is retired (keyless access
+    # REF-3907: the Gloomberb session-cookie path is retired (keyless access
     # only). `session` / `preview` / `pro` tools are never advertised; `free`
     # and `venue_session` tools are untouched, and the LuxAlgo family is `free`
     # only, so the entitlement value alone selects the retired set.
@@ -803,7 +803,7 @@ def create_mcp_server(
             if enabled is not None and name not in enabled and public not in enabled:
                 return fn
             # One MCP name. ``digifetch_*`` is the internal key and the invoke
-            # redirect; it is not a second tool on this server (DIG-3313).
+            # redirect; it is not a second tool on this server (REF-3313).
             mcp.tool(name=public)(fn)
             return fn
 
@@ -1158,7 +1158,7 @@ def create_mcp_server(
 
     # ── digifetch x Gloomberb market-data reads (#4069, #4110) ──────────────
     # 33 enrichment tools over api.gloom.sh (plus a Yahoo-backed earnings
-    # calendar). On by default since the DIG-2752 rescope;
+    # calendar). On by default since the REF-2752 rescope;
     # GLOOMBERB_ENABLED=0 stops the family. Anonymous unless
     # GLOOMBERB_SESSION_COOKIE is set for holders / analyst / corporate-actions
     # / research-search / transcripts / statements / tweets / short-interest /
@@ -1501,8 +1501,8 @@ def create_mcp_server(
 
         REFUSED and never registered on any scope (5 U.S.C. 13107(c)(1)(B) — a
         House/Senate disclosure report is not ours to obtain or use for a
-        commercial purpose; DIG-1057, Counsel's ruling on the inert feed
-        DIG-1029). The upstream is live — `GET /cloud/congress/house` answers
+        commercial purpose; REF-1057, Counsel's ruling on the inert feed
+        REF-1029). The upstream is live — `GET /cloud/congress/house` answers
         200 with parsed house-clerk rows — which is why this is refused rather
         than left inert. The client call is retained only so the route can be
         restored if Counsel clears it; see :mod:`digiquant.tool_refusals`.
@@ -3151,7 +3151,7 @@ def create_mcp_server(
         `dataset` selects one dataset's full field roster. The dumps are the
         source of record. Two families carry a limit the CC0 grant cannot
         supply: congress-trades (5 U.S.C. 13107(c)(1)(B) restricts commercial
-        use) and short-volume (unresolved upstream FINRA terms) — DIG-1464.
+        use) and short-volume (unresolved upstream FINRA terms) — REF-1464.
         """
         from digiquant.data.luxalgo.models import TrackersDatasetsInput
 
@@ -3274,7 +3274,7 @@ def create_mcp_server(
                 load_cached,
             )
 
-            # Repo-split 1.2 (DIG-3691): power-law fitter resolves through the
+            # Repo-split 1.2 (REF-3691): power-law fitter resolves through the
             # plugin hook first; in-tree implementation is the fallback while
             # R1 still lives in this repo.
             try:
@@ -3732,7 +3732,7 @@ def create_mcp_server(
             return json.dumps({"ok": False, "error": str(exc)})
         return json.dumps({"ok": True, "data": summary.model_dump(mode="json")}, indent=2)
 
-    # Repo-split 1.2 (DIG-3691): SDCA MCP tools register through the
+    # Repo-split 1.2 (REF-3691): SDCA MCP tools register through the
     # ``digiquant.mcp_tools`` entry-point group. Fail-closed (warn-and-skip).
     try:
         from digiquant import plugin as _plugin

@@ -1,4 +1,4 @@
-"""DIG-284 leaf 284.1 — the MCP tool-allowlist contract across the HTTP boundary.
+"""REF-284 leaf 284.1 — the MCP tool-allowlist contract across the HTTP boundary.
 
 The BFF owns the operator allowlist: ``allowedTools`` (full remote names, exact
 match, deny-by-default) and ``mutatingTools`` (the subset that changes state)
@@ -308,7 +308,7 @@ def test_openai_tools_for_servers_never_leaks_the_raw_name(monkeypatch):
 
 
 # =====================================================================
-# DIG-284 leaf 284.3 — the brake: deny-by-default intersection.
+# REF-284 leaf 284.3 — the brake: deny-by-default intersection.
 # =====================================================================
 #
 # 284.1 carried the contract. 284.3 is where it bites: of everything a remote MCP

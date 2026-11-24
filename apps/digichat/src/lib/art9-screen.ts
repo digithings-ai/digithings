@@ -1,5 +1,5 @@
 /**
- * Art. 9 transcript screening hop for the conversation write path (DIG-1178 leaf 12d).
+ * Art. 9 transcript screening hop for the conversation write path (REF-1178 leaf 12d).
  *
  * The `PUT /api/conversations/[id]` handler calls {@link screenConversationWrite}
  * after the request body is parsed and validated and before any database handle

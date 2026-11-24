@@ -1,4 +1,4 @@
-"""Unit tests for the DIG-4809 github app token rule in .gitleaks.toml.
+"""Unit tests for the REF-4809 github app token rule in .gitleaks.toml.
 
 Why these tests exist
 ---------------------

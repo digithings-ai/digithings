@@ -1,4 +1,4 @@
-"""The `dt` CLI's contract-error path (DIG-4911).
+"""The `dt` CLI's contract-error path (REF-4911).
 
 `scripts/dt` reads the local stack's contract files. A contract file that is
 neither readable YAML nor JSON is a file the operator has to fix, so the CLI

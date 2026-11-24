@@ -534,7 +534,7 @@ describe("toDigiChatActivity", () => {
   });
 });
 
-// The DIG-100 no-invent guard, BFF half (leaf 2a).
+// The REF-100 no-invent guard, BFF half (leaf 2a).
 //
 // The projector has exactly one lever for "a search ran and found nothing":
 // a tool_result with count === 0, which the shared UI renders as the literal

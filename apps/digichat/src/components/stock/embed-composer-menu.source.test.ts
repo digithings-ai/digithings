@@ -18,7 +18,7 @@ const houseBackendImport =
  * The view-level wording has one home: `@digithings-ai/ui/digichat-ui`. A second,
  * private copy inside this component is exactly what let the #6034 rename
  * (compact/detailed -> quiet/verbose) leave the /view page without a
- * description (DIG-4665).
+ * description (REF-4665).
  *
  * The behaviour test cannot see a private copy come back: a private copy
  * that carries the right words renders the right words. So the source is
@@ -49,7 +49,7 @@ describe("EmbedComposerMenu view labels", () => {
  * own-key ones. It used to write the id inline, twice - as the row id and as
  * the row label - while the composer chip read it from the constant, so the
  * two named the same backend from two places of their own and could drift
- * apart (DIG-4887).
+ * apart (REF-4887).
  *
  * The behaviour test cannot see a private copy come back: a copy that
  * carries today's id renders today's id, so the picker test cannot tell a

@@ -1,4 +1,4 @@
-"""Retention for the file-backed (sqlite) LangGraph checkpointer (DIG-2896).
+"""Retention for the file-backed (sqlite) LangGraph checkpointer (REF-2896).
 
 A port of ``public.prune_langgraph_checkpoints`` from
 ``digiquant/supabase/migrations/061_checkpointer_retention.sql`` to the two tables

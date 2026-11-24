@@ -97,7 +97,7 @@ The format is one canonical JSON record per verdict, as plan P1-7 asks. The lega
   "schema": "digithings.verdict/v1",
   "repo": "digithings-ai/digithings",
   "change": "forgejo:digithings#123",
-  "work_item": "DIG-1234",
+  "work_item": "REF-1234",
   "head": "<40-hex sha>",
   "range": ["<sha>", "<sha>"],
   "verdict": "approve",
@@ -149,7 +149,7 @@ local-ci (batch head): <status url>
 
 | # | work item | change | commits (oldest → newest) | author platform | verdict | reviewer platform/session | local-ci | Docker smoke | Human Gate |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | DIG-1234 | forgejo:digithings#123 | `abc123…` `def456…` | claude | approve @def456… <forgejo verdict url> `sha256:…` | cursor / s-9f2… | ✅ <url> | ✅ <run id> | no |
+| 1 | REF-1234 | forgejo:digithings#123 | `abc123…` `def456…` | claude | approve @def456… <forgejo verdict url> `sha256:…` | cursor / s-9f2… | ✅ <url> | ✅ <run id> | no |
 
 ## Manifest
 

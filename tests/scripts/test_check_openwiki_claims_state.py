@@ -1,4 +1,4 @@
-"""Unit tests for scripts/check_openwiki_claims_state.py (DIG-4382).
+"""Unit tests for scripts/check_openwiki_claims_state.py (REF-4382).
 
 The checker exists because a hand-added wiki page can land with a claim sidecar
 that has no ``pageVersion`` and no ``openwiki/.page-manifest.json`` entry. That
@@ -26,7 +26,7 @@ SCRIPT = REPO_ROOT / "scripts" / "check_openwiki_claims_state.py"
 
 VERSION = "sha256:" + "a" * 64
 CLAIMS = [{"id": "claim_test", "statement": "s", "evidence": [{"resource": "r", "version": "v"}]}]
-VERIFICATION = {"by": "DIG-0000", "at": "2026-01-01T00:00:00.000Z"}
+VERIFICATION = {"by": "REF-0000", "at": "2026-01-01T00:00:00.000Z"}
 
 
 def _load() -> Any:

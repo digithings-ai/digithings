@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vendor-content CI gate (DIG-2583, lane S of DIG-1415).
+"""Vendor-content CI gate (REF-2583, lane S of REF-1415).
 
 Every ref of this repository is fetchable, so content cannot be unpublished by
 reviewing it out of the tree later: a gate that only triggers on "is merged"
@@ -12,7 +12,7 @@ Two rule classes, deliberately different in strictness:
 to acquire a vendor credential. These fail on **any** hit. There is no
 baseline and no grandfathering: Security's rule 3 is that "a redaction is not
 an amendment", so leaving the recipe in place and marking it as removed is
-itself the violation. ``M6`` is the shape Security named as the DIG-1434
+itself the violation. ``M6`` is the shape Security named as the REF-1434
 regression fixture — a redaction marker followed by its own removed content.
 
 **Vendor-identifier rules (V*)** — the identifier surface of a vendor: our own
@@ -27,7 +27,7 @@ was decided, so removing a keep is a visible diff rather than a silent
 grandfather. Two sections:
 
 ``approved``
-    Security + Counsel recorded their exception (DIG-1418 rule 2: the
+    Security + Counsel recorded their exception (REF-1418 rule 2: the
     ``PRIMEMARKET_*`` env names and the desk login URL stay). Covered hits are
     reported as allowlisted and do not fail. This is the only section that means
     "somebody decided to keep this".
@@ -36,7 +36,7 @@ grandfather. Two sections:
     Content this gate surfaces that **nobody has approved**, in two kinds:
 
     - a **known method-shaped violation** being removed by another ticket's PR
-      (DIG-1434, PR #5157), and
+      (REF-1434, PR #5157), and
     - a **vendor identifier added to develop since the merge base** that Security
       has not yet ruled on.
 
@@ -49,7 +49,7 @@ grandfather. Two sections:
     diff.
 
     An ``approved`` entry naming a method rule is a hard error: method-shaped
-    content is never approvable, it is removed (DIG-1418 rule 3).
+    content is never approvable, it is removed (REF-1418 rule 3).
 
 No ``nolint``, no inline suppression, no skip-if-green. The only paths not
 scanned are this script, its allowlist and its baseline test — the rule tables
@@ -128,7 +128,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         id="M1",
         name="storage-slot-access",
-        why="reads a named slot out of the browser's storage; Security DIG-1418 rule 2 rules this shape out",
+        why="reads a named slot out of the browser's storage; Security REF-1418 rule 2 rules this shape out",
         cls="method",
         pattern=re.compile(
             r"(?:local|session)Storage\s*[.[]|document\s*\.\s*cookie"
@@ -186,9 +186,9 @@ RULES: tuple[Rule, ...] = (
         id="M6",
         name="redaction-marker-then-removed-content",
         why=(
-            "DIG-1434 fixture: a marker saying the step was removed, with the step "
+            "REF-1434 fixture: a marker saying the step was removed, with the step "
             "still present within REDACTION_WINDOW lines of it. Proximity is the "
-            "whole rule: a marker on its own IS the shape Security DIG-1418 rule 3 "
+            "whole rule: a marker on its own IS the shape Security REF-1418 rule 3 "
             "prescribes ('mechanism named, key and steps absent'), so M6 must not "
             "fire on one — see _redaction_markers"
         ),
@@ -216,7 +216,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         id="V1",
         name="vendor-session-env-names",
-        why="our own env names for a vendor session; Security DIG-1418 rule 2 keeps them, so they need an approver",
+        why="our own env names for a vendor session; Security REF-1418 rule 2 keeps them, so they need an approver",
         cls="vendor",
         pattern=re.compile(r"\bPRIMEMARKET_[A-Z][A-Z0-9_]*\b|\bPMT_[A-Z][A-Z0-9_]{2,}\b"),
         ere=r"PRIMEMARKET_[A-Z][A-Z0-9_]*|PMT_[A-Z][A-Z0-9_]{2,}",
@@ -224,7 +224,7 @@ RULES: tuple[Rule, ...] = (
     Rule(
         id="V2",
         name="vendor-public-endpoint",
-        why="the vendor's web surface; kept for provenance (DIG-1418 rule 2) but only with an approver",
+        why="the vendor's web surface; kept for provenance (REF-1418 rule 2) but only with an approver",
         cls="vendor",
         pattern=re.compile(_VENDOR_HOSTS, re.IGNORECASE),
         ere=_VENDOR_HOSTS.replace("[.]", r"\."),
@@ -269,7 +269,7 @@ VENDOR_RULES = tuple(r for r in RULES if r.cls == "vendor")
 # --------------------------------------------------------------------------
 
 #: Finding statuses that a pending allowlist entry can produce. Neither is
-#: blocking unless ``--enforce-pending`` is passed (board, 2026-10-09, DIG-2583).
+#: blocking unless ``--enforce-pending`` is passed (board, 2026-10-09, REF-2583).
 #:
 #: ``pending``       — a pending entry covers the hit and its recorded text is
 #:                    still there. Report-only, decision still owed.
@@ -309,7 +309,7 @@ class Allowlist:
         Scope is **rule + path**. The ``match`` needle is *evidence*, not a
         condition of suppression.
 
-        Why (board, 2026-10-09, DIG-2583): a pending entry records content nobody
+        Why (board, 2026-10-09, REF-2583): a pending entry records content nobody
         has ruled on yet, so it is report-only until Security rules. Scoping the
         suppression to a literal substring of the matched text meant that a
         cosmetic reword by an unrelated PR — ``localStorage['pmt_auth_token']``
@@ -378,7 +378,7 @@ def load_allowlist(path: Path) -> Allowlist:
         if entry["rule"] in {r.id for r in METHOD_RULES} and entry in data["approved"]:
             raise ValueError(
                 f"allowlist 'approved' names method rule {entry['rule']!r}: "
-                "method-shaped content is never approvable, it is removed (DIG-1418 rule 3)"
+                "method-shaped content is never approvable, it is removed (REF-1418 rule 3)"
             )
     return Allowlist(data["approved"], data["pending"])
 
@@ -452,7 +452,7 @@ def missing_objects(rev: str) -> list[str]:
     A partial clone (``--filter=blob:none``) has every commit and tree but no
     blobs. ``git grep`` treats each of those as a promisor fetch, so one scan
     becomes tens of thousands of round-trips - the 600 s gate timeout this
-    leaf exists to fix (DIG-5344). ``--missing=print`` lists them without
+    leaf exists to fix (REF-5344). ``--missing=print`` lists them without
     touching the network or the working tree.
     """
     proc = subprocess.run(
@@ -583,7 +583,7 @@ def scan(base: str, allowlist: Allowlist) -> tuple[list[Finding], list[str]]:
     # Read each tracked file once and cache it: the scan loop and the retirement
     # pass both need the contents, and re-reading (or re-fetching blobs in a
     # partial clone) per consumer is what made this gate slow enough to time
-    # out on CI (DIG-5344).
+    # out on CI (REF-5344).
     file_cache: dict[str, str | None] = {rel: read_text(rel) for rel in files}
 
     for rel in files:
@@ -697,11 +697,11 @@ def _drop_unwitnessed_markers(
 ) -> dict[str, tuple[int, str]]:
     """Keep an M6 marker only when the content it claims to have removed is there.
 
-    Security DIG-1418 rule 3 prescribes the compliant shape as *mechanism named,
+    Security REF-1418 rule 3 prescribes the compliant shape as *mechanism named,
     key and steps absent* — a sentence saying the acquisition procedure is not
     published, with nothing to execute. PR #5157 writes exactly that, so a gate
     that fired on the marker alone would fail the approved redaction. M6 is the
-    DIG-1434 fixture instead: the marker AND the step it claims to be gone, in
+    REF-1434 fixture instead: the marker AND the step it claims to be gone, in
     the same window. So M6 survives only next to another method hit.
     """
     if "M6" not in method_hits:
@@ -829,7 +829,7 @@ def report(
     )
     if (pending or drift) and not enforce_pending:
         print(
-            "  pending entries are REPORT-ONLY (board, 2026-10-09, DIG-2583): they do not fail"
+            "  pending entries are REPORT-ONLY (board, 2026-10-09, REF-2583): they do not fail"
         )
         print(
             "  this check and do not block the PR. --enforce-pending makes every one of them fail."
@@ -866,7 +866,7 @@ def main(argv: list[str] | None = None) -> int:
         "--enforce-pending",
         action="store_true",
         help="treat pending allowlist findings as failures (off by default: board "
-        "decision 2026-10-09, DIG-2583 — pending entries are report-only until "
+        "decision 2026-10-09, REF-2583 — pending entries are report-only until "
         "Security rules on them, so they must not block the weekend push)",
     )
     args = parser.parse_args(argv)

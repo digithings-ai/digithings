@@ -16,8 +16,8 @@
  * Without error handling around that hop the close escapes the fetch handler
  * and the caller gets a hard failure it cannot act on. Measured in production:
  * 10 failed requests inside five minutes on digiquant-runner (run-watch
- * DIG-4529, 2026-10-20), and 4 error rows inside two hours on a project
- * runner (run-watch DIG-4753, 2026-10-20). The same platform message appeared on
+ * REF-4529, 2026-10-20), and 4 error rows inside two hours on a project
+ * runner (run-watch REF-4753, 2026-10-20). The same platform message appeared on
  * digithings-stack in the same window: a platform-side recycle wave across the
  * Workers that hold a container Durable Object.
  *
@@ -41,7 +41,7 @@
  * date in the log, and the value itself carries no type, no stack and no
  * message to classify. It is treated as a retryable failure of the instance
  * and the typed retryable error is raised at once, so the Worker answers
- * 503 + Retry-After instead of the value escaping (run-watch DIG-4928).
+ * 503 + Retry-After instead of the value escaping (run-watch REF-4928).
  *
  * That failure is not retried, unlike an eviction. An eviction is safe to
  * replay: the platform closed the instance before the request was delivered.
@@ -119,7 +119,7 @@ const RELATIVE_TARGET_IN_TEXT = /(^|\s)(\/[^\s]*[?#][^\s]*)/g;
  *
  * A hop can reject with a value that is not an Error, and one of the shapes
  * measured in production is the request line of the request that failed, with
- * the embed token in its query string (run-watch DIG-4928, 2026-10-21: 16
+ * the embed token in its query string (run-watch REF-4928, 2026-10-21: 16
  * error rows on digithings-digichat whose message was the raw value). The
  * description of a value goes into the log, so the query string is removed
  * before the text is written: the log store is not the place for a token.
@@ -171,7 +171,7 @@ function describeValue(value: unknown): string {
  * A value that is not an Error and not a string gets a description instead of
  * an empty string: the platform renders such a rejection as the value itself,
  * so a thrown Date leaves a bare date in the log, and an empty string would
- * leave nothing at all (run-watch DIG-4928).
+ * leave nothing at all (run-watch REF-4928).
  *
  * Only an Error is read for its `message`. A plain object that happens to
  * carry a `message` property is described, not believed, so an object can
@@ -246,7 +246,7 @@ export function isDurableObjectGone(error: unknown): boolean {
  * that is only `String(value)`. It cannot be classified by its text, so it is
  * not read as an eviction — but it is also not a failure the caller can act
  * on, and passing it on unchanged is exactly what let it escape as an
- * uncaught exception (run-watch DIG-4928).
+ * uncaught exception (run-watch REF-4928).
  */
 export function isNonErrorRejection(error: unknown): boolean {
   try {

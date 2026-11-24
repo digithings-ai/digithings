@@ -1,5 +1,5 @@
 /**
- * Deterministic stand-in for the digivoice backend (DIG-2698, ADR D7).
+ * Deterministic stand-in for the digivoice backend (REF-2698, ADR D7).
  *
  * digivoice reads through a local CLI rather than HTTP, so the deterministic
  * backend is the fixture CLI in `src/fixture-cli.ts`. This module resolves its

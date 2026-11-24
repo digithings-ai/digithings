@@ -1,5 +1,5 @@
 /**
- * Tests for the Art. 9 transcript screening hop (DIG-1178 leaf 12d).
+ * Tests for the Art. 9 transcript screening hop (REF-1178 leaf 12d).
  *
  * Fail-closed on every path: only a `200` carrying `decision == "allow"`
  * permits the write. Policy refusal (including `mask`), hop failures,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Publish gate for `sctl publish` (DIG-4608).
+# Publish gate for `sctl publish` (REF-4608).
 #
 # `sctl publish` executes the command declared in `.sctl.yml` with the
 # repository root as the working directory and WITHOUT a shell, so the

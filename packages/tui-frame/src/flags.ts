@@ -1,5 +1,5 @@
 /**
- * The exporter command line, shared by both TUI clients (DIG-2698).
+ * The exporter command line, shared by both TUI clients (REF-2698).
  *
  * Every exporter takes flags of the same shape (`--flag value` or
  * `--flag=value`) and refuses everything else: an unknown flag or a stray word

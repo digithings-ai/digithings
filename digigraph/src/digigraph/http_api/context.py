@@ -94,7 +94,7 @@ def _mcp_tool_names(raw: Any) -> list[str] | None:
 def _tenant_skills(
     tenant_slug: str | None, corpus_map: dict[str, Any]
 ) -> tuple[str | None, list[str]]:
-    """``(pack, ids)`` for one tenant's skill documents (DIG-2637).
+    """``(pack, ids)`` for one tenant's skill documents (REF-2637).
 
     The pack is the tenant's own directory under ``skill_library/`` and the ids
     are what its corpus-map entry allows. Never "all": an unmapped, empty or
@@ -136,7 +136,7 @@ def _digi_fields_from_request(http_request: Request) -> dict[str, Any]:
     if auth is not None:
         if auth.key_prefix:
             updates["digi_trace_key_prefix"] = auth.key_prefix
-        # Only a signed tenant claim names the tenant (#2303, DIG-3585). The
+        # Only a signed tenant claim names the tenant (#2303, REF-3585). The
         # middleware no longer fills tenant_slug from a header; the flag check
         # keeps that true for a context built any other way.
         if auth.tenant_slug and getattr(auth, "tenant_slug_verified", False):
@@ -179,7 +179,7 @@ def _digi_fields_from_request(http_request: Request) -> dict[str, Any]:
     updates["web_search_domains"] = corpus.web_search_domains
     updates["web_search_site"] = corpus.web_search_site
     updates["web_search_page_corpus"] = corpus.web_search_page_corpus
-    # Same rule again: a tenant's skill documents are tenant content (DIG-2637).
+    # Same rule again: a tenant's skill documents are tenant content (REF-2637).
     # Both keys are written unconditionally, so a client body value cannot select
     # a pack and a prior turn's set cannot survive: unmapped / unauthenticated
     # means no pack and no ids, and `context.has_skills` stays false.
@@ -235,7 +235,7 @@ def _digi_fields_from_request(http_request: Request) -> dict[str, Any]:
             token=s.get("token") or None,
             auth_header=s.get("authHeader") or None,
             setup=_mcp_setup(s.get("setup")),
-            # Operator allowlists (DIG-284). Field by field like everything else
+            # Operator allowlists (REF-284). Field by field like everything else
             # above, because that is how `setup` was silently dropped once: a
             # header key the rebuild does not name never reaches the model.
             allowed_tools=_mcp_tool_names(s.get("allowedTools")),

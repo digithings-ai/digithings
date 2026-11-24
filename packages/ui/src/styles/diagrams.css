@@ -1635,7 +1635,7 @@
 }
 
 /* ════════════════════════════════════════════════════════════════════════════
- * Pipeline flow — DIG-3312.
+ * Pipeline flow — REF-3312.
  *
  * Replaces the terminal schematic inside the agent-orchestration cards. No
  * legend, no notes column, no receipt: the shape of the chain (how many

@@ -3,7 +3,7 @@
 Why this module exists
 ----------------------
 The platform's end-user identity is moving off Supabase Auth to Cloudflare
-Access (the maintainer, 2026-10-11, answering DIG-2900): Google, GitHub and X sign-in
+Access (the maintainer, 2026-10-11, answering REF-2900): Google, GitHub and X sign-in
 are served by Cloudflare, and we do not hold a password for any caller. So
 nothing here accepts a credential. :func:`identity_from_claims` takes the
 **claims of an already-verified** Access JWT and normalises them into an
@@ -30,8 +30,8 @@ Scope, deliberately narrow
 This module holds no workspace model and no Supabase coupling, so it cannot
 disagree with either the tenancy schema (``digiquant.dashboard.tenancy``) or a
 future D1 one. *Where* binding rows live is not decided here: the store is a
-:class:`WorkspaceBindingStore` Protocol, and the D1 schema (DIG-2891) and the
-cutover (DIG-2902 / DIG-2903) own that choice. Bindings are keyed on
+:class:`WorkspaceBindingStore` Protocol, and the D1 schema (REF-2891) and the
+cutover (REF-2902 / REF-2903) own that choice. Bindings are keyed on
 ``subject``, not ``email``: an Access subject is stable per IdP account while
 an email address can change or be reused.
 """
@@ -138,7 +138,7 @@ class WorkspaceBindingStore(Protocol):
     """Where a caller's workspace binding lives.
 
     Implemented by the tenancy store in use (Supabase during the rollback
-    window, D1 after DIG-2891). Deliberately untyped on the row: the workspace
+    window, D1 after REF-2891). Deliberately untyped on the row: the workspace
     model belongs to ``digiquant.dashboard.tenancy``, not here.
     """
 

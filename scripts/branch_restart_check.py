@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Refuse a new branch that rebuilds work already in flight on another branch.
 
-DIG-1589, implementing the control designed in
+REF-1589, implementing the control designed in
 ``docs/ops/2026-10-06-d8c5-restart-root-cause.md`` § 7. The finding was that
 branch-hygiene policy § 6.4 ("abandon the existing branch with a written reason
 rather than forking again") had no lookup and no gate, so it shipped as a

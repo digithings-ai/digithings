@@ -248,7 +248,7 @@ describe("EmbedComposerMenu exclusive pickers", () => {
     // Every level carries the shared wording in its own column on the right
     // of the row. A level with no wording renders a blank column, which is
     // what the quiet and verbose rows did while the menu kept its own
-    // retired label map (DIG-4665). The wording comes from the shared map,
+    // retired label map (REF-4665). The wording comes from the shared map,
     // so this test walks the app's own ids: a rename cannot leave a row
     // unlabelled. The description must land in the description column and
     // not in the label, so the assertion reads the row's child cells

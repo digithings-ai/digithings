@@ -15,8 +15,8 @@ omission:
 * :mod:`digiquant.server` — ``v1_orchestrator_invoke`` answers a typed
   ``tool_refused`` refusal instead of dispatching.
 
-**Why this exists for congressional trades** (DIG-1057; Counsel's ruling on the
-inert feed is DIG-1029, and on the live surface DIG-1251). The reports at issue
+**Why this exists for congressional trades** (REF-1057; Counsel's ruling on the
+inert feed is REF-1029, and on the live surface REF-1251). The reports at issue
 are the periodic transaction reports filed under 5 U.S.C. 13105(l), which are
 therefore "reports" for the purposes of 5 U.S.C. 13107(c). The clauses relied on
 are 5 U.S.C. 13107(a), 13107(b)(2)(C), 13107(c)(1)(B) and 13107(c)(2):
@@ -35,14 +35,14 @@ regardless of who asks, until Counsel clears it in writing. An earlier version o
 this note described (c)(1)(B) as a bar on all non-media purposes, which
 overstated the statute: the carve-out attaches to the commercial-purpose limb
 only, not to every purpose. Our outcome is unchanged; the statement of law is not
-(DIG-1479).
+(REF-1479).
 
-**Scope of this refusal, and the LuxAlgo trackers exception (DIG-1472).** This
+**Scope of this refusal, and the LuxAlgo trackers exception (REF-1472).** This
 refusal is keyed on *tool names*, so it refuses the ``digifetch_congress_trades``
 tool surface specifically — not the congressional-trades data class as a whole.
 The LuxAlgo ``market-trackers-data`` ``congress-trades`` dataset carries the same
 data class as the rows Counsel classified under 13105(l)/13107(c). Counsel
-confirmed the classification and advised refusal (DIG-1472, CONFIRMED). The
+confirmed the classification and advised refusal (REF-1472, CONFIRMED). The
 business owner (the maintainer) decided on **2026-10-06** to keep that dataset in service
 anyway, accepting the 13107(c)(2) exposure. That is a business decision against
 Counsel's advice, not a legal clearance, and it is recorded here and in
@@ -58,7 +58,7 @@ it has no allow / negate / un-refuse syntax, so the effective rule is:
 
     refused = REFUSED_TOOLS | env_denied_tools(DIGIQUANT_REFUSED_TOOLS)
 
-Counsel approved this shape on four conditions (DIG-1251, Q5), and conditions 1
+Counsel approved this shape on four conditions (REF-1251, Q5), and conditions 1
 and 2 are structural facts about this module rather than promises in a
 comment:
 
@@ -102,7 +102,7 @@ from typing import Final
 REFUSED_TOOLS: Final[frozenset[str]] = frozenset(
     {
         # 5 U.S.C. 13107(c)(1)(B) — House/Senate STOCK Act disclosure reports are
-        # not ours to obtain or use for a commercial purpose (DIG-1057).
+        # not ours to obtain or use for a commercial purpose (REF-1057).
         "digifetch_congress_trades",
     }
 )

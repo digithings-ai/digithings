@@ -19,7 +19,7 @@ describe("backendLabel (#4597)", () => {
     expect(backendLabel("  " as BYOKProvider)).toBe(HOUSE_BACKEND_ID);
   });
 
-  // DIG-4879. A Foundry tenant is answered by its own agent, not by the
+  // REF-4879. A Foundry tenant is answered by its own agent, not by the
   // house model provider: naming the house backend there would be a lie
   // (ARCHITECTURE.md, "The composer provider chip names the backend that
   // serves the chat"). This branch arrived with #6073 and no test read it,

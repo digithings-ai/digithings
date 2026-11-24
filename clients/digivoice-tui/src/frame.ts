@@ -1,5 +1,5 @@
 /**
- * Recorded-frame helpers for the digivoice terminal client (DIG-2698).
+ * Recorded-frame helpers for the digivoice terminal client (REF-2698).
  *
  * ADR D7: TUI previews are not live sockets in 1.0. Each TUI exports recorded
  * frames with OpenTUI `captureCharFrame()`, and the dashboard renders them as

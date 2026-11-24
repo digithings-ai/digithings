@@ -1,4 +1,4 @@
-// Shared flat-config building blocks for every digithings Next.js app (DIG-3396).
+// Shared flat-config building blocks for every digithings Next.js app (REF-3396).
 //
 // Flat config resolves from the working directory, so each app keeps its own
 // thin `eslint.config.mjs` — but those files only call the helpers below and
@@ -24,7 +24,7 @@ export const nextBuildIgnores = [".next/**", ".next-*/**", "out/**", "build/**",
 // `typescript: false` exists for one app only (dashboard predates the TS
 // preset); new apps use the default. Do not flip dashboard to `true` in a
 // config refactor — that enables new rules and belongs in its own PR.
-// Repo-split boundary (DIG-3695): apps import shared code only through
+// Repo-split boundary (REF-3695): apps import shared code only through
 // package exports — never by relative path into `packages/*/src`,
 // `clients/*`, or a sibling app. Relative imports inside the app itself
 // (`@/…`, `./…`) are unaffected.
@@ -42,17 +42,17 @@ const packageBoundaryRules = {
             "../../../../packages/*/src",
             "../../../../packages/*/src/**",
           ],
-          message: "Import via the package exports instead (e.g. `@digithings-ai/ui/chat/stock`), not `packages/*/src` — see DIG-3695.",
+          message: "Import via the package exports instead (e.g. `@digithings-ai/ui/chat/stock`), not `packages/*/src` — see REF-3695.",
         },
         {
           group: ["../../../clients/*", "../../../../clients/*", "../../../../../clients/*"],
-          message: "Import via the package exports instead (e.g. `digiquant-tui/catalog`), not a relative `clients/*` path — see DIG-3695.",
+          message: "Import via the package exports instead (e.g. `digiquant-tui/catalog`), not a relative `clients/*` path — see REF-3695.",
         },
         {
           // Code only: config JSON reads (e.g. digichat-deploy-models.json, deliberately
           // owned by digichat per #5029 with fail-closed consumers) stay where they are.
           group: ["../../dashboard/src/**", "../../../dashboard/src/**", "../../digithings-web/src/**", "../../../digithings-web/src/**", "../../digichat/src/**", "../../../digichat/src/**"],
-          message: "Sibling-app imports are not allowed: move the shared module into a package and import it via exports — see DIG-3695.",
+          message: "Sibling-app imports are not allowed: move the shared module into a package and import it via exports — see REF-3695.",
         },
       ],
     },

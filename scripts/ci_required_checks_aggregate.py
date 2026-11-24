@@ -6,7 +6,7 @@ Every job in ``ci.yml`` blocks on ``failure`` / ``cancelled``. The former
 skills are the sole quality gate.
 
 ``skipped`` is tolerated everywhere *except* on the lanes in
-``ALWAYS_EVALUATED_ON_PUSH`` (DIG-2305). Tolerating it is why this aggregator exists —
+``ALWAYS_EVALUATED_ON_PUSH`` (REF-2305). Tolerating it is why this aggregator exists —
 no path-gated job can be named in develop's branch protection, so a PR that misses a lane
 reports no status for that lane's name at all and GitHub would block forever. But the same
 tolerance let a lane that *never runs on develop at all* pass: on develop head `e45b12e7`,
@@ -48,7 +48,7 @@ def classify_needs(
     Advisory jobs are reported separately so the aggregator can warn without
     failing the merge gate.
 
-    ``require_evaluated`` is the push-only tightening from DIG-2305: a job in
+    ``require_evaluated`` is the push-only tightening from REF-2305: a job in
     ``always_evaluated`` that reported ``skipped`` is a blocking failure there,
     because a lane that did not run did not gate anything. It stays tolerated on
     ``pull_request``, where a doc-only PR legitimately skips it.

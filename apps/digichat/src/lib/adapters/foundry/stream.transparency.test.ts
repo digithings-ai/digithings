@@ -3,10 +3,10 @@ import { describe, expect, it } from "vitest";
 import { extractToolInvocationFailure, mapFoundryEvent, sanitizeUpstreamMessage } from "./stream";
 
 /**
- * DIG-4459 chat transparency: the backend's own words reach the chat. Kept in
+ * REF-4459 chat transparency: the backend's own words reach the chat. Kept in
  * its own file so it does not collide with the capacity-retry suite (#6110).
  */
-describe("foundry error pass-through (DIG-4459)", () => {
+describe("foundry error pass-through (REF-4459)", () => {
   it("carries a failed mcp_call's error as the tool result", () => {
     expect(
       mapFoundryEvent({

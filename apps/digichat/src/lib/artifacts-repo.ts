@@ -6,7 +6,7 @@
  * artifact can never be read through a conversation the caller does not own.
  *
  * The table carries `ON DELETE CASCADE` from `conversations`, which is the
- * expiry rule from the decision on DIG-2638 - ending a session removes its
+ * expiry rule from the decision on REF-2638 - ending a session removes its
  * artifacts. The *link* is session-scoped on top of that, in
  * `session-links.ts`; this module only stores state.
  */

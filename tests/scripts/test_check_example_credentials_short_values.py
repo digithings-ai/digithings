@@ -1,4 +1,4 @@
-"""DIG-43: the credential guard's length floor hides short API keys.
+"""REF-43: the credential guard's length floor hides short API keys.
 
 ``scripts/check_example_credentials.py`` gates a value on **length** twice, and
 both gates sit above the length of real keys:
@@ -11,7 +11,7 @@ both gates sit above the length of real keys:
 So a value of 16 to 19 opaque characters clears gate 1 and then fails every
 pattern in gate 2, and a value of 12 to 15 characters never reaches gate 2 at
 all. Both are reported clean. Measured on ``09a05de4a``
-(``origin/feat/50-credential-guard-shape``, with the DIG-50 placeholder fix
+(``origin/feat/50-credential-guard-shape``, with the REF-50 placeholder fix
 merged), all four probes in ``SHORT_CREDENTIALS`` returned
 ``looks_cred_val(value) is False``.
 
@@ -20,7 +20,7 @@ evidence of anything: a ``*_API_KEY`` holding a short opaque value is the case
 this guard exists to catch. These tests pin that contract, and pin the fences
 that stop the floor from being dropped into false positives.
 
-This is DIG-43 (the *length* floor). DIG-50 owns the two *shape* defects in the
+This is REF-43 (the *length* floor). REF-50 owns the two *shape* defects in the
 same function -- unanchored placeholder matching and punctuation-bearing
 secrets -- and owns ``tests/scripts/test_check_example_credentials.py``. This
 file is separate on purpose so the two sets of tests cannot conflict.
@@ -88,7 +88,7 @@ SHORT_CREDENTIALS = [
 # ``your-api-key`` is the load-bearing one. Its Shannon score (3.25) is *higher*
 # than the 12-character probe's (3.02), so no entropy threshold separates them.
 # The only thing that can separate them is the anchored placeholder gate, which
-# is why the gates have to run in the order DIG-50 pinned: anchored placeholder
+# is why the gates have to run in the order REF-50 pinned: anchored placeholder
 # first, inline-comment exclusion second, any score last.
 # ---------------------------------------------------------------------------
 SHORT_NON_CREDENTIALS = [
@@ -127,7 +127,7 @@ def test_tracked_example_files_stay_clean_after_the_floor_drop(
     comments on ``*_API_KEY`` lines, and ``docs/templates/project/.env.example``
     carries a 21-character key-shaped placeholder. All three are in the band this
     change widens, so this is the test that proves the floor can drop without
-    re-breaking the DIG-31 scrub.
+    re-breaking the REF-31 scrub.
     """
     monkeypatch.chdir(REPO_ROOT)
     assert cec.main() == 0

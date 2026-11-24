@@ -82,7 +82,7 @@ export {
   type StockChatPrefsConfig,
   type StockChatPrefsDeps,
 } from "./stock-chat-prefs-host";
-// DIG-2882: the session artifact panel and the artifact `a:` override.
+// REF-2882: the session artifact panel and the artifact `a:` override.
 export {
   ArtifactsPanel,
   ArtifactLink,

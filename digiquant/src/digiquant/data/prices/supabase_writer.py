@@ -25,7 +25,7 @@ Every upsert below passes ``returning="minimal"``. postgrest-py defaults to
 ``ReturnMethod.representation``, which makes PostgREST answer every chunk POST
 with the inserted rows in full — a body this module never reads, because each
 helper counts its own input batch. Suppressing it makes a write cost zero
-response bytes (DIG-1835). Do not drop the keyword.
+response bytes (REF-1835). Do not drop the keyword.
 """
 
 from __future__ import annotations

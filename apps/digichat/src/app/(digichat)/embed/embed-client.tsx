@@ -179,7 +179,7 @@ function resolveAccent(raw: string | null | undefined): Accent {
 }
 
 /**
- * Trial proof channel (DIG-4523).
+ * Trial proof channel (REF-4523).
  *
  * The embedding page hands over a server-signed, host-scoped trial proof over
  * postMessage. The proof is a short-lived bearer: it is held in memory only —
@@ -252,7 +252,7 @@ export function readTrialProofMessage(
  * params itself for everything else.
  *
  * `initialHost` is the `host` the server rendered with. It matters only when
- * the address bar does not carry it: an invite-gated tenant page (DIG-3585) is
+ * the address bar does not carry it: an invite-gated tenant page (REF-3585) is
  * served at a bare `/chat/<slug>`, rewritten at the edge to `/embed?host=…`, so
  * the server saw the host and the client's URL (Next keeps `window.location`
  * as the canonical URL) does not. Without the fallback the client would
@@ -754,7 +754,7 @@ function EmbedChat({
   planProofRef.current = planProof ?? null;
   const getPlanProof = useCallback(() => planProofRef.current, []);
 
-  // Host-scoped trial proof (DIG-4523): the embedding page hands over a
+  // Host-scoped trial proof (REF-4523): the embedding page hands over a
   // server-signed proof over postMessage. It is a short-lived bearer, so it is
   // held in memory only — never in storage, never in a URL — and read at send
   // time so a proof that arrives after mount still reaches the header.

@@ -15,7 +15,7 @@ This module upgrades ``digikey_jti_issued`` in place, preserving every row:
   the old table is never silently wiped.
 - Other dialects (Postgres) get additive ``ALTER TABLE`` statements.
 
-It also adds the nullable ``digikey_licenses.terms_version`` column (DIG-4290)
+It also adds the nullable ``digikey_licenses.terms_version`` column (REF-4290)
 when a table predates it. That column has no server default, so it is a plain
 ``ADD COLUMN`` on both dialects — no rebuild, no data movement.
 
@@ -114,7 +114,7 @@ def upgrade_jti_issued_table(engine: Engine) -> bool:
 
 
 _LICENSES_TABLE = LicenseRow.__tablename__
-#: Added by DIG-4290. Nullable with no server default, so both SQLite and
+#: Added by REF-4290. Nullable with no server default, so both SQLite and
 #: Postgres take it as a plain ``ADD COLUMN`` — no table rebuild, no data move.
 _TERMS_VERSION_COLUMN = "terms_version"
 
@@ -123,7 +123,7 @@ def upgrade_licenses_table(engine: Engine) -> bool:
     """Add ``terms_version`` to ``digikey_licenses`` in place. Returns True when it changed.
 
     ``create_all`` never alters an existing table, so a persistent ``digikey.db``
-    whose ``digikey_licenses`` predates DIG-4290 has no ``terms_version`` column,
+    whose ``digikey_licenses`` predates REF-4290 has no ``terms_version`` column,
     and the first ``license-mint`` after the deploy would fail with
     ``table digikey_licenses has no column named terms_version``. Inspect first:
     a blind re-run on the next restart raises ``duplicate column name``.

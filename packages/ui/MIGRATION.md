@@ -321,7 +321,7 @@ reordered imports. The rule for every app that keeps local family CSS:
 The convention is documented here and enforced by the canon guard;
 `apps/digiweb` is the exempt proof surface.
 
-## Overlay scrollbar pointer contract (DIG-4600)
+## Overlay scrollbar pointer contract (REF-4600)
 
 An overlay scrollbar is two rules: a **track** laid over the content edge
 that must not eat clicks, and a **thumb** the user drags. `pointer-events` is

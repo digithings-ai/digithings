@@ -296,7 +296,7 @@ describe("mergeMcpSessionOverlay", () => {
   });
 });
 
-describe("mcpServersHeaderValue operator tool allowlist (DIG-284)", () => {
+describe("mcpServersHeaderValue operator tool allowlist (REF-284)", () => {
   it("forwards allowedTools and mutatingTools to the upstream header", () => {
     // The digigraph side reads these exact spellings off the X-Digi-Mcp-Servers
     // JSON rows, so the key names are the wire contract — pin them literally.

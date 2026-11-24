@@ -368,7 +368,7 @@ describe('navHistoryForLiveOverlap', () => {
   });
 });
 
-describe('since-inception is the chained base-100 index, never nav/100 (DIG-2801)', () => {
+describe('since-inception is the chained base-100 index, never nav/100 (REF-2801)', () => {
   const benchmarkHistory = [
     { date: '2026-09-01', price: 500 },
     { date: '2026-09-30', price: 515 },

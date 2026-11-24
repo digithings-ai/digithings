@@ -7,7 +7,7 @@ and a ``.env`` docker compose can read. The compose services declare
 ``${VAR}``, while the render step only ever writes ``.dev.vars``.
 
 The root ``.env`` is the operator's file. The values they put in it - the ones
-``docs/SELF_HOST.md`` 7.1 documents - survive a ``dt up``; before DIG-4662 the
+``docs/SELF_HOST.md`` 7.1 documents - survive a ``dt up``; before REF-4662 the
 file was rebuilt from the render alone and every one of them was dropped on
 the next bring-up. Three sources meet in it, lowest precedence first:
 

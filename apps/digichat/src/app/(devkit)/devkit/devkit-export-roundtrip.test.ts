@@ -1,5 +1,5 @@
 /**
- * DIG-2962: the YAML export must round-trip, and (leaf S3) the Studio bundle
+ * REF-2962: the YAML export must round-trip, and (leaf S3) the Studio bundle
  * must round-trip byte for byte.
  *
  * The bundle half is the stronger claim and it is only honest because the tar

@@ -1,4 +1,4 @@
-"""Chat-visible honest_rate JSON — the text the model actually reads (DIG-474 L4).
+"""Chat-visible honest_rate JSON — the text the model actually reads (REF-474 L4).
 
 `mcp_server.py:702` returns `result.model_dump_json(indent=2)`. That *string* is the
 only honest-rate surface the chat model sees, so this file asserts on the string, not
@@ -71,7 +71,7 @@ def test_refused_sample_states_the_floor_and_nulls_the_whole_rate():
 
 @pytest.mark.xfail(
     strict=True,
-    reason="L3 gap (DIG-474 L4 finding): stability_split() calls wilson() unguarded, so a "
+    reason="L3 gap (REF-474 L4 finding): stability_split() calls wilson() unguarded, so a "
     "refused block still serializes half-sample rates. Fix belongs in stats/honesty.py, "
     "which this leaf may not touch; strict=True so the fix turns this red.",
 )

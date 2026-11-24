@@ -1,6 +1,6 @@
 /**
  * The client's screen layout, in one place, so the frame exporter cannot
- * drift from what the client paints (DIG-2698).
+ * drift from what the client paints (REF-2698).
  */
 
 /** Rows the DIGICHAT wordmark paints at the top of the screen. */

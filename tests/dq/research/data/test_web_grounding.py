@@ -694,7 +694,7 @@ def test_scoped_empty_retries_unscoped(
     assert len(calls) == 2
     assert calls[0]["include_domains"] == ["reuters.com"]
     assert calls[1]["include_domains"] == []
-    # The operator's own exclusion survives; DIG-1133's refusals ride along.
+    # The operator's own exclusion survives; REF-1133's refusals ride along.
     assert calls[1]["exclude_domains"][-1] == "spam.example"
     assert calls[1]["max_results"] == 4
 
@@ -762,7 +762,7 @@ def test_scoped_and_unscoped_empty_raises_with_context(
         )
 
 
-# --- DIG-1133: congressional-trades material never reaches the tool call -------
+# --- REF-1133: congressional-trades material never reaches the tool call -------
 
 
 @pytest.mark.unit

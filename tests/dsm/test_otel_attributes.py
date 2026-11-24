@@ -1,4 +1,4 @@
-"""Unit tests for the ADR-0036 OTel span contract (DIG-2656)."""
+"""Unit tests for the ADR-0036 OTel span contract (REF-2656)."""
 
 from __future__ import annotations
 

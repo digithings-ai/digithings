@@ -1,7 +1,7 @@
 """Art. 9 admission middleware — the refusal floor in front of ingestion routes.
 
 A separate component from `digibase.service_auth`, by design (finding F4 on
-DIG-912). `DigiAuthMiddleware` asks ``path_scopes`` for a route's scopes and
+REF-912). `DigiAuthMiddleware` asks ``path_scopes`` for a route's scopes and
 ``None`` means **public**. Scoped default-deny is the semantic inverse: absent
 means refuse. Inverting that inside the auth middleware would turn every
 screening bug into an auth outage that takes health, metrics, CORS and every

@@ -130,7 +130,7 @@ if _MCP_AVAILABLE and mcp is not None:
     _register_tools(mcp)
 
 
-# --- Art. 9 surface registry (DIG-1083 leaf 10) -----------------------------
+# --- Art. 9 surface registry (REF-1083 leaf 10) -----------------------------
 #
 # digibase's registry (digibase.art9) is keyed by HTTP path templates, so it
 # structurally cannot see this server: a streamable-HTTP MCP tool call has no
@@ -263,7 +263,7 @@ def _screened_tool_fn(tool_name: str, fn: Any, is_async: bool) -> Any:
     screened.__doc__ = original.__doc__
     screened.__art9_screened__ = True
     # Record what was wrapped so a test can undo the screen in place and
-    # prove the guard can go red (DIG-1083).
+    # prove the guard can go red (REF-1083).
     screened.__wrapped__ = fn
     return screened
 

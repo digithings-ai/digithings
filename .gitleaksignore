@@ -1,10 +1,10 @@
 # Reviewed false positives (2026-10-09, run 37979577270). Format: commit:file:rule:line.
-# 27642e68: throwaway test key in the DIG-1381 local fixture (PR #5308 branch), not a real invite key.
+# 27642e68: throwaway test key in the REF-1381 local fixture (PR #5308 branch), not a real invite key.
 # dea33606: Next.js per-build dev preview-mode keys in a committed .next/dev tree; local-only, no service access.
 dea336062146a8c3893645b28cde2febe581c828:apps/digiquant-app/.next/dev/prerender-manifest.json:generic-api-key:8
 dea336062146a8c3893645b28cde2febe581c828:apps/digiquant-app/.next/dev/prerender-manifest.json:generic-api-key:9
 e3dc6e7f8555229a537dc907cbb8110c252c7891:cloudflare/digithings-stack-cloudflare/src/index.ts:gloomberb-deployer-session-cookie:181
-# 2026-10-10 (DIG-2779): the develop push scan walks every branch (checkout
+# 2026-10-10 (REF-2779): the develop push scan walks every branch (checkout
 # fetch-depth 0 + gitleaks git log --all), so the tenantb release candidate's
 # cherry-picked copies of the #5308 fixture commits fail develop too. Same
 # patterned throwaway test values as 27642e68/28bcbc59, whose fingerprints this merge

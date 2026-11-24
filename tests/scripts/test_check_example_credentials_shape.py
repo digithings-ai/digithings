@@ -1,4 +1,4 @@
-"""DIG-759: structural non-credentials the length floor reports as credentials.
+"""REF-759: structural non-credentials the length floor reports as credentials.
 
 ``CRED_MIN_VALUE_LEN = 12`` with the ``CRED_MIN_ENTROPY_LEN = 17`` waiver admits
 any opaque value of 12 or more characters under a credential-named variable, and
@@ -54,7 +54,7 @@ and none a real key.
 Kept in its own file, alongside the three frozen ones rather than inside them:
 ``test_check_example_credentials.py``, ``..._short_values.py`` and
 ``..._vendor_prefixes.py`` are byte-pinned contracts of earlier leaves, and
-``..._commented_vendor_prefixes.py`` is DIG-749's red test.
+``..._commented_vendor_prefixes.py`` is REF-749's red test.
 """
 
 from __future__ import annotations
@@ -224,7 +224,7 @@ REPEATED_SYMBOL_FENCES = [
 ]
 
 # ---------------------------------------------------------------------------
-# The measured block from DIG-759, value by value, so the claim in the module
+# The measured block from REF-759, value by value, so the claim in the module
 # docstring can be checked instead of believed. Six of the twenty-one stop being
 # reported; fifteen are written arguments, not oversights.
 # ---------------------------------------------------------------------------
@@ -367,7 +367,7 @@ def test_shape_exclusion_refuses_a_trailing_comment(value: str) -> None:
     A value carrying an inline ``# comment`` never reaches the entropy score, so the
     vendor prefix loop is the only gate that can catch it. If any pattern here
     matched a shape probe plus a trailing comment, this change would introduce the
-    exact defect DIG-50 leaf B fixed, and would break DIG-749's red test when it
+    exact defect REF-50 leaf B fixed, and would break REF-749's red test when it
     lands. Asserted against ``is_non_secret_shape`` rather than ``looks_cred_val``
     so the guarantee is the shape list's own, not a side effect of ordering.
 

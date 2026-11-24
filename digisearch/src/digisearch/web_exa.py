@@ -12,7 +12,7 @@ Design constraints (see ``digisearch/AGENTS.md``):
 - No new hard dependencies: transport is the shared ``digifetch`` fetch seam
   (``HttpFetcher``; ``httpx`` underneath, already in base install). No ``exa-py``
   import; the REST shapes are built locally. Routing EXA through ``digifetch``
-  (DIG-912 §5.3) is what puts the shared controls on this path — chiefly the
+  (REF-912 §5.3) is what puts the shared controls on this path — chiefly the
   SSRF guard in :mod:`digifetch.ssrf`, so a redirect hop that lands on a
   loopback / link-local / RFC1918 / metadata address is refused instead of
   dialled. The base URL itself is a module constant, not a runtime input; the

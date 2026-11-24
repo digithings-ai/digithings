@@ -44,7 +44,7 @@ MAX_LIST_PAGES = 500
 
 #: Row caps behind the two lookup scans. They stay as they are — they bound an
 #: unindexed `LIKE` scan — but each answer reports when one was hit, so a short
-#: list never reads as a complete one (DIG-5314; ARCHITECTURE.md, "A truncated
+#: list never reads as a complete one (REF-5314; ARCHITECTURE.md, "A truncated
 #: lookup says so"). Both scans ask for one row past the cap: a full page is then
 #: distinguishable from a page that was cut, and the probe row is dropped before
 #: it is examined for a match.

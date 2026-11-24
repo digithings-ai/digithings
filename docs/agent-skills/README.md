@@ -18,7 +18,7 @@ Copy or symlink each `SKILL.md` into a Cursor skill folder your build recognizes
 
 Seats load a skill through `slug` → `slug--<10-hex>` → a materialised source directory. When
 the source is garbage-collected the two links survive and the skill silently stops loading,
-with no error and no run failure (DIG-2284 left 8 dangling aliases on a 59-seat org).
+with no error and no run failure (REF-2284 left 8 dangling aliases on a 59-seat org).
 
 `scripts/check_agent_skills_links.py` is the read-only check. It never repairs anything —
 deleting a broken symlink hides the symptom and loses the skill permanently, so the repair

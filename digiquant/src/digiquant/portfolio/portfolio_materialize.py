@@ -684,7 +684,7 @@ def build_materialize_node(deps: MaterializeDeps):
                 _non_cash_missing_thesis,
             )
         house_id = str(house_workspace_id())
-        # DIG-2816: reconcile the book against ``position_events`` BEFORE it is
+        # REF-2816: reconcile the book against ``position_events`` BEFORE it is
         # persisted. ``positions.weight_pct`` is a drift-carrying actual written by
         # several writers; the ledger holds the operator's intended target. Anchoring
         # here is what stops this writer from persisting a book the ledger cannot

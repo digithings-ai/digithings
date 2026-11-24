@@ -1,4 +1,4 @@
-"""URL-table tests for the local self-host stack (DIG-4911).
+"""URL-table tests for the local self-host stack (REF-4911).
 
 The URL table is what an operator reads to see where each probe points. A
 refused knob must not print a URL: printing the default one would show a

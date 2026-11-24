@@ -86,7 +86,7 @@ describe("errorMessage", () => {
   it("describes a value that is not an Error and not a string", () => {
     // The platform renders such a rejection as the value itself, so this is
     // what an operator reads in the log. An empty string would leave nothing
-    // at all (run-watch DIG-4928).
+    // at all (run-watch REF-4928).
     expect(errorMessage(new Date("2026-10-21T11:51:44.000Z"))).toBe(
       String(new Date("2026-10-21T11:51:44.000Z")),
     );
@@ -130,7 +130,7 @@ describe("errorMessage", () => {
   it("keeps the query string of a URL out of the description", () => {
     // The value of a rejected hop can be the request line of the request that
     // failed, and the embed token of that request rides in the query string
-    // (run-watch DIG-4928, 2026-10-21: 16 error rows on digithings-digichat
+    // (run-watch REF-4928, 2026-10-21: 16 error rows on digithings-digichat
     // whose message was the raw value). The description goes into the log, so
     // the token must not be in it.
     const described = errorMessage(
@@ -458,7 +458,7 @@ describe("fetchDurableObject when the hop rejects with a value that is not an Er
   it("raises a retryable error instead of rethrowing the value unchanged", async () => {
     // The @cloudflare/containers package rethrows a non-Error rejection
     // verbatim, so a thrown Date used to reach the Worker unchanged and the
-    // Worker's own guard never saw it (run-watch DIG-4928).
+    // Worker's own guard never saw it (run-watch REF-4928).
     const date = new Date("2026-10-21T11:51:44.000Z");
     let caught: unknown;
     try {

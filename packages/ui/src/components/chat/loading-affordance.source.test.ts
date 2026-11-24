@@ -48,7 +48,7 @@ describe("one loading affordance per turn", () => {
   });
 
   it("shows status text only when the server sent one", () => {
-    // DIG-4459: a bare wait is the animation alone. The text comes from the
+    // REF-4459: a bare wait is the animation alone. The text comes from the
     // connection part's message (or the warm-up probe), never a client
     // default.
     for (const rel of ["gallery-thread/thread.aui.tsx", "skins/base/thread.tsx"]) {

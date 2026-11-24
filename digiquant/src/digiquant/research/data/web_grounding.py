@@ -15,7 +15,7 @@ failing (#4086) — every row still comes from the tool, so the invariant holds.
 Skipped-by-design segments (fresh ingested FRED layer, ``live_search=False``)
 never reach this module.
 
-Refused domains (DIG-1133, ``search_refusals.REFUSED_SEARCH_DOMAINS``) never
+Refused domains (REF-1133, ``search_refusals.REFUSED_SEARCH_DOMAINS``) never
 reach the tool call at all: they are stripped from ``include_domains``, ride in
 ``exclude_domains`` so the unscoped #4086 retry cannot reintroduce them, and any
 surviving row from a refused host is dropped. That is containment for a surface
@@ -97,7 +97,7 @@ def _apply_search_refusals(
 ) -> tuple[list[str], list[str]]:
     """Strip refused hosts from the allowlist and pin them into the deny list.
 
-    Deny-by-default, three ways at once (DIG-1133):
+    Deny-by-default, three ways at once (REF-1133):
 
     1. a refused domain never leaves as ``include_domains`` — narrowing the yaml
        alone would leave the slot free;
@@ -113,7 +113,7 @@ def _apply_search_refusals(
     scoped = [d for d in requested if not is_refused_search_domain(d)]
     if len(scoped) != len(requested):
         logger.warning(
-            "include_domains named refused domains %s (DIG-1133) - dropping them; "
+            "include_domains named refused domains %s (REF-1133) - dropping them; "
             "control that list in search_refusals.REFUSED_SEARCH_DOMAINS, not here",
             [d for d in requested if is_refused_search_domain(d)],
         )
@@ -182,7 +182,7 @@ def call_web_search_tool(
     the default path must not send it. Returns ``{"summary", "sources"}`` in the
     digigraph-compatible shape, plus ``relaxed_domains: True`` when the
     allowlist had to be relaxed.
-    Refused domains (DIG-1133) are enforced on every call whatever the caller
+    Refused domains (REF-1133) are enforced on every call whatever the caller
     passes: :func:`_apply_search_refusals` before the call, a row-level
     post-filter after it.
     Raises ``RuntimeError`` when the service errors or when both the
@@ -257,7 +257,7 @@ def call_web_search_tool(
                 # in depth — not a place to be quiet about a refusal landing.
                 logger.warning(
                     "digisearch web_search returned %d row(s) from refused domains "
-                    "(DIG-1133); dropped",
+                    "(REF-1133); dropped",
                     len(rows_out) - len(kept),
                 )
             rows_out = kept

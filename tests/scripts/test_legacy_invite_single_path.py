@@ -106,7 +106,7 @@ def test_the_gate_has_no_self_fetch_default() -> None:
 
 
 def test_the_invite_link_does_not_leave_the_key_in_the_address_bar() -> None:
-    """DIG-1437: the key must not sit in the URL after the first load.
+    """REF-1437: the key must not sit in the URL after the first load.
 
     The Pages shell used to strip it client-side (`stripInviteTokenFromUrl` +
     `replaceState`). After the consolidation the edge owns that: the token arm

@@ -1163,7 +1163,7 @@ const AssistantWorkingIndicator: FC = () => {
       (part) => part.type === "tool-call" && part.status.type === "running",
     ),
   );
-  // Text only when the server sent a status message (DIG-4459): a bare
+  // Text only when the server sent a status message (REF-4459): a bare
   // `connecting` is the plain wait for a response, so the row is the
   // animation alone. No client-side default copy.
   const statusText = useAuiState((s) => connectionStatusText(s.message.parts));
@@ -1242,7 +1242,7 @@ const AssistantMessage: FC = () => {
                 // the group means no work block: the loading row covers that
                 // phase on its own.
                 const holdsWork = chainHoldsWork(messageParts, part.indices);
-                // The parts still render bare: a backend notice (DIG-4459)
+                // The parts still render bare: a backend notice (REF-4459)
                 // rides a data part and must not vanish with the header.
                 if (!holdsWork) return <>{children}</>;
                 // A private session folds the chain exactly like a normal one:
@@ -1384,7 +1384,7 @@ const AssistantMessage: FC = () => {
                 }
                 return part.toolUI ?? <ToolFallbackComponent {...part} />;
               case "data":
-                // DIG-4459: a backend notice (data-notice, or a data-status
+                // REF-4459: a backend notice (data-notice, or a data-status
                 // with a message) shows as a boxed status/error line.
                 return part.dataRendererUI ?? <BackendNotice part={part} />;
               case "file":
@@ -1408,7 +1408,7 @@ const AssistantMessage: FC = () => {
                 // stack.
                 return hasContent ? null : <AssistantWorkingIndicator />;
               case "source":
-                // Citations are inline markdown links in the answer (DIG-1210);
+                // Citations are inline markdown links in the answer (REF-1210);
                 // rendering source parts here stacked duplicate rows between
                 // tool groups on every retrieve span.
                 return null;

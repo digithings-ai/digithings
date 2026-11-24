@@ -75,7 +75,7 @@ describe("one loading row", () => {
     expect(lab).not.toMatch(/text-sm/);
   });
 
-  it("puts the error row in the shared boxed notice (DIG-4459)", () => {
+  it("puts the error row in the shared boxed notice (REF-4459)", () => {
     const error = read("gallery-thread/message-error.aui.tsx");
     // ErrorPrimitive.Root carries the notice box; the marker is the shared
     // 12px one from ChatNoticeContent.

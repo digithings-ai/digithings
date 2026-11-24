@@ -1,6 +1,6 @@
 """digigraph's ingestion routes must equal ``INGEST_ROUTES["digigraph"]``.
 
-Leaf L4c of DIG-1076 (plan leaf L4c on DIG-959, spec §5.4 on DIG-912). L4a
+Leaf L4c of REF-1076 (plan leaf L4c on REF-959, spec §5.4 on REF-912). L4a
 covers digisearch and L4b covers digivault; the test is split three ways only
 because it imports a service module and a test under ``tests/db/`` cannot.
 

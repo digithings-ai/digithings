@@ -175,7 +175,7 @@ def _nonblank_tenant_slug(value: str) -> str:
     ``Field(min_length=1)`` accepts whitespace-only strings; after ``.strip()`` those
     become ``""`` and mint JWTs with no tenant claim. Such a token now gets no
     tenant at all (the middleware no longer reads ``X-Digi-Tenant``; #2303,
-    DIG-3585), so it would only fail later and less clearly. Match the CLI guard
+    REF-3585), so it would only fail later and less clearly. Match the CLI guard
     in ``digikey.cli``.
     """
     slug = value.strip()
@@ -190,7 +190,7 @@ def _normalise_scopes(values: list[str]) -> list[str]:
     The JWT ``scope`` claim is a space-delimited string, so an entry with
     surrounding whitespace is minted verbatim and splits into a different token
     on the wire, while a duplicate is noise the caller never asked for
-    (DIG-5723). An entry with *inner* whitespace is two scopes pretending to be
+    (REF-5723). An entry with *inner* whitespace is two scopes pretending to be
     one and is refused outright. Blank entries are dropped; the caller decides
     whether an all-blank list means "inherit" or is an error.
     """
@@ -436,7 +436,7 @@ def oauth_token(body: TokenRequest, request: Request) -> TokenResponse:
             raise HTTPException(status_code=400, detail=str(exc)) from exc
         scopes = list(DEFAULT_BFF_SESSION_SCOPES)
         if body.requested_scopes:
-            # DIG-5723: strip/dedupe before the grant check and the claim, and
+            # REF-5723: strip/dedupe before the grant check and the claim, and
             # refuse a list that is all blanks rather than minting a token that
             # asked for nothing.
             try:
@@ -445,7 +445,7 @@ def oauth_token(body: TokenRequest, request: Request) -> TokenResponse:
                 raise HTTPException(status_code=400, detail=str(exc)) from exc
             if not requested:
                 raise HTTPException(status_code=400, detail="requested_scopes must not be blank")
-            # DIG-5635: the settable set is wider than the inherited one. The
+            # REF-5635: the settable set is wider than the inherited one. The
             # MCP edge scopes may be requested but are never handed out by
             # default, so a token minted without requested_scopes stays off the
             # edge.

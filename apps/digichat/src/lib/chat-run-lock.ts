@@ -28,7 +28,7 @@ export type ChatRunReleaseOptions = {
    * A request that failed before it produced a turn must not block a retry of
    * the same send: the client replays the same `X-Digi-Run-Id` when it retries,
    * and a run id that is left behind turns that retry into a 409
-   * `run_id_replay` (DIG-4424).
+   * `run_id_replay` (REF-4424).
    */
   forgetRunId?: boolean;
 };

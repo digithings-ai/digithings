@@ -70,6 +70,15 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # tests/scripts/test_gitignore_knowledge_policy.py asserts .gitignore's
     # confidential-data and scratch rules, so an edit there is not docs-only.
     (".gitignore", ("tests/scripts",)),
+    # Root files that a tests/scripts suite reads directly: the credential
+    # placeholders in `.env.example`, the gitleaks rules, and the plugin the
+    # projects-path guard test loads by path (#214 edits them, so a docs-only
+    # fast path would be wrong).
+    (".env.example", ("tests/scripts",)),
+    (".gitleaks.toml", ("tests/scripts",)),
+    (".opencode/plugins/projects-path-guard.js", ("tests/scripts",)),
+    # The licence gate's inventory names this image by path (images.json).
+    ("infra/docker/Dockerfile.digillm", ("ci/licence-gate",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
     # No Python unit suites here: the JS apps and packages are covered by the
     # web lane's own CI, and the stack config is exercised by tests/config on
@@ -81,6 +90,17 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("clients/", ()),
     ("docker-compose.yml", ()),
     ("package-lock.json", ()),
+    # Root files no Python or JS suite reads; the same rule as above — mapped to
+    # no selectors so a rename-only change to them does not fail closed (#214),
+    # while any path absent from this map still does.
+    (".dockerignore", ()),
+    (".gitleaksignore", ()),
+    (".prettierignore", ()),
+    (".sctl.yml", ()),
+    (".vscode/launch.json", ()),
+    (".vulture_whitelist.py", ()),
+    ("eslint.base.mjs", ()),
+    ("tsconfig.base.json", ()),
 )
 
 # Paths that never require unit-affected (lint/scope only on light CI).
