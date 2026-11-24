@@ -11,7 +11,7 @@ and let five PRs into ``develop`` without a real review:
 Every seat posts under the same GitHub login, so a login comparison cannot
 separate the author from another seat: the seat has to be read from the
 identity marker (``<!-- dt-seat agent=... -->``) or the run/session trailer
-(``Paperclip-Agent-Id:`` / ``Session-Id:``) that the writing seat leaves
+(``Seat-Agent-Id:`` / ``Session-Id:``) that the writing seat leaves
 behind. This module is the one place that reads those markers, so the
 local-ci ``review-applied`` producer and the merge queue agree on what a
 review pass is.
@@ -60,20 +60,35 @@ SEAT_FIELD_KINDS = {
     "session": "session",
 }
 SEAT_TRAILER_KINDS = {
+    "seat-agent-id": "seat",
+    "seat-agent": "seat",
+    "seat": "seat",
+    "run-id": "run",
+    "session-id": "session",
+}
+# The spellings the harness writers emitted before the name was retired. They
+# stay accepted so that renaming the vocabulary cannot silently stop a
+# self-review from being detected (the failure DIG-4631 exists to prevent);
+# a writer that migrates to the canonical names loses nothing.
+LEGACY_SEAT_TRAILER_KINDS = {
     "paperclip-agent-id": "seat",
     "paperclip-agent": "seat",
     "paperclip-seat": "seat",
     "paperclip-run-id": "run",
-    "session-id": "session",
 }
+TRAILER_KINDS = dict(LEGACY_SEAT_TRAILER_KINDS)
+TRAILER_KINDS.update(SEAT_TRAILER_KINDS)
 SEAT_MARKER_RE = re.compile(r"<!--\s*dt-seat\b(?P<fields>[^>]*?)\s*-->")
 POWER_PACK_MARKER_RE = re.compile(
     r"<!--\s*opencode-power-pack:code-review\b(?P<fields>[^>]*?)\s*-->"
 )
 MARKER_FIELD_RE = re.compile(r"(?P<key>[A-Za-z_][A-Za-z0-9_.-]*)=(?P<value>\S+)")
+# Longest first, so ``seat-agent-id`` is tried before ``seat-agent``.
+_TRAILER_KEY_PATTERN = "|".join(
+    re.escape(key) for key in sorted(TRAILER_KINDS, key=len, reverse=True)
+)
 SEAT_TRAILER_RE = re.compile(
-    r"^[ \t>*_-]*(?P<key>Paperclip-Agent-Id|Paperclip-Agent|Paperclip-Seat|"
-    r"Paperclip-Run-Id|Session-Id)[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*"
+    r"^[ \t>*_-]*(?P<key>" + _TRAILER_KEY_PATTERN + r")[*_`]*[ \t]*:[ \t]*[*_`]*[ \t]*"
     r"(?P<value>[A-Za-z0-9][A-Za-z0-9._:/@-]*)",
     re.I | re.M,
 )
@@ -103,7 +118,7 @@ def identity_from_text(text):
                 add(SEAT_FIELD_KINDS.get(field.group("key").lower()), field.group("value"))
     for trailer in SEAT_TRAILER_RE.finditer(text or ""):
         add(
-            SEAT_TRAILER_KINDS.get(trailer.group("key").lower()),
+            TRAILER_KINDS.get(trailer.group("key").lower()),
             trailer.group("value"),
         )
     return {kind: frozenset(values) for kind, values in found.items()}
@@ -201,7 +216,7 @@ def independence_reason(author, reviewer, require_markers=True):
     if not (author.get("seat") or author.get("session")):
         return (
             "the PR names no authoring seat or session (add a "
-            "`<!-- dt-seat agent=... -->` marker or a `Paperclip-Agent-Id:` / "
+            "`<!-- dt-seat agent=... -->` marker or a `Seat-Agent-Id:` / "
             "`Session-Id:` trailer to the PR body or commits), so a review "
             "under the author's own login cannot be shown to come from a "
             "different seat"
