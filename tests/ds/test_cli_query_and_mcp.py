@@ -13,6 +13,7 @@ from __future__ import annotations
 import asyncio
 import importlib.metadata
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,17 @@ from digisearch import mcp_server
 pytestmark = pytest.mark.unit
 
 runner = CliRunner()
+
+_ANSI_SGR_RE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+def _plain(text: str) -> str:
+    """Strip ANSI colour codes and collapse whitespace before asserting on CLI text.
+
+    CI forces a colour terminal, so Typer renders usage errors as a coloured,
+    wrapped rich box while the same error is plain text locally.
+    """
+    return " ".join(_ANSI_SGR_RE.sub("", text).split())
 
 
 class _FixedEmbedder:
@@ -69,16 +81,16 @@ def seeded_stub_index(_stub_env: None) -> str:
 def test_cli_version_flag_prints_package_metadata_and_exits_zero(flag: str) -> None:
     expected = f"digisearch {importlib.metadata.version('digisearch')}"
     result = runner.invoke(cli_app, [flag])
-    assert result.exit_code == 0, result.output
-    assert result.stdout.strip() == expected
+    assert result.exit_code == 0, _plain(result.output)
+    assert _plain(result.stdout) == expected
 
 
 @pytest.mark.parametrize("args", [["--version", "query"], ["-V", "unknown-subcommand"]])
 def test_cli_version_runs_before_subcommand_parsing(args: list[str]) -> None:
     expected = f"digisearch {importlib.metadata.version('digisearch')}"
     result = runner.invoke(cli_app, args)
-    assert result.exit_code == 0, result.output
-    assert result.stdout.strip() == expected
+    assert result.exit_code == 0, _plain(result.output)
+    assert _plain(result.stdout) == expected
 
 
 def test_cli_does_not_invent_health_subcommand() -> None:
@@ -95,8 +107,8 @@ def test_cli_query_rejects_out_of_range_top_k(seeded_stub_index: str, bad_top_k:
         cli_app,
         ["query", "--index", seeded_stub_index, "--text", "solar", "--top-k", bad_top_k],
     )
-    assert result.exit_code == 2, result.output
-    combined = result.stderr or result.output
+    assert result.exit_code == 2, _plain(result.output)
+    combined = _plain(result.stderr or result.output)
     assert "--top-k" in combined
     assert "1" in combined and str(MAX_TOP_K) in combined
 
@@ -107,10 +119,10 @@ def test_cli_query_accepts_boundary_top_k(seeded_stub_index: str, good_top_k: st
         cli_app,
         ["query", "--index", seeded_stub_index, "--text", "solar", "--top-k", good_top_k],
     )
-    assert result.exit_code == 0, result.output
-    assert "[1] score=" in result.stdout
-    assert "solar panels" in result.stdout
-    assert result.stderr == ""
+    assert result.exit_code == 0, _plain(result.output)
+    assert "[1] score=" in _plain(result.stdout)
+    assert "solar panels" in _plain(result.stdout)
+    assert _plain(result.stderr) == ""
 
 
 # --- Defect 2: MCP top_k validation ------------------------------------------
@@ -202,9 +214,9 @@ def test_cli_query_no_hit_in_populated_index_writes_stderr_only(
         cli_app,
         ["query", "--index", seeded_stub_index, "--text", "zzzzzznothingmatches"],
     )
-    assert result.exit_code == 0, result.output
-    assert result.stdout == ""
-    lines = result.stderr.strip().splitlines()
+    assert result.exit_code == 0, _plain(result.output)
+    assert _plain(result.stdout) == ""
+    lines = _plain(result.stderr).splitlines()
     assert len(lines) == 1
     assert "No results" in lines[0]
     assert "zzzzzznothingmatches" in lines[0]
@@ -225,9 +237,9 @@ def test_cli_query_empty_or_unknown_index_is_distinguishable_stub(
             cli_app,
             ["query", "--index", empty_idx, "--text", "revenue growth"],
         )
-        assert result.exit_code == 0, result.output
-        assert result.stdout == ""
-        lines = result.stderr.strip().splitlines()
+        assert result.exit_code == 0, _plain(result.output)
+        assert _plain(result.stdout) == ""
+        lines = _plain(result.stderr).splitlines()
         assert len(lines) == 1
         assert "No results" in lines[0]
         assert "revenue growth" in lines[0]
@@ -253,9 +265,9 @@ def test_cli_query_empty_index_distinguishable_on_sqlite(
             cli_app,
             ["query", "--index", "empty-sqlite", "--text", "revenue growth"],
         )
-        assert empty_res.exit_code == 0, empty_res.output
-        assert empty_res.stdout == ""
-        empty_lines = empty_res.stderr.strip().splitlines()
+        assert empty_res.exit_code == 0, _plain(empty_res.output)
+        assert _plain(empty_res.stdout) == ""
+        empty_lines = _plain(empty_res.stderr).splitlines()
         assert len(empty_lines) == 1
         assert "empty-sqlite" in empty_lines[0]
         assert "empty or unknown" in empty_lines[0]
@@ -279,10 +291,10 @@ def test_cli_query_empty_index_distinguishable_on_sqlite(
             cli_app,
             ["query", "--index", "pop-sqlite", "--text", "revenue growth"],
         )
-        assert hit_res.exit_code == 0, hit_res.output
-        assert "[1] score=" in hit_res.stdout
-        assert "Solar revenue growth" in hit_res.stdout
-        assert hit_res.stderr == ""
+        assert hit_res.exit_code == 0, _plain(hit_res.output)
+        assert "[1] score=" in _plain(hit_res.stdout)
+        assert "Solar revenue growth" in _plain(hit_res.stdout)
+        assert _plain(hit_res.stderr) == ""
     finally:
         for key in list(_SQLITE_BACKENDS):
             if key[0] == str(db_file):
@@ -312,10 +324,10 @@ def test_cli_query_populated_index_with_hits_keeps_stderr_empty(
     )
     try:
         result = runner.invoke(cli_app, ["query", "--index", idx, "--text", "revenue"])
-        assert result.exit_code == 0, result.output
-        assert "[1] score=" in result.stdout
-        assert "Solar panels" in result.stdout
-        assert result.stderr == ""
+        assert result.exit_code == 0, _plain(result.output)
+        assert "[1] score=" in _plain(result.stdout)
+        assert "Solar panels" in _plain(result.stdout)
+        assert _plain(result.stderr) == ""
     finally:
         stub.pop(idx, None)
 
@@ -460,9 +472,9 @@ def test_cli_query_empty_sqlite_fanout_prints_empty_notice(
             cli_app,
             ["query", "--index", "empty-a,empty-b", "--text", "revenue growth"],
         )
-        assert res.exit_code == 0, res.output
-        assert res.stdout == ""
-        lines = res.stderr.strip().splitlines()
+        assert res.exit_code == 0, _plain(res.output)
+        assert _plain(res.stdout) == ""
+        lines = _plain(res.stderr).splitlines()
         assert len(lines) == 1
         assert "empty-a,empty-b" in lines[0]
         assert "empty or unknown" in lines[0]
@@ -486,9 +498,9 @@ def test_cli_query_populated_no_hit_fanout_prints_generic_notice(
             cli_app,
             ["query", "--index", f"{seeded_stub_index},{empty_idx}", "--text", "zzzznomatch"],
         )
-        assert res.exit_code == 0, res.output
-        assert res.stdout == ""
-        lines = res.stderr.strip().splitlines()
+        assert res.exit_code == 0, _plain(res.output)
+        assert _plain(res.stdout) == ""
+        lines = _plain(res.stderr).splitlines()
         assert len(lines) == 1
         assert "No results" in lines[0]
         assert "empty or unknown" not in lines[0]
@@ -510,9 +522,9 @@ def test_cli_query_remote_and_mixed_fanout_never_claim_empty(
     remote_res = runner.invoke(
         cli_app, ["query", "--index", "remote-a,remote-b", "--text", "revenue"]
     )
-    assert remote_res.exit_code == 0, remote_res.output
-    assert remote_res.stdout == ""
-    remote_lines = remote_res.stderr.strip().splitlines()
+    assert remote_res.exit_code == 0, _plain(remote_res.output)
+    assert _plain(remote_res.stdout) == ""
+    remote_lines = _plain(remote_res.stderr).splitlines()
     assert len(remote_lines) == 1
     assert "No results" in remote_lines[0]
     assert "empty or unknown" not in remote_lines[0]
@@ -530,9 +542,9 @@ def test_cli_query_remote_and_mixed_fanout_never_claim_empty(
     mixed_res = runner.invoke(
         cli_app, ["query", "--index", "empty-local,remote-b", "--text", "revenue"]
     )
-    assert mixed_res.exit_code == 0, mixed_res.output
-    assert mixed_res.stdout == ""
-    mixed_lines = mixed_res.stderr.strip().splitlines()
+    assert mixed_res.exit_code == 0, _plain(mixed_res.output)
+    assert _plain(mixed_res.stdout) == ""
+    mixed_lines = _plain(mixed_res.stderr).splitlines()
     assert len(mixed_lines) == 1
     assert "No results" in mixed_lines[0]
     assert "empty or unknown" not in mixed_lines[0]
