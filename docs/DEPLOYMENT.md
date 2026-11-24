@@ -455,8 +455,7 @@ R5 `digithings-ai/digithings-stack` `apps/digithings-stack-cloudflare/README.md`
 
 **What no CI check covers:** that the live deployment is the built one. The dry-run matrix
 builds both; nothing records a version of the live Worker and compares it. If you deploy by
-hand, the only verification available is
-`ops/SECRETS_INVENTORY.md` for what the Worker should hold and a
+hand, the only verification available is the Worker's own dashboard secrets list and a
 direct probe of the route.
 
 ## See also

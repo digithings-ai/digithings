@@ -84,9 +84,10 @@ paths = [
   # migration, at the olympus/atlas location (file absent at HEAD, present in
   # history). Verified byte-identical to the research path above: the same four
   # names (FRED / CoinGecko / Alpha Vantage / SEC_EDGAR_USER_AGENT) and the
-  # same value literals, so the owner-confirmed dead 2026-06-18 record in
-  # docs/ops/SECRETS_INVENTORY.md covers this path too. Verified 2026-10-04 by
-  # comparing per-key digests inside the shell; no value was read or printed.
+  # same value literals, which the owner confirmed dead on 2026-06-18 — the
+  # record is for the research path above, and identity with it is what carries
+  # to this one. Verified 2026-10-04 by comparing per-key digests inside the
+  # shell; no value was read or printed.
   # Adding the third sibling changes no exposure — the identical literals are
   # already suppressed at the two paths above. Without this entry the full-history
   # scan on push reports 90 findings and fails every push to main (REF-267).
@@ -195,10 +196,10 @@ commits = [
   # and a --branches scan reports the same findings before and after with none
   # under projects/. This commit-scoped entry is what keeps a local
   # full-history scan quiet on those six.
-  # No rotation identified as owed (see SECURITY.md "Secrets scanning"):
-  # docs/ops/SECRETS_INVENTORY.md records no AWS credential. That inventory is
-  # repo-scoped, so it establishes only that no AWS credential is tracked there,
-  # not that none exists anywhere.
+  # No rotation identified as owed (see SECURITY.md "Secrets scanning"). As
+  # above, this entry rests on that shape test alone: it asserts no liveness in
+  # either direction, and the secret inventory that would record one is not
+  # tracked in this repository.
   "1a657079c54ecd34ab07a881c87c2b2c19543d23",
 ]
 
