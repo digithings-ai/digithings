@@ -1734,11 +1734,8 @@ export function EmbedComposerMenu({
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
-        // The id suggestion list is a popup inside the form, not a menu level:
-        // the first Escape folds it, the next closes the menu.
         if (view === "mcp-edit" && mcpIdDropdownOpen) {
           closeMcpIdDropdown();
-          return;
         }
         dismiss();
         return;
