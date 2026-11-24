@@ -171,11 +171,11 @@ describe("app key handling", () => {
       // A click on the divider row above the list is a no-op control: it
       // proves the close below comes from the pick row, not any click.
       await act(async () => {
-        await setup.mockMouse.click(50, 2);
+        await setup.mockMouse.click(70, 2);
       });
       expect(await frame(setup)).toContain("The house pipeline desk");
       await act(async () => {
-        await setup.mockMouse.click(50, 3);
+        await setup.mockMouse.click(70, 3);
       });
       const picked = await frame(setup);
       expect(picked).not.toContain("The house pipeline desk");

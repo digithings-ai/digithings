@@ -31,6 +31,7 @@ import { railLine, stepRailCols, RAIL_COLS_DEFAULT } from "./rail";
 import { readBlock, type ReadResult } from "./read";
 import { BG, DANGER, DOWN, HAIR, HAIR_STRONG, INK, MUTE, SOFT, SOLID, UP, WARN, WASH } from "./theme";
 import { asOfStatus, stateLines, stateTone } from "./format";
+import { shouldRetry } from "./retry";
 
 const STATUS = process.env.DQ_TUI_STATUS;
 
@@ -232,6 +233,8 @@ export function App({ initialManifest }: AppProps = {}) {
   const [chatTyping, setChatTyping] = useState(false);
   const [note, setNote] = useState("");
   const [reads, setReads] = useState<Record<string, ReadResult>>({});
+  /** Bumped by `r`: one reload of the manifest and one fresh set of page reads. */
+  const [reloadToken, setReloadToken] = useState(0);
 
   const pathRef = useRef(path);
   const deskRef = useRef(desk);
@@ -294,7 +297,7 @@ export function App({ initialManifest }: AppProps = {}) {
     return () => {
       cancel = true;
     };
-  }, [initialManifest]);
+  }, [initialManifest, reloadToken]);
 
   const page = pageByPath(path);
   catalogRef.current = isCatalogPath(manifest, path);
@@ -390,7 +393,7 @@ export function App({ initialManifest }: AppProps = {}) {
       cancel = true;
       ac.abort();
     };
-  }, [path, manifest]);
+  }, [path, manifest, reloadToken]);
 
   useEffect(() => {
     if (!STATUS) return;
@@ -418,6 +421,19 @@ export function App({ initialManifest }: AppProps = {}) {
   const onKey = useRef<(key: Key) => void>(() => {});
   onKey.current = (key) => {
     const name = key.name ?? "";
+    // One reload per press: a backend still down lands back in the same
+    // bounded error state, with no timer or loop. Text fields own their keys.
+    if (
+      shouldRetry(key, {
+        typing: chatTypingRef.current,
+        mode: modeRef.current,
+        deskOpen: deskOpenRef.current,
+      })
+    ) {
+      setNote("");
+      setReloadToken((token) => token + 1);
+      return;
+    }
     if (chatTypingRef.current && modeRef.current === "desk" && !deskOpenRef.current) {
       if (name === "escape") setTyping(false);
       return;
@@ -569,6 +585,7 @@ export function App({ initialManifest }: AppProps = {}) {
             "[ ] sidebar",
             "d desk",
             "/ path",
+            ...(unavailable ? ["r retry"] : []),
             "q quit",
             selected ? `${selected.id} ${selected.x},${selected.y} ${selected.w}×${selected.h}` : path,
             note,
@@ -583,10 +600,14 @@ export function App({ initialManifest }: AppProps = {}) {
     <box width="100%" height="100%" flexDirection="column" backgroundColor={BG}>
       <box flexShrink={0} flexDirection="column" backgroundColor={BG}>
         <box flexDirection="row">
-          <box paddingLeft={1} paddingRight={1}>
-            {/* The braille mark is 40 columns; below the threshold a text brand
-                is the whole lockup and leaves the header to desk + path. */}
-            {compact ? <text fg={INK}>digiquant</text> : <PixelMark />}
+          <box paddingLeft={1} paddingRight={1} flexDirection="row" alignItems="center" flexShrink={0}>
+            {/* The word is always text: a screen reader and a copy can read it
+                at every width. The braille mark stays as the wide lockup next
+                to it; below 64 columns only the text brand remains. */}
+            <box paddingRight={compact ? 0 : 1}>
+              <text fg={INK}>digiquant</text>
+            </box>
+            {compact ? null : <PixelMark />}
           </box>
           <box flexGrow={1} flexDirection="column">
             <box height={MARK_ROWS} flexDirection="column" justifyContent="center">
@@ -676,7 +697,7 @@ export function App({ initialManifest }: AppProps = {}) {
         </box>
         )}
         <box flexGrow={1} position="relative" overflow="hidden">
-          <box key={path} width="100%" height="100%" position="relative" overflow="hidden">
+          <box key={`${path}:${reloadToken}`} width="100%" height="100%" position="relative" overflow="hidden">
           {undrawn ? (
             <box paddingLeft={1} paddingTop={1}>
               <text fg={MUTE}>This page is not drawn on the terminal.</text>
