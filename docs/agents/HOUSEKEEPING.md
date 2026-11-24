@@ -81,13 +81,13 @@ Everything above runs in GitHub Actions, which cannot see the internal work
 board at all: the board is loopback-only and private
 (`server.bind: loopback`, 127.0.0.1:<port>), so no off-host clock can read its
 routines API. Its automation is a family of launchd jobs on the operator's Mac
-(`~/<automation-kit>/bin/dt-*`, `StartInterval`, logs under
-`~/.config/digithings/`). Until recently this index had no row for that board at
+(`bin/dt-*` in the operator's internal automation kit, `StartInterval`, logs
+under `~/.config/digithings/`). Until recently this index had no row for that board at
 all, which is the same class of gap the index exists to make visible.
 
 | Coverage | Clock | Cadence | What it does |
 |---|---|---|---|
-| Board routines on a `schedule` trigger that never fire | `dt-routine-watch` (kit: `~/<automation-kit>/bin/dt-routine-watch`) | launchd, every 300 s | Reads each watched trigger's own `nextRunAt`; once past the boundary plus grace it asks **another system** whether the firing is visible — the routine's run history and the trigger's `lastFiredAt` / `lastResult`. No run and no `lastFiredAt` files an issue. Watches every active, enabled, non-archived schedule trigger (21 of 29 as of 2026-10-06), derived from the board rather than hardcoded, so a routine created tomorrow is watched tomorrow. Also files on its own silence (`self-gap`) and on its own lookup failing (`api-gap`). Runbook: routine-watch.md |
+| Board routines on a `schedule` trigger that never fire | `dt-routine-watch` (script: `bin/dt-routine-watch` in that kit) | launchd, every 300 s | Reads each watched trigger's own `nextRunAt`; once past the boundary plus grace it asks **another system** whether the firing is visible — the routine's run history and the trigger's `lastFiredAt` / `lastResult`. No run and no `lastFiredAt` files an issue. Watches every active, enabled, non-archived schedule trigger (21 of 29 as of 2026-10-06), derived from the board rather than hardcoded, so a routine created tomorrow is watched tomorrow. Also files on its own silence (`self-gap`) and on its own lookup failing (`api-gap`). Runbook: the routine-watch runbook on the internal board |
 | Board agent routine runs | **none** | — | A routine that *does* fire writes a run row and creates an execution issue, so its activity is visible on the board; what nothing watched was the firing that never happened. Listed so the remaining half of the gap is visible instead of assumed covered |
 
 Two known limits are accepted on the board (2026-10-06) and documented in the

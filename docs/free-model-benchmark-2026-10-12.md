@@ -185,7 +185,7 @@ The brief asks for the concurrency test to be exercised through the VPN
 rotation. **VPN rotation is disabled on this host**, measured, not assumed:
 
 ```
-$ python3 ~/<automation-kit>/tools/vpn-rotate status   # host-local path
+$ python3 <kit>/tools/vpn-rotate status   # host-local script, path omitted
 server: none
 public IP: 205.147.30.12 (IT)
 disabled: yes
