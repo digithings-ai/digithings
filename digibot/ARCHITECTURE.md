@@ -455,10 +455,12 @@ while true; do digibot schedule tick; sleep 60; done
 
 Scheduler state persists on the `digibot_state:/state` named volume
 (`DIGIBOT_SCHEDULER_STATE=/state/scheduler_state.json`) because the workspace
-mount itself is read-only, and `DIGIBOT_AGENTS_DIR=/workspace/digibot/src/digibot/data/agents`
-points the scheduler at the mounted YAML definitions (the image ships no
-`agents/` directory). The monitor store side is digisearch's
-`digisearch_monitors` volume — see `digisearch/ARCHITECTURE.md` §10.
+mount itself is read-only, and the scheduler is pointed at the mounted YAML
+definitions with `DIGIBOT_AGENTS_DIR=/workspace/digibot/src/digibot/data/agents`.
+The image carries the same definitions as package data (`digibot/data/agents/`,
+#365); compose prefers the mounted copy so an operator edit takes effect
+without a rebuild. The monitor store side is digisearch's `digisearch_monitors`
+volume — see `digisearch/ARCHITECTURE.md` §10.
 
 ### Environment variables
 
