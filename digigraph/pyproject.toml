@@ -70,7 +70,18 @@ where = ["src"]
 # SKILL.md folders ship with the package, the same way digiquant ships its
 # skills/**/*.md (see issue #486 there): a pip-install must be self-contained
 # or an installed digigraph silently has no skills to serve.
-digigraph = ["schemas/*.json", "skill_library/*/*.md"]
+#
+# config/ ships for the same reason (#364): model-policy.json and
+# byok-providers.json are read at import time, so without them an installed
+# digigraph raises at `import digigraph` unless the operator sets
+# DIGI_CONFIG_PATH. The packaged copies are the last resort — an operator's
+# directory and the container image's baked-in copy both win over them.
+digigraph = [
+    "schemas/*.json",
+    "skill_library/*/*.md",
+    "config/*.json",
+    "config/*.yaml",
+]
 
 [tool.ruff]
 line-length = 100

@@ -52,6 +52,8 @@ COPY digigraph/src ./digigraph/src
 # no silent fallback); a mount missing model_modes.yaml does NOT crash, because that
 # loader degrades to an empty config and the ladder falls through to
 # `fallback_model` from model-policy.json. Supply all three regardless.
+# The wheel also carries its own copies (digigraph/config/, #364) so a pip-install
+# imports at all; those are the LAST resort and never override anything below.
 COPY config/byok-providers.json ./config/byok-providers.json
 COPY config/model-policy.json ./config/model-policy.json
 # ECharts → SVG (optional): install JS deps for render_svg path; safe to fail if lockfile missing

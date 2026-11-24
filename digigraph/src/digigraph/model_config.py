@@ -54,6 +54,7 @@ from pydantic import (
     model_validator,
 )
 
+from digigraph._config_paths import packaged_config_path
 from digigraph.llm_auth import (
     byok_default_model_refusal,
     byok_model_routes_elsewhere,
@@ -348,7 +349,7 @@ def _normalize_markers(markers: list[str], *, key: str, required: bool) -> list[
 
 
 def _resolve_model_policy_path() -> Path:
-    """Policy path: ``DIGI_CONFIG_PATH`` override, else the repo's ``config/``.
+    """Policy path: operator override, then the checkout or image copy, then the wheel's.
 
     Same convention as :func:`digigraph.llm_auth._resolve_byok_catalog_path`, and for
     the same reason: this file is required, so resolution must not depend on the
@@ -356,13 +357,20 @@ def _resolve_model_policy_path() -> Path:
     ``Path(DIGI_CONFIG_PATH or "config")`` that :func:`_load_model_modes` uses — that
     form resolves relative to CWD, which is fine for an optional lenient file and wrong
     for a required one.
+
+    The packaged copy is the last resort and only reached by an install that is not
+    beside a ``config/`` directory: an operator's file, and the one baked into the
+    container image, both win over it (#364).
     """
     config_dir_override = os.environ.get("DIGIQUANT_CONFIG_DIR") or os.environ.get(
         "DIGI_CONFIG_PATH"
     )
     if config_dir_override:
         return Path(config_dir_override) / "model-policy.json"
-    return Path(__file__).resolve().parents[3] / "config" / "model-policy.json"
+    repo_copy = Path(__file__).resolve().parents[3] / "config" / "model-policy.json"
+    if repo_copy.exists():
+        return repo_copy
+    return packaged_config_path("model-policy.json")
 
 
 def _load_model_policy(path: Path) -> ModelPolicyConfig:
