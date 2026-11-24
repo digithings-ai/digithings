@@ -23,9 +23,13 @@ const SHIPPED = [
 ];
 
 // The DataTap trial shell is the one shipped deployment that names a palette on
-// purpose (the white-label look). Every other shipped config must stay unnamed.
+// purpose (the white-label look) and opts into a fixed default mode. Every
+// other shipped config must stay unnamed and follow the visitor's OS scheme.
 const NAMED_PALETTE: Record<string, string> = {
   "datatap-trial-shared.yaml": "datatap",
+};
+const FIXED_DEFAULT_MODE: Record<string, boolean> = {
+  "datatap-trial-shared.yaml": true,
 };
 
 function deployments(doc: unknown, name: string): DigichatDeployment[] {
@@ -50,6 +54,7 @@ describe("shipped digichat deployments keep today's palette defaults", () => {
       expect(dep.chrome.toolbar).toBe(true);
       expect(dep.chrome.scrollbars).toBe("always");
       expect(dep.chrome.palette).toBe(NAMED_PALETTE[name]);
+      expect(dep.chrome.fixedDefaultMode).toBe(FIXED_DEFAULT_MODE[name]);
     }
   });
 });

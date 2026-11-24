@@ -311,4 +311,73 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
     expect(meta.getAttribute("content")).toBe(themeColorFor("dracula", "dark"));
   });
+
+  it("loads light on a dark OS when fixedDefaultMode is set (trial), while explicit stored choice still wins", () => {
+    stubMedia(false); // dark OS
+    const trialPolicy: DeploymentThemePolicy = {
+      defaultMode: "light",
+      defaultPalette: "datatap",
+      allowedThemes: ["datatap-light", "datatap-dark"],
+      fixedDefaultMode: true,
+    };
+
+    expect(runPrePaint(trialPolicy)).toEqual({
+      mode: "light",
+      palette: "datatap",
+      themeColor: themeColorFor("datatap", "light"),
+    });
+    applyDeploymentThemePolicy(trialPolicy);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(document.documentElement.getAttribute("data-theme-default")).toBe("light");
+
+    // Explicit stored dark choice wins over fixedDefaultMode.
+    store.set("dt-theme", "dark");
+    expect(runPrePaint(trialPolicy)).toEqual({
+      mode: "dark",
+      palette: "datatap",
+      themeColor: themeColorFor("datatap", "dark"),
+    });
+    applyDeploymentThemePolicy(trialPolicy);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+  });
+
+  it("follows OS on a deployment with an allowlist when fixedDefaultMode is omitted, while explicit stored choice wins", () => {
+    const allowlistOnlyPolicy: DeploymentThemePolicy = {
+      defaultMode: "light",
+      defaultPalette: "datatap",
+      allowedThemes: ["datatap-light", "datatap-dark"],
+    };
+
+    // Dark OS -> follows OS (dark), does not set data-theme-default.
+    stubMedia(false);
+    expect(runPrePaint(allowlistOnlyPolicy)).toEqual({
+      mode: "dark",
+      palette: "datatap",
+      themeColor: themeColorFor("datatap", "dark"),
+    });
+    applyDeploymentThemePolicy(allowlistOnlyPolicy);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(document.documentElement.hasAttribute("data-theme-default")).toBe(false);
+
+    // Light OS -> follows OS (light).
+    stubMedia(true);
+    expect(runPrePaint(allowlistOnlyPolicy)).toEqual({
+      mode: "light",
+      palette: "datatap",
+      themeColor: themeColorFor("datatap", "light"),
+    });
+    applyDeploymentThemePolicy(allowlistOnlyPolicy);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+
+    // Explicit stored choice wins over OS.
+    stubMedia(false);
+    store.set("dt-theme", "light");
+    expect(runPrePaint(allowlistOnlyPolicy)).toEqual({
+      mode: "light",
+      palette: "datatap",
+      themeColor: themeColorFor("datatap", "light"),
+    });
+    applyDeploymentThemePolicy(allowlistOnlyPolicy);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+  });
 });

@@ -187,9 +187,9 @@ export function ProductStockShell({
       defaultMode: cfg.chrome.theme,
       defaultPalette: cfg.chrome.palette,
       allowedThemes: cfg.chrome.themes,
-      fixedDefaultMode: Boolean(cfg.chrome.themes?.length),
+      fixedDefaultMode: Boolean(cfg.chrome.fixedDefaultMode),
     });
-  }, [cfg.chrome.palette, cfg.chrome.theme, cfg.chrome.themes]);
+  }, [cfg.chrome.fixedDefaultMode, cfg.chrome.palette, cfg.chrome.theme, cfg.chrome.themes]);
 
   // Boot animation lifecycle: sweep, park after BOOT_MIN_MS, fade, unmount.
   // A document that already settled (soft navigation, warm container) starts

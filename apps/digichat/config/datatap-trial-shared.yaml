@@ -21,6 +21,7 @@ deployment:
   chrome:
     mode: app
     theme: light
+    fixedDefaultMode: true
     skin: digichat
     palette: datatap
     title: DataTap Chat

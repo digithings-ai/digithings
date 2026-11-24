@@ -75,9 +75,11 @@ export default async function RootLayout({
     !!process.env.DIGICHAT_LOCAL_AUTH_KEY?.trim();
   const chrome = deployChrome();
   const theme = chrome?.theme === "light" ? "light" : "dark";
-  const hasFixedDefaultTheme = Boolean(chrome?.themes?.length);
+  const hasFixedDefaultTheme = Boolean(chrome?.fixedDefaultMode);
   const hasDeploymentThemePolicy =
-    hasFixedDefaultTheme || Boolean(chrome?.palette && chrome.palette !== "default");
+    hasFixedDefaultTheme ||
+    Boolean(chrome?.themes?.length) ||
+    Boolean(chrome?.palette && chrome.palette !== "default");
   const deploymentThemeScript = hasDeploymentThemePolicy
     ? buildDeploymentThemeScript({
         defaultMode: theme,

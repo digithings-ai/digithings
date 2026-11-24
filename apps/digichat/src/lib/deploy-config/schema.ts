@@ -237,6 +237,12 @@ export const ChromeSchema = z
     mode: ChromeModeSchema.default("embed"),
     theme: ThemeSchema.default("light"),
     /**
+     * When true, `chrome.theme` overrides the visitor's OS color scheme on
+     * first load (when no `dt-theme` is stored). Omitted/false follows the OS
+     * even when `chrome.themes` restricts the available picks.
+     */
+    fixedDefaultMode: z.boolean().optional(),
+    /**
      * Named palette. Omitted means the digichat skin palette. A user's
      * `dt-palette` choice still wins in the browser.
      */

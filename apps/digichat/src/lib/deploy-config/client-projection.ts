@@ -79,6 +79,8 @@ export type DigichatClientFeatures = {
 export type DigichatClientChrome = {
   mode: ChromeMode;
   theme: "dark" | "light";
+  /** When true, `theme` overrides OS color scheme when no `dt-theme` is stored. */
+  fixedDefaultMode?: boolean;
   /** Named palette. Absent means the skin palette. */
   palette?: string;
   toolbar: boolean;
@@ -297,6 +299,7 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
     chrome: {
       mode: dep.chrome.mode,
       theme: dep.chrome.theme,
+      ...(dep.chrome.fixedDefaultMode ? { fixedDefaultMode: true } : {}),
       ...(dep.chrome.palette ? { palette: dep.chrome.palette } : {}),
       toolbar: dep.chrome.toolbar !== false,
       scrollbars: dep.chrome.scrollbars ?? "always",
