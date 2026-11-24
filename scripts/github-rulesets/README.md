@@ -7,8 +7,11 @@ GitHub repo to enforce the branch taxonomy defined in `BRANCHING.md`.
 nothing about the live repo. None of these four is applied there: the rulesets
 applied on the repo are not these (`module-branch-protection` was retired with
 the `module/*` branches), and they are maintained outside this directory because
-their payloads name live ids and are applied by the repository owner. The name
-taxonomy is enforced client-side by `scripts/hooks/pre-push.sh`.
+their payloads name live ids and are applied by the repository owner. Nothing
+enforces the name taxonomy today: there is no client-side hook in this tree, and
+none of these files has been applied. Review is the enforcement, so treat a push
+whose name breaks `BRANCHING.md` as a review finding, not as something a rule
+will stop.
 
 That is a statement about rulesets, not about protection. `main` and `develop`
 also carry **classic branch protection**, which the rulesets API cannot see —
@@ -20,9 +23,10 @@ is unprotected, query the classic endpoint too:
 gh api repos/digithings-ai/digithings/branches/main/protection
 ```
 
-Keep `01-branch-naming.json`'s regex equal to the hook's `branch_regex` **except
-for the `main` and `develop` arms**, which the JSON omits on purpose because
-`conditions.ref_name.exclude` carves those refs out before the pattern runs.
+Keep `01-branch-naming.json`'s regex equal to the taxonomy table in
+`BRANCHING.md` **except for the `main` and `develop` arms**, which the JSON omits
+on purpose because `conditions.ref_name.exclude` carves those refs out before the
+pattern runs.
 Those two arms are the only difference; anything else diverging is a bug.
 
 **Before applying `01-branch-naming.json`, audit the refs it would reject:**

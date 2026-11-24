@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Refuse a new branch that rebuilds work already in flight on another branch.
 
-REF-1589, implementing the control designed in
-``docs/ops/2026-10-06-d8c5-restart-root-cause.md`` § 7. The finding was that
-branch-hygiene policy § 6.4 ("abandon the existing branch with a written reason
-rather than forking again") had no lookup and no gate, so it shipped as a
-reminder to be careful. This module is the lookup; ``scripts/hooks/pre-push.sh``
-is the gate.
+REF-1589, implementing the control designed in § 7 of the restart root-cause
+write-up (2026-10-06, d8c5). The finding was that the branch-hygiene rule
+"abandon the existing branch with a written reason rather than forking again"
+had no lookup and no gate, so it shipped as a reminder to be careful. This module is the lookup; the gate was
+``scripts/hooks/pre-push.sh``, which is not in this repository any more, so
+nothing refuses a restart branch today — the lookup still answers when you ask
+it directly.
 
 The lookup is git itself rather than a registry of in-flight branches: a registry
 is a second source of truth that drifts and needs an owner, whereas patch-ids on
@@ -75,7 +76,7 @@ PROTECTED_BRANCH_PREFIXES = (
 RESUME_FROM_ENV = "RESUME_FROM"
 
 # Escape read from the tip commit message or the push environment. Also the key
-# of the commit trailer the pre-push hook already reads via %(trailers:key=...).
+# of the commit trailer the removed pre-push hook read via %(trailers:key=...).
 RESTART_REASON_KEY = "RESTART_REASON"
 
 _RESTART_REASON_RE = re.compile(rf"^\s*{RESTART_REASON_KEY}:[ \t]*(\S.*?)[ \t]*$", re.MULTILINE)
@@ -531,13 +532,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         args = parser.parse_args(list(argv) if argv is not None else None)
     except SystemExit as exc:
-        # argparse exits 2 on a usage error, and the hook reads any non-zero exit
-        # as a deliberate refusal — so an argument it cannot parse would block the
-        # push. The reachable case is a version skew: install-hooks.sh installs the
-        # hook from origin/develop while this file is resolved from the working
-        # tree, so a checkout that has not pulled yet pairs the new hook with a
-        # checker that does not know --is-update. Fail open and say why; `git pull`
-        # is the fix.
+        # argparse exits 2 on a usage error, and a caller that reads any non-zero
+        # exit as a deliberate refusal would block the push on a usage error
+        # instead of on the duplicate work it was asked about. Fail open and say
+        # why; fixing the caller's argument is the repair.
         if not exc.code:
             raise
         print(
