@@ -15,6 +15,8 @@ npm run dev --workspace @digithings-ai/digiweb -- --port 4013
 and renders all 15 module banners from `packages/ui/src/hero-banner/definitions/index.ts`.
 The canonical upload artboards live in `apps/digiweb/public/brand/studio/` (no `packages/brand/` exists); the wordmark component is `packages/ui/src/components/brand/BrandWordmark.tsx`.
 
+**The studio SVGs are inline-only.** Every file in that directory paints `currentColor`, or carries no paint of its own and takes it from the host page's classes. Loaded through `<img>`, `<picture>` or a CSS `background-image`, `currentColor` resolves inside the image's own document, so it renders black — invisible on the dark ground, which is the default. Consume them as a CSS `mask`, as inline SVG markup, or through `BrandWordmark`; never as an image. No light or dark variants ship and no theme swap is wired: one source, recoloured by the consumer.
+
 ## Design work
 
 `/` is the **baseline design document**: the eight rules the shipped surfaces already follow, each
