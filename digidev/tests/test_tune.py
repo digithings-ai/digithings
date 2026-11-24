@@ -264,7 +264,7 @@ def test_policy_do_not_touch_section_is_t1():
 def test_lane_brief_authority_limits_is_t1():
     before = "# Brief\n\n## Authority limits\n\nChris decides.\n"
     after = before.replace("Chris decides.", "The owner decides.")
-    result = tune.classify_text("private/lanes/one.md", before, after)
+    result = tune.classify_text(".digidev/lanes/one.md", before, after)
     assert _tier(result) == "T1"
     assert any("authority" in reason.lower() for reason in result["reasons"])
 
@@ -331,11 +331,11 @@ def workspace(tmp_path):
     root = tmp_path / "ws"
     (root / ".digidev-workspace").mkdir(parents=True)
     (root / "docs").mkdir()
-    (root / "private" / "lanes").mkdir(parents=True)
+    (root / ".digidev" / "lanes").mkdir(parents=True)
     (root / "digidev.toml").write_text(TOML, encoding="utf-8")
     (root / "docs" / "INSTRUCTION-CHANGELOG.md").write_text("", encoding="utf-8")
     (root / "POLICY.md").write_text(POLICY, encoding="utf-8")
-    (root / "private" / "lanes" / "digidev-feedback.md").write_text(FEEDBACK, encoding="utf-8")
+    (root / ".digidev" / "lanes" / "digidev-feedback.md").write_text(FEEDBACK, encoding="utf-8")
     return root
 
 
@@ -381,7 +381,7 @@ def test_a_directive_becomes_a_proposal_with_diff_reason_and_evidence(workspace)
     assert proposal["file"] == "POLICY.md"
     assert proposal["why"] == "tighten the opening line"
     assert proposal["evidence"] == {
-        "file": "private/lanes/digidev-feedback.md",
+        "file": ".digidev/lanes/digidev-feedback.md",
         "line": 4,
     }
     assert proposal["card"] is None
@@ -409,7 +409,7 @@ def test_evidence_path_is_configurable(tmp_path):
 def test_a_directive_outside_the_instruction_set_is_refused(workspace):
     (workspace / "notes.md").write_text("# Notes\n", encoding="utf-8")
     directive = T0_DIRECTIVE.replace('"POLICY.md"', '"notes.md"')
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, directive), encoding="utf-8")
     with pytest.raises(tune.TuneError, match="outside the instruction set"):
         tune.plan(config.load(workspace))
@@ -434,7 +434,7 @@ def test_apply_uses_only_the_injected_writer(workspace):
 
 
 def test_apply_refuses_the_whole_run_when_a_t1_is_present(workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(
         FEEDBACK.replace(T0_DIRECTIVE, T0_DIRECTIVE + "\n" + T1_DIRECTIVE), encoding="utf-8"
     )
@@ -451,7 +451,7 @@ def test_apply_refuses_a_t2_proposal(workspace):
 
 
 def test_the_t0_cap_is_per_run_not_per_proposal(workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(
         "\n".join(["# feedback", "", *OVER_CAP_DIRECTIVES, ""]), encoding="utf-8"
     )
@@ -474,7 +474,7 @@ def test_the_t0_cap_is_per_run_not_per_proposal(workspace):
 
 def test_a_directive_can_cite_a_check_counter(workspace):
     directive = T0_DIRECTIVE.replace('"why"', '"counter": "links", "why"')
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, directive), encoding="utf-8")
     proposal = tune.plan(config.load(workspace))["proposals"][0]
     assert proposal["evidence"] == {"counter": "links", "value": 0}
@@ -510,7 +510,7 @@ def test_apply_writes_t0_through_the_sanctioned_path_and_logs_it(cli, workspace)
 
 
 def test_apply_with_a_t1_exits_2_and_writes_nothing(cli, workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, T1_DIRECTIVE), encoding="utf-8")
     before = snapshot(workspace)
     result = cli("tune", "--workspace", workspace, "--apply", "--json")
@@ -525,7 +525,7 @@ def test_apply_with_a_t1_exits_2_and_writes_nothing(cli, workspace):
 
 
 def test_a_t1_and_a_t0_together_write_neither(cli, workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(
         FEEDBACK.replace(T0_DIRECTIVE, T0_DIRECTIVE + "\n" + T1_DIRECTIVE), encoding="utf-8"
     )
@@ -537,7 +537,7 @@ def test_a_t1_and_a_t0_together_write_neither(cli, workspace):
 
 
 def test_apply_refuses_a_deleted_plain_rule_and_writes_nothing(cli, workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, RULE_DIRECTIVE), encoding="utf-8")
     before = snapshot(workspace)
     result = cli("tune", "--workspace", workspace, "--apply", "--json")
@@ -550,7 +550,7 @@ def test_apply_refuses_a_deleted_plain_rule_and_writes_nothing(cli, workspace):
 
 
 def test_apply_refuses_a_run_over_the_cap_and_prints_the_excess_as_cards(cli, workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(
         "\n".join(["# feedback", "", *OVER_CAP_DIRECTIVES, ""]), encoding="utf-8"
     )
@@ -571,7 +571,7 @@ def test_apply_refuses_a_run_over_the_cap_and_prints_the_excess_as_cards(cli, wo
 
 
 def test_apply_within_the_cap_applies_the_t0_set_and_reports_totals(cli, workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(
         "\n".join(["# feedback", "", *WITHIN_CAP_DIRECTIVES, ""]), encoding="utf-8"
     )
@@ -595,19 +595,19 @@ def test_apply_within_the_cap_applies_the_t0_set_and_reports_totals(cli, workspa
 
 
 def test_dry_run_prints_a_copy_pasteable_card_for_t1(cli, workspace):
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, T1_DIRECTIVE), encoding="utf-8")
     result = cli("tune", "--workspace", workspace)
     assert result.returncode == 0, result.stderr
     assert "T1" in result.stdout
     assert "--- a/POLICY.md" in result.stdout
-    assert "evidence  private/lanes/digidev-feedback.md:4" in result.stdout
+    assert "evidence  .digidev/lanes/digidev-feedback.md:4" in result.stdout
 
 
 def test_a_directive_outside_the_instruction_set_exits_2(cli, workspace):
     (workspace / "notes.md").write_text("# Notes\n", encoding="utf-8")
     directive = T0_DIRECTIVE.replace('"POLICY.md"', '"notes.md"')
-    feedback = workspace / "private" / "lanes" / "digidev-feedback.md"
+    feedback = workspace / ".digidev" / "lanes" / "digidev-feedback.md"
     feedback.write_text(FEEDBACK.replace(T0_DIRECTIVE, directive), encoding="utf-8")
     before = snapshot(workspace)
     result = cli("tune", "--workspace", workspace, "--apply", "--json")
@@ -645,7 +645,7 @@ def test_json_schema_is_stable(cli, workspace):
 
 
 def test_no_evidence_means_no_proposals_and_a_clean_exit(cli, workspace):
-    (workspace / "private" / "lanes" / "digidev-feedback.md").unlink()
+    (workspace / ".digidev" / "lanes" / "digidev-feedback.md").unlink()
     before = snapshot(workspace)
     result = cli("tune", "--workspace", workspace, "--json")
     assert result.returncode == 0, result.stderr

@@ -21,7 +21,7 @@ const LANES = [
   'datatap',
   '12x',
   'digichat',
-  'release-qa',
+  'ops-release',
 ] as const;
 
 const GOLDEN: Record<(typeof LANES)[number], { text: string; src: string; note: string | null }> = {
@@ -65,9 +65,9 @@ const GOLDEN: Record<(typeof LANES)[number], { text: string; src: string; note: 
     src: 'digichat.md:2',
     note: null,
   },
-  'release-qa': {
+  'ops-release': {
     text: 'The release candidate is checked before the tag.',
-    src: 'release-qa.md:2',
+    src: 'ops-release.md:2',
     note: null,
   },
 };
