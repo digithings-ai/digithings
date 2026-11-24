@@ -7,17 +7,12 @@ target-version = "py312"
 
 # Trees we don't want linted as part of the main stack.
 #   apps/                       — downstream applications built on digithings.
-#   digiquant/scripts/research/    — legacy operator scripts (pandas/yfinance), exempted
-#                                 from the Polars-only policy. Migrated from
-#                                 digiquant/src/digiquant/research/scripts/ in issue #316; not
-#                                 actively maintained.
 #   .venv/                      — virtualenvs
 #   node_modules/               — JS deps
 #   htmlcov/                    — coverage artifacts
 #   docs/openapi/               — generated API specs
 extend-exclude = [
   "apps",
-  "digiquant/scripts/research",
   ".venv",
   ".venv-ci",
   "node_modules",
@@ -54,9 +49,6 @@ select = ["E4", "E7", "E9", "F", "I", "DTZ", "RUF100"]
 # Service entrypoints import after bootstrap (dotenv load, sys.path fixes).
 # E402 flags "imports not at top of file" — here that's by design.
 "**/server.py" = ["E402"]
-# The merge queue drops its own folder from sys.path before its other imports,
-# so a file beside it cannot shadow a standard-library module.
-"scripts/merge_queue.py" = ["E402"]
 # Package __init__ files re-export public symbols; ruff flags them as unused.
 "**/__init__.py" = ["F401"]
 # Parsers perform availability checks (`import pypdf` then `if not pypdf`).

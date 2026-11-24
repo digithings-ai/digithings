@@ -77,6 +77,10 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     (".env.example", ("tests/scripts",)),
     (".gitleaks.toml", ("tests/scripts",)),
     (".opencode/plugins/projects-path-guard.js", ("tests/scripts",)),
+    # Root ruff config: read by the `lint` job, which runs on every pull request,
+    # and by no pytest suite. Unmapped it fails `scope` closed, so a config-only
+    # change could not open a pull request at all (#281).
+    ("ruff.toml", ()),
     # The licence gate's inventory names this image by path (images.json).
     ("infra/docker/Dockerfile.digillm", ("ci/licence-gate",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
