@@ -3,7 +3,7 @@ import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
-import { captureSetupPane, LOADED_MARK, waitForSetupFrame } from "./capture";
+import { captureSetupPane, LOADED_MARK, MIN_FRAME_WIDTH, waitForSetupFrame } from "./capture";
 import { cardLines } from "./chrome";
 import { DEFAULT_OUT, parseArgs } from "./export-frame";
 
@@ -97,11 +97,12 @@ test(
 test("the wait polls until the CLI answers instead of recording the error screen", async () => {
   // The app paints a placeholder until its first read lands. A fixed settle
   // wait recorded that placeholder in the local-ci pool, where six steps share
-  // the host; this pins the poll.
+  // the host; this pins the poll. The lines are the ones a 40-column terminal
+  // paints, measured from the exporter's own output.
   const frames = [
-    "digivoice CLI not reachable\nDigiVoice · lo\ndata: —",
-    "digivoice CLI not reachable\nDigiVoice · lo\ndata: —",
-    "DigiVoice · lo\nsettings: /tmp\ndata: /tmp",
+    "  │ DigiVoice… │\n  │ settings:… │\n  │ data: —    │\n  digivoice C…",
+    "  │ DigiVoice… │\n  │ settings:… │\n  │ data: —    │\n  digivoice C…",
+    "  │ DigiVoice… │\n  │ settings:… │\n  │ data: /tm… │\n  local  /tmp",
   ];
   let passes = 0;
   const frame = await waitForSetupFrame(
@@ -113,23 +114,26 @@ test("the wait polls until the CLI answers instead of recording the error screen
     },
     { attempts: 5, delayMs: 1 },
   );
-  expect(frame).toContain("/tmp");
+  expect(frame).toContain(LOADED_MARK);
   expect(passes).toBe(2);
 });
 
 test("the wait does not treat a placeholder as the setup, even with the header", async () => {
   // The defect this guard had: `DigiVoice` is painted by the placeholder card
-  // too, and at a 40-column terminal the pane is 14 columns, so the card body
-  // is clipped to `settings: (` / `data: —` and the phrase "not reachable" is
-  // cut off the footer. A predicate looking for the header — or for the error
-  // text — therefore passes on a screen that has no data. Loading and the
-  // placeholder must not be separable by a clipped word.
+  // too, so a predicate on the header passed on a screen with no data. Waiting
+  // for the phrase "not reachable" to disappear was no better: at a 40-column
+  // terminal that phrase is clipped out of the card body (`settings:…`) and the
+  // chyron (`  digivoice C…`), so that predicate passed on its first pass too.
+  // These are the lines the placeholder actually paints at 40 columns.
   const placeholder = [
-    "DigiVoice · lo",
-    "settings: (",
-    "data: —",
-    "  digivoice C",
+    "  │ DigiVoice… │",
+    "  │ settings:… │",
+    "  │ data: —    │",
+    "  └────────────┘",
+    "  digivoice C…",
   ].join("\n");
+  expect(placeholder).toContain("DigiVoice");
+  expect(placeholder).not.toContain("not reachable");
   let passes = 0;
   await expect(
     waitForSetupFrame(
@@ -173,6 +177,17 @@ test("the loaded mark survives the clipped card and the placeholder never paints
   // for is clipped out of the 10-character card body, so the poll returned on
   // its first pass with the placeholder on screen.
   expect(placeholder).not.toContain("not reachable");
+});
+
+test("the exporter refuses a width too narrow to prove the frame", async () => {
+  // Below 40 columns the card body clips the pane mark, so no frame at that
+  // width could pass the guard. Failing before the render keeps the failure fast
+  // and names the real cause instead of blaming the fixture CLI after ten
+  // seconds of polling.
+  expect(MIN_FRAME_WIDTH).toBe(40);
+  await expect(captureSetupPane({ width: 34 })).rejects.toThrow(
+    /34-column frame leaves 4 columns for the setup card body.*narrowest recordable frame is 40 columns/,
+  );
 });
 
 test("the wait fails when the CLI never answers", async () => {
