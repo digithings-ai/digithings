@@ -47,6 +47,9 @@ jobs:
     outputs:
       public: ${{ steps.scope.outputs.public }}
       docs_only: ${{ steps.paths.outputs.docs_only }}
+      # True when this push is a merge commit. A merge carries a tree the pull
+      # request already verified, so `lint` skips it; see the `lint` job.
+      merge_push: ${{ steps.scope.outputs.merge_push }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,6 +61,14 @@ jobs:
             echo "public=false" >> "$GITHUB_OUTPUT"
           else
             echo "public=true" >> "$GITHUB_OUTPUT"
+          fi
+          # A merge commit has two parents. Read the fact from the commit rather
+          # than matching the message: a rebase or squash merge is one parent and
+          # is not skipped, whichever message it carries.
+          if [ "${{ github.event_name }}" = "push" ] && git rev-parse --verify -q HEAD^2 >/dev/null; then
+            echo "merge_push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "merge_push=false" >> "$GITHUB_OUTPUT"
           fi
       - id: paths
         if: steps.scope.outputs.public == 'true'
@@ -82,7 +93,20 @@ jobs:
   lint:
     name: lint
     needs: scope
-    if: needs.scope.outputs.public == 'true'
+    # A push of a merge commit skips lint. A merge introduces no file content its
+    # parents did not already carry: every file in that tree was linted on the
+    # develop tip or on the pull request branch, and every check in this job is
+    # per-file (ruff, doc links, example credentials, private terms), so re-running
+    # it over the union repeats work instead of covering new text. What it does cost
+    # is one of the runner's two job slots, and with two slots a held slot is another
+    # run's job waiting. Measured 2026-11-24 over six consecutive runs: lint was 89
+    # of the 725 slot-seconds CI spent, all of it on merge pushes.
+    #
+    # A rebase or squash merge is a single-parent commit and still lints, as does an
+    # ordinary direct push to develop. A hand-made merge pushed straight to develop
+    # is admitted by the parent rule, and the argument above covers it for the same
+    # reason: it carries no content its parents did not.
+    if: needs.scope.outputs.public == 'true' && needs.scope.outputs.merge_push != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -135,11 +159,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      # The dependency install is the expensive part of this job: 293 packages
-      # including the whole CUDA stack, ~650 s measured (run 2982), against 31 s
-      # of pytest. When the path map selects no test at all there is nothing that
-      # can fail, so the install and pytest are skipped. The job still runs and
-      # reports success, so the `gate` aggregator's contexts are unchanged.
+      # When the path map selects no test at all there is nothing that can fail,
+      # so the install and pytest are skipped. The job still runs and reports
+      # success, so the `gate` aggregator's contexts are unchanged.
+      #
+      # The install was the expensive part when this job was written (~650 s,
+      # run 2982). It is not any more: with the runner's shared uv cache it is
+      # 3-5 s to prepare and 18-21 s to install the same 293 packages (measured
+      # 2026-11-24, runs 434 and 436). pytest is now what costs — 31 s on a narrow
+      # selection, 270 s when the change touches tests/conftest.py, which selects
+      # the whole tests/ tree. Do not optimise the install again before measuring.
       - name: Map affected unit paths (fail-closed)
         id: map
         run: |

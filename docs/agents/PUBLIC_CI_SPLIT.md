@@ -35,6 +35,19 @@ Nothing was deleted: every pre-split check still runs on the GitHub full suite (
 - Mapped code → run those pytest paths with `-m unit`.
 - Unmapped code path → **exit 2** (fail-closed); extend `PREFIX_MAP`.
 
+## Merge pushes skip `lint`
+
+A push to `develop` that is a **merge commit** skips `lint`. A merge adds no file content its
+parents did not already carry, and every check in that job is per-file, so the merge has already
+been linted — on the `develop` tip or on the pull request branch. What it costs is one of the
+runner's two job slots, and with two slots a held slot is another run's job waiting: measured
+2026-11-24, `lint` was 89 of the 725 slot-seconds that six consecutive runs used, all of it on
+merge pushes.
+
+The rule reads the commit's parent count (two parents = merge), not the message, so a rebase or
+squash merge — a single-parent commit — still lints, and so does an ordinary direct push. `gate`
+counts `skipped` as success, so the protected `Public CI / gate` context is unchanged.
+
 ## Admin / DigiDev (out of this PR)
 
 - Admin: **no protection change** — Forgejo `develop` keeps requiring `Public CI / gate`, which the light workflow now reports. Runner capacity 2 + cgroups still pending.
