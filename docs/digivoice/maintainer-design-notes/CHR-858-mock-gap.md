@@ -4,13 +4,13 @@ the maintainer 2026-10-01 ~23:52 Rome: live Mac banner ≠ Desktop mock SoT.
 #4950 (cb425bfb) density/grid/silence stays — close remaining mock locks on top.
 
 ## SoT (read these first)
-1. Root AGENTS.md + digivoice/AGENTS.md + digivoice/hammerspoon/README.md
+1. Root AGENTS.md + digivoice/AGENTS.md + digivoice/src/digivoice/data/hammerspoon/README.md
 2. Mock HTML (pixel SoT): `./digivoice-banner-ux-v5.8-mock.html` (also Desktop + App Support mocks/banner-ux-v5.8.html)
 3. This brief
 
 ## Edit only
-- `digivoice/hammerspoon/banner_core.lua`
-- `digivoice/hammerspoon/init.lua`
+- `digivoice/src/digivoice/data/hammerspoon/banner_core.lua`
+- `digivoice/src/digivoice/data/hammerspoon/init.lua`
 - settings/CLI only if spawn/persist needs it
 - `tests/dvo/lua/*` as needed
 - hammerspoon README / ARCHITECTURE touch only if behavior docs drift

@@ -31,8 +31,19 @@ where = ["src"]
 # The rewrite-model catalog is read at import time (digivoice/catalog.py), so it has to
 # travel inside the wheel. Without this the package installed from a built artifact
 # raised FileNotFoundError at import and no subcommand ran — --version included.
+#
+# The Hammerspoon adapter is data too: themes.py reads theme_registry.json through
+# importlib.resources, and install copies the lua and the assets into
+# ~/.hammerspoon/digivoice. Nothing imports it, and Hammerspoon stays optional; the
+# wheel just has to carry it, which a filesystem path outside src/ never did.
 [tool.setuptools.package-data]
-digivoice = ["data/*.json"]
+digivoice = [
+    "data/*.json",
+    "data/hammerspoon/*.json",
+    "data/hammerspoon/*.lua",
+    "data/hammerspoon/*.md",
+    "data/hammerspoon/assets/*.png",
+]
 
 [tool.ruff]
 line-length = 100

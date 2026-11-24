@@ -92,8 +92,12 @@ Default stop-file: `~/Library/Application Support/digivoice/dict.stop`
 
    ```bash
    mkdir -p ~/.hammerspoon
-   ln -s /path/to/digithings/digivoice/hammerspoon ~/.hammerspoon/digivoice
+   ln -s /path/to/digithings/digivoice/src/digivoice/data/hammerspoon ~/.hammerspoon/digivoice
    ```
+
+   A symlink follows your checkout, so lua edits apply on reload. `digivoice install`
+   and `digivoice update` do not follow it: the link is replaced with a copy, and later
+   checkout edits then need `digivoice update`. Pick one workflow.
 
 4. In `~/.hammerspoon/init.lua`:
 
@@ -120,7 +124,7 @@ After a digivoice change lands on `develop`:
 
    The CLI is an editable install, so the pull alone updates the Python code; `uv sync` only matters if dependencies changed.
 
-2. Reload the Lua adapter: Hammerspoon menubar icon → **Reload Config** (or run `hs.reload()` in the Hammerspoon console). The adapter is symlinked from the checkout (`~/.hammerspoon/digivoice` → `digithings/digivoice/hammerspoon`), so reloading picks up the new `init.lua` and `banner_core.lua`. Settings changes need no reload.
+2. Reload the Lua adapter: Hammerspoon menubar icon → **Reload Config** (or run `hs.reload()` in the Hammerspoon console). The adapter is symlinked from the checkout (`~/.hammerspoon/digivoice` → `digithings/digivoice/src/digivoice/data/hammerspoon`), so reloading picks up the new `init.lua` and `banner_core.lua`. If you have run `digivoice install` since, the link is a copy instead: run `digivoice update` after pulling. Settings changes need no reload.
 
 3. Check which CLI Hammerspoon will run. Lookup order: `$DIGIVOICE_BIN`, `command -v digivoice`, `<checkout>/.venv/bin/digivoice` (derived from the symlink), `~/.local/bin/digivoice`, `~/.venv/bin/digivoice`, then a login-shell `command -v digivoice`. Confirm with `hs -c 'return require("digivoice")'` after reload, or watch `dict`/`speak` argv. If it is wrong or missing, point it at the right binary and reload:
 

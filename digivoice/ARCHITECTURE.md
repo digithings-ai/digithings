@@ -137,7 +137,7 @@ Each step is `present`, `installed`, or `failed`. Later steps still run after a 
 
 A step that already exists is `present` and is not stamped. The versions this command itself writes live in `~/.local/share/digivoice/vendor/install.json`. Update re-fetches a step when its file is missing or that stamp differs from the pin. A matching stamp stays `present`. Sox that was already on `PATH` (stamp not `brew`) is left alone. Sox, macOS whisper-cli, or espeak-ng that this command installed with Homebrew is `brew upgrade` on update. espeak-ng is a macOS step: a same-arch `libespeak-ng.1.dylib` is copied beside the real Piper binary when one is already on the machine, and a missing one is `brew install espeak-ng`. A library of a different architecture is ignored. On an arm64 Mac, Homebrew's arm64 espeak-ng is not installed for an x86_64 Piper. Linux does not run that step. An arm64 Mac also replaces a vendor Piper whose Mach-O is x86_64, even when the version stamp still matches. On that Mac, install and update also place a same-arch `libpiper_phonemize.1.dylib` beside the real binary, plus the jar's arm64 `libespeak-ng.1.dylib` that exports `espeak_TextToPhonemesWithTerminator`. The dharmab archive does not contain the phonemize library, so a missing copy is fetched from piper-jni `1.2.0-a0f09cd`. That jar's `macos-arm64` member is thin Mach-O arm64. The same jar's `macos-amd64` member is Mach-O x86_64 and is not copied. Homebrew espeak-ng is not copied over the matching library.
 
-The adapter step copies `init.lua`, `banner_core.lua`, `hotkeys.lua`, and any sibling `*.lua` from `digivoice/hammerspoon` into `~/.hammerspoon/digivoice`. A symlink that already points at this checkout is left in place. A real directory is replaced in place, and lua this checkout no longer ships is deleted, so an old copy or close control cannot remain. Then it runs `hs -c hs.reload()`, the same call as System Reload. `hs` absent is a skip, not an error. A non-zero exit that prints `CFMessagePort: dropping corrupt reply Mach message` is success (`hammerspoon .. reloaded`): reload tears the IPC down after the config has loaded. A timeout stays a failure. Any other failed reload marks the adapter step failed after the files are written.
+The adapter step copies `init.lua`, `banner_core.lua`, `hotkeys.lua`, and any sibling `*.lua` from `digivoice/src/digivoice/data/hammerspoon` into `~/.hammerspoon/digivoice`. A symlink that already points at this checkout is left in place. A real directory is replaced in place, and lua this checkout no longer ships is deleted, so an old copy or close control cannot remain. Then it runs `hs -c hs.reload()`, the same call as System Reload. `hs` absent is a skip, not an error. A non-zero exit that prints `CFMessagePort: dropping corrupt reply Mach message` is success (`hammerspoon .. reloaded`): reload tears the IPC down after the config has loaded. A timeout stays a failure. Any other failed reload marks the adapter step failed after the files are written.
 
 | Step | Fresh install |
 | --- | --- |
@@ -150,7 +150,7 @@ The adapter step copies `init.lua`, `banner_core.lua`, `hotkeys.lua`, and any si
 | sox | Already on `PATH`, otherwise `brew install sox`. Missing Homebrew fails that step. |
 | stt | `ggml-base.en.bin` from `https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.en.bin` into the models directory. |
 | voice | `en_US-lessac-medium.onnx` and `en_US-lessac-medium.onnx.json` from `https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium/`. |
-| adapter | Current `digivoice/hammerspoon/*.lua` into `~/.hammerspoon/digivoice`, then `hs.reload()`. The overlay stays the status icon only: no copy, no close, no pin button. It retracts when idle or pending. |
+| adapter | Current `data/hammerspoon/*.lua`, located through `importlib.resources`, into `~/.hammerspoon/digivoice`, then `hs.reload()`. The overlay stays the status icon only: no copy, no close, no pin button. It retracts when idle or pending. |
 
 ## dict
 
@@ -363,7 +363,8 @@ matching entries. A missing history file is not an error: `history` prints that 
 
 ## Hammerspoon sample
 
-Under `digivoice/hammerspoon/` (not imported by the Python package):
+Under `digivoice/src/digivoice/data/hammerspoon/` (shipped as package data so an installed
+wheel has it; nothing imports it, and Hammerspoon is never a hard dependency):
 
 - Hotkeys are `hotkey_bindings` in `settings.json` (`dictation`, `speak`, `cancel`), parsed by `hammerspoon/hotkeys.lua`. Defaults are Right Option (61) → `dict --toggle --stop-file …`, double-tap Left Option (58) → `speak --selection`, and plain Esc → cancel. A saved remap replaces that bind; the old key is not also kept. The file is re-read when it changes (the next key uses the new bind) and on `hs.reload()` (`digivoice reload`). A binding that does not parse keeps the previous one, prints a warning, and does not stop the event tap. While `hotkey.capture` in the data directory is `1`, that tap returns the key to the terminal and does not run the bind. Enter, Esc, or leaving the field clears the file. A name another role already uses is not written. A custom canvas banner (5x5 square status grid) shows one status icon. No status word, copy, close, pin button, transcript, or fact line. Recording draws a level meter in that grid, and the bars keep rising and falling for the whole take. Loading and processing keep moving until that state ends. Dictating keeps moving while speech plays. The error, warning, and idle marks move in place. `banner_animations` false holds one frame. Each frame only updates cell fillColor. The icon phase is not a canvas attribute, and assigning it stops the frame timer. No digivoice menubar mark; background HS only (no Dock icon, no launch toast — TUI Quit tears HS down).
 - The icon is the grid (equal 10px pad). Phases map from states the pipeline already sets: `recording`; `transcribing` draws dictating; `loading`, `rewriting`, `pasting`, and `speaking` draw processing; `error`; `warning`. Pending, idle, empty ("nothing to show"), and a finished take draw nothing. A pinned idle banner draws the idle mark, which breathes while animations are on. A `pending: true` flag hides the icon even when it is pinned. Chrome follows the system appearance: dark ground is the digiquant remock canvas (`#000`), light ground is the ivory paper (`#F9F8F6`); recording stays red and warning stays amber.
@@ -375,7 +376,7 @@ Under `digivoice/hammerspoon/` (not imported by the Python package):
 - No digivoice menubar mark and no Hammerspoon launch toast (background ship; TUI is chrome for customize / Quit).
 - Banner settings (`live_banner`, `banner_position`, `banner_animations`, `banner_pinned`) are read from `settings.json` at the start of every take. `banner_pinned` decides whether the idle icon stays. `banner_animations` false holds one frame of the meter or mark. There is no density setting in the TUI or in `settings set`. A leftover `banner_density` in an old file still loads and is ignored.
 
-See `hammerspoon/README.md` for install and Mic + Accessibility TCC.
+See `data/hammerspoon/README.md` for install and Mic + Accessibility TCC.
 
 ## Out of this package
 

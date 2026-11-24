@@ -16,6 +16,7 @@ so it reproduces the reported layout without needing pip, uv, or a network.
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import zipfile
@@ -32,13 +33,18 @@ CATALOG_NAME = "digivoice-rewrite-models.json"
 CATALOG_MEMBER = f"digivoice/data/{CATALOG_NAME}"
 
 
-def _build_wheel(out_dir: Path) -> Path:
+def _build_wheel(out_dir: Path, package_dir: Path) -> Path:
     """Build the real wheel with setuptools, the backend ``pyproject.toml`` declares.
 
     Calling the backend directly instead of going through the ``build`` frontend keeps
     this test from depending on a tool that is not a declared dev dependency: setuptools
     is present wherever the package can be built at all, so the guard cannot silently
     skip and let the root cause come back unseen.
+
+    ``package_dir`` is a copy, never the checkout: setuptools reuses an existing
+    ``build/lib`` and ships whatever is already in it, so building in the worktree made
+    these tests pass on a tree where an earlier build had left the data files behind —
+    a guard that green-lights the defect it exists to catch.
     """
     out_dir.mkdir(parents=True, exist_ok=True)
     result = subprocess.run(
@@ -49,7 +55,7 @@ def _build_wheel(out_dir: Path) -> Path:
         ],
         capture_output=True,
         text=True,
-        cwd=str(PACKAGE_DIR),
+        cwd=str(package_dir),
     )
     if result.returncode != 0:  # pragma: no cover - a build failure is the report
         pytest.fail(f"wheel build failed:\n{result.stdout}\n{result.stderr}")
@@ -62,7 +68,13 @@ def _build_wheel(out_dir: Path) -> Path:
 def built(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
     """The wheel, and a directory holding exactly what installing it writes."""
     work = tmp_path_factory.mktemp("dvo-wheel")
-    wheel = _build_wheel(work / "dist")
+    source = work / "source"
+    shutil.copytree(
+        PACKAGE_DIR,
+        source,
+        ignore=shutil.ignore_patterns("build", "dist", "*.egg-info", "__pycache__"),
+    )
+    wheel = _build_wheel(source / "dist", source)
     target = work / "site-packages"
     with zipfile.ZipFile(wheel) as archive:
         archive.extractall(target)
@@ -144,3 +156,67 @@ def test_installed_layout_prints_version(built: tuple[Path, Path]) -> None:
     assert result.returncode == 0, f"exit {result.returncode}:\n{result.stderr}"
     assert result.stdout.strip().startswith("digivoice "), result.stdout
     assert "Traceback" not in result.stderr, result.stderr
+
+
+ADAPTER_MEMBER = "digivoice/data/hammerspoon/"
+ADAPTER_FILES = (
+    "theme_registry.json",
+    "init.lua",
+    "banner_core.lua",
+    "hotkeys.lua",
+    "assets/digivoice-mark.png",
+)
+
+
+def test_wheel_ships_the_hammerspoon_adapter(built: tuple[Path, Path]) -> None:
+    """#366: the adapter lived outside ``src/``, so no wheel ever carried it.
+
+    ``themes.py`` reads ``theme_registry.json`` and ``install`` copies the lua, but both
+    resolved through ``Path(__file__).parents[2]`` — the repository directory in a
+    checkout, and nothing at all once installed. The wheel is the only place this is
+    visible, so the assertion is on the wheel's member list.
+    """
+    wheel, _target = built
+    with zipfile.ZipFile(wheel) as archive:
+        names = set(archive.namelist())
+    missing = [name for name in ADAPTER_FILES if f"{ADAPTER_MEMBER}{name}" not in names]
+    assert not missing, (
+        f"the wheel is missing {missing} under {ADAPTER_MEMBER}; data/hammerspoon/* is not packaged"
+    )
+
+
+def test_installed_layout_resolves_the_adapter_and_its_theme_registry(
+    built: tuple[Path, Path],
+) -> None:
+    """Both consumers resolve from an installed layout, not the checkout.
+
+    The registry is read at theme resolve time and the adapter directory is walked by
+    ``install``; resolving either through the repository path works only while the
+    source tree is beside the package.
+    """
+    _wheel, installed = built
+    code = (
+        "from digivoice import themes;"
+        "from digivoice.install import adapter_source_dir;"
+        "print(themes._registry_path());"
+        "print(themes.resolve_theme('vesper', 'dark', system_dark=True).bg);"
+        "print(adapter_source_dir());"
+        "print(','.join(sorted(p.name for p in adapter_source_dir().glob('*.lua'))))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code],
+        capture_output=True,
+        text=True,
+        cwd=str(installed),
+        env=_clean_env(installed),
+    )
+    assert result.returncode == 0, result.stderr
+    registry, background, adapter_dir, lua = result.stdout.split()
+    assert Path(registry).is_relative_to(installed), (
+        f"registry resolved to {registry}, outside the installed layout {installed}"
+    )
+    assert background.startswith("#"), f"unexpected theme colour {background!r}"
+    assert Path(adapter_dir).is_relative_to(installed), (
+        f"adapter resolved to {adapter_dir}, outside the installed layout {installed}"
+    )
+    assert set(lua.split(",")) >= {"init.lua", "banner_core.lua", "hotkeys.lua"}

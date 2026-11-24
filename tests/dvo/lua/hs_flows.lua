@@ -1,11 +1,11 @@
--- Drives digivoice/hammerspoon/init.lua against a fake `hs` so the banner, Esc cancel,
+-- Drives digivoice/src/digivoice/data/hammerspoon/init.lua against a fake `hs` so the banner, Esc cancel,
 -- and background-only rules (no toast / menubar / Dock) can be checked without a Mac.
 -- Usage: lua hs_flows.lua <scenario>   (env: DIGIVOICE_DATA_DIR, DIGIVOICE_BIN)
 
 local scenario = arg[1]
 local DATA = os.getenv("DIGIVOICE_DATA_DIR")
 local ROOT = arg[0]:match("(.*)/tests/dvo/lua/") or "."
-local ADAPTER = ROOT .. "/digivoice/hammerspoon/"
+local ADAPTER = ROOT .. "/digivoice/src/digivoice/data/hammerspoon/"
 
 local function fail(msg)
   io.stderr:write("FAIL " .. tostring(scenario) .. ": " .. msg .. "\n")

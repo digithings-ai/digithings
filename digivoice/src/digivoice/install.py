@@ -24,6 +24,7 @@ import shutil
 import tarfile
 import zipfile
 from collections.abc import Callable
+from importlib import resources
 from pathlib import Path
 from typing import TextIO
 from urllib.request import Request, urlopen
@@ -153,8 +154,13 @@ def http_fetch(url: str, dest: Path) -> None:
 
 
 def adapter_source_dir() -> Path:
-    """Repo `digivoice/hammerspoon`, next to the Python package."""
-    return Path(__file__).resolve().parents[2] / "hammerspoon"
+    """The adapter shipped inside this package: ``data/hammerspoon``.
+
+    Read through ``importlib.resources`` so it resolves from an installed wheel, not
+    only from a checkout. The lua is data: nothing here imports it, and Hammerspoon
+    stays optional.
+    """
+    return Path(resources.files("digivoice").joinpath("data", "hammerspoon"))
 
 
 def hammerspoon_adapter_dir(home: Path) -> Path:

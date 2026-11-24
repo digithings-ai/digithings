@@ -69,7 +69,7 @@ ALLOWLIST = {
     "apps/digiweb/components/livery-switcher.tsx",
     # Generated colour table. The source of the hex is tokens.css.
     "packages/ui/design/tokens.ts",
-    # Generated from digivoice/hammerspoon/theme_registry.json.
+    # Generated from digivoice/src/digivoice/data/hammerspoon/theme_registry.json.
     "packages/ui/src/theme/palette-registry.ts",
     "packages/ui/src/components/themeInit.ts",
 }

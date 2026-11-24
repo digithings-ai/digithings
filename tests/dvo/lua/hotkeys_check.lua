@@ -1,4 +1,4 @@
--- Pure-logic checks for digivoice/hammerspoon/hotkeys.lua. Env: ADAPTER_DIR.
+-- Pure-logic checks for digivoice/src/digivoice/data/hammerspoon/hotkeys.lua. Env: ADAPTER_DIR.
 local hotkeys = dofile(os.getenv("ADAPTER_DIR") .. "/hotkeys.lua")
 
 local function eq(a, b, msg)

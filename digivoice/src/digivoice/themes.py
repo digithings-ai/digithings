@@ -1,14 +1,15 @@
 """Theme resolution for digivoice banner and TUI.
 
-Loads the single source of truth from digivoice/hammerspoon/theme_registry.json.
-Both banner (Lua) and TUI (Python) read the same file.
+Loads the single source of truth from ``data/hammerspoon/theme_registry.json`` inside
+this package. Both banner (Lua) and TUI (Python) read the same file.
 """
 
 from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from pathlib import Path
+from importlib import resources
+from importlib.resources.abc import Traversable
 from typing import Literal
 
 # The exact palette IDs from OpenCode, in the specified order
@@ -85,11 +86,11 @@ _LEGACY_LIGHT = ThemeChrome(
 )
 
 
-def _registry_path() -> Path:
-    """Path to the theme registry JSON (digivoice/hammerspoon/theme_registry.json)."""
-    # This file lives at digivoice/src/digivoice/themes.py
-    # parents[2] = digivoice project directory
-    return Path(__file__).resolve().parents[2] / "hammerspoon" / "theme_registry.json"
+def _registry_path() -> Traversable:
+    """The packaged theme registry (``data/hammerspoon/theme_registry.json``)."""
+    # Read through importlib.resources so it resolves from the wheel as well as from
+    # a checkout; a filesystem-relative path breaks once the package is installed.
+    return resources.files("digivoice").joinpath("data", "hammerspoon", "theme_registry.json")
 
 
 def _load_registry() -> dict:

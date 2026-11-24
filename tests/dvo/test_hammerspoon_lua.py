@@ -18,7 +18,7 @@ pytestmark = pytest.mark.unit
 
 REPO = Path(__file__).resolve().parents[2]
 LUA_DIR = REPO / "tests" / "dvo" / "lua"
-ADAPTER = REPO / "digivoice" / "hammerspoon"
+ADAPTER = REPO / "digivoice" / "src" / "digivoice" / "data" / "hammerspoon"
 LUA = next((found for name in ("lua5.4", "lua5.3", "lua") if (found := shutil.which(name))), None)
 
 needs_lua = pytest.mark.skipif(LUA is None, reason="no lua interpreter on PATH")
