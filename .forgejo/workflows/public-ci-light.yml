@@ -1,6 +1,6 @@
 # Public CI — LIGHT (Forgejo develop only)
 #
-# Chris 2026-11-21 card 03:35 / plan private/lanes/digithings/ci-split-plan.md
+# Approved 2026-11-21; rationale and workflow contract: docs/agents/PUBLIC_CI_SPLIT.md
 #
 # Forgejo reads only `.forgejo/workflows/` when this directory exists and hides
 # `.github/workflows` completely (Forgejo docs; Codeberg forgejo#14244). This file

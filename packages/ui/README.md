@@ -101,12 +101,12 @@ its own cause:
   the export map or a `types` field pulls it into a consumer's program, so the
   app still needs one of its own.
 
-Release QA verified the published `@digithings-ai/ui@0.3.0` tarball in a
-separate environment: installed into an empty Next 15.5.29 / React 19 app,
-`next build` exited 0 with four static pages, and the emitted stylesheet still
-carried `--brand-wordmark`. This was not re-run in this repository. Import the
-export key — `@digithings-ai/ui/styles/brand-wordmark.css` — rather than
-reaching for that path on disk: the key resolves to `./src/styles/…`, and that
-directory does not exist.
+The published `@digithings-ai/ui@0.3.0` tarball was verified in a separate
+environment: installed into an empty Next 15.5.29 / React 19 app, `next build`
+exited 0 with four static pages, and the emitted stylesheet still carried
+`--brand-wordmark`. That check was run outside this repository, not in it.
+Import the export key — `@digithings-ai/ui/styles/brand-wordmark.css` — rather
+than reaching for that path on disk: the key resolves to `./src/styles/…`, and
+that directory does not exist.
 
 Tests: `npm test --workspace @digithings-ai/ui`.

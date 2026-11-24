@@ -6,8 +6,8 @@ out. See [docs/PARKED_MODULES.md](../docs/PARKED_MODULES.md).
 
 ## Idea (future, not a priority)
 
-A thin wrapper over existing open-source "bot army" runtimes (OpenClaw, Hermes,
-Paperclip or similar) that makes them easy to deploy on the digithings stack,
+A thin wrapper over existing open-source "bot army" runtimes (OpenClaw, Hermes
+or similar) that makes them easy to deploy on the digithings stack,
 with integrations into digisearch, digillm and digigraph.
 
 ## What is here today

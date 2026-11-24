@@ -2,8 +2,7 @@
 
 `knowledge/data-policy.md` is Counsel's client-facing data and data protection
 policy. It is not source code and must not be published under this repository's
-MIT licence — Counsel version-controls it as a Paperclip issue document on DIG-1502
-instead.
+MIT licence — Counsel version-controls it as an issue-tracker document instead.
 
 Until DIG-1522 the directory was merely *untracked*, not ignored, and that is a
 different thing. `dt-snapshot`'s capture step stages the whole working tree with

@@ -33,7 +33,7 @@ session: <harness>/<session-or-thread-id>
 ```
 
 Examples: `session: t3-code/da975bab-…`, `session: claude-code/<session-id>`.
-Missing the footer does not block merge. No Paperclip independence gate; no
+Missing the footer does not block merge. No board-side independence gate; no
 `<!-- digithings-review -->` merge key.
 
 ## Blocking verdicts

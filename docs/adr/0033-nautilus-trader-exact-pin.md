@@ -3,7 +3,7 @@
 **Status:** Accepted (2026-10-08). **Amended by DIG-2303 (2026-10-16):** follow-up 4 below is done — `digiquant/Dockerfile` now installs frozen from the root lock. The pin stays the engine-version control; the lock is now the image-reproducibility control.
 **Date:** 2026-10-08
 **Author:** Architect
-**Raised by:** DIG-938 (Paperclip), itself raised by the duplicate-realized-PnL defect in DIG-920; gates the analyzer-shape matrix in DIG-937.
+**Raised by:** DIG-938, itself raised by the duplicate-realized-PnL defect in DIG-920; gates the analyzer-shape matrix in DIG-937.
 **Supersedes:** nothing. **Amends:** the root `AGENTS.md` rule, under *Context & compaction policy*, that *"runtime dependencies are deliberately left unbounded"* (see Consequences). That rule lives in `AGENTS.md`; `docs/agents/CODE_REVIEW_POLICY.md` carries the review-coverage policy and says nothing about dependency bounds.
 
 ## Context

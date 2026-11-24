@@ -1,6 +1,6 @@
 # Public CI split — light Forgejo / full GitHub
 
-Approved Chris 2026-11-21 (card 03:35). Plan: digidev-workspace `private/lanes/digithings/ci-split-plan.md`.
+Approved 2026-11-21. The plan behind it is held outside this repository; this page is its public summary.
 
 ## Workflows
 

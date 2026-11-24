@@ -9,7 +9,7 @@ slug with a content-hashed runtime alias:
 The materialised directory is garbage-collected, but the two symlinks that point at
 it are not. The seat then keeps a skill name that resolves to nothing, so the skill
 silently stops loading — no error, no run failure, just a missing capability. On a
-59-seat company with `paperclip` attached to every seat and `digithings-operating-rules`
+59-seat deployment with one shared skill attached to every seat and `digithings-operating-rules`
 to 54 of them, that is a large blast radius for a check nobody was running.
 
 Deleting the broken symlink is the wrong repair. It hides the symptom and the seat

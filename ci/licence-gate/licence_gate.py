@@ -49,7 +49,7 @@ Tier encoding (digithings#149, critical review 2026-11-19, B1/H2/M5/L3/L2):
   notices.json (GPL-2+/3+ Autoconf-exception build-script boilerplate).
 
 Findings fixed 2026-11-15 against the independent review
-(release-qa-policy-review-20261115.md): H1 coverage is proven not assumed,
+(the independent policy review of 2026-11-15): H1 coverage is proven not assumed,
 H2 image notices are evaluated on the image's own closure rows and the
 caller-supplied notice is refused on the image path, H3 closure comes from a
 real resolution (parse_uv_export for the integration job; contracts carry
