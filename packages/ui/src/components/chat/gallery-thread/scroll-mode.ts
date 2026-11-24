@@ -148,7 +148,8 @@ export function useFollowStream(
       // Compare the current turn's actual bounds before following the bottom.
       const anchor = viewport.querySelector("[data-aui-top-anchor-user]");
       const reply = viewport.querySelector("[data-aui-top-anchor-target]");
-      if (anchor && (!reply ||
+      if (anchor && (
+        !reply ||
         reply.getBoundingClientRect().bottom - anchor.getBoundingClientRect().top <= viewport.clientHeight
       )) return;
       viewport.scrollTop = viewport.scrollHeight;
