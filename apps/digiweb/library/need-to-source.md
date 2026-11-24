@@ -44,24 +44,24 @@ Licence values below and in the index were read from the package registry or rep
 
 ## 4. Lookup table — need → first choice → fallback
 
-The one-page version of this table is the visual shipped with the DECISION (`/library/component-sourcing-lookup.png`).
+This table is the canonical version. **Fluid Functionalism appears nowhere in it** — Chris ruled it reference-only on 2026-11-24 (no port, no dependency, no CLI run); its write-up and screenshots stay in `design-memory.md` §B and [`refs/fluidfunctionalism.md`](./refs/fluidfunctionalism.md) as a map of our gaps, not a shopping list.
 
 | Component need | First choice | Fallback | Never |
 |---|---|---|---|
 | **Data table / grid** | TanStack Table + our Table markup | design.how Sodium rows | A hand-rolled sort/filter/virtualiser |
-| **Command palette** | cmdk | fluidfunctionalism CommandMenu | A bespoke overlay + key handler |
+| **Command palette** | cmdk | Base UI Combobox + cmdk rows | A bespoke overlay + key handler |
 | **Log viewer / run output** | design.how Sodium log viewer | our `ChatCodeBlock` + a scroll container | A `<div>` with `overflow:auto` and a regex |
-| **Code block / diff** | shadcn CodeBlock pattern | fluidfunctionalism CodeBlock | Custom highlighter |
+| **Code block / diff** | shadcn CodeBlock pattern | our `ChatCodeBlock` + a copy button | Custom highlighter |
 | **Charts / time series** | Recharts | uPlot (dense) · visx (bespoke shapes) | Hand-drawn SVG paths |
-| **Nav rail / app sidebar** | shadcn Sidebar | fluidfunctionalism Sidebar (drag rail) · our `NavShell` adapted | New app chrome from zero |
+| **Nav rail / app sidebar** | shadcn Sidebar | our `NavShell` adapted | New app chrome from zero |
 | **Dialog / sheet / popover** | Base UI | Radix | A portal and a fixed overlay |
 | **Toasts** | sonner | Base UI toast | Our own queue |
-| **Form field + validation** | shadcn Field + Base UI | fluidfunctionalism Field / InputGroup | Per-form error plumbing |
-| **Date / range picker** | react-day-picker grid + our trigger | fluidfunctionalism DatePicker + Calendar | A text input pretending to be a picker |
-| **Combobox / autocomplete** | Base UI Combobox | fluidfunctionalism Combobox · cmdk for action lists | `datalist` |
-| **Colour picker** | fluidfunctionalism ColorPicker | Build (it is the only gap with no second source) | — |
-| **Banner / inline alert** | fluidfunctionalism Banner | shadcn Alert | A coloured div with text |
-| **Accordion / disclosure** | Base UI Accordion | fluidfunctionalism Accordion · our `Collapsible` | `details`-plus-JS |
+| **Form field + validation** | shadcn Field + Base UI | Base UI Field + our error slot | Per-form error plumbing |
+| **Date / range picker** | react-day-picker grid + our trigger | react-day-picker grid + our own popover | A text input pretending to be a picker |
+| **Combobox / autocomplete** | Base UI Combobox | cmdk for action lists | `datalist` |
+| **Colour picker** | — no admitted source | Build with a written reason (§5) | — |
+| **Banner / inline alert** | shadcn Alert | — | A coloured div with text |
+| **Accordion / disclosure** | Base UI Accordion | our `Collapsible` | `details`-plus-JS |
 | **Tabs / segmented control** | our `Tabs` / Base UI Tabs | — | — |
 | **Kanban board** | dnd-kit + our lanes | VegaStack / UISet Board (**VERIFY** licence per item) | Drag maths from zero |
 | **Chat transcript** | our `ChatMessage` + Vercel AI SDK types | design.how tool-call rows | New bubble component |
@@ -112,7 +112,7 @@ A from-scratch component is allowed when one of these is true, and the reason go
 `npx shadcn add --overwrite` replaces same-named files, and our package already has `button`, `dialog`, `select`, `tabs`, `input`, `table`, `badge`, `checkbox`, `switch`, `slider`, `tooltip`, `textarea` by those names. One `--overwrite` deletes our component. Pull into a scratch project or read the registry JSON, then adapt.
 
 ### 6.2 MIT and Apache source carries a notice obligation
-Ported source (shadcn, design.how, fluidfunctionalism) must carry its copyright + permission notice in the published package — a `NOTICE`/third-party file inside `@digithings-ai/ui` plus a header on ported files. Our "root LICENSE is enough" rule covers **our own** Apache-2.0 code; it does not cover third-party source admitted by copy. Dependencies (`DEP` rows) need no notice file — their licence travels with the package.
+Ported source (shadcn, design.how, or any MIT library) must carry its copyright + permission notice **inside the published package**: one `THIRD_PARTY_NOTICES` file in `@digithings-ai/ui`'s tarball (`files` list), **no per-file headers** (decided 2026-11-24). Our "root LICENSE is enough" rule covers **our own** Apache-2.0 code; it does not cover third-party source admitted by copy. Dependencies (`DEP` rows) need no notice file — their licence travels with the package. **Fluid Functionalism is not a port candidate at all:** reference only, decided 2026-11-24.
 
 ### 6.3 Pin the source
 Every sourced component records version or commit in the lock. A component whose origin cannot be named cannot be reviewed or upgraded.

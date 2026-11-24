@@ -18,14 +18,11 @@ Sits alongside the existing references: Vercel's design language (Chris reaffirm
 | Repo | public, `main`, 1,163 stars, last push 2026-11-23T17:56Z |
 | Distribution | shadcn registry (`/r/<name>.json`), installed by `npx shadcn add`, plus a `skills` prompt |
 
-**Verdict: direct porting is permitted** — MIT allows use, modification, merger, publication, sublicensing and **commercial** distribution. Taking inspiration would need no licence at all; porting is also allowed.
+**Verdict: direct porting is permitted** — MIT allows use, modification, merger, publication, sublicensing and **commercial** distribution. Taking inspiration would need no licence at all; porting is also allowed. **Chris declined the port on 2026-11-24: reference only (§6).**
 
-**The one condition, and it bites us.** MIT requires "the above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." Ported component source is a substantial portion, so if we bring any of this into `@digithings-ai/ui`:
+**The one condition, and it would have bitten us.** MIT requires "the above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software." Ported component source is a substantial portion, so the notice has to travel **inside the published package**, not only in the repo — `@digithings-ai/ui` is on npm, so a notice file in the repo alone would not satisfy it.
 
-- the notice must ship **inside the published package**, not only in the repo — `@digithings-ai/ui@0.3.0` is on npm, so a `NOTICE` (or a `THIRD-PARTY-NOTICES.md`) has to be in the tarball, and
-- ported files should carry a short header naming Micka Touillaud + MIT.
-
-That contradicts our standing decision that per-file headers are unnecessary because Apache-2.0 needs only a root `LICENSE`. The reasoning there was correct **for our own code**; it does not extend to third-party MIT source, where the notice is a condition of the grant rather than a courtesy. Flagging it now so the first port does not quietly become a licence defect in a public repo.
+**Decided 2026-11-24:** if MIT code is ever ported from any source, it gets **one `THIRD_PARTY_NOTICES` shipped in the package and no per-file headers**. Moot for this library, which is reference only (§6).
 
 Not verified: the separate skills prompt (`npx skills add mickadesign/fluid-functionalism`) may live in another repo with its own terms. I read the component repo only. Treat the skill as unverified until someone opens it.
 
@@ -82,17 +79,19 @@ Scope: digithings (site + console), digiquant (fintech app), DigiDev dashboard (
 
 ---
 
-## 5. What I would take, in order, if Chris wants any of it
+## 5. What the system is worth, and why we are not taking it
 
 *Withdrawn: "`opsz` on Inter". It rested on the claim that we already load Inter. We do not — no digiweb surface paints it, and `--font-sans` is aliased to the mono stack. On a monospaced face a weight change cannot reflow, so the benefit it promised is already ours. Corrected 2026-11-24.*
 
-1. **The fluid-hover primitive** — one hook + one highlight element, retrofitted onto our existing menus, command palette and table rows. No new component, large perceived-quality change. Needs a token decision (springs added next to our durations).
-2. **Surface ladder 2 → 8** — the change with the widest blast radius. It alters every nested popover/dialog/sheet, so it needs its own spec and a visual round, not a port.
-3. **One vertical slice, not ten components** — Calendar + DatePicker behind a real digiquant period selector, or ColorPicker behind the dashboard theme tool. One slice proves the port discipline (tokens, springs, notice) before anyone ports the rest.
+1. **The fluid-hover primitive** — one hook + one highlight element, retrofitted onto our existing menus, command palette and table rows. No new component, large perceived-quality change. Taking it would have needed a token decision (springs added next to our durations). Not taken.
+2. **Surface ladder 2 → 8** — the change with the widest blast radius. It alters every nested popover/dialog/sheet, so it would need its own spec and a visual round, not a port. Not taken.
+3. **One vertical slice, not ten components** — Calendar + DatePicker behind a real digiquant period selector, or ColorPicker behind the dashboard theme tool. It would have been the way to prove a port discipline with one slice. There is nothing to prove now: the source is out.
 
 ## 6. What this does **not** authorise
 
-No UI change, no dependency addition, no `shadcn` CLI run, no port, and no edit to `@digithings-ai/ui` from this note. It is input to digithings#342 (design-language exploration, post-RC1) and to a decision Chris makes. Adding `@digithings-ai/ui` a `motion` spring tier or an 8-level surface ladder would each be a token-contract change with its own tests.
+**Decided by Chris, 2026-11-24: reference only — no ports.** Not this library's components, not its skills, not its token ladder. It stays in `design-memory.md` and `refs/` for the write-up and the screenshots, and the component list in §4 is a map of where our own gaps are, not a shopping list.
+
+So: no UI change, no dependency addition, no `shadcn` CLI run, no port, no copy of its source into `@digithings-ai/ui`. It remains input to digithings#342 (design-language exploration, post-RC1). Adding `@digithings-ai/ui` a `motion` spring tier or an 8-level surface ladder would each be a token-contract change with its own tests — and neither is authorised by this note.
 
 ---
 
