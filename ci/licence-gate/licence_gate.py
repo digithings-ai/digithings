@@ -546,7 +546,12 @@ def load_tier_policy(doc) -> TierPolicy:
     if not isinstance(elections, dict):
         raise GateInputError("tier-policy-invalid", "elections is not an object")
     for key, elected in elections.items():
-        if not isinstance(key, str) or key.count("@") != 1:
+        # Split on the last '@' for the same reason the tier tables do: scoped npm
+        # names (``@img/sharp-libvips-linux-x64@1.3.4``) carry two.
+        if not isinstance(key, str) or key.count("@") < 1:
+            raise GateInputError("tier-policy-invalid", f"elections key {key!r} is not name@version")
+        name, version = key.rsplit("@", 1)
+        if not name or not version or name.endswith("/"):
             raise GateInputError("tier-policy-invalid", f"elections key {key!r} is not name@version")
         if not isinstance(elected, str) or not elected.strip():
             raise GateInputError("tier-policy-invalid", f"elections[{key!r}] is not a licence id")

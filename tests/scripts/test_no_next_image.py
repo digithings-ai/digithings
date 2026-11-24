@@ -30,7 +30,9 @@ SOURCE_SUFFIXES = {".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"}
 # carries a type reference. Everything else under `apps/` is compiled.
 SKIP_PARTS = {"node_modules", ".next", "dist", "out", "reference"}
 
-NEXT_IMAGE = re.compile(r"""from\s+["']next/image["']|require\(\s*["']next/image["']\s*\)""")
+NEXT_IMAGE = re.compile(
+    r"""(?:from|import)\s*\(?\s*["']next/image(?:\.js)?["']|require\(\s*["']next/image["']\s*\)"""
+)
 
 
 def _source_files() -> list[Path]:

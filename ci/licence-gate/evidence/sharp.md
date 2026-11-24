@@ -33,8 +33,11 @@ bundles GPL.
   `@img/*` package reaches `node_modules` in the built image.
 - `apps/digichat/next.config.ts` and `apps/digiweb/next.config.mjs` set
   `images: { unoptimized: true }`, so the optimiser path can never be reached.
-- `tests/scripts/test_no_next_image.py` fails the suite if any `next/image` import appears,
-  which is the only thing that would make the optimiser reachable from application code.
+- `tests/scripts/test_no_next_image.py` fails the suite if a `next/image` import appears in
+  compiled application source — static `from`/`require` and dynamic `import()` forms. Two
+  scopes are outside it on purpose: `apps/digichat/reference/**` (excluded from the build by
+  `apps/digichat/tsconfig.json`) and `*.test.*` files, which are never shipped. A future app
+  that compiles a `reference/` directory would need that skip narrowed.
 
 ## Artifact identity (each verified against its `package-lock.json` integrity)
 
