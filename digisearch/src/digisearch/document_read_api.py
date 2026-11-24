@@ -1,0 +1,228 @@
+"""Read one ``documents`` row through the app-api route the server must serve (#33).
+
+This is the client half of a move away from a direct Supabase select: one
+bounded, authenticated read of a single row. The route itself lives in the
+service that owns ``/documents``, not in this repository, so everything below
+describes the contract this client expects of that route rather than shipped
+server code. The payload tests here hold the client to its half; the guarantees
+that only a server can make are named as such and are not tested here.
+
+Expected route: ``GET /documents?key=<document_key>[&include=content]``. It must
+return the twelve metadata columns, make the body opt-in behind
+``include=content``, scope every read to the deployment's workspace, and answer
+an unknown key and another workspace's key with one indistinguishable 404. The
+last of those is asserted server-side and cannot be proven by a client test —
+nothing here claims otherwise.
+
+Date semantics are the one place this client is deliberately stricter than the
+expected route. Under ``order=date.desc&limit=1`` a key names the newest row for
+that key, not a date's row. A caller that knows which date it wants passes
+``expect_date``: a row for any other date raises :class:`DocumentDateMismatch`
+instead of being indexed as the wrong day. That is the safe failure for a
+historical or resumed ingest, which cannot be addressed by key alone until the
+route accepts a date filter.
+
+Two things this client does not do, because they are the route's job:
+
+- **Normalise.** The expected contract has every string field already trimmed
+  and a whitespace-only ``content`` returned as ``null`` rather than ``""``. A
+  row read through the route can therefore differ from the same row read
+  straight from Supabase when the stored value carried padding. Parity between
+  the two paths is asserted for rows the route leaves unchanged, which is what
+  the fixtures use; this client neither trims nor pads on its own account, so
+  what the route answered is what gets indexed.
+- **Follow redirects.** A 3xx means the endpoint is misconfigured for this
+  caller, so it fails like any other transport problem instead of silently
+  reading from wherever it points.
+
+Configuration is passed in rather than read from the environment: no existing
+deployment acquires new behaviour because this module exists.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from dataclasses import dataclass
+from typing import Any, Mapping
+from urllib.parse import urlencode
+
+import httpx
+from digibase.http import outbound_service_headers
+from digibase.http_client import sync_client
+
+logger = logging.getLogger(__name__)
+
+#: Longest ``document_key`` this client will send. The expected route bound is
+#: the same; check locally to fail before a request rather than after one.
+MAX_DOCUMENT_KEY = 200
+
+#: The key alphabet this client will send. A key outside it is treated as a
+#: client bug, not as a document that happens not to exist.
+DOCUMENT_KEY_RE = re.compile(r"^[A-Za-z0-9 ._:@/+\-]+$")
+
+
+class DocumentReadError(RuntimeError):
+    """Base class for a failed document read."""
+
+
+class DocumentKeyRejected(DocumentReadError):
+    """The key cannot be sent: blank, too long, or outside the allowed set."""
+
+
+class DocumentNotFound(DocumentReadError):
+    """The route answered 404 — unknown key, or a key in another workspace."""
+
+
+class DocumentReadRejected(DocumentReadError):
+    """The route refused the caller (401, 403, or another 4xx)."""
+
+
+class DocumentReadUnavailable(DocumentReadError):
+    """The route or the transport failed, or the body was not usable."""
+
+
+class DocumentDateMismatch(DocumentReadError):
+    """The returned row is for a different date than the caller asked for."""
+
+
+@dataclass(frozen=True)
+class DocumentReadConfig:
+    """Where to read documents from, and as whom.
+
+    ``token`` is the raw bearer secret (digikey JWT or API key material) — not
+    a pre-prefixed ``Authorization`` value.
+    """
+
+    base_url: str
+    token: str | None = None
+    timeout: float = 15.0
+
+
+def validate_document_key(document_key: str) -> str:
+    """Return the trimmed key, or raise :class:`DocumentKeyRejected`.
+
+    Applies the client-side half of the key contract so a malformed key never
+    costs a round trip and never reads like an absent document.
+    """
+    key = (document_key or "").strip()
+    if not key:
+        raise DocumentKeyRejected("document key is blank")
+    if len(key) > MAX_DOCUMENT_KEY:
+        raise DocumentKeyRejected(f"document key exceeds {MAX_DOCUMENT_KEY} characters")
+    if not DOCUMENT_KEY_RE.match(key):
+        raise DocumentKeyRejected("document key contains characters outside [A-Za-z0-9 ._:@/+\\-]")
+    return key
+
+
+def read_document(
+    config: DocumentReadConfig,
+    *,
+    document_key: str,
+    include_content: bool = True,
+    expect_date: str | None = None,
+    client: httpx.Client | None = None,
+) -> Mapping[str, Any]:
+    """Read one document row by ``document_key``.
+
+    Parameters
+    ----------
+    config:
+        Base URL, bearer token and timeout. See :class:`DocumentReadConfig`.
+    document_key:
+        The key to read. Validated locally before the request.
+    include_content:
+        Ask for the body (``include=content``). Off means a metadata-only read,
+        which the expected route serves without the ``content`` column at all.
+    expect_date:
+        The ISO date the caller believes the row belongs to. When given, a row
+        whose ``date`` differs raises :class:`DocumentDateMismatch`; nothing is
+        returned to be indexed under the wrong day.
+    client:
+        Optional caller-owned ``httpx.Client`` (tests, connection reuse). When
+        omitted a short-lived bounded-timeout client is created and closed.
+
+    Returns
+    -------
+    Mapping[str, Any]
+        The route's ``data`` object as expected: the twelve metadata fields,
+        plus ``content`` when requested.
+
+    Raises
+    ------
+    DocumentKeyRejected, DocumentNotFound, DocumentReadRejected,
+    DocumentReadUnavailable, DocumentDateMismatch
+        See each class. Every failure is a typed exception so callers can tell
+        "absent" from "refused" from "broken".
+    """
+    key = validate_document_key(document_key)
+    params: dict[str, str] = {"key": key}
+    if include_content:
+        params["include"] = "content"
+    url = f"{config.base_url.rstrip('/')}/documents?{urlencode(params)}"
+    headers = outbound_service_headers(None, config.token, extra={"Accept": "application/json"})
+
+    owns_client = client is None
+    http = client or sync_client(timeout=config.timeout)
+    try:
+        try:
+            response = http.get(url, headers=headers)
+        except httpx.HTTPError as exc:
+            # Type name only: a message can carry the URL, and the URL carries
+            # the document key.
+            raise DocumentReadUnavailable(f"documents read failed: {type(exc).__name__}") from exc
+
+        if response.status_code == 404:
+            raise DocumentNotFound(f"document not found: {key}")
+        if response.status_code >= 500:
+            raise DocumentReadUnavailable(
+                f"documents read unavailable ({response.status_code}) for {key}"
+            )
+        if 300 <= response.status_code < 400:
+            raise DocumentReadUnavailable(
+                f"documents read redirected ({response.status_code}); the endpoint is misconfigured for {key}"
+            )
+        if response.status_code != 200:
+            raise DocumentReadRejected(f"documents read refused ({response.status_code}) for {key}")
+
+        try:
+            body = response.json()
+        except ValueError as exc:
+            raise DocumentReadUnavailable("documents read returned a non-JSON body") from exc
+    finally:
+        if owns_client:
+            http.close()
+
+    row = body.get("data") if isinstance(body, Mapping) else None
+    if not isinstance(row, Mapping):
+        raise DocumentReadUnavailable("documents read returned no data object")
+
+    returned_key = row.get("document_key")
+    if returned_key != key:
+        # A wrong row under the right status is worse than an error.
+        raise DocumentReadUnavailable(f"documents read returned key {returned_key!r} for {key!r}")
+
+    if expect_date is not None:
+        expected = str(expect_date)[:10]
+        actual = str(row.get("date") or "")[:10]
+        if actual != expected:
+            raise DocumentDateMismatch(
+                f"documents read returned {actual or 'no date'!r} for requested date {expected!r} ({key})"
+            )
+
+    return row
+
+
+__all__ = [
+    "DOCUMENT_KEY_RE",
+    "MAX_DOCUMENT_KEY",
+    "DocumentDateMismatch",
+    "DocumentKeyRejected",
+    "DocumentNotFound",
+    "DocumentReadConfig",
+    "DocumentReadError",
+    "DocumentReadRejected",
+    "DocumentReadUnavailable",
+    "read_document",
+    "validate_document_key",
+]

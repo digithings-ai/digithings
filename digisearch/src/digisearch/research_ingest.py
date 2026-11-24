@@ -16,12 +16,20 @@ from dataclasses import dataclass, field
 from datetime import date as DateType
 from typing import Any, Mapping, Protocol
 
+import httpx
+
 from digisearch.chunking.factory import get_document_chunker
 from digisearch.core.evidence_metadata import (
     merge_document_metadata_into_chunks,
     normalize_metadata_for_chroma,
 )
 from digisearch.core.models import Document
+from digisearch.document_read_api import (
+    DocumentDateMismatch,
+    DocumentNotFound,
+    DocumentReadConfig,
+    read_document,
+)
 from digisearch.ingestion.chunkers.base import Chunker
 from digisearch.pipeline.ingest import index_chunks
 from digisearch.search._stub import _stub_index
@@ -174,6 +182,7 @@ def ingest_research_payload(
     *,
     index_name: str | None = None,
     chunker: Chunker | None = None,
+    source: str | None = None,
 ) -> IndexedDocument:
     """Index one research ``documents`` row into digisearch (pure function).
 
@@ -194,6 +203,12 @@ def ingest_research_payload(
         flat research payloads with no structural segments, so this path
         deliberately does not use the ``SegmentAwareChunker`` that
         ``POST /ingest`` wraps.
+    source:
+        Lineage stamped on ``Document.source`` and folded into each chunk's
+        ``path`` / ``source_url``. Defaults to the Supabase row address, which
+        is true for a row read through a Supabase client; a reader over another
+        transport passes its own scheme so citations do not claim a route the
+        row never took.
 
     Returns
     -------
@@ -223,7 +238,7 @@ def ingest_research_payload(
     doc = Document(
         id=doc_id,
         content=content,
-        source=f"supabase://documents/{date_value}/{document_key}",
+        source=source or f"supabase://documents/{date_value}/{document_key}",
         doc_type=str(row.get("doc_type") or "research_research"),
         metadata=dict(metadata),
         chunks=[],
@@ -322,11 +337,87 @@ def ingest_research_document(
     return ingest_research_payload(row, index_name=index_name)
 
 
+def fetch_research_row_from_app_api(
+    config: DocumentReadConfig,
+    date: str | DateType,
+    document_key: str,
+    *,
+    client: httpx.Client | None = None,
+) -> Mapping[str, Any] | None:
+    """Pull one ``documents`` row through the authenticated app-api route (#33).
+
+    Same contract as :func:`fetch_research_row` — a row mapping, or ``None``
+    when there is nothing to index — but the row comes from the HTTP read
+    route instead of a Supabase client.
+
+    ``None`` covers two cases. A 404 is an absent row; the expected route makes
+    an unknown key and another workspace's key indistinguishable (a server-side
+    guarantee this client relies on but cannot test). A resolved row for a
+    different date is the other: the expected route answers with the newest row
+    for a key, so a caller addressing a specific date gets ``None`` and a
+    warning that names both dates, never the wrong day's document indexed under
+    this one.
+    """
+    date_str = date.isoformat() if isinstance(date, DateType) else str(date)[:10]
+    try:
+        return read_document(config, document_key=document_key, expect_date=date_str, client=client)
+    except DocumentNotFound:
+        return None
+    except DocumentDateMismatch as exc:
+        logger.warning(
+            "research_ingest skipped — date mismatch",
+            extra={
+                "operation": "fetch_research_row_from_app_api",
+                "outcome": "skipped",
+                "document_key": document_key,
+                "date": date_str,
+                "detail": str(exc),
+            },
+        )
+        return None
+
+
+def ingest_research_document_from_app_api(
+    config: DocumentReadConfig,
+    date: str | DateType,
+    document_key: str,
+    *,
+    index_name: str | None = None,
+    client: httpx.Client | None = None,
+) -> IndexedDocument | None:
+    """Fetch via the app-api route and index, mirroring :func:`ingest_research_document`.
+
+    Chunking, ids and metadata come from :func:`ingest_research_payload`, so the
+    only difference from the Supabase-client path is where the row was read.
+    """
+    row = fetch_research_row_from_app_api(config, date, document_key, client=client)
+    if row is None:
+        logger.warning(
+            "research_ingest skipped — row not found or wrong date",
+            extra={
+                "operation": "ingest_research_document_from_app_api",
+                "outcome": "skipped",
+                "document_key": document_key,
+                "date": str(date)[:10],
+            },
+        )
+        return None
+    # The row did not come from Supabase, so it must not be cited as if it had.
+    date_str = str(row.get("date") or date)[:10]
+    return ingest_research_payload(
+        row,
+        index_name=index_name,
+        source=f"app-api://documents/{date_str}/{document_key}",
+    )
+
+
 __all__ = [
     "RESEARCH_INDEX_NAME",
     "RESEARCH_FILTERABLE_FIELDS",
     "IndexedDocument",
     "fetch_research_row",
+    "fetch_research_row_from_app_api",
     "ingest_research_document",
+    "ingest_research_document_from_app_api",
     "ingest_research_payload",
 ]
