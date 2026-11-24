@@ -159,7 +159,7 @@ def _resolve_rewrite_catalog() -> Traversable:
     override = os.environ.get("DIGI_CONFIG_PATH")
     if override:
         return Path(override) / _REWRITE_CATALOG_FILENAME
-    package = resources.files(__package__ or "digivoice")
+    package = resources.files("digivoice")
     return package / _REWRITE_CATALOG_DATA_DIR / _REWRITE_CATALOG_FILENAME
 
 

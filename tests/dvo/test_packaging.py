@@ -33,27 +33,24 @@ CATALOG_MEMBER = f"digivoice/data/{CATALOG_NAME}"
 
 
 def _build_wheel(out_dir: Path) -> Path:
-    """Build the real wheel. Skips when the build frontend is not installed."""
-    try:
-        import build  # noqa: F401  (presence is the check; the CLI runs in a subprocess)
-    except ImportError:  # pragma: no cover - depends on the environment
-        pytest.skip("`build` is not installed; the wheel cannot be built here")
+    """Build the real wheel with setuptools, the backend ``pyproject.toml`` declares.
 
+    Calling the backend directly instead of going through the ``build`` frontend keeps
+    this test from depending on a tool that is not a declared dev dependency: setuptools
+    is present wherever the package can be built at all, so the guard cannot silently
+    skip and let the root cause come back unseen.
+    """
     out_dir.mkdir(parents=True, exist_ok=True)
-    command = [
-        sys.executable,
-        "-m",
-        "build",
-        "--wheel",
-        "--no-isolation",
-        # setuptools ships its own bdist_wheel; the `wheel` distribution is not installed
-        # here and adding it would be a dependency change for the sake of a test.
-        "--skip-dependency-check",
-        "--outdir",
-        str(out_dir),
-        str(PACKAGE_DIR),
-    ]
-    result = subprocess.run(command, capture_output=True, text=True, cwd=REPO_ROOT)
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            f"from setuptools import build_meta; print(build_meta.build_wheel({str(out_dir)!r}))",
+        ],
+        capture_output=True,
+        text=True,
+        cwd=str(PACKAGE_DIR),
+    )
     if result.returncode != 0:  # pragma: no cover - a build failure is the report
         pytest.fail(f"wheel build failed:\n{result.stdout}\n{result.stderr}")
     wheels = sorted(out_dir.glob("digivoice-*.whl"))
