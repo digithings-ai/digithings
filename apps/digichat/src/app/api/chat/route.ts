@@ -92,10 +92,11 @@ import { uiMessagesForUpstream } from "@/lib/ui-stream-parts";
 import { registerSession } from "@/lib/session-links";
 import {
   isTrialConversationId,
+  issueTrialConversationToken,
   ownsTrialConversation,
+  readTrialConversationToken,
   rememberTrialConversation,
-  trialVisitorCookie,
-  trialVisitorId,
+  TRIAL_CONVERSATION_TOKEN_HEADER,
 } from "@/lib/trial-conversations";
 
 // #4753: the boot-retry budget in adapters/digithings/stream.ts runs up to
@@ -329,30 +330,28 @@ export async function POST(req: Request) {
   const externalConversation = conversationHeader?.trim() || null;
   let trialAgentName: string | undefined;
   let trialConversationScope: string | undefined;
-  let newTrialVisitorId: string | undefined;
+  let newTrialConversationToken: string | undefined;
   if (trialId) {
     if (!backend || !isFoundryConfig(backend) || !backend.agentNameTemplate) {
       return trialNotFoundResponse();
     }
     trialAgentName = renderTrialAgentName(backend.agentNameTemplate, trialId);
-    // The anonymous owner is shared across all visitors. Bind those turns to
-    // a server-issued browser cookie as well as to the deployment and trial.
-    const anonymous = ownerUserSub === "embed:anonymous";
-    const visitorId = anonymous ? trialVisitorId(req) : undefined;
-    if (anonymous && !visitorId && conversationHeader === null) {
-      newTrialVisitorId = crypto.randomUUID();
-    }
+    // Bind each Foundry conversation to this deployment, trial, owner, and an
+    // independent server-issued continuation token so concurrent cookieless
+    // tabs never overwrite a shared visitor cookie.
     trialConversationScope = JSON.stringify([
       tenantSlug, backend.projectEndpoint, trialId, trialAgentName, ownerUserSub,
-      visitorId ?? newTrialVisitorId,
     ]);
     if (conversationHeader !== null) {
       if (!externalConversation || !isTrialConversationId(externalConversation)) {
         return jsonError(400, "invalid_conversation_id", "Invalid Foundry conversation ID.");
       }
-      if (!ownsTrialConversation(externalConversation, trialConversationScope)) {
+      const token = readTrialConversationToken(req);
+      if (!ownsTrialConversation(externalConversation, trialConversationScope, token)) {
         return jsonError(403, "trial_conversation_forbidden", "Start a new chat to continue this trial.");
       }
+    } else {
+      newTrialConversationToken = issueTrialConversationToken();
     }
     try {
       const known = await hasFoundryAgent(backend.projectEndpoint, trialAgentName);
@@ -782,8 +781,11 @@ export async function POST(req: Request) {
     // configured exact agent is used, exactly as before 2.7.1.
     const agentName = trialAgentName ?? foundryBackend.agentName;
     if (!agentName) return trialNotFoundResponse();
-    if (newTrialVisitorId) responseHeaders["Set-Cookie"] = trialVisitorCookie(req, newTrialVisitorId);
+    if (newTrialConversationToken) {
+      responseHeaders[TRIAL_CONVERSATION_TOKEN_HEADER] = newTrialConversationToken;
+    }
     const scope = trialConversationScope;
+    const continuationToken = newTrialConversationToken;
     let foundryRes: Response;
     try {
       foundryRes = await createFoundryStreamResponse({
@@ -791,7 +793,10 @@ export async function POST(req: Request) {
         agentName,
         messages,
         conversationId: externalConversation,
-        onConversationCreated: scope ? (id) => rememberTrialConversation(id, scope) : undefined,
+        onConversationCreated:
+          scope && continuationToken
+            ? (id) => rememberTrialConversation(id, scope, continuationToken)
+            : undefined,
         responseHeaders,
         activityDetail,
         signal: req.signal,

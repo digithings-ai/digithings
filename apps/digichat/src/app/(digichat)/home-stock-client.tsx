@@ -127,16 +127,30 @@ function useShellThreadRuntime(
   resetConversationRef?: { current: () => void },
 ) {
   const conversationId = useRef<string | undefined>(undefined);
+  const conversationToken = useRef<string | undefined>(undefined);
   const transport = useMemo(
     () =>
-      // eslint-disable-next-line react-hooks/refs -- the transport reads conversationId in its send-time callback
+      // eslint-disable-next-line react-hooks/refs -- the transport reads conversationId/conversationToken in its send-time callback
       new AssistantChatTransport<UIMessage>({
         api: p("/api/chat"),
         credentials: "include",
+        fetch: trialId
+          ? (async (input: RequestInfo | URL, init?: RequestInit) => {
+              const res = await fetch(input, init);
+              const tok = res.headers.get("x-external-conversation-token")?.trim();
+              if (tok) conversationToken.current = tok;
+              return res;
+            }) as typeof fetch
+          : undefined,
         prepareSendMessagesRequest: ({ messages, id, body, headers }) => {
           const h = new Headers(headers as HeadersInit | undefined);
           const externalConversation = trialId ? conversationId.current : undefined;
-          if (externalConversation) h.set("X-External-Conversation", externalConversation);
+          if (externalConversation) {
+            h.set("X-External-Conversation", externalConversation);
+            if (conversationToken.current) {
+              h.set("X-External-Conversation-Token", conversationToken.current);
+            }
+          }
           const threadKey = typeof id === "string" && id ? id : sessionKey;
           h.set("X-Digichat-Session", threadKey);
           const turnMode = takePendingTurnMode(threadKey);
@@ -211,7 +225,10 @@ function useShellThreadRuntime(
   });
   useEffect(() => {
     if (!resetConversationRef) return;
-    resetConversationRef.current = () => { conversationId.current = undefined; };
+    resetConversationRef.current = () => {
+      conversationId.current = undefined;
+      conversationToken.current = undefined;
+    };
   }, [resetConversationRef]);
   useEffect(() => {
     const run = () => {
