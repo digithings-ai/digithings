@@ -261,8 +261,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-darwin-x64@1.3.4": {
@@ -274,8 +276,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linux-arm64@1.3.4": {
@@ -287,8 +291,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linux-arm@1.3.4": {
@@ -300,8 +306,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linux-ppc64@1.3.4": {
@@ -313,8 +321,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linux-riscv64@1.3.4": {
@@ -326,8 +336,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linux-s390x@1.3.4": {
@@ -339,8 +351,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linux-x64@1.3.4": {
@@ -352,8 +366,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linuxmusl-arm64@1.3.4": {
@@ -365,8 +381,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "@img/sharp-libvips-linuxmusl-x64@1.3.4": {
@@ -378,8 +396,10 @@ NOT_SHIPPED = {
         "notice_id": None,
         "rationale": (
             "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
-            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image (npm ci --omit=optional) and "
-            "image optimisation is disabled. digithings#96."
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "sharp@0.35.5": {
@@ -390,8 +410,10 @@ NOT_SHIPPED = {
         "necessity_record": "ci/licence-gate/evidence/sharp.md",
         "notice_id": None,
         "rationale": (
-            "Optional dependency of next@16; not installed in the shipped image (npm ci "
-            "--omit=optional) and image optimisation is disabled. digithings#96."
+            "Optional dependency of next@16; absent from the shipped image: either not resolved "
+            "for the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
         ),
     },
     "tld@0.13.2": {

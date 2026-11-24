@@ -29,8 +29,11 @@ bundles GPL.
 
 ## What ships instead
 
-- The image build installs with `npm ci --omit=optional`, so no `sharp` and no
-  `@img/*` package reaches `node_modules` in the built image.
+- The in-repo image build runs `npm ci --workspace apps/digichat --include-workspace-root` with
+  no `--omit=optional` (`apps/digichat/Dockerfile:22`), so the standalone trace does carry
+  `sharp` and `@img/sharp-*`; the builder stage then deletes exactly those standalone copies
+  after `next build` (`:56-57`), and the runner copies only the standalone tree, so none reaches
+  the shipped image. A publish config outside this repository may instead pass `--omit=optional`.
 - `apps/digichat/next.config.ts` and `apps/digiweb/next.config.mjs` set
   `images: { unoptimized: true }`, so the optimiser path can never be reached.
 - `tests/scripts/test_no_next_image.py` fails the suite if a `next/image` import appears in
@@ -60,6 +63,9 @@ recomputed to the `sha512` integrity pinned in the lockfile.
 
 ## Residual
 
-The lockfile keeps the optional entries, and the image-build configuration that must pass
-`--omit=optional` lives outside this repository. If that flag is ever dropped, sharp comes
-back into `node_modules` silently — the config check belongs with the image build, not here.
+The lockfile keeps the optional entries, and `npm ci` installs the one that matches the build
+platform. Since digithings#367 the in-repo build deletes the standalone copies in the builder
+stage, so the shipped image is clean whatever the lockfile says; the published-image build, which
+lives outside this repository, may rely on `--omit=optional` instead. What protects this
+repository is that deletion plus `tests/scripts/test_no_next_image.py`, not the flag — the
+image-SBOM gate described in POLICY.md is deferred to the release lane.

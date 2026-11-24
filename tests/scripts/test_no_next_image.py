@@ -9,8 +9,9 @@ the obligation, so the guarantee this suite protects is:
   optimiser reachable (and therefore the only reason sharp would be needed at runtime);
 - both Next app configs pin `images.unoptimized`, so the optimiser is inert even if a
   future import slips past;
-- nothing declares `sharp` directly, so removing it stays a deployment-config concern
-  (`npm ci --omit=optional`) and not a manifest edit somebody has to remember.
+- nothing declares `sharp` directly, so removing it stays a build-config concern — the in-repo
+  Dockerfile deletes its standalone copies in the builder stage after `next build`
+  (digithings#367) — and not a manifest edit somebody has to remember.
 
 If a test here fails, the fix is a discussion about the licence, not a loosened assertion.
 """
@@ -89,6 +90,7 @@ def test_no_manifest_declares_sharp() -> None:
                 offenders.append(f"{manifest.relative_to(ROOT)}:{field}")
 
     assert offenders == [], (
-        "sharp may only arrive as an optional dependency of next: a direct declaration would "
-        f"defeat `npm ci --omit=optional` (#96). Found: {offenders}"
+        "sharp may only arrive as an optional dependency of next: a direct declaration would make "
+        "this project depend on it deliberately, and the builder-stage deletion (digithings#367) "
+        f"would then be hiding a declared dependency (#96). Found: {offenders}"
     )
