@@ -87,18 +87,6 @@ else
   BODY="<!-- PR template not found at $TEMPLATE_FILE -->"
 fi
 
-# ── Author context ────────────────────────────────────────────────────────────
-# The hidden `<!-- dt-author-context: <id> -->` marker tells `dt-broker
-# review-sign` and the merge queue which context wrote this PR, so a review from
-# the same context is refused. The gh shim stamps it too; the helper skips a
-# marker the body already carries. See docs/MERGE_QUEUE.md "Signed verdicts".
-if CONTEXT_EXPORT="$(cd "$REPO_ROOT" && python3 -m scripts.dt_broker context-env 2>/dev/null)"; then
-  eval "$CONTEXT_EXPORT"
-  if STAMPED="$(cd "$REPO_ROOT" && printf '%s' "$BODY" | python3 -m scripts.dt_broker stamp-body)"; then
-    BODY="$STAMPED"
-  fi
-fi
-
 # ── Create PR ─────────────────────────────────────────────────────────────────
 
 echo "── Creating PR ──────────────────────────────────────────────────────"

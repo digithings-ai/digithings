@@ -65,7 +65,7 @@ Consequences worth knowing:
   (`.forgejo/workflows/public-ci-light.yml`) runs on every pull request and the
   full GitHub suite (`.github/workflows/public-ci.yml`) runs on promotion;
   [`agents/PUBLIC_CI_SPLIT.md`](agents/PUBLIC_CI_SPLIT.md) says which job runs
-  what. Platform lanes, the merge queue and the local-ci gate live in R5.
+  what. Platform lanes and the local-ci gate live in R5.
 - **Both static sites are built elsewhere.** digithings.ai comes from R4 and
   digiquant.io from R3; neither is built or deployed from this tree, and if you
   cannot find a build script here that is why.

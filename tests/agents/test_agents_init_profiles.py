@@ -1,11 +1,10 @@
 """Public/internal profiles for the agent-surface generator.
 
 WHAT THIS PINS. `agents.yml` declares `/review`, whose body names the board's
-agent and run ids and states the merge queue's role-ownership rules, so its
-source exists only in the private tree. Without a profile a public checkout has
-two bad choices: a missing-source error, or a second `agents.yml` that drifts
-from the internal one. The profile keeps one declaration and lets each tree
-render only what it ships.
+agent and run ids, so its source exists only in the private tree. Without a
+profile a public checkout has two bad choices: a missing-source error, or a
+second `agents.yml` that drifts from the internal one. The profile keeps one
+declaration and lets each tree render only what it ships.
 
 The last test is the one that would catch the divergence coming back: the public
 profile must render in a tree where the internal source is absent, and must omit
