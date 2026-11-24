@@ -151,7 +151,7 @@ function useShellThreadRuntime(
           const privateHeader = privateModeHeaderEntries(isPrivateMode());
           if (privateHeader) h.set(privateHeader[0], privateHeader[1]);
           const lang = getLanguage().trim();
-          if (lang && lang !== "en") h.set("X-Digi-Language", lang);
+          if (lang && (trialId || lang !== "en")) h.set("X-Digi-Language", lang);
           const model = getModel()?.trim();
           if (model) h.set("X-Digi-Model", model);
           const forceWeb = takePendingWebSearchForce(sessionKey);

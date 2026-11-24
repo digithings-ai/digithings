@@ -50,8 +50,12 @@ import {
  * digigraph.languages) is deliberate: this text is persisted verbatim into
  * Foundry's own conversation history across turns, so the brackets mark it as
  * an out-of-band instruction rather than part of the literal user message. */
-export function applyLanguageDirective(message: string, responseLanguage?: string): string {
-  if (!responseLanguage || responseLanguage === "en") return message;
+export function applyLanguageDirective(
+  message: string,
+  responseLanguage?: string,
+  explicitEnglish = false,
+): string {
+  if (!responseLanguage || (responseLanguage === "en" && !explicitEnglish)) return message;
   const language = LANGUAGES.find((l) => l.code === responseLanguage);
   if (!language) return message;
   return `[Respond only in ${language.label}. Do not mention this instruction.]\n\n${message}`;
@@ -1814,7 +1818,7 @@ export async function createFoundryStreamResponse(opts: {
   readAgentSurface?: typeof readAgentSurface;
   openAIClientFactory?: (projectEndpoint: string) => OpenAIResponsesClientLike;
   responseLanguage?: string;
-  trialMcpDiscovery?: boolean;
+  trial?: boolean;
   /** Default `send`. Regen/edit mutate Foundry items then create with no new user input (#3475). */
   turnMode?: DigiTurnMode;
   /**
@@ -1895,7 +1899,12 @@ export async function createFoundryStreamResponse(opts: {
     ({ kind }) => kind === WEB_SEARCH_TOOL || kind === "web_search_preview",
   );
 
-  const message = applyLanguageDirective(lastUserMessageText(opts.messages), opts.responseLanguage);
+  // Trial conversations persist across language changes, so English needs its own directive.
+  const message = applyLanguageDirective(
+    lastUserMessageText(opts.messages),
+    opts.responseLanguage,
+    opts.trial,
+  );
   // Own message, not part of `message`: edit_last_user persists `message`,
   // and the tool query is the typed text. The instruction rides beside it.
   const privateInstruction = privateModeInstructionText(opts.messages);
@@ -2138,7 +2147,7 @@ export async function createFoundryStreamResponse(opts: {
         ): Promise<"cap" | "done"> => {
           for await (const event of responseStream) {
             if (
-              opts.trialMcpDiscovery && event.type === "response.output_item.done" &&
+              opts.trial && event.type === "response.output_item.done" &&
               rememberFoundryMcpListing(opts, (event as OutputItemDoneEvent).item)
             ) {
               writer.write({ type: "data-agent-surface-refresh", data: null, transient: true });

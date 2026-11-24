@@ -765,7 +765,7 @@ export async function POST(req: Request) {
         activityDetail,
         signal: req.signal,
         responseLanguage: languageCode,
-        trialMcpDiscovery: trialAgentName !== undefined,
+        trial: trialAgentName !== undefined,
         turnMode,
         maxToolCalls: guard.toolCap ?? foundryBackend.maxToolCalls,
         reasoningEffort,
