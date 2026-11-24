@@ -122,6 +122,58 @@ def test_root_ruff_config_needs_lint_not_unit():
     assert unmapped == []
 
 
+def test_root_packaging_config_runs_the_root_suite():
+    """A dependency or source-table change breaks imports first (#411).
+
+    The root suite is what the full workflow's `unit` job runs, so the light lane
+    runs the same thing rather than skipping unit entirely.
+    """
+    mode, paths, unmapped = ua.classify(["pyproject.toml"])
+    assert mode == "affected"
+    assert paths == ["tests"]
+    assert unmapped == []
+
+
+def test_root_lock_maps_to_the_suites_that_parse_it():
+    """Three suites read the root lock; a pin change must run the ones that parse it.
+
+    `tests/baseline` guards that it is the only lock, and two `tests/scripts`
+    tests parse its packages and pins, so the baseline suite alone would let a
+    broken pin through.
+    """
+    mode, paths, unmapped = ua.classify(["uv.lock"])
+    assert mode == "affected"
+    assert paths == ["tests/baseline", "tests/scripts"]
+    assert unmapped == []
+
+
+def test_pytest_configuration_runs_the_root_suite():
+    """pytest.ini and the root conftest change collection for the whole root tree."""
+    for path in ("pytest.ini", "conftest.py"):
+        mode, paths, unmapped = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests"], path
+        assert unmapped == [], path
+
+
+def test_agent_manifest_and_sources_run_the_agents_suite():
+    """tests/agents/test_agents_init_profiles.py reads the real agents.yml (#411)."""
+    for path in ("agents.yml", "agents/sources/organisation.md"):
+        mode, paths, unmapped = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests/agents"], path
+        assert unmapped == [], path
+
+
+def test_generated_agent_surfaces_and_codeowners_need_no_unit():
+    """`make agents-init` output and the ownership file are read by no pytest suite."""
+    for path in (".claude/skills/review/SKILL.md", ".cursor/rules/digithings.mdc", "CODEOWNERS"):
+        mode, paths, unmapped = ua.classify([path])
+        assert mode == "docs", path
+        assert paths == [], path
+        assert unmapped == [], path
+
+
 def test_digidev_tests_carry_no_unit_markers_and_are_split_out():
     """digidev/tests has no @pytest.mark.unit, so `-m unit` selects nothing (exit 5).
 

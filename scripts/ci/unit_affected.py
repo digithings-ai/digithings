@@ -81,6 +81,28 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # and by no pytest suite. Unmapped it fails `scope` closed, so a config-only
     # change could not open a pull request at all (#281).
     ("ruff.toml", ()),
+    # Root packaging and workspace config. No suite asserts it, but a dependency
+    # or source-table change breaks imports first, so the light lane runs the
+    # same root suite the full workflow's `unit` job runs (#411).
+    ("pyproject.toml", ("tests",)),
+    # Three suites read the root lock: `tests/baseline` guards that it is the only
+    # one, and two `tests/scripts` tests parse its packages and pins
+    # (`test_digisearch_published_extras.py`, `test_r0_export_toolchain.py`). A
+    # pin change must run those, so `tests/baseline` alone is too narrow (#411).
+    ("uv.lock", ("tests/baseline", "tests/scripts")),
+    # Collection config and the root conftest (which loads the paid-LLM guard)
+    # apply to the whole root tree, so changing either runs the root suite (#411).
+    ("pytest.ini", ("tests",)),
+    ("conftest.py", ("tests",)),
+    # The agent surface: `tests/agents/test_agents_init_profiles.py` reads the real
+    # `agents.yml`, and `agents/sources/` is what the generator emits from (#411).
+    ("agents.yml", ("tests/agents",)),
+    ("agents/", ("tests/agents",)),
+    # Generated agent surfaces (`make agents-init`) and the ownership file: no
+    # pytest suite reads them, so a change here needs lint, not unit (#411).
+    (".claude/", ()),
+    (".cursor/", ()),
+    ("CODEOWNERS", ()),
     # The licence gate's inventory names this image by path (images.json).
     ("infra/docker/Dockerfile.digillm", ("ci/licence-gate",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
