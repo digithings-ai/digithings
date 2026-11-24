@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en" data-theme="default-dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>digidev · reports</title>
+<meta name="color-scheme" content="light dark">
+<!-- digidev dashboard · reports view (AUT-04a). Single file, zero requests,
+     no storage, no framework, no build step. Tokens from theme/tokens.css (L0).
+
+     This is a SNAPSHOT of the end-of-day report, not a renderer: the real
+     report is produced by .digidev-workspace/tools/eod_report.py render() and
+     written to private/reports/eod/{YYYY-MM-DD,latest}.html. Nothing here
+     renders it and nothing here shells out.
+
+     PRIVACY: the real report carries a person's private priorities, so it is
+     never committed. The content below is an obviously fictional SAMPLE. To
+     view a real report locally, copy it to
+     digidev/dashboard/ui/reports.local.html (gitignored) and open that file
+     directly. This page never loads it: a file:// page has no request-free
+     way to read a sibling file, and adding a fetch/iframe would break the
+     zero-request rule. -->
+<style>
+:root{--bg:#0A0E0C;--surface:#121417;--surface-2:#171A1E;--hair:#202422;--edge:#707373;--ink:#ECEEF0;--soft:#9AA0A6;--mute:#7D8389;--accent:#3DD6C4;--accent-text:#3DD6C4;--on-accent:#000000;--ok:#1EC98A;--warn:#E0B341;--info:#5AD4F0;--danger:#E94959;color-scheme:dark;
+--s1:2px;--s2:4px;--s3:8px;--s4:12px;--s5:16px;--s6:24px;--s7:32px;
+--fs-0:.75rem;--fs-1:.8125rem;--fs-2:.875rem;
+--lh-0:1rem;--lh-1:1.125rem;--lh-2:1.25rem;
+--font:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+--gut:var(--s5)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 var(--fs-2)/var(--lh-2) var(--font);overflow-x:clip}
+h1,h2,p,ul{margin:0;padding:0}
+:focus-visible{outline:2px solid var(--accent-text);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+main{padding:var(--s5) var(--gut) var(--s7);display:grid;gap:var(--s5);max-width:52rem}
+.kicker{color:var(--accent-text);font-size:var(--fs-0);line-height:var(--lh-0)}
+h1{font-size:1rem;line-height:1.5rem;font-weight:700}
+h2{font-size:var(--fs-0);line-height:var(--lh-0);color:var(--soft);font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin-bottom:var(--s2)}
+.meta,.fine{color:var(--mute);font-size:var(--fs-0);line-height:var(--lh-0)}
+.sample{border:1px solid var(--warn);color:var(--warn);padding:var(--s3);font-size:var(--fs-1);line-height:var(--lh-1)}
+section{border-top:1px solid var(--hair);padding-top:var(--s4)}
+ul{display:grid;gap:var(--s2);list-style:none}
+li{font-size:var(--fs-1);line-height:var(--lh-1);overflow-wrap:anywhere}
+.lane{color:var(--soft);margin-right:var(--s2)}
+.tag{color:var(--info);margin-right:var(--s2)}
+.empty{color:var(--mute)}
+.meter{height:8px;border:1px solid var(--edge);background:var(--surface);margin:var(--s2) 0}
+.meter-fill{height:100%;width:42%;background:var(--ok)}
+@media (max-width:760px){:root{--gut:var(--s4)}}
+@media (prefers-reduced-motion:no-preference){.meter-fill{transition:width .12s}}
+</style>
+<script>
+// Theme from ?theme= only (default-dark / default-light). No storage.
+(function(){
+  var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
+  var DARK={bg:'#0A0E0C',surface:'#121417','surface-2':'#171A1E',hair:'#202422',edge:'#707373',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#3DD6C4','accent-text':'#3DD6C4','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
+  var q=new URLSearchParams(location.search).get('theme');
+  var id=(q==='default-light'||q==='default-dark')?q
+    :(matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark');
+  var t=id==='default-light'?LIGHT:DARK;
+  var s=document.documentElement.style;
+  Object.keys(t).forEach(function(k){s.setProperty('--'+k,t[k]);});
+  s.colorScheme=id.endsWith('light')?'light':'dark';
+  document.documentElement.dataset.theme=id;
+})();
+</script>
+</head>
+<body>
+<main id="main" data-sample="fictional">
+  <header>
+    <p class="kicker">digidev dashboard · reports</p>
+    <h1>End of day · 2031-04-01</h1>
+    <p class="meta">Snapshot of private/reports/eod/latest.html · sample only, no live read.</p>
+  </header>
+
+  <p class="sample"><strong>SAMPLE — FICTIONAL CONTENT.</strong> Every name, repo, number and figure below is invented to show the view's shape. The real report holds private priorities and is never committed.</p>
+
+  <section>
+    <h2>Shipped today</h2>
+    <ul>
+      <li><span class="tag">example-org/example-repo</span> PR alpha Example change landed in the fixture</li>
+      <li><span class="tag">example-org/example-repo</span> PR beta Another fictional merge</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>RC1 burn-down</h2>
+    <p class="meta">Example milestone · due 2031-05-01 · <strong>30</strong> days left</p>
+    <div class="meter" role="img" aria-label="Example milestone 42 percent closed"><div class="meter-fill"></div></div>
+    <p class="fine">21 closed · 29 open · 50 total · 42%</p>
+  </section>
+
+  <section>
+    <h2>Tracks</h2>
+    <ul>
+      <li><span class="lane">Example track</span> A fictional line about placeholder work</li>
+      <li><span class="lane">Second track</span> Another invented status line</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Risks + blockers</h2>
+    <ul>
+      <li><span class="lane">Example Person</span> Sample blocker: the fixture is waiting on nothing</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Lanes</h2>
+    <ul>
+      <li><span class="lane">example-repo</span> Idle · sample ledger line</li>
+      <li><span class="lane">second-repo</span> Idle · sample ledger line</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Decisions waiting on Chris</h2>
+    <ul>
+      <li>Sample decision: approve the fictional plan.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Cost snapshot</h2>
+    <p class="fine">Sample cost: zero — this is a fixture, not a spend report.</p>
+  </section>
+
+  <section>
+    <h2>Dashboard snapshot</h2>
+    <p class="fine">Sample: 4 awaiting you · 2 running · 1 in review.</p>
+  </section>
+
+  <footer>
+    <p class="fine">Snapshot captured 2031-04-01 18:00 UTC. Real copy: write <code>private/reports/eod/latest.html</code>, copy it to <code>digidev/dashboard/ui/reports.local.html</code> (gitignored) and open that file directly. This page never loads it.</p>
+  </footer>
+</main>
+</body>
+</html>
