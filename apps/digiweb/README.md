@@ -36,6 +36,20 @@ route/nav inventory is machine-readable in `lib/specimen-inventory.ts` and
 `lib/nav.ts`, and pinned by `lib/*.test.ts`: a page that is not in both fails
 the suite.
 
+## The design library
+
+`library/` is the durable half of digiweb: the documents a design job needs,
+written to be read **one page at a time** rather than browsed. Start at
+[`library/README.md`](library/README.md) — it is an index (the rule, the read
+order, the layout) and the only page you need before choosing what to open.
+
+It carries the standing rule — **source components, don't build them** — the
+need → source lookup, the library index of reference sources with their
+licences, the workflow, taste, token pointers, motion budget and the review
+checklist. `/library.md` serves the index as markdown for an agent without a
+checkout, the same way every other page has a `.md` twin. It has no HTML page:
+the library is documents, not a specimen.
+
 ## It does not drift
 
 - **Tokens** are read from the generated `designTokens` table, so the
