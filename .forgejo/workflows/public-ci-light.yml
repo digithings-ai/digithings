@@ -87,10 +87,25 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # setup-uv always exports UV_CACHE_DIR, overriding the runner's value. The
+      # Forgejo runner injects UV_CACHE_DIR=/opt/local-ci-cache/uv from a named
+      # volume, so pull_request jobs share a real cache; enable-cache false skips
+      # the Actions-cache stub, which restored ~0 MB under a constant key and made
+      # every run re-download the closure. push to develop keeps the job-local
+      # temp cache (same reasoning as .github/workflows/public-ci.yml).
       - uses: astral-sh/setup-uv@v5
+        if: github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          enable-cache: true
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
+      - name: Show uv cache dir
+        run: uv cache dir
       - name: Install lint tooling from lockfile
         run: uv sync --frozen --all-packages
       - name: Ruff
@@ -146,11 +161,22 @@ jobs:
           else
             echo "affected=true" >> "$GITHUB_OUTPUT"
           fi
+      # See the lint job: the runner's /opt/local-ci-cache/uv volume is the cache
+      # pull_request jobs should use; the Actions-cache stub is skipped.
       - uses: astral-sh/setup-uv@v5
-        if: steps.affected.outputs.affected == 'true'
+        if: steps.affected.outputs.affected == 'true' && github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          enable-cache: true
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: steps.affected.outputs.affected == 'true' && github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
+      - name: Show uv cache dir
+        if: steps.affected.outputs.affected == 'true'
+        run: uv cache dir
       - name: Install from lockfile
         if: steps.affected.outputs.affected == 'true'
         env:
