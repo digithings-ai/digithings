@@ -89,6 +89,34 @@ export function DirectionProvider({
 
 export type { PaletteName, ResolvedTheme, ThemePreference };
 
+/** Origin of an external theme update observed by `ThemeProvider`. */
+export type ExternalThemeChangeSource = "storage" | "os";
+
+/**
+ * Custom handler for external theme updates (`storage` events from other tabs
+ * and OS `prefers-color-scheme` changes). When provided to `ThemeProvider` or
+ * registered by a mounted descendant via `useExternalThemeHandler`, it replaces
+ * the provider's unconstrained default repaint while active.
+ */
+export type ExternalThemeHandler = (source: ExternalThemeChangeSource) => void;
+
+type RegisterExternalThemeHandler = (handler: ExternalThemeHandler) => () => void;
+
+const ExternalThemeRegistryCtx = createContext<RegisterExternalThemeHandler | null>(null);
+
+/**
+ * Register a policy handler to own external theme updates (`storage` and OS
+ * `matchMedia` changes) while the calling component is mounted inside a
+ * `ThemeProvider`. Safe no-op when rendered outside a `ThemeProvider`.
+ */
+export function useExternalThemeHandler(handler: ExternalThemeHandler | null): void {
+  const register = useContext(ExternalThemeRegistryCtx);
+  useEffect(() => {
+    if (!register || !handler) return;
+    return register(handler);
+  }, [register, handler]);
+}
+
 // themeInitScript lives in ./themeInit.ts (a plain module) — see there.
 export { themeInitScript } from "./themeInit";
 
@@ -118,18 +146,39 @@ export function useTheme() {
 export function ThemeProvider({
   children,
   dir = "ltr",
+  onExternalThemeChange,
 }: {
   children: ReactNode;
   /** Text direction applied to <html>. Defaults to `"ltr"`; RTL is opt-in. */
   dir?: Direction;
+  /**
+   * Optional handler invoked for cross-tab `storage` events and OS color-scheme
+   * changes instead of the default unconstrained repaint.
+   */
+  onExternalThemeChange?: ExternalThemeHandler;
 }) {
   const [theme, setResolved] = useState<ResolvedTheme>("dark");
   const [preference, setPreferenceState] = useState<ThemePreference>("auto");
   const [palette, setPaletteState] = useState<PaletteName>("default");
   const preferenceRef = useRef<ThemePreference>("auto");
+  const propExternalHandlerRef = useRef<ExternalThemeHandler | undefined>(undefined);
+  const registeredHandlerRef = useRef<ExternalThemeHandler | null>(null);
   const setPreference = useCallback((next: ThemePreference) => {
     preferenceRef.current = next;
     setPreferenceState(next);
+  }, []);
+
+  useEffect(() => {
+    propExternalHandlerRef.current = onExternalThemeChange;
+  }, [onExternalThemeChange]);
+
+  const registerExternalThemeHandler = useCallback<RegisterExternalThemeHandler>((handler) => {
+    registeredHandlerRef.current = handler;
+    return () => {
+      if (registeredHandlerRef.current === handler) {
+        registeredHandlerRef.current = null;
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -166,6 +215,12 @@ export function ThemeProvider({
       ) {
         return;
       }
+      const external = registeredHandlerRef.current ?? propExternalHandlerRef.current;
+      if (external) {
+        external("storage");
+        sync();
+        return;
+      }
       const next = readThemeState();
       applyDocumentTheme(next.preference, next.palette, document, { persist: false });
       sync();
@@ -173,6 +228,12 @@ export function ThemeProvider({
     window.addEventListener("storage", onStorage);
     const mq = matchMedia("(prefers-color-scheme: light)");
     const onOS = () => {
+      const external = registeredHandlerRef.current ?? propExternalHandlerRef.current;
+      if (external) {
+        external("os");
+        sync();
+        return;
+      }
       // As before this provider existed: a stored mode means a choice was
       // made, so the OS does not override it. A deployment that pins a default
       // mode (data-theme-default) also ignores OS flips until the user picks.
@@ -226,11 +287,13 @@ export function ThemeProvider({
   );
 
   return (
-    <ThemeCtx.Provider value={value}>
-      <DirectionProvider root dir={dir}>
-        {children}
-      </DirectionProvider>
-    </ThemeCtx.Provider>
+    <ExternalThemeRegistryCtx.Provider value={registerExternalThemeHandler}>
+      <ThemeCtx.Provider value={value}>
+        <DirectionProvider root dir={dir}>
+          {children}
+        </DirectionProvider>
+      </ThemeCtx.Provider>
+    </ExternalThemeRegistryCtx.Provider>
   );
 }
 
