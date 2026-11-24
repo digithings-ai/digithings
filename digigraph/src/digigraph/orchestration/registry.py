@@ -19,6 +19,8 @@ from typing import Any, Callable
 import yaml
 from pydantic import BaseModel, Field
 
+from digigraph._config_paths import packaged_config_path
+
 log = logging.getLogger(__name__)
 
 
@@ -633,28 +635,51 @@ def list_registered_tools_detailed() -> list[dict[str, Any]]:
     return out
 
 
+#: Default argument of :func:`register_mcp_server`. Only this path gets the packaged
+#: fallback: a caller that names a file explicitly gets a missing path back, never a
+#: silent substitution of the default config.
+_DEFAULT_MCP_CONFIG = "config/mcp_servers.yaml"
+
+
 def _resolve_mcp_config_path(config_path: str) -> Path:
     """Resolve mcp_servers.yaml path.
 
-    Tries the given path as-is (absolute or relative to cwd), then relative to
-    the repository root (two levels up from this file: src/digigraph/orchestration/).
+    Tries the given path as-is (absolute or relative to cwd), then the operator's
+    ``DIGIQUANT_CONFIG_DIR``/``DIGI_CONFIG_PATH`` directory if it holds the file, then the
+    repository root (five levels up from this file: digigraph/src/digigraph/orchestration/).
+    For the default path only, the copy shipped inside the wheel is the last resort (#364):
+    an install is not beside a ``config/`` directory, so a packaged ``register_mcp_server()``
+    otherwise found nothing at all.
+
+    The operator directory is consulted only when the file is actually there, so setting
+    either variable for ``model-policy.json``/``byok-providers.json`` cannot make an
+    unrelated caller's ``mcp_servers.yaml`` disappear.
     """
     p = Path(config_path)
     if p.is_absolute():
         return p
     if p.exists():
         return p.resolve()
+    override = os.environ.get("DIGIQUANT_CONFIG_DIR") or os.environ.get("DIGI_CONFIG_PATH")
+    if override:
+        operator_copy = Path(override) / p.name
+        if operator_copy.exists():
+            return operator_copy
     # Fallback: resolve relative to repo root (this file is digigraph/src/digigraph/orchestration/)
     repo_root = Path(__file__).parent.parent.parent.parent.parent
     candidate = repo_root / config_path
     if candidate.exists():
         return candidate.resolve()
+    if config_path == _DEFAULT_MCP_CONFIG:
+        packaged = packaged_config_path(p.name)
+        if packaged.exists():
+            return packaged
     return p.resolve()
 
 
 def register_mcp_server(
     name: str,
-    config_path: str = "config/mcp_servers.yaml",
+    config_path: str = _DEFAULT_MCP_CONFIG,
     mode: ToolExposureMode = ToolExposureMode.SUMMARY,
 ) -> list[dict[str, Any]]:
     """Load an MCP server entry from config and return tool descriptors for active providers.

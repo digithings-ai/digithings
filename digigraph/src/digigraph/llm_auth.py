@@ -49,6 +49,8 @@ from digillm import (
 )
 from pydantic import BaseModel, ConfigDict, ValidationError, field_validator
 
+from digigraph._config_paths import packaged_config_path
+
 logger = logging.getLogger(__name__)
 
 
@@ -71,14 +73,20 @@ logger = logging.getLogger(__name__)
 # relative to CWD, whereas this fallback must keep resolving to
 # ``<repo>/config`` for local dev, editable installs, and tests regardless
 # of the process's working directory — hence the ``__file__``-relative
-# fallback is kept unchanged and only used when the env var is absent.
+# fallback is kept unchanged and only used when the env var is absent. When
+# that guess does not exist either, the copy shipped inside the wheel is used;
+# it is last so that neither the operator's file nor the one baked into the
+# image can ever be shadowed by it (#364).
 def _resolve_byok_catalog_path() -> Path:
     config_dir_override = os.environ.get("DIGIQUANT_CONFIG_DIR") or os.environ.get(
         "DIGI_CONFIG_PATH"
     )
     if config_dir_override:
         return Path(config_dir_override) / "byok-providers.json"
-    return Path(__file__).resolve().parents[3] / "config" / "byok-providers.json"
+    repo_copy = Path(__file__).resolve().parents[3] / "config" / "byok-providers.json"
+    if repo_copy.exists():
+        return repo_copy
+    return packaged_config_path("byok-providers.json")
 
 
 _BYOK_CATALOG_PATH = _resolve_byok_catalog_path()

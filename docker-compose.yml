@@ -156,7 +156,8 @@ services:
       # crash -- that loader degrades to an empty config and the mode ladder
       # falls through to `fallback_model` from model-policy.json -- so supply
       # all three regardless. See digigraph/Dockerfile and ARCHITECTURE.md's
-      # DIGI_CONFIG_PATH entry.
+      # DIGI_CONFIG_PATH entry. The wheel's own packaged copies (#364) are the
+      # last resort and never override this mount.
       - ./config:/app/config:ro
       - ./digiquant/results/audit:/audit
     depends_on:
