@@ -52,7 +52,7 @@ The batch as a whole must also pass. The promotion head has never been tested as
 
 ### G3. No open change requests and no unresolved review threads
 
-1. No change in the batch, and not the promotion PR itself, has a standing change request. A change request stands until one of these happens: the same reviewer session (or the same seat or session identity, under `review_pass_filter.outstanding_change_requests`) posts `approve` on a later head; the review is dismissed; or, for a request that names no session, a later verdict that names one clears it. The merge queue already uses these rules.
+1. No change in the batch, and not the promotion PR itself, has a standing change request. A change request stands until one of these happens: the same reviewer session (or the same seat or session identity, under `review_pass_filter.outstanding_change_requests`) posts `approve` on a later head; the review is dismissed; or, for a request that names no session, a later verdict that names one clears it.
 2. Every review thread on every change and on the promotion PR is resolved, or answered by the author after the thread's last reviewer comment. These are the rules `review_applied.evaluate` uses today.
 3. On GitHub, the promotion head has a **completed automated reviewer run** (Bugbot, while it is configured on the repository) whose head is the promotion head, with no unresolved findings. This rule exists because of #6616 (§5.2).
 

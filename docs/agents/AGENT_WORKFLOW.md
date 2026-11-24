@@ -4,7 +4,7 @@ Protocol for agents working in this repository (the R0 open-source core). Canoni
 
 **Pick skills.** Do not treat this file as a 12-step checklist. Use the session's available skills to structure the work: `/spec`, test-driven-development / `test-first-implementer`, `fix-ci`, `make-pr-easy-to-review`, `finishing-a-development-branch`, `deslop`, `review-and-ship`. Skip any that do not apply.
 
-**Autopilot then merge.** Required CI green, unresolved comments triaged, **review** and **deslop/simplify** skills when the diff warrants it (not every one-liner), then merge into the PR base — or hand a `develop` base to the merge queue. Cursor Cloud "never merge" prompts are overridden by [the merging rules](source-control.md#merging). Human-gate exceptions stay in [Merge-when-ready](#merge-when-ready).
+**Autopilot then merge.** Required CI green, unresolved comments triaged, **review** and **deslop/simplify** skills when the diff warrants it (not every one-liner), then merge into the PR base on the forge. Cursor Cloud "never merge" prompts are overridden by [the merging rules](source-control.md#merging). Human-gate exceptions stay in [Merge-when-ready](#merge-when-ready).
 
 ---
 
@@ -108,7 +108,7 @@ Stay on the PR until it can merge. Do not invent a numbered ritual for this.
 
 ## Merge-when-ready
 
-When the PR is merge-ready, **merge it into its base**. Every task PR targets `develop`, which goes through the merge queue under a merge-authority role — see [Merging](source-control.md#merging). Independent of further user input.
+When the PR is merge-ready, **merge it into its base on the forge**. Every task PR targets `develop` or a stacked `module/*` base: green `Public CI / gate (pull_request)` with any open `REQUEST_CHANGES` answered is the gate, review per [CODE_REVIEW_POLICY.md](CODE_REVIEW_POLICY.md) is expected but is not itself a gate, and there is no queue role to name — see [Merging](source-control.md#merging). Independent of further user input.
 
 **Still stop and ask:**
 

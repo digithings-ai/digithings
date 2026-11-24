@@ -33,10 +33,3 @@
 /CODEOWNERS @digithings-ai/maintainers
 /pip-audit-ignore.txt @digithings-ai/maintainers
 /npm-audit-ignore.txt @digithings-ai/maintainers
-
-# Verdict trust: the merge queue refuses PRs that change these; a human merges them.
-/.github/verdict-signers.json @digithings-ai/maintainers
-/scripts/merge_queue_policy.json @digithings-ai/maintainers
-/scripts/dt_broker/verdict_signing.py @digithings-ai/maintainers
-/scripts/merge_queue.py @digithings-ai/maintainers
-/scripts/check_review_coverage.py @digithings-ai/maintainers
