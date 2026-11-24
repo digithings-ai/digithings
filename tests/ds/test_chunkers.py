@@ -384,6 +384,12 @@ def test_real_markdown_file_chunking_matches_recorded_fingerprint() -> None:
     Frozen since #6751: the input is now ``fixtures/chunker_fingerprint.md``, a
     snapshot of digisearch/ARCHITECTURE.md, so prose edits to the live doc no
     longer re-record this pin. Re-record only when RecursiveChunker changes.
+
+    Exception: re-recorded (hashes only, count still 138) for the #214 legacy-key
+    sweep. The snapshot was renamed ``DIG-``→``REF-`` in step with the live docs,
+    so 8 of the 138 chunks moved while RecursiveChunker itself did not. Leaving
+    the old keys in a snapshot of a document that no longer carries them would
+    have been worse than the re-record.
     """
     arch_path = Path(__file__).resolve().parent / "fixtures" / "chunker_fingerprint.md"
     content = arch_path.read_text(encoding="utf-8")
@@ -405,7 +411,7 @@ def test_real_markdown_file_chunking_matches_recorded_fingerprint() -> None:
         "5eaa545f6fd87479",
         "c1b340d871d4f198",
         "35bae5b21ed48559",
-        "4ff1d7b5bf338818",
+        "4b248d7f42def28f",
         "5ed382a8f54b00aa",
         "835637cf4772f008",
         "8135b004b65f5e71",
@@ -461,32 +467,32 @@ def test_real_markdown_file_chunking_matches_recorded_fingerprint() -> None:
         "4741cf750a9a20e6",
         "80578aa2dbbb641d",
         "1f9fe54a7f6c6f25",
-        "903f6049e9495bf9",
+        "251b9d95af36661e",
         "4919fce1aa644520",
         "a1c847c4b61b430e",
         "c8935c81b3be7fd1",
         "e0faa8234a76d0e4",
         "a62e91e93bcec9eb",
-        "d32a1d05b498b935",
+        "f43d0ada51eca8e3",
         "0bf590b652b0098e",
         "919b1f9a58b35212",
         "5cf91f78fb02b9ba",
         "3a7227218b39ba70",
-        "0a50c275d11604aa",
+        "3a83dc1ad17132cd",
         "ef6a144c2e1e109e",
         "f27dfd53b2cda272",
         "d90f1ea6b18577c2",
         "6603c2da6eeb5309",
-        "263c191decde0fc3",
+        "e2b54412efce6ab0",
         "f0439ec87bbd8a5c",
-        "42d3db5b4b30c9c0",
+        "b7e1cecf1ef6eb41",
         "06ba55aa13191afa",
         "533d598598a15fa9",
         "ec4e79e9d9714f36",
         "06c67939e09598f9",
         "7027eed499bd04aa",
         "61717abdfc68080c",
-        "2cd3dabde6c16b58",
+        "f5c40564fff17696",
         "e92e969e19149e44",
         "093be204348ac4c4",
         "8c4f082527d91953",
@@ -519,7 +525,7 @@ def test_real_markdown_file_chunking_matches_recorded_fingerprint() -> None:
         "e35a024e63e94d4d",
         "e9faecf827139411",
         "625781730bb13b6b",
-        "9f5ba1e6a4571e53",
+        "a09792cf7a7ae3dc",
         "001c13b0286cffd2",
         "5668e90c11bf9127",
         "64d4a8d12ef0ee1f",
