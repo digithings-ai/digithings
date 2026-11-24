@@ -5,9 +5,9 @@
 //   - a single self-contained page: no requests, no storage, no framework
 //   - it is a SNAPSHOT of the end-of-day report, not a second renderer and
 //     not a shell-out: no eod_report.py, no subprocess/child_process
-//   - the committed content is an obviously fictional sample, and its whole
-//     identity surface is allowlisted (INVENTED_SAMPLE_TEXT) rather than
-//     denied by a list of remembered real names
+//   - the committed content is an obviously fictional sample, and every string
+//     it renders is declared exactly (INVENTED_SAMPLE_TEXT); the real-name
+//     denylist is only a backstop, never the proof
 //   - the real report is a local, gitignored copy opened directly; the page
 //     never loads it (file:// has no request-free way to do that)
 //   - the inline :root carries the 15 L0 tokens from theme/tokens.css
@@ -209,196 +209,325 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 
 // --- Sample-content allowlist -----------------------------------------------
 //
-// The denylist above catches the identifiers somebody remembered to list,
-// which cannot show that a sample is invented: an unlisted real name would
-// ship. So the fixture is declared the other way round. INVENTED_SAMPLE_TEXT
-// is the complete identity surface each sample page may render — every name,
-// org, repo ref and thread title — and STRUCTURAL_WORDS is the small set of
-// non-identity words the page itself is allowed to say. Every capitalised
-// token in the sample region must resolve to one of the two, so an undeclared
-// real person, client or repo fails whether or not it is on a denylist.
+// Two nets, in this order of strength.
 //
-// The sample region is <main> minus the page's own chrome (nav, header,
-// footer, headings), with comments stripped so prose about the rule is not
-// read as sample content. Attribute values are included: a name in an
-// aria-label or data-* value is still sample text.
+// REAL_IDENTIFIERS above is the weak one and stays only as a backstop: it catches
+// names somebody remembered to list, byte-for-byte in every fixture. It cannot
+// show a sample is invented.
 //
-// What this catches: any capitalised word, and any lower-case repo-shaped ref
-// ("acme-internal"), that is not declared. What it cannot catch is a real
-// single lower-case word that reads like ordinary prose ("digichat") — no
-// allowlist can tell that from "workspace" without a full dictionary, so the
-// denylist above keeps scanning every file byte-for-byte as the second net.
-const INVENTED_SAMPLE_TEXT: Record<string, string[]> = {
-  // The reports view's example end-of-day report.
-  'ui/reports.html': [
-    'example-org/example-repo', // org/repo tag on both shipped items
-    'example-repo Idle', // lane ledger line
-    'second-repo Idle', // second lane ledger line
-    'Example Person', // risk owner
-    'Example milestone', // burn-down milestone
-    'Example track', // track name
-    'Second track', // second track name
-  ],
-  // The card example — the fixture that carried the old real names.
-  'ui/card.html': [
-    'Trials e2e: local steps 1 to 3',
-    'Module docs pass',
-    'Example capture readiness',
-    'PR review: catalogue typecheck',
-    'Approve studio and voice plans',
-    'Dashboard redesign, design only',
-    'Dot sample', // the five status-dot cards
-    'example#9',
-    'example-org#188',
-    'example-org#73',
-    'example-org#116',
-    'second-repo#101',
-  ],
+// The strong one is the other way round: every string a sample region renders is
+// declared verbatim, per file, so an undeclared string fails whether it is a
+// person, a company, a lower-case product word or a capitalised word nobody
+// listed. Matching is at element level — each text node's exact trimmed text
+// (whitespace runs collapsed, nothing else changed) and the five attributes that
+// put a string in front of a reader (alt, title, aria-label, value,
+// placeholder). There is no token splitting, no capitalisation rule and no
+// structural exception list.
+//
+// The hole this replaces is exactly why there is no token allowlist. Two shapes
+// passed the old guard on head 9096f9cb9d: `<p>Next plc</p>` inside the sample
+// region (because "Next" was a structural word, so a real listed company passed)
+// and a lower-case real-looking word such as "sequoia" inside a sentence
+// (because capitalisation was the only trigger). An escape hatch for "harmless"
+// words is the vulnerability, so the guard no longer distinguishes structural
+// from content: a label that legitimately repeats ("Worker", "Sheet 1 of 2") is
+// declared with a reason, and that is the whole surface.
+//
+// The region is explicit markup, not a heuristic:
+//   - reports.html marks it on <main data-sample="fictional">;
+//   - card.html carries no marker and its whole <main> is the fixture. It is
+//     pinned by canonical STYLE/SCRIPT tests, so the region is named here
+//     rather than added to the page.
+const SAMPLE_ROOT: Record<string, RegExp> = {
+  'ui/reports.html': /<main\b[^>]*\bdata-sample="fictional"[^>]*>/i,
+  'ui/card.html': /<main\b[^>]*>/i,
 };
 
-// The extractor's permitted non-identity words. Deliberately a literal list and
-// not a "first word of a text node" wildcard: a wildcard would let a real name
-// through at the start of any sentence, which is the hole this test closes.
-// Each entry says why it is not an identity, and the count is capped below so
-// the list cannot drift into a denylist with extra steps.
-const STRUCTURAL_WORDS: Array<[string, string]> = [
-  // The sample notice's own label ("SAMPLE — FICTIONAL CONTENT.").
-  ['SAMPLE', 'notice label'],
-  ['FICTIONAL', 'notice label'],
-  ['CONTENT', 'notice label'],
-  // Article, conjunction or pronoun that opens ordinary filler prose.
-  ['A', 'opens "A fictional line about placeholder work"'],
-  ['Another', 'opens "Another invented status line"'],
-  ['Every', 'opens the notice sentence'],
-  ['The', 'opens the notice second sentence'],
-  // The fixture's own label on each filler block ("Sample decision: ...").
-  ['Sample', 'fixture label on filler lines'],
-  // Status and generic words the page defines.
-  ['Idle', 'lane status word'],
-  ['PR', 'generic label, never a number or title'],
-  // Card field labels the page itself defines.
-  ['Worker', 'card field label'],
-  ['Next', 'card field label'],
-  ['Owner', 'card field label'],
-  ['State', 'card field label'],
-  ['Updated', 'card field label'],
-  // Filler body lines that open with a verb or a lettered id; no identity.
-  ['Wait', 'opens "Wait for the image."'],
-  ['Review', 'opens "Review the next five."'],
-  ['Address', 'opens "Address review notes."'],
-  ['Show', 'opens "Show the mocks to the operator."'],
-  ['Leaf', 'opens "Leaf B: device tests."'],
-  ['B', 'the lettered leaf id in that line'],
-  ['Stored', 'opens "Stored card — no live thread read."'],
-  // Section labels carried in aria-label, which the extractor reads too.
-  ['Six', 'opens "Six chrome states"'],
-  ['Status', 'opens "Status dot shapes"'],
-  // Real tool names shown in a card body: tooling, not a person or a client.
-  ['glm-5', 'worker model name (glm-5.3)'],
-  ['claude-code', 'worker tool name'],
+// A declaring entry: the exact rendered string, and why it is not an identity.
+// The reason is the price of admission — boilerplate that repeats is declared
+// like any other string, not exempted.
+type DeclaredSampleString = { text: string; reason: string };
+
+// The reports view's example end-of-day report. Chrome (nav, header, footer) is
+// inside the marked region and is declared too: carving it out would reintroduce
+// the structural judgement that was the hole.
+const REPORTS_SAMPLE: DeclaredSampleString[] = [
+  { text: 'Pages', reason: 'nav aria-label the page itself defines' },
+  { text: 'Shell', reason: 'nav link text to the sibling shell page' },
+  { text: 'digidev dashboard · reports', reason: 'page kicker, not sample content' },
+  { text: 'End of day · 2031-04-01', reason: 'sample report heading and date' },
+  { text: 'Snapshot of private/reports/eod/latest.html · sample only, no live read.', reason: 'header meta line about the local copy' },
+  { text: 'SAMPLE — FICTIONAL CONTENT.', reason: 'the sample notice label' },
+  { text: "Every name, repo, number and figure below is invented to show the view's shape. The real report holds private priorities and is never committed.", reason: 'the sample notice sentence' },
+  { text: 'Shipped today', reason: 'section heading the page defines' },
+  { text: 'example-org/example-repo', reason: 'the fixture org/repo tag on both shipped items' },
+  { text: 'PR alpha Example change landed in the fixture', reason: 'shipped-item prose with a fixture PR label' },
+  { text: 'PR beta Another fictional merge', reason: 'second shipped-item prose line' },
+  { text: 'RC1 burn-down', reason: 'section heading the page defines' },
+  { text: 'Example milestone · due 2031-05-01 ·', reason: 'burn-down meta line before the day count' },
+  { text: '30', reason: 'days-left figure in the burn-down line' },
+  { text: 'days left', reason: 'unit word after the day count' },
+  { text: 'Example milestone 42 percent closed', reason: 'meter aria-label stating the same figure' },
+  { text: '21 closed · 29 open · 50 total · 42%', reason: 'burn-down figures line' },
+  { text: 'Tracks', reason: 'section heading the page defines' },
+  { text: 'Example track', reason: 'track name label' },
+  { text: 'A fictional line about placeholder work', reason: 'track description filler' },
+  { text: 'Second track', reason: 'second track name label' },
+  { text: 'Another invented status line', reason: 'second track description filler' },
+  { text: 'Risks + blockers', reason: 'section heading the page defines' },
+  { text: 'Example Person', reason: 'risk owner label, deliberately not a person' },
+  { text: 'Sample blocker: the fixture is waiting on nothing', reason: 'blocker prose line' },
+  { text: 'Lanes', reason: 'section heading the page defines' },
+  { text: 'example-repo', reason: 'lane repo label' },
+  { text: 'Idle · sample ledger line', reason: 'lane status line, repeated on both lanes' },
+  { text: 'second-repo', reason: 'second lane repo label' },
+  { text: 'Decisions waiting on the operator', reason: 'section heading the page defines' },
+  { text: 'Sample decision: approve the fictional plan.', reason: 'decision line' },
+  { text: 'Cost snapshot', reason: 'section heading the page defines' },
+  { text: 'Sample cost: zero — this is a fixture, not a spend report.', reason: 'cost figure line, zero for the fixture' },
+  { text: 'Dashboard snapshot', reason: 'section heading the page defines' },
+  { text: 'Sample: 4 awaiting you · 2 running · 1 in review.', reason: 'dashboard figure line' },
+  { text: 'Snapshot captured 2031-04-01 18:00 UTC. Real copy: write', reason: 'footer sentence before the first code path' },
+  { text: 'private/reports/eod/latest.html', reason: 'footer code path to the private report' },
+  { text: ', copy it to', reason: 'footer connector before the second code path' },
+  { text: 'digidev/dashboard/ui/reports.local.html', reason: 'footer code path to the gitignored copy' },
+  { text: '(gitignored) and open that file directly. This page never loads it.', reason: 'footer closing sentence' },
 ];
 
-// A name written as &#65;pollo still renders as a name, so entities are decoded
-// before tokenising; otherwise encoding would be a way around the allowlist.
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  mdash: '—',
-  ndash: '–',
-  middot: '·',
-};
-const decodeEntities = (s: string): string => {
-  const cp = (n: number, m: string): string =>
-    Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : m;
-  return s
-    .replace(/&#x([0-9a-f]+);/gi, (m, hex: string) => cp(parseInt(hex, 16), m))
-    .replace(/&#(\d+);/g, (m, dec: string) => cp(Number(dec), m))
-    .replace(/&([a-z]+);/gi, (m, name: string) => NAMED_ENTITIES[name.toLowerCase()] ?? m);
+// The card fixture: six chrome states and five status-dot cards, each rendering
+// five field labels and five values. That structure is why this list is longer
+// than the reports one — 40 would mean dropping rendered fields from the guard.
+const CARD_SAMPLE: DeclaredSampleString[] = [
+  { text: 'digidev dashboard · leaf L3', reason: 'page kicker, not sample content' },
+  { text: 'Card and status dot', reason: 'page heading' },
+  { text: 'Fixture page for the six chrome states and the five status shapes. Title is the heading; the id is never the heading. No network, no storage.', reason: 'page meta sentence' },
+  { text: 'Six chrome states', reason: 'section aria-label' },
+  { text: 'Chrome states', reason: 'section heading the page defines' },
+  { text: 'running', reason: 'status word the page defines' },
+  { text: 'Trials e2e: local steps 1 to 3', reason: 'card title placeholder' },
+  { text: 'example#9 · 3h', reason: 'card subtitle: fixture ref and age' },
+  { text: 'Worker', reason: 'card field label' },
+  { text: 'glm-5.3', reason: 'worker model value' },
+  { text: 'Next', reason: 'card field label (the word that was a structural exception)' },
+  { text: 'Wait for the image.', reason: 'next-action value' },
+  { text: 'Owner', reason: 'card field label' },
+  { text: 't3 · glm-5.3', reason: 'owner value: worker id and model' },
+  { text: 'State', reason: 'card field label' },
+  { text: 'Updated', reason: 'card field label' },
+  { text: '3h ago', reason: 'updated-age value' },
+  { text: 'idle', reason: 'status word the page defines' },
+  { text: 'Module docs pass', reason: 'card title placeholder' },
+  { text: 'example-org#188 · 4h', reason: 'card subtitle: fixture ref and age' },
+  { text: 'Review the next five.', reason: 'next-action value' },
+  { text: 't3', reason: 'owner value: worker id' },
+  { text: '4h ago', reason: 'updated-age value' },
+  { text: 'Example capture readiness', reason: 'card title placeholder' },
+  { text: 'example-org#73 · 30m', reason: 'card subtitle: fixture ref and age' },
+  { text: 'Leaf B: device tests.', reason: 'next-action value' },
+  { text: '30m ago', reason: 'updated-age value' },
+  { text: 'in review', reason: 'status word the page defines' },
+  { text: 'PR review: catalogue typecheck', reason: 'card title placeholder' },
+  { text: 'open PR', reason: 'chip label the page defines' },
+  { text: 'example-org#116 · 2h', reason: 'card subtitle: fixture ref and age' },
+  { text: 'Address review notes.', reason: 'next-action value' },
+  { text: 'you', reason: 'owner value for the operator' },
+  { text: '2h ago', reason: 'updated-age value' },
+  { text: 'awaiting you', reason: 'status word and chip label, repeated' },
+  { text: 'Approve studio and voice plans', reason: 'card title placeholder' },
+  { text: 'second-repo#101 · 1d 12h', reason: 'card subtitle: fixture ref and age' },
+  { text: 'Approve, change or defer.', reason: 'next-action value' },
+  { text: '1d 12h ago', reason: 'updated-age value' },
+  { text: 'Dashboard redesign, design only', reason: 'card title placeholder' },
+  { text: 'workspace · 20m', reason: 'stored-card subtitle' },
+  { text: 'Stored card — no live thread read.', reason: 'stored-card note the page defines' },
+  { text: 'claude-code', reason: 'worker tool value' },
+  { text: 'Show the mocks to the operator.', reason: 'next-action value' },
+  { text: 'idle · stored card, no live thread read', reason: 'state value on the stored card' },
+  { text: '20m ago', reason: 'updated-age value' },
+  { text: 'Status dot shapes', reason: 'section aria-label' },
+  { text: 'Status dots', reason: 'section heading the page defines' },
+  { text: 'Dot sample: running', reason: 'status-dot card title' },
+  { text: 'sample · 1m', reason: 'status-dot card subtitle' },
+  { text: 'n/a', reason: 'next-action placeholder on dot cards' },
+  { text: '1m ago', reason: 'updated-age value' },
+  { text: 'Dot sample: idle', reason: 'status-dot card title' },
+  { text: 'Dot sample: awaiting', reason: 'status-dot card title' },
+  { text: 'Dot sample: review', reason: 'status-dot card title' },
+  { text: 'failed', reason: 'status word the page defines' },
+  { text: 'Dot sample: failed', reason: 'status-dot card title' },
+];
+
+const INVENTED_SAMPLE_TEXT: Record<string, DeclaredSampleString[]> = {
+  'ui/reports.html': REPORTS_SAMPLE,
+  'ui/card.html': CARD_SAMPLE,
 };
 
-// Text nodes and attribute values of a page's sample region. Kept apart
-// because the repo-shaped scan applies to visible text only: markup class
-// names ("chip-slot") are the page's own furniture, not sample content.
-const sampleRegion = (file: string): { text: string[]; attrs: string[] } => {
-  const html = read(path.join(DASH, file));
+// The declared list is the whole surface, so it is bounded per file. reports.html
+// sits on the cap; card.html's six-card fixture renders 57 distinct strings and
+// is capped just above them.
+const MAX_DECLARED: Record<string, number> = {
+  'ui/reports.html': 40,
+  'ui/card.html': 60,
+};
+
+// A reason that only restates the string is decoration, not a justification.
+const VACUOUS_REASON = /^(n\/?a|todo|tbd|reason|because|sample|text|content|boilerplate|needed|ok)\.?$/i;
+
+// Attributes that show a string to a reader or assistive tech. data-* is not
+// included: an id in data-id is not rendered sample content.
+const SAMPLE_ATTRS = ['alt', 'title', 'aria-label', 'value', 'placeholder'];
+
+type SampleString = { value: string; line: number };
+
+// Every string the sample region of `file` renders, in document order, with the
+// page line it comes from so a failure names file:line. `source` is the page text
+// (default: read from disk) so a test can run the guard over a mutated copy
+// without touching the committed page.
+const sampleStrings = (file: string, source?: string): SampleString[] => {
+  const html = source ?? read(path.join(DASH, file));
   expect(html, `${file} missing`).not.toBe('');
-  const main = html.match(/<main\b[^>]*>([\s\S]*?)<\/main>/i)?.[1];
-  expect(main, `${file} has no <main>`).toBeTruthy();
-  const region = main!
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<(nav|header|footer)\b[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<h[1-6]\b[\s\S]*?<\/h[1-6]>/gi, ' ');
-  const text = region
-    .replace(/<[^>]+>/g, '\n')
-    .split('\n')
-    .map((s) => s.replace(/\s+/g, ' ').trim())
-    .filter(Boolean);
-  const attrs = [...region.matchAll(/\b[a-z-]+="([^"]*)"/g)].map((m) => m[1]);
-  return { text: text.map(decodeEntities), attrs: attrs.map(decodeEntities) };
+  const root = SAMPLE_ROOT[file];
+  expect(root, `${file}: no sample region declared`).toBeTruthy();
+  const open = root.exec(html);
+  expect(open, `${file}: sample region not found`).toBeTruthy();
+  const tag = /^<([a-z0-9-]+)/i.exec(open![0])![1];
+  const start = open!.index + open![0].length;
+  // The matching close tag by depth, so a nested container cannot cut the region
+  // short and hide what follows it.
+  const tags = new RegExp(`<\\/?${tag}\\b[^>]*>`, 'gi');
+  tags.lastIndex = start;
+  let depth = 1;
+  let close = -1;
+  for (let t = tags.exec(html); t; t = tags.exec(html)) {
+    if (t[0].startsWith('</')) depth -= 1;
+    else if (!t[0].endsWith('/>')) depth += 1;
+    if (depth === 0) {
+      close = t.index;
+      break;
+    }
+  }
+  expect(close, `${file}: sample region is not closed`).toBeGreaterThan(start);
+  // Comments are not rendered, so they are blanked in place: offsets, and
+  // therefore line numbers, survive. An LI marker would be a way to say a real
+  // name in prose without it being read as sample content.
+  const region = html
+    .slice(start, close)
+    .replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '));
+  const lineAt = (offset: number): number => html.slice(0, start + offset).split('\n').length;
+  const out: SampleString[] = [];
+  const record = (raw: string, offset: number): void => {
+    // Exact trimmed text: whitespace runs become one space, every other
+    // character is compared as rendered. A name is not made safe by wrapping the
+    // line, and an entity spelling is simply a different, undeclared string.
+    const value = raw.replace(/\s+/g, ' ').trim();
+    if (value) out.push({ value, line: lineAt(offset) });
+  };
+  const attrRe = new RegExp(
+    `\\b(${SAMPLE_ATTRS.join('|')})\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>` + '`' + `]+))`,
+    'gi',
+  );
+  for (const m of region.matchAll(/<[^>]*>|[^<]+/g)) {
+    if (!m[0].startsWith('<')) {
+      record(m[0], m.index!);
+      continue;
+    }
+    for (const a of m[0].matchAll(attrRe)) {
+      record(a[2] ?? a[3] ?? a[4] ?? '', m.index! + a.index!);
+    }
+  }
+  return out;
 };
 
-const wordTokens = (s: string): string[] => s.match(/[A-Za-z][A-Za-z0-9]*(?:['’-][A-Za-z0-9]+)*/g) ?? [];
-const capitalised = (s: string): string[] => wordTokens(s).filter((t) => /^[A-Z]/.test(t));
-// Repo-shaped: two or more lower-case parts joined by hyphens ("acme-internal").
-// A real client repo is often lower case, so capitals alone would miss it.
-const repoShaped = (s: string): string[] => wordTokens(s).filter((t) => /^[a-z]+(?:-[a-z0-9]+)+$/.test(t));
+const declaredIn = (file: string): Set<string> =>
+  new Set((INVENTED_SAMPLE_TEXT[file] ?? []).map((d) => d.text));
 
-describe('the fictional samples are allowlisted, not deny-listed', () => {
-  it('every identity-shaped token in a sample is declared, so an unlisted name fails', () => {
-    const structural = new Set(STRUCTURAL_WORDS.map(([word]) => word));
+// Strings this page renders but has not declared. This is the guard, and it is
+// what the injection tests below drive.
+const undeclaredStrings = (file: string, source?: string): SampleString[] => {
+  const declared = declaredIn(file);
+  return sampleStrings(file, source).filter((s) => !declared.has(s.value));
+};
+
+const describeUndeclared = (failures: SampleString[]): string =>
+  failures.map((f) => `"${f.value}"`).join('; ');
+
+describe('the fictional samples are declared exactly, not token-allowlisted', () => {
+  it('declares the exact text of every string in the sample region, so any unlisted one fails', () => {
     const failures: string[] = [];
-    for (const [file, entities] of Object.entries(INVENTED_SAMPLE_TEXT)) {
-      const region = sampleRegion(file);
-      const strings = [...region.text, ...region.attrs];
-      // A near-empty extraction would make this test pass by finding nothing.
-      expect(strings.length, `${file}: extractor found no sample text`).toBeGreaterThan(10);
-      // Every token of a declared entity counts as declared, lower case too.
-      const declared = new Set(structural);
-      for (const entity of entities) for (const token of wordTokens(entity)) declared.add(token);
+    for (const file of Object.keys(INVENTED_SAMPLE_TEXT)) {
+      const strings = sampleStrings(file);
+      // A near-empty extraction would make this pass by finding nothing.
+      expect(strings.length, `${file}: extractor found no sample strings`).toBeGreaterThan(15);
+      const seen = new Set<string>();
       for (const s of strings) {
-        for (const token of capitalised(s)) {
-          if (!declared.has(token)) failures.push(`${file}: "${token}" in "${s}"`);
-        }
-      }
-      for (const s of region.text) {
-        for (const token of repoShaped(s)) {
-          if (!declared.has(token)) failures.push(`${file}: repo-shaped "${token}" in "${s}"`);
-        }
+        if (seen.has(s.value)) continue;
+        seen.add(s.value);
+        if (!declaredIn(file).has(s.value)) failures.push(`${file}:${s.line}: "${s.value}"`);
       }
     }
-    expect(failures, `undeclared identity tokens in sample content:\n${failures.join('\n')}`).toEqual([]);
+    expect(
+      failures,
+      `undeclared strings in sample content (declare each verbatim with a reason):\n${failures.join('\n')}`,
+    ).toEqual([]);
   });
 
-  it('every declared invented entity appears in its sample, so the list cannot rot', () => {
+  it('every declared string still renders, so the list cannot rot', () => {
     const missing: string[] = [];
-    for (const [file, entities] of Object.entries(INVENTED_SAMPLE_TEXT)) {
-      expect(entities.length, `${file}: no invented entities declared`).toBeGreaterThan(5);
-      const region = sampleRegion(file);
-      // Joined, so a lane label and its status still read as one line.
-      const joined = [...region.text, ...region.attrs].join(' ').replace(/\s+/g, ' ').toLowerCase();
-      for (const entity of entities) {
-        if (!joined.includes(entity.toLowerCase())) missing.push(`${file}: "${entity}"`);
+    for (const [file, entries] of Object.entries(INVENTED_SAMPLE_TEXT)) {
+      expect(entries.length, `${file}: nothing declared`).toBeGreaterThan(10);
+      const rendered = new Set(sampleStrings(file).map((s) => s.value));
+      for (const entry of entries) {
+        if (!rendered.has(entry.text)) missing.push(`${file}: "${entry.text}"`);
       }
     }
-    expect(missing, `declared invented entities absent from the sample:\n${missing.join('\n')}`).toEqual([]);
+    expect(missing, `declared strings absent from the page:\n${missing.join('\n')}`).toEqual([]);
   });
 
-  it('keeps the structural exception list small and every entry justified', () => {
-    const words = STRUCTURAL_WORDS.map(([word]) => word);
-    expect(new Set(words).size, 'duplicate structural word').toBe(words.length);
-    for (const [word, why] of STRUCTURAL_WORDS) {
-      expect(why.trim().length, `"${word}" needs a reason`).toBeGreaterThan(3);
+  it('caps each declared list and every entry says why it is not an identity', () => {
+    for (const [file, entries] of Object.entries(INVENTED_SAMPLE_TEXT)) {
+      const texts = entries.map((e) => e.text);
+      expect(new Set(texts).size, `${file}: duplicate declared string`).toBe(texts.length);
+      expect(texts.length, `${file}: no cap declared for this file`).toBeLessThanOrEqual(
+        MAX_DECLARED[file],
+      );
+      // A list that keeps growing is a denylist with extra steps; the cap is the
+      // bound that stops the whole surface drifting.
+      expect(texts.length, `${file}: declared list is suspiciously short`).toBeGreaterThan(20);
+      for (const entry of entries) {
+        expect(entry.reason.trim().length, `${file}: "${entry.text}" needs a real reason`).toBeGreaterThan(11);
+        expect(entry.reason.trim(), `${file}: "${entry.text}" reason is vacuous`).not.toMatch(VACUOUS_REASON);
+      }
     }
-    // A list that keeps growing is the denylist again with extra steps.
-    expect(words.length).toBeLessThanOrEqual(30);
   });
 
-  it('decodes entity-encoded text before tokenising, so encoding is not a bypass', () => {
-    expect(decodeEntities('&#65;pollo and &#x41;thena &amp; &#99999999;'))
-      .toBe('Apollo and Athena & &#99999999;');
+  // Two shapes that passed the token allowlist on head 9096f9cb9d, where a
+  // structural-word escape hatch let `Next` through and only capitalised words
+  // were candidates at all. The injected page is the real page with one element
+  // added, so this is the same mutation the reviewer ran, not a synthetic string.
+  it('rejects a real company name injected into the sample region', () => {
+    const html = read(PAGE);
+    const injected = html.replace('</main>', '  <p>Next plc</p>\n</main>');
+    expect(injected, 'injection point missing').not.toBe(html);
+    const failures = undeclaredStrings('ui/reports.html', injected);
+    expect(describeUndeclared(failures), 'a real listed company must not pass').toContain('Next plc');
+  });
+
+  it('rejects an undeclared lower-case word inside a sentence', () => {
+    const html = read(PAGE);
+    const injected = html.replace(
+      'A fictional line about placeholder work',
+      'A fictional line about sequoia work',
+    );
+    expect(injected, 'injection point missing').not.toBe(html);
+    const failures = undeclaredStrings('ui/reports.html', injected);
+    expect(describeUndeclared(failures), 'a lower-case real word must not pass').toContain('sequoia');
+  });
+
+  it('rejects a name hidden behind an HTML entity, because that spelling is not declared', () => {
+    const html = read(PAGE);
+    const injected = html.replace('</main>', '  <p>&#65;da Lovelace</p>\n</main>');
+    expect(injected, 'injection point missing').not.toBe(html);
+    const failures = undeclaredStrings('ui/reports.html', injected);
+    expect(failures.length, 'an entity-encoded name must not pass').toBeGreaterThan(0);
   });
 });
