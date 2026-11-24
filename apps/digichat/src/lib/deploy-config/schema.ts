@@ -197,6 +197,7 @@ export const AccentSchema = z.object({
  */
 export const BootLoadingSchema = z.enum([
   "banner",
+  "brand",
   "classic",
   "terminal",
   "waking",

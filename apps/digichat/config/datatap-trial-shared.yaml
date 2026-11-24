@@ -26,6 +26,7 @@ deployment:
     title: DataTap Chat
     contactEmail: info@datatap.stream
     favicon: /icons/datatap.svg
+    loading: brand
     themes: [datatap-light, datatap-dark]
     welcome:
       title: Ask a question

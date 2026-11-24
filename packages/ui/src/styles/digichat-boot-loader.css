@@ -485,3 +485,72 @@
   pointer-events: none;
 }
 .dboot-status[data-error] { opacity: 0.9; }
+
+/* White-label brand boot loader (`chrome.loading: "brand"`). */
+.dboot-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  font-family: var(--font-mono);
+  color: var(--ink);
+}
+
+.dboot-brand-logo {
+  display: block;
+  width: 40px;
+  height: 40px;
+}
+
+:root[data-theme="light"] .dboot-brand-logo {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] .dboot-brand-logo {
+  color-scheme: dark;
+}
+
+.dboot-brand-title {
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+}
+
+.dboot-brand-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.75rem;
+  line-height: 1;
+  color: var(--ink-mute);
+}
+
+.dboot-brand-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--dboot-caret, var(--accent, var(--ink)));
+  animation: dboot-brand-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes dboot-brand-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dboot-brand-dot {
+    animation: none;
+    opacity: 1;
+  }
+}

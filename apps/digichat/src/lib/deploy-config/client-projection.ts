@@ -90,6 +90,7 @@ export type DigichatClientChrome = {
   skin: ThreadSkin;
   title?: string;
   contactEmail?: string;
+  favicon?: string;
   themes?: string[];
   /** Omitted keeps the house backend label; empty string hides the badge. */
   providerLabel?: string;
@@ -304,6 +305,7 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
       skin: dep.chrome.skin ?? DEFAULT_THREAD_SKIN,
       title: dep.chrome.title,
       ...(dep.chrome.contactEmail ? { contactEmail: dep.chrome.contactEmail } : {}),
+      ...(dep.chrome.favicon ? { favicon: dep.chrome.favicon } : {}),
       ...(dep.chrome.themes ? { themes: dep.chrome.themes } : {}),
       providerLabel: dep.chrome.providerLabel,
       ...(dep.chrome.agentLabel !== undefined ? { agentLabel: dep.chrome.agentLabel } : {}),

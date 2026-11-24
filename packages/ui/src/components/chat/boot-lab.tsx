@@ -40,6 +40,7 @@ import {
  */
 export type BootLabVariant =
   | "banner"
+  | "brand"
   | "terminal"
   | "waking"
   | "booting"
@@ -55,6 +56,7 @@ export type BootLabVariant =
 
 const VARIANTS: readonly BootLabVariant[] = [
   "banner",
+  "brand",
   "terminal",
   "waking",
   "booting",
@@ -72,6 +74,7 @@ const VARIANTS: readonly BootLabVariant[] = [
 /** Copy per variant; null = the variant draws its own rows. */
 const LABELS: Record<BootLabVariant, string | null> = {
   banner: null,
+  brand: null,
   terminal: "loading",
   waking: "waking up…",
   booting: "booting up…",
@@ -687,12 +690,44 @@ function BootBanner({ replayLoading }: { replayLoading: boolean }) {
   );
 }
 
+export type BootBrandInfo = {
+  logoSrc?: string;
+  title?: string;
+};
+
+/**
+ * White-label boot cover (`chrome.loading: "brand"`): centered deployment
+ * mark, title, and a restrained "Loading…" indicator using the active
+ * palette tokens. Motion is disabled under `prefers-reduced-motion: reduce`.
+ */
+function BootBrand({ logoSrc, title }: BootBrandInfo) {
+  return (
+    <div className="dboot-brand">
+      {logoSrc ? (
+        <img
+          src={logoSrc}
+          alt=""
+          width={40}
+          height={40}
+          className="dboot-brand-logo"
+        />
+      ) : null}
+      {title ? <div className="dboot-brand-title">{title}</div> : null}
+      <div className="dboot-brand-status">
+        <span className="dboot-brand-dot" aria-hidden="true" />
+        <span>Loading…</span>
+      </div>
+    </div>
+  );
+}
+
 export function BootLabOverlay({
   variant,
   ready,
   onSettled,
   accent,
   facts,
+  brand,
   readyEdge,
 }: {
   variant: BootLabVariant;
@@ -700,6 +735,8 @@ export function BootLabOverlay({
   onSettled: () => void;
   accent?: string;
   facts?: BootFacts;
+  /** Deployment mark and title for the white-label `brand` variant. */
+  brand?: BootBrandInfo;
   /**
    * The real ready edge when the app runs in another document (an iframe
    * host): this document's ready event never fires there and the standalone
@@ -736,6 +773,9 @@ export function BootLabOverlay({
       style={accent ? ({ "--dboot-caret": accent } as CSSProperties) : undefined}
     >
       {variant === "banner" ? <BootBanner replayLoading={!reduced} /> : null}
+      {variant === "brand" ? (
+        <BootBrand logoSrc={brand?.logoSrc} title={brand?.title} />
+      ) : null}
       {variant === "spinner" ? <SpinnerLine label={label} /> : null}
       {variant === "spinneronly" ? <SpinnerLine /> : null}
       {variant === "dots" ? <DotsLine /> : null}
