@@ -12,7 +12,7 @@
 - [ ] Only the profile's font(s); no stray family.
 - [ ] Every colour, size and space is a token; no hard-coded value in UI code.
 - [ ] One accent per view; money colours only on signed money.
-- [ ] Taste rules held (`profiles/<brand>/taste.md`), including its "still forbidden" list.
+- [ ] Taste rules held (digithings: `~/Code/.digidev-workspace/private/design-kit/profiles/digithings/taste.md`; other brands: `profiles/<brand>/taste.md` in the private kit), including its "still forbidden" list.
 
 ## Legibility
 - [ ] Body text ≥ 16 px on web; on video, captions ≥ 30 units on a 1280×720 canvas.

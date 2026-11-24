@@ -10,6 +10,14 @@ packaged as the `@digithings-ai/ui/design` npm export. Consumers
 import the package (or reference the files via relative paths for the
 static sites).
 
+## The rules that govern these tokens
+
+Where these values came from, what they may be used for, which components to
+source rather than build, and the review gate every visual change passes:
+[`../design-library/README.md`](../design-library/README.md) — an index, read
+one page. The brand reasoning (`taste.md`) and the mirrored third-party
+`DESIGN.md` texts are in the private design kit, not in this package.
+
 **Strategy:** [`EVOLUTION.md`](EVOLUTION.md) is the historical ledger. The competitor
 scans, design mine, landing demos, and the static spec/smoke pages were removed
 so the next design reference can be built in digiweb (`apps/digiweb`) instead

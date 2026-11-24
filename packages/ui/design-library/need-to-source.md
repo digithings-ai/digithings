@@ -10,7 +10,7 @@
 
 > **Source components. Don't build them.**
 >
-> We own the high-level look and feel: tokens, type (Geist Mono), grounds, motion budget, `taste.md`, logos.
+> We own the high-level look and feel: tokens, type (Geist Mono), grounds, motion budget, `taste.md` (private kit: `~/Code/.digidev-workspace/private/design-kit/profiles/digithings/taste.md`), logos.
 > Components come from existing libraries and we tune them with our tokens.
 > **Build from scratch only as a last resort, with a written reason.**
 
@@ -28,7 +28,7 @@ Three consequences, stated plainly because they are the part people skip:
 | Type: Geist Mono alone, scale and weight rules | A date grid, a virtualiser, a table sort model |
 | Grounds (`#000` / `#fff`), surface ladder, accent budget | Drag maths, ranges, keyboard cell navigation |
 | Motion budget and the ease/spring vocabulary | Spring solver, enter/exit orchestration library |
-| `taste.md`, the "still forbidden" list | Icon paths (use the official file) |
+| `taste.md`, the "still forbidden" list (private kit: `~/Code/.digidev-workspace/private/design-kit/profiles/digithings/taste.md`) | Icon paths (use the official file) |
 | Logos, marks, wordmark | Third-party marks (official file, unaltered, recorded source) |
 
 ## 3. Source index — where it lives
@@ -66,7 +66,7 @@ This table is the canonical version. **Fluid Functionalism appears nowhere in it
 | **Kanban board** | dnd-kit + our lanes | VegaStack / UISet Board (**VERIFY** licence per item) | Drag maths from zero |
 | **Chat transcript** | our `ChatMessage` + Vercel AI SDK types | design.how tool-call rows | New bubble component |
 | **Motion primitive** | `motion` | CSS transition for a single property | A bespoke rAF loop |
-| **Film / video** | Remotion | OpenMotion pilot (one film) | Screen recording as a deliverable |
+| **Film / video** | Remotion (the default) | OpenMotion pilot (one film, after RC1; no key, no spend) | Screen recording as a deliverable |
 | **Invoice / quote PDF** | @react-pdf/renderer | Print CSS on the HTML template | A second HTML template |
 | **Icons** | Lucide | Pixelarticons (terminal accents) | Hand-drawn paths |
 | **Marketing hero / block** | 21st.dev (**VERIFY**) | shadcn blocks | A new page from zero |
