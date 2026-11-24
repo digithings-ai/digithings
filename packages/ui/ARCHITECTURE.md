@@ -40,8 +40,9 @@ Live apps import `@digithings-ai/ui/design` tokens and `@digithings-ai/ui` primi
 they do not fork a second look. Phase 3 product-local fights on this branch:
 digichat shadcn `--radius` pinned to 0, dashboard `.glass-card` retired, leftover
 `rounded-*` chrome stripped. Marketing Fraunces heroes are gone (Phase 2).
-Themed `--font-family` follows `--font-sans` (mono); unthemed `:root` Inter
-remains a sans escape hatch.
+Themed `--font-family` follows `--font-sans` (mono); unthemed `:root`
+`--font-stack-sans` is an alias of `--font-stack-mono`, so the mono face is the
+only one any page paints.
 
 The three workspaces are consumed **by package name**, so their on-disk location
 is irrelevant to resolution — every other frontend imports them the same way:

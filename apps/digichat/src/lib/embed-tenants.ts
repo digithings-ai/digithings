@@ -14,7 +14,6 @@
 
 import type { ActivityDetail } from "@/lib/chat-activity";
 import { parseTenantLocales, type TenantLocales } from "@/lib/tenant-locales";
-import { parseTenantFonts, type TenantFonts } from "@/lib/tenant-fonts";
 import { parseTenantColors, type TenantColors } from "@/lib/tenant-colors";
 import {
   GuardrailsSchema,
@@ -187,8 +186,6 @@ export type EmbedTenantConfig = {
    */
   palette?: PaletteId | "default";
   accent?: { color: string; foreground: string };
-  /** Heading and body faces, as font variables only (src/lib/tenant-fonts.ts). */
-  fonts?: TenantFonts;
   /** Light and dark colour sets, validated hex only (src/lib/tenant-colors.ts). */
   colors?: TenantColors;
   attribution: boolean;
@@ -715,7 +712,6 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     accent = { color: a.color, foreground: a.foreground };
   }
 
-  const fonts = parseTenantFonts(v.fonts, ctx);
   const colors = parseTenantColors(v.colors, ctx);
 
   if (v.aliases !== undefined && (!Array.isArray(v.aliases) || v.aliases.some((x) => typeof x !== "string"))) {
@@ -1090,7 +1086,6 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
       }),
     ...(palette ? { palette } : {}),
     accent,
-    ...(fonts ? { fonts } : {}),
     ...(colors ? { colors } : {}),
     attribution: v.attribution !== false,
     token: v.token,

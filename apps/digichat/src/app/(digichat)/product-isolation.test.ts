@@ -14,13 +14,11 @@ describe("product CSS isolation", () => {
     const layout = read("layout.tsx");
     const css = read("globals.css");
 
-    expect(layout).toMatch(/Geist_Mono/);
-    expect(layout).toMatch(/variable:\s*["']--font-geist-mono["']/);
-    expect(layout).toMatch(/geistMono\.variable/);
-    expect(layout).toMatch(/Inter/);
-    expect(layout).toMatch(/IBM_Plex_Mono/);
-    expect(layout).toMatch(/inter\.className/);
-    expect(layout).not.toMatch(/geistMono\.className/);
+    // Geist Mono only (Chris, 14 Oct): one shared loader, no second face.
+    expect(layout).toMatch(/fontVariables/);
+    expect(layout).toMatch(/from\s*["']@\/app\/fonts["']/);
+    expect(layout).not.toMatch(/next\/font/);
+    expect(layout).not.toMatch(/\.variable\b/);
 
     // Import lines only — comments may mention the forbidden sheets by name.
     const importLines = css
@@ -48,12 +46,12 @@ describe("product CSS isolation", () => {
     expect(page).toMatch(/HomeStockClient/);
   });
 
-  it("uses stock Inter theme tokens like the baseline preview", () => {
+  it("uses the one mono stack, like every surface", () => {
     // Tokens live in the shared bridge globals.css imports (WS1).
     const bridge = read(
       "../../../../../packages/ui/src/styles/digichat-app-theme.css",
     );
-    expect(bridge).toMatch(/--font-sans:\s*var\(--font-sans-face,\s*"Inter"\)/);
+    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"Geist Mono"\)/);
     expect(bridge).toMatch(/--font-mono:\s*var\(--font-mono-face,\s*"Geist Mono"\)/);
     expect(bridge).toMatch(/--background:\s*oklch\(1 0 0\)/);
   });

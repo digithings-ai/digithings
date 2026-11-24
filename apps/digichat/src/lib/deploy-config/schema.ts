@@ -6,7 +6,6 @@
  */
 
 import { parseTenantLocales, type TenantLocales } from "@/lib/tenant-locales";
-import { TenantFontsSchema } from "@/lib/tenant-fonts";
 import { TenantColorsSchema } from "@/lib/tenant-colors";
 import { z } from "zod";
 import { MAX_MCP_TOOL_ENTRIES, MAX_MCP_TOOL_NAME_LENGTH } from "./mcp-servers";
@@ -309,10 +308,15 @@ export const ChromeSchema = z
     /** Chat languages and their copy (src/lib/tenant-locales.ts). */
     locales: TenantLocalesSchema.optional(),
     accent: AccentSchema.optional(),
-    /** Heading and body faces, font variables only (src/lib/tenant-fonts.ts). */
-    fonts: TenantFontsSchema.optional(),
     /** Light and dark colour sets, validated hex only (src/lib/tenant-colors.ts). */
     colors: TenantColorsSchema.optional(),
+    /**
+     * RETIRED (digithings#370): tenant heading/body face livery. Geist Mono is
+     * the one face on every surface, so this key no longer changes anything.
+     * Still accepted — and ignored — so an existing deploy YAML keeps loading;
+     * drop it from the config at the next edit.
+     */
+    fonts: z.unknown().optional(),
     attribution: z.boolean().optional(),
     /** Curated reply-language default (see languages.ts). */
     defaultLanguage: z
@@ -327,12 +331,16 @@ export const ChromeSchema = z
     if (!result.ok) ctx.addIssue({ code: "custom", message: result.detail, path: ["pathPrefix"] });
   })
   .transform((chrome) => {
-    if (chrome.pathPrefix === undefined) return chrome;
+    const next = { ...chrome };
+    // RETIRED (digithings#370): accepted above so an old YAML loads, dropped
+    // here so nothing downstream can read a face that no longer exists.
+    delete next.fonts;
+    if (next.pathPrefix === undefined) return next;
     // TODO(P-exit): fold the legacy full path onto the slug.
     const result = resolveTenantChatSlug(chrome);
-    const next = { ...chrome, slug: result.ok ? result.slug : chrome.slug };
-    delete next.pathPrefix;
-    return next;
+    const folded = { ...next, slug: result.ok ? result.slug : chrome.slug };
+    delete folded.pathPrefix;
+    return folded;
   });
 
 /**

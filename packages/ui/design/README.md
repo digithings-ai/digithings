@@ -75,9 +75,10 @@ default marketing H1. Product apps that still override with Fraunces are
 Phase 2/3 debt ([`ROLLOUT.md`](ROLLOUT.md)).
 
 **Deprecated:** `--font-family` and `--font-family-mono` are the legacy
-`:root` tokens. Unthemed pages still resolve `--font-family` to Inter
-(a sans escape hatch). Under `[data-theme]` they follow `--font-sans` /
-`--font-mono` (Geist Mono). New components should reference
+`:root` tokens. Both resolve to the mono stack — `--font-stack-sans` is an
+alias of `--font-stack-mono`, so an unthemed page paints Geist Mono too.
+Under `[data-theme]` they follow `--font-sans` / `--font-mono` (Geist Mono).
+New components should reference
 `--font-sans` / `--font-mono` / `--font-display`.
 
 | Token (legacy, deprecated) | Unthemed `:root`                      | Themed `[data-theme]`     |
@@ -92,7 +93,7 @@ per app calls `next/font`; nothing else in a surface may load a face or name a
 font family.
 
 ```
-apps/<app>/app/fonts.ts   →   --font-sans-face, --font-mono-face   (next/font)
+apps/<app>/app/fonts.ts   →   --font-mono-face                    (next/font)
 tokens.css                →   --font-stack-sans / -mono / -display  (face + fallbacks)
                              --font-sans / --font-mono / --font-display  (read by CSS)
 ```
@@ -111,7 +112,7 @@ surface's config:
 | dashboard (`apps/dashboard`) | `app/fonts.ts:17` | the only `Geist_Mono({…})` call (mono only; this surface has no sans loader) |
 | digiquant.io (`apps/digiquant-web`) | `app/fonts.ts:24` | the `Geist_Mono({… variable: "--font-mono-face" …})` call |
 | digithings.ai (`apps/digithings-web`) | no `fonts.ts` yet — faces load inline in the layout (pending port, same as DigiChat below) | — |
-| DigiChat (`apps/digichat`), both `(digichat)` and `(baseline)` layouts | no `fonts.ts` yet — faces load inline in the layouts (pending port) | — |
+| DigiChat (`apps/digichat`), all three route groups | `src/app/fonts.ts` | one-line re-export of `fontVariables`; the layouts only put it on `<html>` (digithings#370) |
 | tearsheet (client-facing HTML) | `digiquant/src/digiquant/fonts.py:21` | `MONO_FONT_FAMILY` — Python, not `next/font`: `MONO_FONT_STACK` and `GOOGLE_FONTS_HREF` follow it, and the page CSS, both Plotly layouts and `charts/trades.py` read the stack |
 
 To try another face, change one loader (and its import) in one `fonts.ts`,
@@ -125,9 +126,10 @@ screenshot it, then revert:
 ```
 
 Nothing else changes: the variable name is generic, so every consumer of
-`--font-mono` follows. No surface *config* loads Inter anymore (REF-2695);
-the pending-port surfaces (`apps/digichat`, `apps/digithings-web`) still load
-their faces inline in their layouts until their port is redone.
+`--font-mono` follows. No surface loads a second face, and no surface config
+calls `next/font` outside this loader: `apps/digichat` re-exports
+`fontVariables` from `@digithings-ai/ui/design/fonts` in `app/fonts.ts`
+(digithings#370), adding no face and no variable of its own.
 
 Out of scope for this system: `apps/digichat/reference/**` is a type-specimen
 gallery that deliberately names alternatives. `apps/digiweb` is the live

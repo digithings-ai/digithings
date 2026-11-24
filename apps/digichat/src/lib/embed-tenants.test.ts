@@ -107,6 +107,22 @@ describe("parseEmbedTenants", () => {
     });
   });
 
+  it("ignores a retired fonts key on a registry row (digithings#370)", () => {
+    const base = {
+      "tenantc.example.com": {
+        slug: "tenantc",
+        backend: { type: "digigraph" },
+        gateMode: "ungated",
+        theme: "dark",
+        fonts: { heading: "cabin", body: "mulish" },
+        token: "tenantc-secret",
+      },
+    };
+    const t = parseEmbedTenants(JSON.stringify(base)).get("tenantc.example.com");
+    expect(t?.slug).toBe("tenantc");
+    expect(t).not.toHaveProperty("fonts");
+  });
+
   it("returns an empty registry for unset or blank env", () => {
     expect(parseEmbedTenants(undefined).size).toBe(0);
     expect(parseEmbedTenants("  ").size).toBe(0);

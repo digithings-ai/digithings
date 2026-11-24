@@ -68,7 +68,7 @@ circles are geometry only (live dots, avatars, spinners).
 - [ ] design-reference `/` and `/iterate` composite match BLEND v0.1
 - [x] `tokens.css` ships radius 0 + mono display
 - [x] digithings.ai / digiquant.io heroes use claim+install grammar
-- [x] digichat transcript + chrome are zero-radius mono (composer may keep sans island if still needed)
+- [x] digichat transcript + chrome are zero-radius mono (no sans island: one face, Geist Mono)
 - [x] dashboard + FX Hub: no glass, no pill chrome, same type stack
 - [ ] `scripts/check_frontend_canon.py` still green; update allowlists only with comment
 

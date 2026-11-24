@@ -16,6 +16,7 @@ const digichatTheme = at("packages/ui/src/styles/digichat-app-theme.css");
 const LOADER = "packages/ui/design/fonts.ts";
 
 const SURFACES = [
+  { surface: "digichat", config: "apps/digichat/src/app/fonts.ts" },
   { surface: "dashboard", config: "apps/dashboard/app/fonts.ts" },
   { surface: "digiquant.io", config: "apps/digiquant-web/app/fonts.ts" },
   { surface: "digithings.ai", config: "apps/digithings-web/app/fonts.ts" },
@@ -24,16 +25,18 @@ const SURFACES = [
 ].filter(({ config }) => existsSync(path.join(repoRoot, config.split("/").slice(0, 2).join("/"))));
 
 /**
- * digichat still loads Inter, IBM Plex and Geist Mono in its route layouts.
- * It rejoins SURFACES when [REF-3449] applies the 14 Oct Geist Mono decision.
- * Until then the contract does not police it.
+ * digiquant-app still loads three faces through its own `next/font` call. It
+ * rejoins SURFACES when its fonts move to `@digithings-ai/ui/design/fonts`.
  *
- * digiquant-app still loads Inter, JetBrains Mono and Geist Mono through its own
- * next/font call. It rejoins SURFACES when its fonts move to `@digithings-ai/ui/design/fonts`.
+ * digichat rejoined in digithings#370: its route layouts import `fontVariables`
+ * from `@/app/fonts`, which re-exports the shared loader, and no layout loads a
+ * face of its own.
  */
-const PENDING_PORT = ["apps/digichat/", "apps/digiquant-app/"];
+const PENDING_PORT = ["apps/digiquant-app/"];
 
-/** Type-specimen galleries and demos show font alternatives on purpose. */
+/**
+ * Type-specimen galleries and demos show font alternatives on purpose.
+ */
 const OUT_OF_SCOPE = ["apps/digiweb/", "apps/digichat/reference/"];
 
 /** Build output and vendored deps are copies of source, not sources. */
@@ -104,7 +107,7 @@ describe("font tokens contract", { timeout: 30_000 }, () => {
       expect(existsSync(path.join(repoRoot, config)), `${surface} has ${config}`).toBe(true);
       const source = at(config);
       expect(source, `${surface} re-exports the shared loader`).toMatch(
-        /export\s*\{[^}]*fontVariables[^}]*\}\s*from\s*["']@digithings-ai\/design\/fonts["']/,
+        /export\s*\{[^}]*fontVariables[^}]*\}\s*from\s*["']@digithings-ai\/ui\/design\/fonts["']/,
       );
       expect(source, `${surface} does not call next/font`).not.toMatch(/from ["']next\/font/);
     }
@@ -131,10 +134,13 @@ describe("font tokens contract", { timeout: 30_000 }, () => {
     },
   );
 
-  it("retires the JetBrains and IBM Plex Mono variables everywhere", () => {
+  it("retires the JetBrains and IBM Plex Mono variables from every source file", () => {
+    // Code only: prose may name an alternative face (the design library lists
+    // mono candidates), but no stylesheet, component or config may declare or
+    // read the retired variables.
     const retired =
       /jetbrains|plex\s?mono|IBM_Plex_Mono|--font-jbmono|--font-ibm-plex-mono|--font-jetbrains-mono/i;
-    expect(IN_SCOPE.filter((file) => retired.test(at(file)))).toEqual([]);
+    expect(CODE.filter((file) => retired.test(at(file)))).toEqual([]);
   });
 
   it("builds the mono stack once in tokens.css, behind a face var", () => {
