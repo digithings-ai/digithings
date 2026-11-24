@@ -156,12 +156,56 @@ The studio renders from the same tokens as the reference pages; it is local
 artwork, not part of the shared language.
 `;
 
+const LIBRARY = `# digiweb — design library
+
+The single home for digithings design knowledge, and the entry point every
+agent reads first. This is an index: read the row you need, open one page.
+
+## the rule it serves
+
+Source components. Don't build them. We own the tokens, type, grounds, motion
+budget, taste and logos; components come from existing libraries and are tuned
+with our tokens. From scratch only as a last resort, with a written reason.
+Every UI brief names its sources; every UI PR body carries a "Sourced from:" line.
+
+## index
+
+$ ls library/
+- README.md            this index, in full (read order and layout)
+- need-to-source.md   the rule + need -> source lookup table
+- design-memory.md    the library index: 24 sources with best-for, licence, cost, how to pull
+- workflow.md         brief -> source -> tokens -> review, six steps
+- taste.md            what "looks like us" means, and the traps
+- tokens.md           where the shipped values live; never hardcode them
+- motion.md           motion budget and the film system
+- checklist.md        the visual review gate, including the sourcing block
+- refs/INDEX.md       the four north-star references and what to borrow
+- refs/north-star/    the reference DESIGN.md files, one folder per site
+- refs/fluidfunctionalism.md   a full reference with its licence check
+
+## pull it into context
+
+- from a checkout: apps/digiweb/library/<page>.md
+- without one: this route, or any page's .md twin
+- never paste the whole directory into a context - the index exists so you
+  do not have to
+
+## not here on purpose
+
+- raster captures (reproducible, and they bloat a shipped app; each ref records
+  its capture command)
+- brand artwork (one canonical copy at /brand and public/brand/studio/)
+- the shipped token values (packages/ui/design/tokens.css is the source of
+  truth; /foundations renders it)
+`;
+
 export const MARKDOWN: Readonly<Record<string, MarkdownTwin>> = {
   "/": { file: "/index.md", body: BASELINE },
   "/foundations": { file: "/foundations.md", body: FOUNDATIONS },
   "/components": { file: "/components.md", body: COMPONENTS },
   "/rtl": { file: "/rtl.md", body: RTL },
   "/brand": { file: "/brand.md", body: BRAND },
+  "/library": { file: "/library.md", body: LIBRARY },
 };
 
 /** Longest-prefix match, so `/foundations/anything` still finds its page. */
