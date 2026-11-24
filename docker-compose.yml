@@ -626,8 +626,9 @@ services:
       - AUDIT_LOG_PATH=/audit/events.jsonl
       - DIGI_WORKSPACE=/workspace
       # Phase C tick (#4065): agents come from the mounted repo, scheduler state
-      # from the digibot_state volume (DIGI_WORKSPACE itself is read-only).
-      - DIGIBOT_AGENTS_DIR=/workspace/digibot/agents
+      # from the digibot_state volume (DIGI_WORKSPACE itself is read-only). The
+      # definitions moved inside the package in #365; this path must follow them.
+      - DIGIBOT_AGENTS_DIR=/workspace/digibot/src/digibot/data/agents
       - DIGIBOT_SCHEDULER_STATE=/state/scheduler_state.json
     volumes:
       - ./digiquant/results/audit:/audit

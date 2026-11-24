@@ -2186,7 +2186,7 @@ MCP clients (Langflow, IDE tools) attach to the same server. There is no per-cli
 
 ### digibot monitor tick (#4065)
 
-The heartbeat profile's `web-watch-tick` agent (`digibot/agents/web-watch-tick.yaml`,
+The heartbeat profile's `web-watch-tick` agent (`digibot/src/digibot/data/agents/web-watch-tick.yaml`,
 continuous 60s) drives scheduled watches through
 `digibot/src/digibot/monitors_tick.py::run_due_monitors`, which POSTs
 `{DIGISEARCH_URL}/v1/monitors/tick` (compose: `http://digisearch:8002`) with a
@@ -2401,8 +2401,8 @@ dedup memory survive container recreate:
 ```
 
 The heartbeat service is the scheduler side: `DIGISEARCH_URL=http://digisearch:8002`,
-`DIGIBOT_AGENTS_DIR=/workspace/digibot/agents` (the read-only repo mount; the
-image ships no `agents/`), `DIGIBOT_SCHEDULER_STATE=/state/scheduler_state.json`
+`DIGIBOT_AGENTS_DIR=/workspace/digibot/src/digibot/data/agents` (the read-only repo
+mount; the definitions are package data since #365, not a directory beside the package), `DIGIBOT_SCHEDULER_STATE=/state/scheduler_state.json`
 on the `digibot_state` volume, and the bootstrap-then-loops command — `digibot
 schedule start web-watch-tick || exit 1` (idempotent when already running; `||
 exit 1` catches only real bootstrap failures), the preserved 1800s heartbeat in

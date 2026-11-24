@@ -78,7 +78,7 @@ def _add_schedule_paths(parser: argparse.ArgumentParser) -> None:
         "--agents-dir",
         type=Path,
         default=None,
-        help="Directory of agent YAML files (default: DIGIBOT_AGENTS_DIR or digibot/agents)",
+        help="Directory of agent YAML files (default: DIGIBOT_AGENTS_DIR or the packaged data/agents)",
     )
     parser.add_argument(
         "--state",
