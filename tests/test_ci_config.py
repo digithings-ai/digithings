@@ -138,6 +138,39 @@ def test_lint_job_runs_the_doc_link_check(workflow: Path) -> None:
     )
 
 
+def test_the_light_lint_job_does_not_sync_the_workspace() -> None:
+    # `lint` synced 113 packages (~9 s of a 24-37 s job) for one reason: to put
+    # `ruff` on PATH. Ruff is a standalone wheel that reads its configuration
+    # from the tree, so it now comes from `uv tool run`, pinned to the version
+    # in `uv.lock` so the gate and a developer's own ruff cannot drift. The
+    # invocation shape asserted below is a tripwire: if it is refactored, update
+    # the assertion with it.
+    data = yaml.safe_load(LIGHT_WORKFLOW.read_text(encoding="utf-8"))
+    steps = data["jobs"]["lint"]["steps"]
+    runs = [
+        step["run"]
+        for step in steps
+        if isinstance(step, dict) and isinstance(step.get("run"), str)
+    ]
+    assert not any("uv sync" in run for run in runs), (
+        "the light lint job syncs the workspace again; ruff does not need it, "
+        "and the sync is ~9 s of the job"
+    )
+    ruff = next((run for run in runs if '"ruff==' in run), None)
+    assert ruff is not None, "the light lint job no longer runs ruff"
+    assert 'uv tool run "ruff==$pin"' in ruff, (
+        "ruff must come from `uv tool run`, pinned to the lockfile version"
+    )
+    assert "uv.lock" in ruff, (
+        "the ruff pin must be read from uv.lock instead of hardcoded here, "
+        "or a lockfile bump leaves the gate on a different ruff than `make`"
+    )
+    lock = (REPO_ROOT / "uv.lock").read_text(encoding="utf-8")
+    assert 'name = "ruff"\nversion = ' in lock, (
+        "the pin the step greps for is no longer in uv.lock"
+    )
+
+
 def test_doc_check_target_runs_the_script_ci_runs() -> None:
     # The Makefile target and the CI steps must invoke the same script, or
     # `make doc-check` green stops meaning "CI will be green".

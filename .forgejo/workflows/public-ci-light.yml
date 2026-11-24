@@ -130,11 +130,25 @@ jobs:
           enable-cache: false
       - name: Show uv cache dir
         run: uv cache dir
-      - name: Install lint tooling from lockfile
-        run: uv sync --frozen --all-packages
+      # Ruff is a standalone wheel and reads its configuration from the tree, so
+      # this job does not need the workspace environment to run it. It used to
+      # `uv sync --frozen --all-packages` (113 packages, ~9 s of resolved,
+      # prepared and installed dependencies) only to put `ruff` on PATH, then
+      # run the binary it had just installed. `uv tool run` gives the same
+      # binary in its own venv, pinned to the version in `uv.lock` so the check
+      # still cannot drift from a developer's own ruff.
+      # Measured 2026-11-24: install step 9.0 s of a 24-37 s job.
       - name: Ruff
         run: |
-          uv run --frozen --no-sync ruff check \
+          set -euo pipefail
+          pin=$(grep -A1 '^name = "ruff"$' uv.lock \
+            | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if [ -z "$pin" ]; then
+            echo "could not read the ruff version from uv.lock" >&2
+            exit 1
+          fi
+          echo "ruff $pin (from uv.lock)"
+          uv tool run "ruff==$pin" check \
             digibase/src digibot/src digigraph/src digiquant/src \
             digisearch/src digitrace/src digidev tests
       - name: Example-credential guard (cheap; stays local)

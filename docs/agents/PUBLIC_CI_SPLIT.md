@@ -51,6 +51,18 @@ The rule reads the commit's parent count (two parents = merge), not the message,
 squash merge — a single-parent commit — still lints, and so does an ordinary direct push. `gate`
 counts `skipped` as success, so the protected `Public CI / gate` context is unchanged.
 
+## `lint` does not sync the workspace
+
+`lint` used to run `uv sync --frozen --all-packages` — 113 packages, ~9 s of a 24–37 s job —
+for one reason: to put `ruff` on PATH, so the next step could run `uv run --no-sync ruff` on the
+binary it had just installed. Ruff is a standalone wheel that reads its configuration from the
+tree, so the step is gone. `uv tool run "ruff==<pin>"` runs the same binary in its own venv, with
+the pin read from `uv.lock`, so the light gate and a developer's own `ruff` cannot drift
+and a lockfile bump needs no second edit. Measured 2026-11-24.
+
+`.github/workflows/public-ci.yml` still syncs for its own `lint`; the same cut applies there and
+is deferred while GitHub Actions minutes are unavailable (AGENTS.md, until 2026-11-30).
+
 ## Admin / DigiDev (out of this PR)
 
 - Admin: **no protection change** — Forgejo `develop` keeps requiring `Public CI / gate`, which the light workflow now reports. Runner capacity 2 + cgroups still pending.
