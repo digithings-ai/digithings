@@ -20,6 +20,7 @@ from digisearch.client import SURFACE_MCP, require_art9_clear
 from digisearch.core.models import Query
 from digisearch.grokipedia.tools import grokipedia_get_page as _grokipedia_get_page
 from digisearch.grokipedia.tools import grokipedia_search as _grokipedia_search
+from digisearch.indexes.backends.sqlite_exact import MAX_TOP_K
 from digisearch.logging import configure_logging
 from digisearch.monitors.models import DeliveryConfig, Watch, WatchSchedule
 from digisearch.monitors.store import MonitorStore, MonitorStoreError, get_store
@@ -131,6 +132,13 @@ def create_mcp_with_indexes(client: object) -> FastMCP:
     return mcp
 
 
+def _top_k_error(top_k: Any) -> str | None:
+    """Validate ``top_k`` as an integer in ``1..MAX_TOP_K``; return error text or None."""
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1 or top_k > MAX_TOP_K:
+        return f"top_k must be an integer between 1 and {MAX_TOP_K}, got {top_k!r}"
+    return None
+
+
 @mcp.tool()
 def semantic(
     text: str,
@@ -145,6 +153,9 @@ def semantic(
     """
     idx = index_name or DIGISEARCH_INDEX or "default"
     _enforce_mcp_index(idx)
+    top_k_err = _top_k_error(top_k)
+    if top_k_err is not None:
+        return f"[digisearch query error: {top_k_err}]"
     q = Query(text=text, top_k=top_k, mode=mode)
     if _digisearch_client is not None:
         try:
@@ -292,6 +303,9 @@ def search_strategies(
     list when nothing matches.
     """
     _enforce_mcp_index(index_name or RESEARCH_INDEX_NAME or "research")
+    top_k_err = _top_k_error(top_k)
+    if top_k_err is not None:
+        return [{"error": top_k_err}]
     return _search_strategies_impl(
         query=query,
         top_k=top_k,
@@ -327,6 +341,9 @@ try:
         """
         idx = index_name or DIGISEARCH_INDEX or "default"
         _enforce_mcp_index(idx)
+        top_k_err = _top_k_error(top_k)
+        if top_k_err is not None:
+            return _json.dumps({"service": "digisearch", "error": top_k_err}, indent=2)
         payload = {
             "user_message": user_message,
             "index_name": idx,
