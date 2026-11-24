@@ -1,9 +1,15 @@
 # Repository map
 
 digithings is **eight repositories, not one**. Each repository owns itself: its
-own CI, its own review, its own release, its own deploy. Nothing is a
-subdirectory of anything else, and there is no umbrella checkout — the
-pre-split monorepo was dissolved into these repositories and no longer exists.
+own CI, its own review, its own release, its own deploy. No repository is a
+subdirectory of another, and none is a checkout of another.
+
+The eight are about **ownership**, not about directory shape. This repository —
+R0 — is itself a workspace: the public services and libraries are packages in
+one tree, under one lockfile and one gate, which is a monorepo in the ordinary
+sense. What left the tree is the private components and the platform CI; what
+stayed is the public core, deliberately in one checkout so a contributor needs
+one clone to build and test it.
 
 This page is orientation only. A repository's own `README.md` is the source of
 truth for what it builds and how it ships; this map does not restate those
@@ -40,21 +46,26 @@ shared checkout:
 That direction is deliberate: R0 publishes first, and a private repository pins
 what it consumes. A change to R0 does not reach R1–R7 until they bump their pin.
 
-## Why there is no monorepo
+## Why the private components are not in this tree
 
-The repository layout used to be a single monorepo: every service, every
-frontend, every private component and every deployable workflow in one tree.
-That layout is gone. The split gives each repository one owner, one gate, one
-release cadence, and keeps proprietary code and platform CI out of the public
-tree.
+The layout used to be a single monorepo: every service, every frontend, every
+private component and every deployable workflow in one tree. The private
+components and the platform left it. R0 keeps the public modules together on
+purpose — one clone, one lockfile, one gate for everything a contributor builds
+and tests — while the split gives each of the other seven one owner, one gate
+and one release cadence, and keeps proprietary code and platform CI out of the
+public tree.
 
-Consequences worth knowing when reading older material:
+Consequences worth knowing:
 
 - **A path that starts with another component's name is not a path in this
   repository.** `apps/digiquant-web/`, `cloudflare/*`, `scripts/local-ci/` and
   the platform workflows are R3/R4/R5 material.
-- **This repository's CI is `.github/workflows/public-ci.yml`, and that is all
-  of it.** Platform lanes, the merge queue and the local-ci gate live in R5.
+- **This repository's CI is two workflows.** The light Forgejo job
+  (`.forgejo/workflows/public-ci-light.yml`) runs on every pull request and the
+  full GitHub suite (`.github/workflows/public-ci.yml`) runs on promotion;
+  [`agents/PUBLIC_CI_SPLIT.md`](agents/PUBLIC_CI_SPLIT.md) says which job runs
+  what. Platform lanes, the merge queue and the local-ci gate live in R5.
 - **Both static sites are built elsewhere.** digithings.ai comes from R4 and
   digiquant.io from R3; neither is built or deployed from this tree, and if you
   cannot find a build script here that is why.
