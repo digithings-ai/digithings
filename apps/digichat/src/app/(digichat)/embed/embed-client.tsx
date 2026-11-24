@@ -100,7 +100,6 @@ import {
 } from "@/lib/embed-trial-messages";
 import { EMBED_TRIAL_TURN_LIMIT } from "@/lib/embed-turn-limits";
 import { buildEmbedAccentStyle } from "@/lib/embed-accent-style";
-import { TENANT_HEADING_FONT_CSS, tenantFontStyle, tenantOverlayFontCss } from "@/lib/tenant-fonts";
 import { useEmbedUiParams } from "@/hooks/use-embed-ui-params";
 import { agentSlotLabel, backendLabel } from "@/lib/provider-label";
 import { useAgentSurface } from "@/hooks/use-agent-surface";
@@ -530,8 +529,6 @@ function EmbedPageInner({
   // When a brand hex is active, drop the named `.accent-*` class so the inline
   // style is the sole --accent source (tenanta terracotta regression).
   const brandAccentActive = accentStyle != null;
-  // Tenant faces: font variables only, no rules (src/lib/tenant-fonts.ts).
-  const fontStyle = tenantFontStyle(tenantCfg.fonts);
 
   // ?wide=1 also means "the embedder wants to show its own page background
   // through" (digithings.ai /chat, /chat/<slug> — see ChatEmbedShell). The shell
@@ -547,12 +544,11 @@ function EmbedPageInner({
 
   return (
     <>
-      <style>{(tenantCfg.fonts?.heading ? ACCENT_CSS + TENANT_HEADING_FONT_CSS : ACCENT_CSS) + tenantOverlayFontCss(tenantCfg.fonts)}</style>
+      <style>{ACCENT_CSS}</style>
       {urlColors.wide ? null : <div className="dc-grain" aria-hidden />}
       <div
         className={`${effectiveTheme === "light" ? "light" : "dark"} ${brandAccentActive || effectivePalette !== "default" ? "" : `accent-${accent}`} relative z-10 flex min-h-0 flex-1 flex-col ${urlColors.wide || tenantCfg.skin === "digichat" ? "" : "bg-background"} text-foreground`}
-        style={fontStyle ? { ...accentStyle, ...fontStyle } : accentStyle}
-        data-tenant-heading-font={tenantCfg.fonts?.heading ? "" : undefined}
+        style={accentStyle}
       >
         <EmbedChat
           accent={accent}

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Cabin, Geist_Mono, IBM_Plex_Mono, Inter, Mulish } from "next/font/google";
+import { fontVariables } from "@/app/fonts";
 import "./globals.css";
 import { faviconThemeScript, themeInitScript } from "@digithings-ai/ui";
 import { p } from "@/lib/base-path";
@@ -10,41 +10,6 @@ import {
   getDigichatConfig,
   getPrimaryDeployment,
 } from "@/lib/deploy-config/loader";
-
-/** Catalog skins stay Inter / IBM Plex. `--font-geist-mono` is for `chrome.skin: digichat` only. */
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-ibm-plex-mono",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
-
-/**
- * Tenant fonts (src/lib/tenant-fonts.ts TENANT_FONTS). Self-hosted by
- * next/font, so CSP `font-src 'self'` holds. preload: false — only a tenant
- * page whose fonts name the face makes the browser fetch it.
- */
-const brandCabin = Cabin({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-brand-cabin",
-  preload: false,
-});
-
-const brandMulish = Mulish({
-  subsets: ["latin"],
-  variable: "--font-brand-mulish",
-  preload: false,
-});
 
 const faviconInit = faviconThemeScript({
   dark: p("/icons/digi-app-dark.svg"),
@@ -113,7 +78,7 @@ export default async function RootLayout({
       lang="en"
       data-theme={theme}
       suppressHydrationWarning
-      className={`${inter.variable} ${ibmPlexMono.variable} ${geistMono.variable} ${brandCabin.variable} ${brandMulish.variable} ${theme === "light" ? "light" : "dark"} h-full antialiased`}
+      className={`${fontVariables} ${theme === "light" ? "light" : "dark"} h-full antialiased`}
     >
       {/* Pre-paint theme: plain inline <head> scripts, like digithings.ai.
           next/script "beforeInteractive" in the App Router does not run
@@ -133,7 +98,7 @@ export default async function RootLayout({
         />
       </head>
       <body
-        className={`${inter.className} accent-digichat flex min-h-full flex-col bg-background text-foreground`}
+        className="accent-digichat flex min-h-full flex-col bg-background text-foreground"
       >
         <Providers
           session={session}

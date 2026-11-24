@@ -167,6 +167,21 @@ describe("DigichatConfigSchema", () => {
     expect(cfg.deployment?.models.available).toEqual(["gpt-4o-mini", "gpt-4o"]);
   });
 
+  it("accepts the retired chrome.fonts livery key and drops it (digithings#370)", () => {
+    // Geist Mono is the one face, so the key changes nothing; a deploy YAML that
+    // still carries it must keep loading rather than fail the strict object.
+    const cfg = parseDigichatConfig({
+      version: 1,
+      deployment: {
+        slug: "acme",
+        backend: { type: "digigraph" },
+        chrome: { fonts: { heading: "cabin", body: "mulish" } },
+      },
+    });
+    expect(cfg.deployment?.chrome).not.toHaveProperty("fonts");
+    expect(cfg.deployment?.slug).toBe("acme");
+  });
+
   it("coerces chrome.welcome strings and objects", () => {
     const asString = parseDigichatConfig({
       version: 1,

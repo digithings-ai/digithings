@@ -50,7 +50,6 @@ describe("GET /api/embed/tenant-config", () => {
       thinking: "auto",
       skin: "base",
       accent: { color: "#b5562b", foreground: "#fff7f2" },
-      fonts: null,
       colors: null,
       attribution: true,
       suggestions: ["How do I authenticate API requests?", "What are the API rate limits?"],

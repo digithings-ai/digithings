@@ -1,6 +1,5 @@
 import type { TenantLocales } from "@/lib/tenant-locales";
 import { constantTimeEqual } from "@/lib/constant-time-equal";
-import type { TenantFonts } from "@/lib/tenant-fonts";
 import type { TenantColors } from "@/lib/tenant-colors";
 import { mcpSubTools } from "@/lib/deploy-config/client-projection";
 /**
@@ -46,8 +45,6 @@ export type EmbedTenantClientConfig = {
   /** Design-kit palette id for the pinned embed document; mirrors embed tenant `palette`. */
   palette?: string;
   accent: { color: string; foreground: string } | null;
-  /** Tenant heading/body faces (src/lib/tenant-fonts.ts); null when unset. */
-  fonts: TenantFonts | null;
   /** Tenant light/dark colour sets (src/lib/tenant-colors.ts); null when unset. */
   colors: TenantColors | null;
   attribution: boolean;
@@ -163,7 +160,6 @@ export const DEFAULT_EMBED_TENANT_CONFIG: EmbedTenantClientConfig = {
   theme: "dark",
   skin: BASELINE_EMBED_SKIN,
   accent: null,
-  fonts: null,
   colors: null,
   attribution: true,
   welcome: BASELINE_EMBED_WELCOME,
@@ -198,7 +194,6 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     skin: cfg.skin ?? defaultThreadSkinForTenant({ slug: cfg.slug }),
     ...(cfg.palette ? { palette: cfg.palette } : {}),
     accent: cfg.accent ?? null,
-    fonts: cfg.fonts ?? null,
     colors: cfg.colors ?? null,
     attribution: cfg.attribution,
     title: cfg.title,

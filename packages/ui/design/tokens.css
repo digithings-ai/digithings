@@ -28,7 +28,7 @@
      ink only (Chris, 2026-11-23); module liveries override --accent inside
      their scope classes. The bare :root placeholder that lived here is gone. */
 
-  --font-stack-sans: var(--font-sans-face, "Inter"), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-stack-sans: var(--font-stack-mono);
   --font-stack-mono: var(--font-mono-face, "Geist Mono"), ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace;
   --font-stack-display: var(--font-mono-face, "Geist Mono"), ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace;
 

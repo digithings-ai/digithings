@@ -27,8 +27,8 @@ Dark and light are both defined; the names are stable across the two.
 --ink           #ECEEF0 / #14181B
 --ink-soft  --ink-mute                meta and micro-caps
 --font-stack-mono                     Geist Mono — the only face: chrome, display, body, numbers
---font-stack-sans                     legacy fallback — survives for surfaces that still set
-                                      --font-sans-face; no surface here paints with it
+--font-stack-sans                     alias of --font-stack-mono — kept for call sites that
+                                      read it; it resolves to the same mono face
 ```
 
 Motion is in the same file (`--ease`, `--duration-*`); its budget is in

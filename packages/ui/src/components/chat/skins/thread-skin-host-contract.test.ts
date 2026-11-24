@@ -25,10 +25,16 @@ describe("skin host contract matches the sources", () => {
     expect(css).toContain(contract.tailwindSources.sourceDirective);
   });
 
-  // Pending: digichat was restored to develop (a15c4873) and has no app/fonts.ts yet.
-  it.skip("the host font config provides the mono face variable and the layout applies it", () => {
+  it("the host font config provides the mono face variable and the layout applies it", () => {
+    // digithings#370: the host config re-exports the shared design loader, so the
+    // variable is declared once, in `packages/ui/design/fonts.ts`, and named
+    // nowhere else.
     const config = read(`../../../../../../apps/digichat/${contract.fontVariables.hostFontConfig}`);
-    expect(config).toMatch(
+    expect(config).toMatch(/fontVariables/);
+    expect(config).toMatch(/from\s*["']@digithings-ai\/ui\/design\/fonts["']/);
+    expect(config).not.toMatch(/next\/font/);
+    const loader = read("../../../../../../packages/ui/design/fonts.ts");
+    expect(loader).toMatch(
       new RegExp(`variable:\\s*"${contract.fontVariables.variable}"`),
     );
     const layout = read(`../../../../../../apps/digichat/${contract.fontVariables.hostLayout}`);
@@ -37,8 +43,7 @@ describe("skin host contract matches the sources", () => {
     expect(layout).toMatch(/fontVariables/);
   });
 
-  // Pending: digichat was restored to develop (a15c4873) and has no app/fonts.ts yet.
-  it.skip("the retired-name font alias is a CSS alias, not a second loader", () => {
+  it("the retired-name font alias is a CSS alias, not a second loader", () => {
     // The alias lives beside its readers: chat-aui.css is the only sheet that
     // asks for it, and it is mounted by surfaces that load the app font config
     // without digichat-app-theme.css.
