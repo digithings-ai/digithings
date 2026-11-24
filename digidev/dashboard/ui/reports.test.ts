@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Window } from 'happy-dom';
 import { STYLE, SCRIPT } from './reports';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -218,13 +219,23 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // The strong one is the other way round: every string a sample region renders is
 // declared verbatim, per file, so an undeclared string fails whether it is a
 // person, a company, a lower-case product word or a capitalised word nobody
-// listed. Matching is at element level — each text node's exact trimmed text
-// (whitespace runs collapsed, nothing else changed) and the five attributes that
-// put a string in front of a reader (alt, title, aria-label, value,
-// placeholder). An iframe's srcdoc is markup rather than a string, so its value
-// is parsed and that SAME extraction runs over it, frame inside frame, until a
-// depth cap that fails the test instead of stopping. There is no token
-// splitting, no capitalisation rule and no structural exception list.
+// listed. Matching is at element level, over a PARSED document: each text node's
+// exact trimmed text (whitespace runs collapsed, nothing else changed; an entity
+// is the character a reader sees, so `&#65;da` is the string "Ada"), plus the
+// attributes that put a string in front of a reader or a screen reader.
+//
+// The attribute set is exactly: alt, title, aria-label, aria-description, value,
+// placeholder, `content` on <meta> (the name means something else elsewhere),
+// every `data-*` value, and srcdoc. data-* is in the set in full because CSS can
+// render any attribute value with content: attr(), so "a data-* value that is
+// rendered" cannot be decided by reading the markup — and a naming rule that
+// tried to decide it would be the same escape hatch this guard exists to close.
+// srcdoc's value is markup rather than a string, so it is parsed and the SAME
+// walk runs over it, frame inside frame, to a depth cap that fails the test
+// instead of stopping. <script> and <style> subtrees are code, not rendered
+// text, and are skipped; comments are not text nodes and never reach the walk.
+// There is no token splitting, no capitalisation rule and no structural
+// exception list.
 //
 // The hole this replaces is exactly why there is no token allowlist. Two shapes
 // passed the old guard on head 9096f9cb9d: `<p>Next plc</p>` inside the sample
@@ -235,14 +246,19 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // from content: a label that legitimately repeats ("Worker", "Sheet 1 of 2") is
 // declared with a reason, and that is the whole surface.
 //
-// The region is explicit markup, not a heuristic:
-//   - reports.html marks it on <main data-sample="fictional">;
+// The region is a node in that parsed tree, never a slice of the markup: a slice
+// has to guess where an element ends, and a `</main>` written inside a quoted
+// attribute (an srcdoc value) ended it early, so everything after that point
+// rendered unguarded. A tree knows where the element ends.
+//   - reports.html marks the node on <main data-sample="fictional">;
 //   - card.html carries no marker and its whole <main> is the fixture. It is
 //     pinned by canonical STYLE/SCRIPT tests, so the region is named here
 //     rather than added to the page.
-const SAMPLE_ROOT: Record<string, RegExp> = {
-  'ui/reports.html': /<main\b[^>]*\bdata-sample="fictional"[^>]*>/i,
-  'ui/card.html': /<main\b[^>]*>/i,
+// The selector must match exactly ONE node. One that could match two is a hole,
+// so a second match fails the test instead of silently guarding the first.
+const SAMPLE_ROOT: Record<string, string> = {
+  'ui/reports.html': '[data-sample="fictional"]',
+  'ui/card.html': 'main',
 };
 
 // A declaring entry: the exact rendered string, and why it is not an identity.
@@ -254,6 +270,7 @@ type DeclaredSampleString = { text: string; reason: string };
 // inside the marked region and is declared too: carving it out would reintroduce
 // the structural judgement that was the hole.
 const REPORTS_SAMPLE: DeclaredSampleString[] = [
+  { text: 'fictional', reason: 'the region marker attribute on <main>, not sample content' },
   { text: 'Pages', reason: 'nav aria-label the page itself defines' },
   { text: 'Shell', reason: 'nav link text to the sibling shell page' },
   { text: 'digidev dashboard · reports', reason: 'page kicker, not sample content' },
@@ -357,6 +374,29 @@ const CARD_SAMPLE: DeclaredSampleString[] = [
   { text: 'Dot sample: review', reason: 'status-dot card title' },
   { text: 'failed', reason: 'status word the page defines' },
   { text: 'Dot sample: failed', reason: 'status-dot card title' },
+  // The fixture's own data-* hook values. They are in the guard because CSS can
+  // render any attribute value with content: attr(), so a data-* value is not
+  // less visible than text; declaring them keeps the set honest rather than
+  // carving out the ones that look structural.
+  { text: 'awaiting', reason: 'data-chrome and data-dot hook value' },
+  { text: '1', reason: 'data-await counter on the awaiting card' },
+  { text: 'default', reason: 'data-chrome state value' },
+  { text: 'hover', reason: 'data-chrome state value' },
+  { text: 'focus', reason: 'data-chrome state value' },
+  { text: 'open', reason: 'data-chrome state value' },
+  { text: 'stored', reason: 'data-chrome state value' },
+  { text: 'review', reason: 'data-dot state value (the label is "in review")' },
+  { text: 'card-default', reason: 'data-id hook on the default card' },
+  { text: 'card-hover', reason: 'data-id hook on the hover card' },
+  { text: 'card-focus', reason: 'data-id hook on the focus card' },
+  { text: 'card-open', reason: 'data-id hook on the open card' },
+  { text: 'card-awaiting', reason: 'data-id hook on the awaiting card' },
+  { text: 'card-stored', reason: 'data-id hook on the stored card' },
+  { text: 'dot-running', reason: 'data-id hook on the running dot card' },
+  { text: 'dot-idle', reason: 'data-id hook on the idle dot card' },
+  { text: 'dot-awaiting', reason: 'data-id hook on the awaiting dot card' },
+  { text: 'dot-review', reason: 'data-id hook on the review dot card' },
+  { text: 'dot-failed', reason: 'data-id hook on the failed dot card' },
 ];
 
 const INVENTED_SAMPLE_TEXT: Record<string, DeclaredSampleString[]> = {
@@ -365,161 +405,122 @@ const INVENTED_SAMPLE_TEXT: Record<string, DeclaredSampleString[]> = {
 };
 
 // The declared list is the whole surface, so it is bounded per file. reports.html
-// sits on the cap; card.html's six-card fixture renders 57 distinct strings and
+// sits on the cap; card.html's six-card fixture renders 76 distinct strings and
 // is capped just above them.
 const MAX_DECLARED: Record<string, number> = {
-  'ui/reports.html': 40,
-  'ui/card.html': 60,
+  'ui/reports.html': 42,
+  'ui/card.html': 78,
 };
 
 // A reason that only restates the string is decoration, not a justification.
 const VACUOUS_REASON = /^(n\/?a|todo|tbd|reason|because|sample|text|content|boilerplate|needed|ok)\.?$/i;
 
-// Attributes that show a string to a reader or assistive tech. data-* is not
-// included: an id in data-id is not rendered sample content.
-const SAMPLE_ATTRS = ['alt', 'title', 'aria-label', 'value', 'placeholder'];
+// Attributes that show a string to a reader or assistive tech. `data-*` joins
+// this set in the walk (every value, no naming rule) and `content` only on
+// <meta>; the block comment above says why the set is exactly this one.
+const RENDERED_ATTRS = [
+  'alt',
+  'title',
+  'aria-label',
+  'aria-description',
+  'value',
+  'placeholder',
+];
 
 // `srcdoc` is the one attribute whose value is not a string but a whole document
-// the browser renders. It is therefore not extracted as a string: the value is
-// parsed and the SAME extraction runs over it, so a declared-string failure, a
-// missing declaration and the denylist all apply to it with no second list.
-const SRCDOC_ATTR =
-  /(?:^|\s)srcdoc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i;
+// the browser renders. It is therefore not recorded as a string: the value is
+// parsed and the SAME walk runs over it, so a declared-string failure, a missing
+// declaration and the denylist all apply to it with no second list.
+const SRCDOC_ATTR = 'srcdoc';
+
+// <script>/<style> text is code, not rendered text, so it is not sample content.
+const NOT_RENDERED = new Set(['script', 'style']);
 
 // A frame inside a frame is still one rendered page, so recursion is bounded
-// rather than unbounded. Hitting the cap FAILS the test (see extract below):
+// rather than unbounded. Hitting the cap FAILS the test (see the walk below):
 // stopping quietly at the cap would be an escape hatch for anything nested
-// deeper, which is the whole class of hole this guard exists to close. Plain
-// markup nests only twice (a double-quoted srcdoc can hold a single-quoted one,
-// and no further), and deeper nesting written with entities such as &quot;
-// extracts as one opaque string that is still undeclared and still fails, so the
-// cap is defence in depth: it is proven by lowering it in a mutation, not by a
-// fixture.
+// deeper, which is the whole class of hole this guard exists to close. The
+// parser decodes an entity before it parses, so a srcdoc written with &quot;
+// nests for real rather than extracting as one opaque string — the cap is what
+// stops it, and it is proven by lowering it in a mutation, not by a fixture.
 const MAX_SRCDOC_DEPTH = 4;
 
 type SampleString = { value: string; line: number };
-type Token = { text: string; index: number };
 
-// Tokens of an HTML fragment: text runs and tags. The tag scan is quote-aware so
-// a '>' inside a quoted attribute value does not end the tag — srcdoc's value is
-// markup, so a naive <[^>]*> scan would cut the tag at the first inner '>' and
-// read the rest of the value as if it were page text. Comments and entities are
-// left exactly as written: an escaped spelling is a different string, not a safe
-// one (the entity test below depends on that).
-const tokens = (src: string): Token[] => {
-  const out: Token[] = [];
-  let i = 0;
-  while (i < src.length) {
-    if (src[i] !== '<') {
-      const next = src.indexOf('<', i);
-      const end = next === -1 ? src.length : next;
-      out.push({ text: src.slice(i, end), index: i });
-      i = end;
-      continue;
-    }
-    let j = i + 1;
-    let quote = '';
-    let afterEq = false;
-    while (j < src.length) {
-      const c = src[j];
-      if (quote) {
-        if (c === quote) quote = '';
-      } else if (c === '>') {
-        j += 1;
-        break;
-      } else if (c === '=') {
-        afterEq = true;
-      } else if (c === '"' || c === "'") {
-        // A quote only opens a value directly after '=', so an apostrophe in
-        // unquoted text cannot swallow the rest of the document.
-        if (afterEq) quote = c;
-        afterEq = false;
-      } else if (!/\s/.test(c)) {
-        afterEq = false;
-      }
-      j += 1;
-    }
-    out.push({ text: src.slice(i, j), index: i });
-    i = j;
-  }
-  return out;
+// The page is parsed, never sliced: a parser owns the boundary of an element, so
+// a '>' or a `</main>` inside a quoted attribute cannot end anything early. The
+// parser is happy-dom, already a devDependency of packages/ui and apps/digichat
+// and therefore installed at the repo root; this suite adds no dependency.
+const parsePage = (html: string): Document => {
+  const window = new Window({ url: 'about:blank' });
+  window.document.write(html);
+  return window.document as unknown as Document;
 };
 
 // Every string the sample region of `file` renders, in document order, with the
-// page line it comes from so a failure names file:line. `source` is the page text
-// (default: read from disk) so a test can run the guard over a mutated copy
-// without touching the committed page.
+// page line it comes from when that line is findable, so a failure names
+// file:line. `source` is the page text (default: read from disk) so a test can
+// run the guard over a mutated copy without touching the committed page.
 const sampleStrings = (file: string, source?: string): SampleString[] => {
   const html = source ?? read(path.join(DASH, file));
   expect(html, `${file} missing`).not.toBe('');
-  const root = SAMPLE_ROOT[file];
-  expect(root, `${file}: no sample region declared`).toBeTruthy();
-  const open = root.exec(html);
-  expect(open, `${file}: sample region not found`).toBeTruthy();
-  const tag = /^<([a-z0-9-]+)/i.exec(open![0])![1];
-  const start = open!.index + open![0].length;
-  // The matching close tag by depth, so a nested container cannot cut the region
-  // short and hide what follows it.
-  const tags = new RegExp(`<\\/?${tag}\\b[^>]*>`, 'gi');
-  tags.lastIndex = start;
-  let depth = 1;
-  let close = -1;
-  for (let t = tags.exec(html); t; t = tags.exec(html)) {
-    if (t[0].startsWith('</')) depth -= 1;
-    else if (!t[0].endsWith('/>')) depth += 1;
-    if (depth === 0) {
-      close = t.index;
-      break;
-    }
-  }
-  expect(close, `${file}: sample region is not closed`).toBeGreaterThan(start);
-  // Comments are not rendered, so they are blanked in place: offsets, and
-  // therefore line numbers, survive. An LI marker would be a way to say a real
-  // name in prose without it being read as sample content.
-  const region = html
-    .slice(start, close)
-    .replace(/<!--[\s\S]*?-->/g, (c) => c.replace(/[^\n]/g, ' '));
-  // Absolute page offsets, so a string inside a nested frame still reports the
-  // line of the page a reader would open.
-  const lineAt = (abs: number): number => html.slice(0, abs).split('\n').length;
+  const selector = SAMPLE_ROOT[file];
+  expect(selector, `${file}: no sample region declared`).toBeTruthy();
+  const matches = Array.from(parsePage(html).querySelectorAll(selector));
+  expect(
+    matches.length,
+    `${file}: "${selector}" matched ${matches.length} nodes, not one — a region selector that can match two is a hole`,
+  ).toBe(1);
   const out: SampleString[] = [];
-  const record = (raw: string, abs: number): void => {
+  // Best effort: a decoded entity or a collapsed whitespace run is not verbatim
+  // in the source, and then the file stands alone in the message.
+  const lineOf = (value: string): number => {
+    const at = html.indexOf(value);
+    return at === -1 ? 0 : html.slice(0, at).split('\n').length;
+  };
+  const record = (raw: string): void => {
     // Exact trimmed text: whitespace runs become one space, every other
     // character is compared as rendered. A name is not made safe by wrapping the
-    // line, and an entity spelling is simply a different, undeclared string.
+    // line, and an entity spelling is simply the character it decodes to.
     const value = raw.replace(/\s+/g, ' ').trim();
-    if (value) out.push({ value, line: lineAt(abs) });
+    if (value) out.push({ value, line: lineOf(value) });
   };
-  const attrRe = new RegExp(
-    `\\b(${SAMPLE_ATTRS.join('|')})\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'=<>` + '`' + `]+))`,
-    'gi',
-  );
-  // One extraction, applied at every level. `depth` counts frames, not elements:
-  // the page is 0, its srcdoc is 1, that frame's srcdoc is 2. Past the cap the
-  // guard fails instead of returning a partial list, because a silent stop is an
+  // One walk, applied at every level. `depth` counts frames, not elements: the
+  // page is 0, its srcdoc is 1, that frame's srcdoc is 2. Past the cap the guard
+  // fails instead of returning a partial list, because a silent stop is an
   // escape hatch for exactly the content that renders to a reader.
-  const extract = (src: string, base: number, depth: number): void => {
-    for (const tok of tokens(src)) {
-      if (!tok.text.startsWith('<')) {
-        record(tok.text, base + tok.index);
+  const walk = (node: Node, depth: number): void => {
+    if (node.nodeType === 3 /* text */) {
+      record(node.nodeValue ?? '');
+      return;
+    }
+    if (node.nodeType !== 1 /* element */) return;
+    const element = node as Element;
+    const name = element.localName.toLowerCase();
+    if (NOT_RENDERED.has(name)) return;
+    for (const attr of Array.from(element.attributes)) {
+      const attrName = attr.name.toLowerCase();
+      if (attrName === SRCDOC_ATTR) {
+        if (!attr.value.trim()) continue;
+        expect(
+          depth + 1,
+          `${file}:${lineOf(attr.value)}: srcdoc nested deeper than ` +
+            `${MAX_SRCDOC_DEPTH} frames — raise MAX_SRCDOC_DEPTH deliberately, do not skip the frame`,
+        ).toBeLessThanOrEqual(MAX_SRCDOC_DEPTH);
+        walk(parsePage(attr.value).documentElement, depth + 1);
         continue;
       }
-      for (const a of tok.text.matchAll(attrRe)) {
-        record(a[2] ?? a[3] ?? a[4] ?? '', base + tok.index + a.index!);
+      if (
+        RENDERED_ATTRS.includes(attrName) ||
+        attrName.startsWith('data-') ||
+        (attrName === 'content' && name === 'meta')
+      ) {
+        record(attr.value);
       }
-      const sd = SRCDOC_ATTR.exec(tok.text);
-      if (!sd) continue;
-      const inner = sd[1] ?? sd[2] ?? sd[3] ?? '';
-      if (!inner.trim()) continue;
-      expect(
-        depth + 1,
-        `${file}:${lineAt(base + tok.index + sd.index)}: srcdoc nested deeper than ` +
-          `${MAX_SRCDOC_DEPTH} frames — raise MAX_SRCDOC_DEPTH deliberately, do not skip the frame`,
-      ).toBeLessThanOrEqual(MAX_SRCDOC_DEPTH);
-      extract(inner, base + tok.index + sd.index!, depth + 1);
     }
+    for (const child of Array.from(node.childNodes)) walk(child, depth);
   };
-  extract(region, start, 0);
+  walk(matches[0], 0);
   return out;
 };
 
@@ -643,6 +644,24 @@ describe('the fictional samples are declared exactly, not token-allowlisted', ()
     );
   });
 
+  // The round-5 bypass: the region used to be a slice of the markup, so a
+  // `</main>` written inside a quoted srcdoc attribute ended it, and everything
+  // after that point rendered unguarded. The markup goes at the END of the
+  // region so every declared string before it still renders — the old slice
+  // therefore passed this page, which is the defect. A tree has no such seam.
+  it('rejects an undeclared string after a `</main>` inside a quoted attribute', () => {
+    const html = read(PAGE);
+    const injected = html.replace(
+      '</main>',
+      `<iframe srcdoc="<div></main>Next plc</div>"></iframe>\n  <p>Next plc</p>\n</main>`,
+    );
+    expect(injected, 'injection point missing').not.toBe(html);
+    const failures = undeclaredStrings('ui/reports.html', injected);
+    expect(describeUndeclared(failures), 'a markup seam must not hide what follows it').toContain(
+      'Next plc',
+    );
+  });
+
   // Two shapes that passed the token allowlist on head 9096f9cb9d, where a
   // structural-word escape hatch let `Next` through and only capitalised words
   // were candidates at all. The injected page is the real page with one element
@@ -666,7 +685,9 @@ describe('the fictional samples are declared exactly, not token-allowlisted', ()
     expect(describeUndeclared(failures), 'a lower-case real word must not pass').toContain('sequoia');
   });
 
-  it('rejects a name hidden behind an HTML entity, because that spelling is not declared', () => {
+  // The parser decodes the entity before matching, so this is the reader's string
+  // ("Ada Lovelace") that nobody declared — not a distinct escaped spelling.
+  it('rejects a name behind an HTML entity, because it decodes to an undeclared string', () => {
     const html = read(PAGE);
     const injected = html.replace('</main>', '  <p>&#65;da Lovelace</p>\n</main>');
     expect(injected, 'injection point missing').not.toBe(html);
