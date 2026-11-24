@@ -15,7 +15,8 @@ self-host path. The deployables described below live in their own repositories:
 
 A path below that names one of those directories is that repo's, not this one's:
 `scripts/build-digithings.sh` runs in R4, `scripts/build-digiquant.sh` in R3, and
-`.github/workflows/` here holds `public-ci.yml` only.
+`.github/workflows/` here holds the full `public-ci.yml` and `.forgejo/workflows/` the light
+`public-ci-light.yml`; [the CI split](agents/PUBLIC_CI_SPLIT.md) says which jobs run where.
 
 ## One-command run (Docker)
 
