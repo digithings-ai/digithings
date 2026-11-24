@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -210,3 +211,76 @@ def test_clients_maps_to_no_unit_selectors():
     assert mode == "affected"
     assert paths == ["tests/db"]
     assert unmapped == []
+
+
+# --- merge pushes skip `lint` (2026-11-24) ---------------------------------
+#
+# The `scope` job marks a push of a merge commit so the `lint` job can skip it:
+# the pull request already linted that tree. The discriminator has to be the
+# commit's parent count, because the message is not a fact — a squash or rebase
+# merge of a branch whose tip says "Merge pull request …" has one parent and
+# must still be linted.
+
+MERGE_PUSH_PROBE = "git rev-parse --verify -q HEAD^2 >/dev/null"
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout
+
+
+def _has_second_parent(cwd: Path) -> bool:
+    return subprocess.run(
+        ["sh", "-c", MERGE_PUSH_PROBE], cwd=cwd, capture_output=True
+    ).returncode == 0
+
+
+def test_the_light_workflow_skips_lint_on_a_merge_push():
+    text = (ROOT / ".forgejo" / "workflows" / "public-ci-light.yml").read_text()
+    # The probe the scope job runs, and the output it sets, are the ones tested below.
+    assert MERGE_PUSH_PROBE in text
+    assert "merge_push: ${{ steps.scope.outputs.merge_push }}" in text
+    lint = text.split("\n  lint:", 1)[1].split("\n  unit-affected:", 1)[0]
+    assert "needs.scope.outputs.merge_push != 'true'" in lint
+    # The protected context is the aggregate, so `gate` must still name `lint`:
+    # a job left out of `gate` is a job whose failure cannot block a merge.
+    gate = text.split("\n  gate:", 1)[1]
+    assert "lint:${{ needs.lint.result }}" in gate
+    assert "success|skipped)" in gate
+
+
+def test_a_merge_commit_has_two_parents(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "ci@example.test")
+    _git(repo, "config", "user.name", "ci")
+    (repo / "a.txt").write_text("1\n")
+    _git(repo, "add", "a.txt")
+    _git(repo, "commit", "-qm", "base")
+    _git(repo, "checkout", "-q", "-b", "side")
+    (repo / "b.txt").write_text("2\n")
+    _git(repo, "add", "b.txt")
+    _git(repo, "commit", "-qm", "side")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--no-ff", "-m", "Merge branch 'side'", "side")
+
+    assert _has_second_parent(repo)
+
+
+def test_a_single_parent_commit_is_not_a_merge_even_with_a_merge_message(tmp_path):
+    """A squash merge has one parent, and its message can still open 'Merge pull request'."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "ci@example.test")
+    _git(repo, "config", "user.name", "ci")
+    (repo / "a.txt").write_text("1\n")
+    _git(repo, "add", "a.txt")
+    _git(repo, "commit", "-qm", "base")
+    (repo / "b.txt").write_text("2\n")
+    _git(repo, "add", "b.txt")
+    _git(repo, "commit", "-qm", "Merge pull request 'x: local change' (#1) from change/x into develop")
+
+    assert not _has_second_parent(repo)
