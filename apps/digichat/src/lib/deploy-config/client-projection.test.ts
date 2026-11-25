@@ -339,4 +339,15 @@ describe("chrome.loading client projection", () => {
     } as DigichatDeployment;
     expect(toDigichatClientConfig(chosen).chrome.loading).toBe("tooltask");
   });
+
+  it("projects chrome.loading=brand and chrome.favicon for white-label deployments", () => {
+    const dep = depWithCatalog([]);
+    const chosen = {
+      ...dep,
+      chrome: { ...dep.chrome, loading: "brand" as const, favicon: "/icons/datatap.svg" },
+    } as DigichatDeployment;
+    const projected = toDigichatClientConfig(chosen);
+    expect(projected.chrome.loading).toBe("brand");
+    expect(projected.chrome.favicon).toBe("/icons/datatap.svg");
+  });
 });

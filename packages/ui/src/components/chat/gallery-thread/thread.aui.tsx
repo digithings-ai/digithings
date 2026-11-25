@@ -48,6 +48,7 @@ import {
   resolveWorkDisclosure,
   type WorkVisibility,
 } from "../stock/skin-types";
+import { useEmbedChatPrefsOptional } from "../stock/embed-chat-prefs";
 import { BackendNotice } from "../stock/chat-notice";
 import { ToolFallback } from "../stock/tool-fallback.aui";
 import {
@@ -643,14 +644,59 @@ const ThreadRoot: FC<{
   );
 };
 
+/** Last message index carrying a compaction divider, or -1 when none does. */
+export function lastCompactionIndex(
+  messages: readonly { id: string }[],
+  dividers: ReadonlySet<string> | undefined,
+): number {
+  if (!dividers?.size) return -1;
+  let last = -1;
+  messages.forEach(({ id }, index) => {
+    if (dividers.has(id)) last = index;
+  });
+  return last;
+}
+
 const ThreadMessage: FC = () => {
   const { AssistantMessage: AssistantMessageComponent = AssistantMessage } =
     useContext(ThreadComponentsContext);
   const role = useAuiState((s) => s.message.role);
+  const id = useAuiState((s) => s.message.id);
+  const index = useAuiState((s) => s.message.index);
+  const prefs = useEmbedChatPrefsOptional();
+  const dividers = prefs?.compactionDividers;
+  const lastDivider = useAuiState((s) => lastCompactionIndex(s.thread.messages, dividers));
   // Edits happen in the main composer (ComposerEditProvider); a message's own
   // edit composer is only opened transiently to submit, so never render it.
-  if (role === "user") return <UserMessage />;
-  return <AssistantMessageComponent />;
+  const message = role === "user" ? <UserMessage /> : <AssistantMessageComponent />;
+  const divider = role === "user" ? null : prefs?.compactingAfter === id ? (
+    <div role="status" className="text-ink-mute mt-4 flex items-center gap-2 text-xs">
+      <DotMatrix state="compacting" decorative className="size-3.5" />
+      Compacting…
+    </div>
+  ) : dividers?.has(id) ? (
+    <div
+      role="separator"
+      aria-label="Context compacted"
+      className="text-ink-mute my-4 flex items-center gap-3 text-xs"
+    >
+      <span className="border-hair flex-1 border-t" />
+      <span>Earlier messages are no longer in context</span>
+      <span className="border-hair flex-1 border-t" />
+    </div>
+  ) : null;
+  // Everything up to the latest divider is on screen only; dim it so it does
+  // not read as something the model still remembers. The wrapper exists only
+  // after a compaction, so other threads keep their markup.
+  if (index <= lastDivider) {
+    return (
+      <>
+        <div data-compacted="true" className="opacity-60">{message}</div>
+        {divider}
+      </>
+    );
+  }
+  return <>{message}{divider}</>;
 };
 
 const ThreadScrollToBottom: FC = () => {

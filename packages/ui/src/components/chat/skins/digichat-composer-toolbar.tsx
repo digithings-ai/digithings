@@ -136,7 +136,7 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
       onClick={() => prefs.openLanguage()}
       aria-label="Open response language"
     >
-      {prefs.prefs.language.slice(0, 2).toUpperCase()}
+      {prefs.trialCommands ? prefs.prefs.language : prefs.prefs.language.slice(0, 2).toUpperCase()}
     </button>,
   );
 
@@ -166,6 +166,7 @@ export function DigichatComposerToolbar({ prefs }: { prefs: EmbedChatPrefsApi })
           // An agent reports usage only once a turn completes; until then
           // there is nothing true to draw.
           hideUntilReported={showAgent}
+          latestTurnOnly={prefs.trialCommands}
         />
       ) : null}
     </div>

@@ -125,6 +125,12 @@ const defaultEmpty = (query: string): ReactNode =>
 const FOCUSABLE_SELECTOR =
   'a[href]:not([tabindex^="-"]), button:not([disabled]):not([tabindex^="-"]), input:not([disabled]):not([tabindex^="-"]), select:not([disabled]):not([tabindex^="-"]), textarea:not([disabled]):not([tabindex^="-"]), [tabindex]:not([tabindex^="-"])';
 
+/**
+ * @deprecated No app renders this any more; DigiChat's slash palette uses the
+ * shared composer-menu shell and rows instead. Kept exported for external
+ * consumers only: do not start new uses. Remove in a follow-up once the
+ * compatibility window ends.
+ */
 export function CommandPalette({
   open,
   onClose,

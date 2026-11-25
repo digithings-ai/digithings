@@ -28,8 +28,9 @@ import {
 } from "@digithings-ai/ui/chat/stock";
 import { p } from "@/lib/base-path";
 import type { DigichatClientConfig } from "@/lib/deploy-config";
+import { conversationIdFromParts } from "@/lib/ui-stream-parts";
 import { toStockChatPrefsConfig, withTrialAgentSurface } from "@/lib/route-client-config";
-import { useAgentSurface } from "@/hooks/use-agent-surface";
+import { refreshTrialAgentSurface, useAgentSurface } from "@/hooks/use-agent-surface";
 import {
   setPendingForceTool,
   setPendingTurnMode,
@@ -122,14 +123,34 @@ function useShellThreadRuntime(
   redoByThread?: { current: Map<string, () => void> },
   threadId?: string,
   trialId?: string,
+  requestMessages?: (messages: UIMessage[]) => UIMessage[],
+  resetConversationRef?: { current: () => void },
 ) {
+  const conversationId = useRef<string | undefined>(undefined);
+  const conversationToken = useRef<string | undefined>(undefined);
   const transport = useMemo(
     () =>
+      // eslint-disable-next-line react-hooks/refs -- the transport reads conversationId/conversationToken in its send-time callback
       new AssistantChatTransport<UIMessage>({
         api: p("/api/chat"),
         credentials: "include",
+        fetch: trialId
+          ? (async (input: RequestInfo | URL, init?: RequestInit) => {
+              const res = await fetch(input, init);
+              const tok = res.headers.get("x-external-conversation-token")?.trim();
+              if (tok) conversationToken.current = tok;
+              return res;
+            }) as typeof fetch
+          : undefined,
         prepareSendMessagesRequest: ({ messages, id, body, headers }) => {
           const h = new Headers(headers as HeadersInit | undefined);
+          const externalConversation = trialId ? conversationId.current : undefined;
+          if (externalConversation) {
+            h.set("X-External-Conversation", externalConversation);
+            if (conversationToken.current) {
+              h.set("X-External-Conversation-Token", conversationToken.current);
+            }
+          }
           const threadKey = typeof id === "string" && id ? id : sessionKey;
           h.set("X-Digichat-Session", threadKey);
           const turnMode = takePendingTurnMode(threadKey);
@@ -144,7 +165,7 @@ function useShellThreadRuntime(
           const privateHeader = privateModeHeaderEntries(isPrivateMode());
           if (privateHeader) h.set(privateHeader[0], privateHeader[1]);
           const lang = getLanguage().trim();
-          if (lang && lang !== "en") h.set("X-Digi-Language", lang);
+          if (lang && (trialId || lang !== "en")) h.set("X-Digi-Language", lang);
           const model = getModel()?.trim();
           if (model) h.set("X-Digi-Model", model);
           const forceWeb = takePendingWebSearchForce(sessionKey);
@@ -181,7 +202,7 @@ function useShellThreadRuntime(
             body: {
               ...(typeof body === "object" && body !== null ? body : {}),
               id,
-              messages,
+              messages: requestMessages?.(messages) ?? messages,
               // Per-trial routing (2.7.1): the server derives the agent name
               // from this id; the client never names an agent.
               ...(trialId ? { trialId } : {}),
@@ -190,10 +211,25 @@ function useShellThreadRuntime(
           };
         },
       }),
-    [sessionKey, getLanguage, getModel, getDisabledTools, getEnableWebSearch, getMcpSession, getEffort, getSearchEngine, trialId],
+    [sessionKey, getLanguage, getModel, getDisabledTools, getEnableWebSearch, getMcpSession, getEffort, getSearchEngine, trialId, requestMessages],
   );
 
-  const chat = useChat<UIMessage>({ transport });
+  const chat = useChat<UIMessage>({
+    transport,
+    onData: (part) => {
+      if (!trialId) return;
+      const id = conversationIdFromParts([part]);
+      if (id) conversationId.current = id;
+      if (part.type === "data-agent-surface-refresh") refreshTrialAgentSurface(trialId);
+    },
+  });
+  useEffect(() => {
+    if (!resetConversationRef) return;
+    resetConversationRef.current = () => {
+      conversationId.current = undefined;
+      conversationToken.current = undefined;
+    };
+  }, [resetConversationRef]);
   useEffect(() => {
     const run = () => {
       const key = chat.id || sessionKey;
@@ -236,6 +272,8 @@ function HomeStockClientSingle({
 }) {
   const sessionKey = userId ? `app:${userId}` : "app:anon";
   const redoRef = useRef<() => void>(() => {});
+  const runtimeRef = useRef<AssistantRuntime | null>(null);
+  const resetConversationRef = useRef<() => void>(() => {});
   // REF-2882 DoD 4: this shell has no session store, so the panel opens in its
   // "no session" state rather than silently listing nothing.
   const [artifactsOpen, setArtifactsOpen] = useState(false);
@@ -246,8 +284,14 @@ function HomeStockClientSingle({
     deps: { ...PREFS_DEPS, onOpenArtifacts: openArtifacts },
     sessionKey,
     hasSessions: false,
-    hasArtifacts: true,
-    newThread: () => {},
+    hasArtifacts: clientConfig.features.artifacts !== false,
+    newThread: () => {
+      if (!trialId) return;
+      const thread = runtimeRef.current?.thread;
+      if (thread?.getState().isRunning) thread.cancelRun();
+      resetConversationRef.current();
+      thread?.reset();
+    },
     redo: () => {
       redoRef.current();
     },
@@ -266,7 +310,13 @@ function HomeStockClientSingle({
     undefined,
     undefined,
     trialId,
+    prefs.requestMessages,
+    resetConversationRef,
   );
+  useEffect(() => {
+    runtimeRef.current = runtime;
+    return () => { runtimeRef.current = null; };
+  }, [runtime]);
 
   const mode = clientConfig.chrome.mode;
 
@@ -282,20 +332,27 @@ function HomeStockClientSingle({
       >
         <SiteRails mode={mode} skin={clientConfig.chrome.skin} />
         <PresentationFrame mode={mode} clientConfig={clientConfig}>
-          <ProductStockShell
-            runtime={runtime}
-            clientConfig={clientConfig}
-            persistence="none"
-            sessionKey={sessionKey}
-            headerSlot={null}
-            onWebSearchChange={prefs.setWebSearch}
-          />
+          <div className="flex h-full min-h-0 w-full flex-1">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <ProductStockShell
+                runtime={runtime}
+                clientConfig={clientConfig}
+                persistence="none"
+                sessionKey={sessionKey}
+                headerSlot={null}
+                onWebSearchChange={prefs.setWebSearch}
+              />
+            </div>
+            {clientConfig.features.artifacts !== false ? (
+                <ArtifactsPanel
+                  conversationId={null}
+                  open={artifactsOpen}
+                  onClose={() => setArtifactsOpen(false)}
+                />
+            ) : null}
+          </div>
         </PresentationFrame>
-        <ArtifactsPanel
-          conversationId={null}
-          open={artifactsOpen}
-          onClose={() => setArtifactsOpen(false)}
-        />
+
       </div>
     </StockChatPrefsHost>
   );
@@ -326,8 +383,10 @@ function HomeStockClientMemory({
     deps: { ...PREFS_DEPS, onOpenArtifacts: openArtifacts },
     sessionKey,
     hasSessions: true,
-    hasArtifacts: true,
-    newThread: () => {},
+    hasArtifacts: clientConfig.features.artifacts !== false,
+    newThread: () => {
+      if (trialId) void runtimeRef.current?.threads.switchToNewThread();
+    },
     redo: () => {
       const mainId = runtimeRef.current?.threads.getState().mainThreadId;
       if (!mainId) return;
@@ -365,6 +424,7 @@ function HomeStockClientMemory({
   const getSearchEngineRef = useRef(prefs.getSearchEngine);
   // eslint-disable-next-line react-hooks/refs -- useLatest
   getSearchEngineRef.current = prefs.getSearchEngine;
+  const requestMessages = prefs.requestMessages;
   const trialIdRef = useRef(trialId);
   // eslint-disable-next-line react-hooks/refs -- useLatest
   trialIdRef.current = trialId;
@@ -386,9 +446,10 @@ function HomeStockClientMemory({
         redoByThread,
         threadId,
         trialIdRef.current,
+        requestMessages,
       );
     };
-  }, [redoByThread]);
+  }, [redoByThread, requestMessages]);
 
   const runtime = useRemoteThreadListRuntime({
     adapter: memoryAdapter,
@@ -408,21 +469,28 @@ function HomeStockClientMemory({
       >
         <SiteRails mode={mode} skin={clientConfig.chrome.skin} />
         <PresentationFrame mode={mode} clientConfig={clientConfig}>
-          <ProductStockShell
-            runtime={runtime}
-            clientConfig={clientConfig}
-            persistence="memory"
-            sessionKey={sessionKey}
-            sideSlot={<MemoryThreadListSidebar />}
-            headerSlot={null}
-            onWebSearchChange={prefs.setWebSearch}
-          />
+          <div className="flex h-full min-h-0 w-full flex-1">
+            <div className="flex min-w-0 flex-1 flex-col">
+              <ProductStockShell
+                runtime={runtime}
+                clientConfig={clientConfig}
+                persistence="memory"
+                sessionKey={sessionKey}
+                sideSlot={<MemoryThreadListSidebar />}
+                headerSlot={null}
+                onWebSearchChange={prefs.setWebSearch}
+              />
+            </div>
+            {clientConfig.features.artifacts !== false ? (
+                <ArtifactsPanel
+                  conversationId={artifactsConversation}
+                  open={artifactsConversation !== null}
+                  onClose={() => setArtifactsConversation(null)}
+                />
+            ) : null}
+          </div>
         </PresentationFrame>
-        <ArtifactsPanel
-          conversationId={artifactsConversation}
-          open={artifactsConversation !== null}
-          onClose={() => setArtifactsConversation(null)}
-        />
+
       </div>
     </StockChatPrefsHost>
   );

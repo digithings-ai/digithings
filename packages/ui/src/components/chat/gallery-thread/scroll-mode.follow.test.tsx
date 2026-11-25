@@ -88,6 +88,27 @@ describe("useFollowStream", () => {
     expect(real.scrollTop).toBe(1200);
   });
 
+  it("keeps the latest user message pinned until its own turn overflows", () => {
+    let el: HTMLElement | null = null;
+    render(<Probe enabled resumeKey={3} onElement={(node) => (el = node)} />);
+    const viewport = el as unknown as HTMLElement;
+    viewport.innerHTML = '<div data-aui-top-anchor-user></div><div data-aui-top-anchor-target></div>';
+    const user = viewport.firstElementChild!;
+    const reply = viewport.lastElementChild!;
+    vi.spyOn(user, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 24, 300, 40));
+    const replyRect = vi.spyOn(reply, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 64, 300, 206));
+    Object.defineProperty(viewport, "clientHeight", { get: () => 300 });
+    viewport.scrollTop = 924;
+
+    // History and assistant-ui's top-anchor spacer inflate scrollHeight.
+    grow(viewport, 1500);
+    expect(viewport.scrollTop).toBe(924);
+
+    replyRect.mockReturnValue(new DOMRect(0, 64, 300, 286));
+    grow(viewport, 1550);
+    expect(viewport.scrollTop).toBe(1550);
+  });
+
   it("stops chasing after the reader scrolls up", () => {
     let el: HTMLElement | null = null;
     render(<Probe enabled onElement={(node) => (el = node)} />);

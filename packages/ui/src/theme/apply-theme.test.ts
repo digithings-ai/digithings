@@ -6,6 +6,8 @@ import {
   nextThemeStep,
   PALETTE_IDS,
   readPaintedTheme,
+  readThemeState,
+  resolveTheme,
   themeCycle,
 } from "./apply-theme";
 
@@ -19,6 +21,7 @@ beforeEach(() => {
   });
   document.documentElement.removeAttribute("data-theme");
   document.documentElement.removeAttribute("data-palette");
+  document.documentElement.removeAttribute("data-theme-default");
 });
 
 afterEach(() => {
@@ -61,5 +64,29 @@ describe("applyDocumentTheme", () => {
     expect(readPaintedTheme()).toEqual({ resolved: "dark", palette: "dracula" });
     expect(localStorage.getItem("dt-theme")).toBeNull();
     expect(localStorage.getItem("dt-palette")).toBeNull();
+  });
+
+  it("honors data-theme-default when no preference is stored, ignoring dark OS, while keeping explicit choices", () => {
+    // System dark OS
+    vi.stubGlobal(
+      "matchMedia",
+      () => ({ matches: false }) as unknown as MediaQueryList,
+    );
+    // Without data-theme-default, OS dark wins (unchanged default).
+    expect(resolveTheme("auto", false)).toBe("dark");
+    expect(readThemeState(localStorage, false).resolved).toBe("dark");
+
+    // With data-theme-default="light" (e.g. DataTap trial), light wins over dark OS.
+    document.documentElement.setAttribute("data-theme-default", "light");
+    expect(resolveTheme("auto", false, "light")).toBe("light");
+    expect(readThemeState(localStorage, false).resolved).toBe("light");
+    expect(applyDocumentTheme("auto", "datatap", document, { persist: false })).toBe("light");
+    expect(readPaintedTheme()).toEqual({ resolved: "light", palette: "datatap" });
+
+    // An explicit user choice of dark persists and wins over data-theme-default.
+    expect(applyDocumentTheme("dark", "datatap", document)).toBe("dark");
+    expect(localStorage.getItem("dt-theme")).toBe("dark");
+    expect(localStorage.getItem("dt-palette")).toBe("datatap");
+    expect(readThemeState(localStorage, false).resolved).toBe("dark");
   });
 });

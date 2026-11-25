@@ -21,11 +21,16 @@ deployment:
   chrome:
     mode: app
     theme: light
+    fixedDefaultMode: true
     skin: digichat
     palette: datatap
-    title: DataTap trial
+    title: DataTap Chat
+    contactEmail: info@datatap.stream
+    favicon: /icons/datatap.svg
+    loading: brand
+    themes: [datatap-light, datatap-dark]
     welcome:
-      title: Ask about DataTap
+      title: Ask a question
       body: This is your DataTap trial chat. It answers from the sites this trial is allowed to search.
     placeholder: Ask a question
     suggestions:
@@ -43,6 +48,7 @@ deployment:
   auth: anonymous
   features:
     attachments: false
+    artifacts: false
     dictation: false
     speech: false
   backend:

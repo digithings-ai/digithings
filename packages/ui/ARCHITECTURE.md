@@ -773,6 +773,13 @@ control that keeps its name from its glyph),
 `packages/ui/src/components/chat/gallery-thread/work-chain-status.test.tsx`
 (the chain trigger's name).
 
+## Composer menu panes
+
+`@digithings-ai/ui/chat/composer-menu` provides the shared frame, scroll rail,
+heading, option row and suggestion row. Hosts own pane navigation, keyboard
+input and command execution. A host can opt into the header with an explicit
+back control and use checkbox, radio or disclosure semantics on the same row.
+
 ## Chat export
 
 One model for every skin (`components/chat/transcript/chat-export.ts`,

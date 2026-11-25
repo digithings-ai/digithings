@@ -1480,6 +1480,12 @@
   outline: none;
 }
 
+:is(.aui-theme-stage, [data-thread-skin="digichat"]) .dc-composer-menu [data-slot="composer-menu-row"]:focus-visible,
+:is(html:has(.aui-theme-stage), html:has([data-thread-skin="digichat"])) .dc-composer-menu [data-slot="composer-menu-row"]:focus-visible {
+  outline: 2px solid var(--accent, var(--ink));
+  outline-offset: -2px;
+}
+
 /* Selected row: a 3x3 cube diamond, the same grid motif as the context
    meter, instead of the dropdown radio disc. */
 .aui-menu-mark {

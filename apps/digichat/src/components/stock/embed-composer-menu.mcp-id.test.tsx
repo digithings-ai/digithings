@@ -76,11 +76,12 @@ describe("EmbedComposerMenu /mcp id dropdown", () => {
     document.querySelector("[data-mcp-test-host]")?.remove();
   });
 
-  it("opens a compact in-menu catalog on id focus and closes on Escape", async () => {
+  it("opens a compact in-menu catalog on id focus and closes the whole menu on Escape", async () => {
     const user = userEvent.setup();
+    const onClose = vi.fn();
     render(
       <EmbedChatPrefsProvider value={prefs()}>
-        <EmbedComposerMenu kind="mcp" mcpSeed="new" onClose={() => {}} />
+        <EmbedComposerMenu kind="mcp" mcpSeed="new" onClose={onClose} />
       </EmbedChatPrefsProvider>,
     );
 
@@ -101,8 +102,7 @@ describe("EmbedComposerMenu /mcp id dropdown", () => {
 
     await user.keyboard("{Escape}");
     expect(document.querySelector("[data-mcp-id-dropdown]")).toBeNull();
-    expect(screen.getByRole("combobox")).toBeTruthy();
-    expect(screen.getByText("other")).toBeTruthy();
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("applies a catalog row from the open dropdown", async () => {

@@ -224,6 +224,31 @@ describe("/theme", () => {
     expect(localStorage.getItem("dt-palette")).toBeNull();
   });
 
+  it("applies only an allowed theme from typed commands", () => {
+    const prefs = api({ themes: ["datatap-light", "datatap-dark"] });
+    executeSlashDef(theme!, "dracula dark", prefs);
+    expect(localStorage.getItem("dt-palette")).toBeNull();
+    executeSlashDef(theme!, "dark", prefs);
+    expect(localStorage.getItem("dt-palette")).toBe("datatap");
+    expect(localStorage.getItem("dt-theme")).toBe("dark");
+  });
+
+  it("resolves an ambiguous palette alias to the picker and accepts unique ids", () => {
+    const openTheme = vi.fn();
+    const prefs = api({ themes: ["datatap-light", "datatap-dark"], openTheme });
+    // Both DataTap modes match `datatap`: no silent pick, hand over to the picker.
+    executeSlashDef(theme!, "datatap", prefs);
+    expect(localStorage.getItem("dt-theme")).toBeNull();
+    expect(openTheme).toHaveBeenCalledTimes(1);
+    // A unique id applies, in either spelling the picker offers.
+    executeSlashDef(theme!, "datatap-dark", prefs);
+    expect(localStorage.getItem("dt-theme")).toBe("dark");
+    expect(localStorage.getItem("dt-palette")).toBe("datatap");
+    executeSlashDef(theme!, "datatap light", prefs);
+    expect(localStorage.getItem("dt-theme")).toBe("light");
+    expect(openTheme).toHaveBeenCalledTimes(1);
+  });
+
   it("hides the command and ignores it when the embed pins the theme", () => {
     const openTheme = vi.fn();
     const locked = api({ themeLocked: true, openTheme });

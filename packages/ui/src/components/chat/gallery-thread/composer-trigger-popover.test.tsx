@@ -11,14 +11,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { DigichatThread } from "../DigichatThread";
 
-// The picker's back key used to dispatch a synthetic Escape on `document`.
-// That event's target is `document`, so it never descends into the composer
-// and the composer's own keydown handler never saw it: the picker stayed
-// open. The back key now closes the picker through the picker's own scope,
-// the same path upstream's Escape handler uses.
-//
-// These tests therefore drive the real control with a real key press on the
-// focused composer textarea. They fail against the pre-fix source.
+// The slash picker is the root of the command menu. ArrowLeft means "up one
+// level", so there it does nothing (it used to close the picker, REF-4599);
+// Escape closes it and clears the `/…` text so no stale command is left in
+// the composer. A synthetic key on `document` never reaches the composer, so
+// these tests drive the real control with key presses on the focused
+// textarea.
 const adapter: ChatModelAdapter = {
   async run() {
     return { content: [{ type: "text", text: "ok" }] };
@@ -82,7 +80,7 @@ afterEach(() => {
 });
 
 describe("gallery composer trigger popover", () => {
-  it("closes the picker when the back key is pressed", async () => {
+  it("ArrowLeft is a no-op on the slash picker: it is the root, so nothing is above it", async () => {
     const { host, unmount } = await mount();
     const input = await typeInto(host, "/");
 
@@ -94,8 +92,53 @@ describe("gallery composer trigger popover", () => {
       );
     });
 
-    expect(picker(host)).toBeNull();
+    expect(picker(host)).toBeTruthy();
+    expect(input.value).toBe("/");
 
+    unmount();
+  });
+
+  it("Escape closes the slash picker and clears the slash text", async () => {
+    const { host, unmount } = await mount();
+    const input = await typeInto(host, "/cle");
+
+    expect(picker(host)).toBeTruthy();
+
+    await act(async () => {
+      input.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      );
+    });
+
+    expect(picker(host)).toBeNull();
+    expect(input.value).toBe("");
+
+    unmount();
+  });
+
+  it("a click outside closes the slash picker and clears the slash text", async () => {
+    const { host, unmount } = await mount();
+    const input = await typeInto(host, "/cle");
+    expect(picker(host)).toBeTruthy();
+
+    await act(async () => {
+      document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+
+    expect(input.value).toBe("");
+    unmount();
+  });
+
+  it("a click inside the composer leaves the slash text alone", async () => {
+    const { host, unmount } = await mount();
+    const input = await typeInto(host, "/cle");
+
+    await act(async () => {
+      input.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+    });
+
+    expect(input.value).toBe("/cle");
+    expect(picker(host)).toBeTruthy();
     unmount();
   });
 });

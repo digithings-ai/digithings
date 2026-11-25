@@ -53,6 +53,7 @@ import {
   formatEmbedChatError,
 } from "@/lib/embed-chat-error";
 import { DIGICHAT_SKIN_OPTIONS } from "@/lib/digichat-skin-options";
+import { p } from "@/lib/base-path";
 import { cn } from "@/lib/utils";
 import { SessionPrefsToolBridge } from "@/components/stock/session-prefs-tool-bridge";
 import type { ProductRuntimeAdapters } from "./product-shell";
@@ -249,6 +250,12 @@ export function DigiChatHost({
                       onSettled={onBootSettled}
                       accent={clientConfig.chrome.accent?.color}
                       facts={bootFacts}
+                      brand={{
+                        logoSrc: clientConfig.chrome.favicon
+                          ? p(clientConfig.chrome.favicon)
+                          : undefined,
+                        title: clientConfig.chrome.title,
+                      }}
                     />
                   ) : (
                     <DigichatBootLoader

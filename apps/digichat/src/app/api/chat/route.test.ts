@@ -4447,10 +4447,10 @@ describe("POST /api/chat limits", () => {
       return [{ id: "1", role: "user", parts: [{ type: "text", text: "hi" }] }];
     }
 
-    function chatRequest(body: Record<string, unknown>) {
+    function chatRequest(body: Record<string, unknown>, headers?: Record<string, string>) {
       return new Request("http://localhost/api/chat", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: new Headers({ "content-type": "application/json", ...headers }),
         body: JSON.stringify(body),
       });
     }
@@ -4515,6 +4515,138 @@ describe("POST /api/chat limits", () => {
         agentName?: string;
       };
       expect(call?.agentName).toBe(expected);
+    });
+
+    it("rejects malformed and unregistered trial conversation IDs before passing them to Foundry", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      for (const [id, status, error] of [
+        ["bad/id", 400, "invalid_conversation_id"],
+        ["conv_unknown", 403, "trial_conversation_forbidden"],
+      ] as const) {
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }, {
+          "x-external-conversation": id,
+        }));
+        expect(res.status).toBe(status);
+        expect(await res.json()).toMatchObject({ error });
+      }
+      expect(hasFoundryAgent).not.toHaveBeenCalled();
+      expect(createFoundryStreamResponse).not.toHaveBeenCalled();
+    });
+
+    it("continues a Foundry-created conversation only for the same trial and continuation token", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      const conversationId = "conv_owned";
+      vi.mocked(createFoundryStreamResponse).mockImplementationOnce(async (options) => {
+        options.onConversationCreated?.(conversationId);
+        return new Response("foundry", { headers: options.responseHeaders });
+      });
+
+      const trial = { messages: messages(), trialId: TRIAL_ID };
+      const first = await POST(chatRequest(trial));
+      expect(first.status).toBe(200);
+      await first.text();
+      const token = first.headers.get("x-external-conversation-token") ?? "";
+      expect(token).toMatch(/^[A-Za-z0-9_-]{32,128}$/);
+
+      const continuation = {
+        "x-external-conversation": conversationId,
+        "x-external-conversation-token": token,
+      };
+      const next = await POST(chatRequest(trial, continuation));
+      expect(next.status).toBe(200);
+      await next.text();
+      expect(createFoundryStreamResponse).toHaveBeenLastCalledWith(expect.objectContaining({
+        conversationId,
+      }));
+
+      const otherTrial = await POST(chatRequest(
+        { ...trial, trialId: "0".repeat(32) },
+        continuation,
+      ));
+      expect(otherTrial.status).toBe(403);
+
+      const wrongToken = await POST(chatRequest(trial, {
+        ...continuation,
+        "x-external-conversation-token": "A".repeat(32),
+      }));
+      expect(wrongToken.status).toBe(403);
+      expect(createFoundryStreamResponse).toHaveBeenCalledTimes(2);
+    });
+
+    it("lets two concurrent cookieless first turns each continue their own conversation while rejecting foreign IDs", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      const convA = "conv_tab_a";
+      const convB = "conv_tab_b";
+      let releaseFirst!: () => void;
+      const firstGate = new Promise<void>((r) => {
+        releaseFirst = r;
+      });
+      let entered = 0;
+
+      vi.mocked(createFoundryStreamResponse)
+        .mockImplementationOnce(async (options) => {
+          entered += 1;
+          await firstGate;
+          options.onConversationCreated?.(convA);
+          return new Response("foundry-a", { headers: options.responseHeaders });
+        })
+        .mockImplementationOnce(async (options) => {
+          entered += 1;
+          options.onConversationCreated?.(convB);
+          return new Response("foundry-b", { headers: options.responseHeaders });
+        });
+
+      const trial = { messages: messages(), trialId: TRIAL_ID };
+      const reqA = POST(chatRequest(trial));
+      const reqB = POST(chatRequest(trial));
+      // Wait for both first turns to enter Foundry concurrently before releasing A.
+      while (entered < 2) {
+        await new Promise((r) => setTimeout(r, 1));
+      }
+      releaseFirst();
+      const [resA, resB] = await Promise.all([reqA, reqB]);
+      expect(resA.status).toBe(200);
+      expect(resB.status).toBe(200);
+      await Promise.all([resA.text(), resB.text()]);
+
+      // In a real browser, if a shared cookie were used, the later response's
+      // Set-Cookie overwrites the earlier one. With an independent per-conversation
+      // continuation token header, each tab holds its own credential.
+      const latestCookie =
+        (resB.headers.get("set-cookie") ?? resA.headers.get("set-cookie"))?.split(";")[0];
+      const tokA = resA.headers.get("x-external-conversation-token");
+      const tokB = resB.headers.get("x-external-conversation-token");
+
+      const contA = await POST(chatRequest(trial, {
+        "x-external-conversation": convA,
+        ...(tokA ? { "x-external-conversation-token": tokA } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(contA.status).toBe(200);
+      await contA.text();
+
+      const contB = await POST(chatRequest(trial, {
+        "x-external-conversation": convB,
+        ...(tokB ? { "x-external-conversation-token": tokB } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(contB.status).toBe(200);
+      await contB.text();
+
+      // Cross-tab token mismatch and foreign IDs are still rejected with 403.
+      const crossTab = await POST(chatRequest(trial, {
+        "x-external-conversation": convB,
+        ...(tokA ? { "x-external-conversation-token": tokA } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(crossTab.status).toBe(403);
+
+      const foreign = await POST(chatRequest(trial, {
+        "x-external-conversation": "conv_foreign_id",
+        ...(tokA ? { "x-external-conversation-token": tokA } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(foreign.status).toBe(403);
     });
 
     it("c. 404s when Foundry does not know the rendered agent", async () => {

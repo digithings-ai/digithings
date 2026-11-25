@@ -14,7 +14,7 @@
 
 import { startWarmup, getWarmupServiceNames } from "@/lib/warmup-gate";
 import { usePaintsNamedPalette } from "@/lib/use-painted-palette";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AuiConfig,
   CompositeAttachmentAdapter,
@@ -50,7 +50,8 @@ import {
 } from "@digithings-ai/ui/chat/boot-signal";
 import type { DigichatClientConfig, DigichatClientFeatures } from "@/lib/deploy-config";
 import { DEFAULT_CLIENT_CONFIG } from "@/lib/deploy-config";
-import { applyDeployedPalette } from "@/lib/palette-prefs";
+import { useExternalThemeHandler } from "@digithings-ai/ui";
+import { applyDeploymentThemePolicy } from "@/lib/palette-prefs";
 import {
   effectiveReasoningMode,
   effectiveToolCallsMode,
@@ -182,9 +183,20 @@ export function ProductStockShell({
   const reasoningMode = effectiveReasoningMode(view, thinking);
   const toolCallsMode = effectiveToolCallsMode(view);
 
+  const applyThemePolicy = useCallback(() => {
+    applyDeploymentThemePolicy({
+      defaultMode: cfg.chrome.theme,
+      defaultPalette: cfg.chrome.palette,
+      allowedThemes: cfg.chrome.themes,
+      fixedDefaultMode: Boolean(cfg.chrome.fixedDefaultMode),
+    });
+  }, [cfg.chrome.fixedDefaultMode, cfg.chrome.palette, cfg.chrome.theme, cfg.chrome.themes]);
+
   useEffect(() => {
-    applyDeployedPalette(cfg.chrome.palette);
-  }, [cfg.chrome.palette]);
+    applyThemePolicy();
+  }, [applyThemePolicy]);
+
+  useExternalThemeHandler(applyThemePolicy);
 
   // Boot animation lifecycle: sweep, park after BOOT_MIN_MS, fade, unmount.
   // A document that already settled (soft navigation, warm container) starts

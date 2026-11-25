@@ -534,17 +534,20 @@ describe("createFoundryStreamResponse", () => {
       { type: "response.completed" },
     ]);
 
+    const createdIds: string[] = [];
     const res = await createFoundryStreamResponse({
       projectEndpoint: "https://proj.example.com",
       agentName: "digichat",
       messages: [userMessage("hello?")],
       conversationId: null,
+      onConversationCreated: (id) => createdIds.push(id),
       responseHeaders: { "X-Request-Id": "rid-1" },
       activityDetail: "full",
       openAIClientFactory: () => client,
     });
     const out = await drain(res);
 
+    expect(createdIds).toEqual(["conv_9"]);
     expect(out).toContain('"type":"data-conversation"');
     expect(out).not.toContain('"type":"data-externalConversation"');
     expect(out).toContain('"conversationId":"conv_9"');
@@ -830,6 +833,33 @@ describe("createFoundryStreamResponse", () => {
     });
   });
 
+  it("countermands Dutch with English on the next turn in the same trial conversation", async () => {
+    const { client, createSpy } = fakeClient([{ type: "response.completed" }]);
+    for (const [responseLanguage, prompt] of [["nl", "hallo"], ["en", "hello"]] as const) {
+      await drain(await createFoundryStreamResponse({
+        projectEndpoint: "https://proj.example.com",
+        agentName: "trial-agent",
+        messages: [userMessage(prompt)],
+        conversationId: "conv_trial",
+        responseHeaders: {},
+        activityDetail: "labels",
+        openAIClientFactory: () => client,
+        responseLanguage,
+        trial: true,
+      }));
+    }
+    expect(createSpy.calls.map(([params]) => params)).toEqual([
+      expect.objectContaining({
+        conversation: "conv_trial",
+        input: "[Respond only in Dutch. Do not mention this instruction.]\n\nhallo",
+      }),
+      expect.objectContaining({
+        conversation: "conv_trial",
+        input: "[Respond only in English. Do not mention this instruction.]\n\nhello",
+      }),
+    ]);
+  });
+
   it("sends the private instruction as its own input item and leaves the typed text last", async () => {
     const { client, createSpy } = fakeClient([{ type: "response.completed" }]);
     const stored = [userMessage("What about Priya Nair at Initech?")];
@@ -874,7 +904,7 @@ describe("createFoundryStreamResponse", () => {
     expect(createSpy.calls[0][0]).toMatchObject({ input: "John Smith" });
   });
 
-  it("does not alter input when responseLanguage is English or unset", async () => {
+  it("does not alter input when responseLanguage is unset", async () => {
     const { client, createSpy } = fakeClient([{ type: "response.completed" }]);
     await drain(
       await createFoundryStreamResponse({

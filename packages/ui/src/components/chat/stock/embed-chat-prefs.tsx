@@ -215,15 +215,27 @@ export type AgentSurface = {
   /** The agent's model deployment, for the context meter's window. */
   model?: string;
   /** Non-MCP tools. `kind` and `label` are the Foundry `type`, unchanged. */
-  tools: ReadonlyArray<{ kind: string; label: string; detail?: string }>;
+  tools: ReadonlyArray<{
+    kind: string;
+    label: string;
+    detail?: string;
+    description?: string;
+    functionName?: string;
+  }>;
   /** MCP servers. `tools` is empty when the host could not name them. */
-  mcp: ReadonlyArray<{ label: string; host?: string; tools: readonly string[] }>;
+  mcp: ReadonlyArray<{
+    label: string;
+    description?: string;
+    host?: string;
+    tools: readonly string[];
+    functions?: ReadonlyArray<{ name: string; description?: string }>;
+  }>;
 };
 
 /** Tool and MCP totals the toolbar prints for an agent surface. */
 export function countAgentSurface(surface: AgentSurface): { tools: number; servers: number } {
   return {
-    tools: surface.tools.length + surface.mcp.reduce((sum, server) => sum + server.tools.length, 0),
+    tools: surface.tools.length + surface.mcp.reduce((sum, server) => sum + Math.max(server.tools.length, 1), 0),
     servers: surface.mcp.length,
   };
 }
@@ -353,6 +365,10 @@ export type EmbedChatPrefsApi = {
    * app leaves this unset.
    */
   themeLocked?: boolean;
+  contactEmail?: string;
+  themes?: readonly string[];
+  /** The stateless trial command surface. */
+  trialCommands?: boolean;
   /**
    * Model ids this chat offers (the picker's list). The model's
    * session_set_model is checked against it, so a pick the server would
@@ -376,6 +392,10 @@ export type EmbedChatPrefsApi = {
   openArtifacts: () => void;
   newThread: () => void;
   compactThread: () => void | Promise<void>;
+  beginLocalCompaction?: (getAnchor: () => string | undefined) => void;
+  bindLocalCompaction?: (run: () => void) => () => void;
+  compactingAfter?: string;
+  compactionDividers?: ReadonlySet<string>;
   undo: () => void;
   redo: () => void;
   /**
@@ -386,6 +406,7 @@ export type EmbedChatPrefsApi = {
   toolControl?: "toggle" | "locked" | "agent";
   /** Text after the pane command. The open pane filters on it. */
   paletteQuery?: string;
+  paletteFromDraft?: boolean;
   /** Composer writer used by menu rows. The skin binds it to `setText`. */
   setComposerDraft?: (text: string) => void;
   /**

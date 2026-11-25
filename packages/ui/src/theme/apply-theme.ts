@@ -11,6 +11,8 @@ export const THEME_STORAGE_KEY = "dt-theme";
 /** Fired on the document's window after every applyDocumentTheme, so a provider can re-read it. */
 export const THEME_CHANGE_EVENT = "dt-theme-change";
 export const PALETTE_STORAGE_KEY = "dt-palette";
+/** Optional html attribute pinning the fallback mode when no dt-theme is stored (ignores OS scheme). */
+export const DEFAULT_THEME_ATTR = "data-theme-default";
 
 export type ThemePreference = "light" | "dark" | "auto";
 export type ResolvedTheme = "light" | "dark";
@@ -68,8 +70,20 @@ export function readPalette(storage: GetItem | null): PaletteName {
   }
 }
 
-export function resolveTheme(preference: ThemePreference, prefersLight: boolean): ResolvedTheme {
+export function readDocumentDefaultTheme(
+  doc: Document | null = typeof document === "undefined" ? null : document,
+): ResolvedTheme | null {
+  const raw = doc?.documentElement?.getAttribute(DEFAULT_THEME_ATTR);
+  return raw === "light" || raw === "dark" ? raw : null;
+}
+
+export function resolveTheme(
+  preference: ThemePreference,
+  prefersLight: boolean,
+  defaultTheme?: ResolvedTheme | null,
+): ResolvedTheme {
   if (preference === "light" || preference === "dark") return preference;
+  if (defaultTheme === "light" || defaultTheme === "dark") return defaultTheme;
   return prefersLight ? "light" : "dark";
 }
 
@@ -105,11 +119,16 @@ export function readPaintedTheme(
   };
 }
 
-export function readThemeState(storage?: GetItem | null, prefersLight?: boolean): ThemeState {
+export function readThemeState(
+  storage?: GetItem | null,
+  prefersLight?: boolean,
+  defaultTheme?: ResolvedTheme | null,
+): ThemeState {
   const store = storage === undefined ? safeStorage() : storage;
   const preference = readPreference(store);
   const palette = readPalette(store);
-  const resolved = resolveTheme(preference, prefersLight ?? prefersLightNow());
+  const fallback = defaultTheme === undefined ? readDocumentDefaultTheme() : defaultTheme;
+  const resolved = resolveTheme(preference, prefersLight ?? prefersLightNow(), fallback);
   return { preference, palette, resolved };
 }
 
@@ -134,7 +153,7 @@ export function applyDocumentTheme(
   options: { persist?: boolean } = {},
 ): ResolvedTheme {
   const pal = normalizePalette(palette);
-  const resolved = resolveTheme(preference, prefersLightNow());
+  const resolved = resolveTheme(preference, prefersLightNow(), readDocumentDefaultTheme(doc));
   if (doc) {
     const root = doc.documentElement;
     root.setAttribute("data-theme", resolved);

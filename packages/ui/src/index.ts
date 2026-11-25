@@ -1,10 +1,13 @@
 export {
   ThemeProvider,
   ThemeToggle,
+  useExternalThemeHandler,
   useTheme,
   DirectionProvider,
   useDirection,
   type Direction,
+  type ExternalThemeChangeSource,
+  type ExternalThemeHandler,
   type PaletteName,
   type ResolvedTheme,
   type ThemePreference,

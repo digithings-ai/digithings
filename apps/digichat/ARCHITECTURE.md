@@ -285,6 +285,15 @@ endpoint except `GET /api/health` (unauthenticated status probe) and
 - **Internal monitor identity (REF-613):** an internal monitor can be exempt from the `trial_form` free-turn cap by presenting `X-Embed-Monitor-Token`, matched against a comma-separated allowlist in `DIGICHAT_MONITOR_TOKENS` (`embed-monitor-token.ts`, constant-time, entries under 32 chars ignored). This exists because an hourly answer-integrity check had no sanctioned path past the per-IP cap: it burned the 3-turn budget in its first hour and then returned `402 trial_gate` on every run, which reads as a client-side closed trial rather than our own gate. The compared value is a server-side secret and is deliberately **not** `X-Embed-Token`, which is a Stripe-style publishable key rendered into the embedding page on purpose (REF-619) — a bypass keyed on it would be a public bypass. **Scope:** the free-turn cap only. It does not authenticate the caller; the caller must still resolve a tenant context and pass the rate-limit layers. The `requiredPlanTier` proof check runs earlier and is unaffected. The one check it does skip is the tenant's own `gate.consumeUrl` turn accounting, and only for a caller that presents the monitor header *without* an `X-Embed-Chat-Token` (the consume call is gated on that token, `route.ts`). **Fails open:** when the allowlist is unset the gate behaves exactly as before, so a missing deploy secret never becomes a reason to stop serving visitors. The gate itself remains best-effort anti-abuse, not an authorization boundary.
 - **Anonymous `/embed` requests** (`resolveEmbedChatTenant` in `embed-chat-tenant.ts`) resolve to `{ tenantSlug: "embed", ownerUserSub: "embed:anonymous" }` only when **no** `DIGICHAT_EMBED_TENANTS` are configured and `DIGICHAT_LEGACY_EMBED_ENABLED=1` (or deprecated `DIGICHAT_EMBED_ENABLED=1`, or a valid legacy `X-Embed-Token` matching `DIGICHAT_EMBED_TOKEN`). Registered tenants resolve via `DIGICHAT_EMBED_TENANTS` (their own token, or a first-party host **with a first-party browser-attested origin**). A configured tenant registry turns the legacy flag off and refuses unregistered hosts. Otherwise 503. This path never touches `conversations-repo` — no server-side persistence call exists in this route for any caller (persistence, when it happens, is client-initiated via the separate `/api/conversations` endpoints below, which require a real session).
 
+- **Foundry trial continuity**. For a trial POST, the BFF records the Foundry-created
+  conversation ID before sending it to the client. A follow-up may reuse it only
+  for the same deployment, project, trial agent and visitor. Anonymous visitors
+  use an HttpOnly session cookie. Malformed IDs return 400, and unknown or
+  mismatched IDs return 403. The registry is bounded and process-local. If a
+  restart, replica change or eviction removes the binding, start a new chat
+  with `/new` or `/clear`. Trial turns send an explicit reply-language
+  directive to Foundry, including when the visitor switches back to English.
+
 ### Conversations
 
 **`GET /api/conversations`** — returns `{ serverPersistence: boolean, conversations: [{ id, title, updatedAt }] }`. When no DB is configured, returns `serverPersistence: false` with an empty list.
@@ -2135,6 +2144,17 @@ unreadable config is probed as before.
 `features` (attachments/dictation/reasoning/…), `backend`, `tools.catalog`,
 `mcp.servers` (BFF URLs only), `gate`.
 
+A trial agent's display surface can discover MCP function names and descriptions
+from a credential-free Streamable HTTP server. Set
+`DIGICHAT_FOUNDRY_MCP_METADATA_URLS` to the comma-separated exact HTTPS URLs the
+deployment trusts for metadata; the URL must match the agent definition.
+The five-minute agent-surface cache also covers discovery. A discovery
+failure leaves the agent's declared server and allowlist visible. If Foundry
+lists tools through a managed connection during a turn, the server caches
+the names and descriptions from that listing and refreshes the trial menu.
+The trial shell keeps its conversation ID in memory and discards it with
+the transcript on `/new` or `/clear`.
+
 ### Granular chrome / features / models (additive)
 
 Which assistant-ui registry cards exist upstream and whether they are
@@ -2148,6 +2168,11 @@ part-driven vs chrome-driven is indexed in digiweb
 | `chrome.transcript.userAlign` | `right \| left` | Stock web default `right` |
 | `chrome.skin` | `base \| chatgpt \| claude \| grok \| gemini \| perplexity \| react-ink \| expo-react-native \| base-assistant-ui \| webpage-assistant \| product-page-assistant \| digichat` | The 11 assistant-ui catalog template ids plus first-party `digichat`. Overlay: `DIGICHAT_CHROME_SKIN`. Baked YAML: `/app/config/examples/skins/<id>.yaml`. Catalog / third-party default remains `base`. Unset `skin` on digithings.ai / tenantb hosts (and slugs `digithings`, `digithings-ai`, `tenantb`) defaults to `digichat` so production `DIGICHAT_EMBED_TENANTS` without `skin` still mounts DigichatThread. |
 | `models.default` / `models.available` / `models.allowPicker` / `models.catalog` | strings + bool | BFF allowlists `available` on `POST /api/chat` (`X-Digi-Model`). A `preset:<id>` token resolves to the catalog model before that check. Empty `available` = no restriction. The effective list is the merged deployment list: the tenant's curated list when it has one, else the deployment's (REF-4589). On the embed surface the request's tenant carries that merged list, so the allowlist and the session lock come from one artefact; on the session surface the deployment config decides. `catalog: true` fills `available`, `default`, and `picker` from `config/model-picker-catalog.json` using the newest generation of each family, then the deployment's price cap, presets, and `showFullList`. A Premium group holds models above the standard cap and at or under `premiumCapUsdPerMillion` (catalog default $2.50) — in the picker they stay under their own provider and carry a `premium` flag, with no separate group. Presets and the router skip them. `models.costPerWindow` meters premium picks in USD per rolling window. The trace path records that charge in a `finally` block, including when the visitor disconnects after the answer. digithings.ai sets $0.0125565 per day. A model outside the premium picker group is not metered (known limit). A spent window answers with the Default preset (DeepSeek V4.1 Flash 1017, the house default); the notice names Default, including when `models.default` is a different id. tenantb sets no `costPerWindow` and no token budget (the maintainer, 21 Oct 2026, 22:51 Rome: the invite link is the gate). The #6182 tool-call cap and answer guard stay on tenantb; they are stability guardrails, not token limits. tenantb `models.tenantbPicker` is on for 2.6.6 after the maintainer's sign-off (21 Oct 2026, 19:19 Rome): "Yes, enable the model picker on tenantb for 2.6.6, I sign off on overriding the REF-4488 lock". The flag stays the off switch. Tool and MCP locks (`lockSessionControls`) are unchanged. digithings.ai and the tenantb embed set the catalog policy (default DeepSeek V4.1 Flash 1017 on the CheaperInference API — the maintainer, 23 Oct 2026; Reasoning GLM 5.3 Flash). The dashboard keeps an explicit three-slug list. Foundry backends publish no house catalog. OpenRouter appears only as the Router preset when `OPENROUTER_API_KEY` is set at load, never as `:free` rows. Connecting BYOK replaces `/models` with that provider’s presets (#3829). |
+| `chrome.contactEmail` | email | Contact shown in the Help pane, which lists the active commands when set. |
+| `chrome.favicon` | local `/icons/…` path | Tab icon for the primary deployment. Omit for the house icons. |
+| `chrome.themes` | list of palette-mode IDs | Limits the theme menu and typed theme selections. Omit for the full palette cycle. |
+| `features.artifacts` | bool | Set false to hide the product chat’s artifact command and panel. Omit for the existing product default. |
+| `features.localCompaction` | bool | On by default for digichat-skin deployments whose backend resends the whole thread (`digigraph`, `openai-completions`, `openai-responses`, `anthropic`, `google-vertex`); `false` opts out. `/compact` shows a "Compacting…" step, then a labelled divider. It posts no summary and triggers no reply. Later requests send only the turns after the divider, and the transcript above it stays on screen, dimmed. The cut is session-local, so a reload resends the full history. Foundry (trials included) and the thread-owning protocols hide the command because their history lives server-side. |
 | `features.attachments` | bool | Default **true** (composer attach). Product / tenant / dashboard YAML set false. |
 | `gate.showLanguageSelector` | bool | Reserved; language chrome is not mounted on the stock baseline |
 | `cli.enabled` | bool (default `false`) | Documents / gates the Ink CLI (see below) |

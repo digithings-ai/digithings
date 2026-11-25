@@ -197,6 +197,7 @@ export const AccentSchema = z.object({
  */
 export const BootLoadingSchema = z.enum([
   "banner",
+  "brand",
   "classic",
   "terminal",
   "waking",
@@ -236,6 +237,12 @@ export const ChromeSchema = z
     mode: ChromeModeSchema.default("embed"),
     theme: ThemeSchema.default("light"),
     /**
+     * When true, `chrome.theme` overrides the visitor's OS color scheme on
+     * first load (when no `dt-theme` is stored). Omitted/false follows the OS
+     * even when `chrome.themes` restricts the available picks.
+     */
+    fixedDefaultMode: z.boolean().optional(),
+    /**
      * Named palette. Omitted means the digichat skin palette. A user's
      * `dt-palette` choice still wins in the browser.
      */
@@ -269,6 +276,12 @@ export const ChromeSchema = z
     skin: ThreadSkinInputSchema.default(DEFAULT_THREAD_SKIN),
     launcher: LauncherSchema.optional(),
     title: z.string().optional(),
+    contactEmail: z.string().email().optional(),
+    favicon: z.string().regex(/^\/icons\/[a-z0-9][a-z0-9._-]*\.(?:svg|ico|png)$/i).optional(),
+    themes: z.array(z.string().refine((value) => {
+      const match = /^(.*)-(light|dark)$/.exec(value);
+      return !!match && (match[1] === "default" || isPaletteId(match[1]));
+    }, "unknown theme")).min(1).optional(),
     /**
      * Name shown in the composer toolbar for the running backend. Omitted
      * keeps the house label; an empty string hides the badge (white-label
@@ -394,6 +407,8 @@ export const FeaturesSchema = z.preprocess(
        * `models.allowPicker` in new configs.
        */
       modelPicker: z.boolean().default(false),
+      artifacts: z.boolean().optional(),
+      localCompaction: z.boolean().optional(),
       branchPicker: z.boolean().default(true),
       pageContext: PageContextModeSchema.default("visible"),
       /**

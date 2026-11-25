@@ -182,9 +182,9 @@ function expectedPage(service: string, ids: readonly string[]): string {
  *  so the list is the wrapper's parent, not the button's.
  */
 function toolsPage(): string {
-  const menu = document.querySelector("button[id^='dc-menu-']")?.parentElement?.parentElement;
+  const menu = document.querySelector("[id^='dc-menu-']")?.parentElement?.parentElement;
   if (!menu) return "";
-  return Array.from(menu.querySelectorAll<HTMLElement>("[role='presentation'], button[id^='dc-menu-']"))
+  return Array.from(menu.querySelectorAll<HTMLElement>("[role='presentation'], [id^='dc-menu-']"))
     .map((el) => {
       if (el.getAttribute("role") === "presentation") return `  # ${el.textContent ?? ""}`;
       if (!el.id.startsWith("dc-menu-")) return null;
@@ -243,7 +243,7 @@ describe("Foundry trial /tools", () => {
 
     expect(toolsPage()).toBe(expectedPage(service.id, tools.map((tool) => tool.id)));
     // The service row plus its 42 tools, none of them a control.
-    expect(document.querySelectorAll("button[id^='dc-menu-']")).toHaveLength(43);
+    expect(document.querySelectorAll("[id^='dc-menu-']")).toHaveLength(43);
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
     expect(document.body.textContent ?? "").not.toMatch(/managed by/i);
 

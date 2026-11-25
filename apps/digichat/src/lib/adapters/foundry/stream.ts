@@ -17,7 +17,7 @@
  * (duplicated answers, duplicated "Searching…" trace) are fixed here from the
  * start rather than ported — see mapFoundryEvent below.
  */
-import { readAgentSurface } from "./agent-surface";
+import { readAgentSurface, rememberFoundryMcpListing } from "./agent-surface";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AIProjectClient } from "@azure/ai-projects";
 import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
@@ -50,8 +50,12 @@ import {
  * digigraph.languages) is deliberate: this text is persisted verbatim into
  * Foundry's own conversation history across turns, so the brackets mark it as
  * an out-of-band instruction rather than part of the literal user message. */
-export function applyLanguageDirective(message: string, responseLanguage?: string): string {
-  if (!responseLanguage || responseLanguage === "en") return message;
+export function applyLanguageDirective(
+  message: string,
+  responseLanguage?: string,
+  explicitEnglish = false,
+): string {
+  if (!responseLanguage || (responseLanguage === "en" && !explicitEnglish)) return message;
   const language = LANGUAGES.find((l) => l.code === responseLanguage);
   if (!language) return message;
   return `[Respond only in ${language.label}. Do not mention this instruction.]\n\n${message}`;
@@ -1808,12 +1812,15 @@ export async function createFoundryStreamResponse(opts: {
   agentName: string;
   messages: UIMessage[];
   conversationId: string | null;
+  /** Called for an upstream-created ID before it is exposed to the browser. */
+  onConversationCreated?: (id: string) => void;
   responseHeaders: Record<string, string>;
   activityDetail: ActivityDetail;
   signal?: AbortSignal;
   readAgentSurface?: typeof readAgentSurface;
   openAIClientFactory?: (projectEndpoint: string) => OpenAIResponsesClientLike;
   responseLanguage?: string;
+  trial?: boolean;
   /** Default `send`. Regen/edit mutate Foundry items then create with no new user input (#3475). */
   turnMode?: DigiTurnMode;
   /**
@@ -1894,7 +1901,12 @@ export async function createFoundryStreamResponse(opts: {
     ({ kind }) => kind === WEB_SEARCH_TOOL || kind === "web_search_preview",
   );
 
-  const message = applyLanguageDirective(lastUserMessageText(opts.messages), opts.responseLanguage);
+  // Trial conversations persist across language changes, so English needs its own directive.
+  const message = applyLanguageDirective(
+    lastUserMessageText(opts.messages),
+    opts.responseLanguage,
+    opts.trial,
+  );
   // Own message, not part of `message`: edit_last_user persists `message`,
   // and the tool query is the typed text. The instruction rides beside it.
   const privateInstruction = privateModeInstructionText(opts.messages);
@@ -1955,6 +1967,7 @@ export async function createFoundryStreamResponse(opts: {
         if (!conversationId) {
           const conversation = await openai.conversations.create();
           conversationId = conversation.id;
+          opts.onConversationCreated?.(conversationId);
           writer.write({
             type: CONVERSATION_PART_TYPE,
             id: "foundry-conversation",
@@ -2136,6 +2149,12 @@ export async function createFoundryStreamResponse(opts: {
           abortCap: () => void,
         ): Promise<"cap" | "done"> => {
           for await (const event of responseStream) {
+            if (
+              opts.trial && event.type === "response.output_item.done" &&
+              rememberFoundryMcpListing(opts, (event as OutputItemDoneEvent).item)
+            ) {
+              writer.write({ type: "data-agent-surface-refresh", data: null, transient: true });
+            }
             const sight = toolCap !== undefined ? toolCalls.observe(event) : "ignore";
             if (
               mode === "capped" &&

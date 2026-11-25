@@ -168,16 +168,24 @@ export function useSkinSlashPalette({
       ...prefs,
       newThread: () => {
         prefs.newThread();
-        aui.threads.switchToNewThread();
+        if (!prefs.trialCommands) aui.threads.switchToNewThread();
       },
     };
   }, [prefs, aui]);
   const enableSlash = Boolean(slashPrefs) && Boolean(slashWiring);
   useEffect(() => {
     if (!enableSlash || !slashPrefs?.syncPalette || !slashWiring) return;
-    const next = slashWiring.applyFrame(palettePrev.current, slashWiring.frame(composerText));
+    const frame = slashWiring.frame(composerText);
+    const prev = palettePrev.current;
+    const next = slashWiring.applyFrame(prev, frame);
     palettePrev.current = next.kind;
-    slashPrefs.syncPalette(next);
+    if (slashPrefs.trialCommands && frame.kind === "commands") {
+      slashPrefs.syncPalette({ kind: "commands", menu: "settings", filter: frame.filter ?? "" });
+    } else if (slashPrefs.trialCommands && prev === "commands" && frame.kind === "closed") {
+      slashPrefs.syncPalette({ kind: "closed", menu: "close", filter: "" });
+    } else {
+      slashPrefs.syncPalette(next);
+    }
   }, [composerText, enableSlash, slashPrefs, slashWiring]);
   useEffect(() => {
     if (!slashPrefs?.bindComposerDraft) return;
@@ -220,11 +228,24 @@ export function useSkinSlashPalette({
     slashPrefs.bindThreadExport(copyExport.exportConversation);
   }, [slashPrefs, copyExport]);
 
+  const beginLocalCompaction = prefs?.beginLocalCompaction;
+  const bindLocalCompaction = prefs?.bindLocalCompaction;
+  useEffect(() => {
+    if (!beginLocalCompaction || !bindLocalCompaction) return;
+    return bindLocalCompaction(() => {
+      beginLocalCompaction(() => {
+        const { isRunning, messages } = aui.thread().getState();
+        const last = messages.at(-1);
+        return !isRunning && last?.role === "assistant" ? last.id : undefined;
+      });
+    });
+  }, [aui, beginLocalCompaction, bindLocalCompaction]);
+
   const commands = useMemo(() => {
     if (!enableSlash || !slashPrefs || !slashWiring) return [];
     return slashWiring.buildCommands(slashPrefs).map((c) => {
       if (c.id === "copy") return { ...c, execute: copyExport.copy };
-      if (c.id === "compact") {
+      if (c.id === "compact" && !slashPrefs.beginLocalCompaction) {
         return {
           ...c,
           execute: () => {
@@ -356,7 +377,9 @@ export function useSkinSlashPalette({
         }
         if (action.kind === "run") {
           event.preventDefault();
-          if (action.command.id === "copy") copyExport.copy();
+          if (action.command.id === "copy") {
+            if (!slashPrefs.trialCommands) copyExport.copy();
+          }
           else if (action.command.id === "export") {
             applyExportSlash(action.arg, document, {
               html: () => copyExport.exportConversation("html"),
@@ -382,11 +405,11 @@ export function useSkinSlashPalette({
   return useMemo(
     () => ({
       enabled: enableSlash,
-      slash: enableSlash ? slashTrigger : undefined,
+      slash: enableSlash && !slashPrefs?.trialCommands ? slashTrigger : undefined,
       mention: enableSlash ? mentionTrigger : undefined,
       handleSubmit,
     }),
-    [enableSlash, slashTrigger, mentionTrigger, handleSubmit],
+    [enableSlash, slashPrefs?.trialCommands, slashTrigger, mentionTrigger, handleSubmit],
   );
 }
 

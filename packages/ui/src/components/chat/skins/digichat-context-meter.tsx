@@ -99,12 +99,15 @@ export function DigichatContextMeter({
   model,
   toolCount = 0,
   hideUntilReported = false,
+  latestTurnOnly = false,
 }: {
   model: string;
   /** Connected MCP + catalog tool count, used for the schema estimate. */
   toolCount?: number;
   /** Draw nothing until a turn reports usage, instead of an empty grid. */
   hideUntilReported?: boolean;
+  /** A turn without usage clears the prior turn’s reading. */
+  latestTurnOnly?: boolean;
 }) {
   // Select primitives, never a fresh object: useAuiState compares with
   // Object.is, and a new `{input, userChars}` every render loops forever.
@@ -119,6 +122,7 @@ export function DigichatContextMeter({
       if (typeof custom?.usage?.inputTokens === "number") {
         return custom.usage.inputTokens;
       }
+      if (latestTurnOnly && messages[index]?.role === "assistant") break;
     }
     return undefined;
   });
@@ -138,6 +142,7 @@ export function DigichatContextMeter({
       ) {
         return custom.model;
       }
+      if (latestTurnOnly && messages[index]?.role === "assistant") break;
     }
     return undefined;
   });
