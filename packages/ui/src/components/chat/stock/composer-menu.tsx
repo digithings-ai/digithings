@@ -91,7 +91,6 @@ type ComposerMenuRowProps = Omit<ComponentPropsWithoutRef<"button">, "children" 
   value?: string;
   detail?: string;
   detailId?: string;
-  alwaysShowDetail?: boolean;
   /** Controlled description visibility (e.g. hover/focus-only tool rows). */
   detailVisible?: boolean;
   /** Read-only plain row: renders a non-button menuitem with no expand affordance. */
@@ -107,7 +106,7 @@ type ComposerMenuRowProps = Omit<ComponentPropsWithoutRef<"button">, "children" 
 };
 
 export function ComposerMenuRow({
-  label, value, detail, detailId, alwaysShowDetail, detailVisible, plain, selected, checked, checkbox, exclusive,
+  label, value, detail, detailId, detailVisible, plain, selected, checked, checkbox, exclusive,
   expanded, showToggleMark, monospace, branch, onMouseLeave, ...button
 }: ComposerMenuRowProps) {
   const ref = useRef<HTMLElement>(null);
@@ -115,7 +114,7 @@ export function ComposerMenuRow({
     if (selected) ref.current?.scrollIntoView({ block: "nearest" });
   }, [selected]);
   const showDetail = Boolean(
-    detail && (detailVisible !== undefined ? detailVisible : selected || alwaysShowDetail),
+    detail && (detailVisible !== undefined ? detailVisible : selected),
   );
   const mark = checked && (exclusive || showToggleMark);
   const inner = (
@@ -200,7 +199,7 @@ export function ComposerMenuRow({
         <p
           id={detailId}
           data-slot="palette-detail"
-          className={`text-ink-mute px-2 pb-1 text-xs leading-tight ${alwaysShowDetail || detailVisible !== undefined ? "break-words" : "truncate"}`}
+          className={`text-ink-mute px-2 pb-1 text-xs leading-tight ${detailVisible !== undefined ? "break-words" : "truncate"}`}
         >
           {detail}
         </p>

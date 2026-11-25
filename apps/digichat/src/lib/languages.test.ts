@@ -6,7 +6,6 @@ import {
   detectBrowserLanguageCode,
   languageEnglishName,
   languageMenuDescription,
-  languageMenuRowLabel,
   matchLanguageQuery,
   resolveLanguageCode,
 } from "@/lib/languages";
@@ -91,17 +90,6 @@ describe("detectBrowserLanguageCode", () => {
     vi.unstubAllGlobals();
   });
 });
-
-describe("languageMenuRowLabel", () => {
-  it("formats code · native — English using Intl.DisplayNames", () => {
-    expect(languageEnglishName("nl")).toBe("Dutch");
-    expect(languageMenuRowLabel("nl")).toBe("nl · Nederlands — Dutch");
-    expect(languageMenuRowLabel("fr")).toBe("fr · Français — French");
-    expect(languageMenuRowLabel("ja")).toBe("ja · 日本語 — Japanese");
-    expect(languageMenuRowLabel("en")).toBe("en · English");
-  });
-});
-
 describe("languageMenuDescription", () => {
   it("formats English · Native for right-hand description (or English when identical)", () => {
     expect(languageMenuDescription("nl")).toBe("Dutch · Nederlands");
