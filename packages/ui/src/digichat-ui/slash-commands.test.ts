@@ -387,6 +387,26 @@ describe("palette frame", () => {
     expect(submenuRows(rows, "en").rows.map((row) => row.id)).toEqual(["en"]);
   });
 
+  it("treats a shared alias as a filter and keeps unique exact ids (two-mode themes)", () => {
+    const theme = (palette: string, mode: string) => ({
+      id: `${palette}-${mode}`,
+      token: `${palette} ${mode}`,
+      label: `/${palette}-${mode}`,
+      aliases: [`${palette}-${mode}`, mode, palette],
+    });
+    const rows = [theme("datatap", "light"), theme("datatap", "dark")];
+    // `datatap` names both modes: filter, no preselected exact row.
+    const shared = submenuRows(rows, "datatap");
+    expect(shared.rows.map((row) => row.id)).toEqual(["datatap-light", "datatap-dark"]);
+    expect(shared.cursor).toBe(0);
+    // A unique id still keeps the full list and highlights its own row.
+    expect(submenuRows(rows, "datatap-dark")).toEqual({ rows, cursor: 1 });
+    expect(submenuRows(rows, "datatap dark")).toEqual({ rows, cursor: 1 });
+    // A mode shared by two palettes is also a filter.
+    const many = [...rows, theme("default", "light"), theme("default", "dark")];
+    expect(submenuRows(many, "dark").rows.map((row) => row.id)).toEqual(["datatap-dark", "default-dark"]);
+  });
+
   it("matches model rows anywhere in the name or full id, case-insensitively, with contains", () => {
     const model = (id: string) => {
       const name = id.slice(id.lastIndexOf("/") + 1);

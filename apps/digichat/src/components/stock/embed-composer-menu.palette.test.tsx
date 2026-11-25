@@ -201,6 +201,37 @@ describe("composer palette sync", () => {
     expect(screen.getByRole("menuitemradio", { name: /datatap-dark/i })).toBeTruthy();
   });
 
+  it("filters /theme datatap to both modes without preselecting one, and keeps unique ids exact", () => {
+    const show = (paletteQuery: string) => {
+      const api = prefs({ themes: ["datatap-light", "datatap-dark"], paletteQuery: "" });
+      const tree = (
+        <EmbedChatPrefsProvider value={api}>
+          <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+        </EmbedChatPrefsProvider>
+      );
+      const view = render(tree);
+      api.paletteQuery = paletteQuery;
+      view.rerender(
+        <EmbedChatPrefsProvider value={{ ...api }}>
+          <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+        </EmbedChatPrefsProvider>,
+      );
+      const rows = screen.getAllByRole("menuitemradio");
+      const cursor = rows.filter((row) => row.getAttribute("data-cursor") === "true");
+      view.unmount();
+      return { count: rows.length, cursor: cursor.map((row) => row.textContent ?? "") };
+    };
+    // A shared palette alias filters; both modes stay, the first is only the default cursor.
+    expect(show("datatap").count).toBe(2);
+    // A unique id keeps the full list and highlights exactly its own row.
+    const exact = show("datatap-dark");
+    expect(exact.count).toBe(2);
+    expect(exact.cursor).toHaveLength(1);
+    expect(exact.cursor[0]).toMatch(/datatap-dark/);
+    const light = show("datatap-light");
+    expect(light.cursor[0]).toMatch(/datatap-light/);
+  });
+
   it("flips scroll follow/free from the main palette, naming the state it switches to", async () => {
     const user = userEvent.setup();
     const api = prefs();

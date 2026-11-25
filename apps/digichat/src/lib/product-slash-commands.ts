@@ -260,14 +260,12 @@ export function allowedThemeSteps(themes?: readonly string[]) {
 
 function runRestrictedTheme(raw: string, api: EmbedChatPrefsApi): void {
   const steps = allowedThemeSteps(api.themes);
-  const state = currentThemeState(api);
   const candidates = steps.filter(({ mode, palette }) =>
-    raw === mode || raw === palette || raw === `${palette} ${mode}`,
+    raw === mode || raw === palette || raw === `${palette} ${mode}` || raw === `${palette}-${mode}`,
   );
-  const pick = candidates.find(({ mode, palette }) =>
-    mode === state.resolved && palette === state.palette,
-  ) ?? candidates.find(({ mode }) => mode === state.resolved) ?? candidates[0];
-  if (pick) applyThemePick(api, pick.mode, pick.palette);
+  // Same rule as the picker filter: one match applies, several (a shared
+  // palette or mode) go to the picker instead of silently choosing one.
+  if (candidates.length === 1) applyThemePick(api, candidates[0].mode, candidates[0].palette);
   else api.openTheme?.();
 }
 

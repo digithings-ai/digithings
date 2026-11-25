@@ -625,8 +625,9 @@ export type SubmenuOption = {
 };
 
 /**
- * Filter a pane. An exact option token keeps the full list and highlights
- * that row, so the next arrow still moves. A partial query uses startsWith
+ * Filter a pane. A unique exact option token keeps the full list and
+ * highlights that row, so the next arrow still moves; a token several rows
+ * share filters instead. A partial query uses startsWith
  * on the token, id, label, and aliases. With `contains` (model lists), a
  * case-insensitive substring match is enough, ranked: a name (label or
  * alias) that starts with the query, then any key that starts with it, then
@@ -639,8 +640,14 @@ export function submenuRows<T extends SubmenuOption>(
 ): { rows: readonly T[]; cursor: number } {
   const q = filter.trim().toLowerCase();
   if (!q) return { rows, cursor: -1 };
-  const exact = rows.findIndex((row) => optionKeys(row).includes(q));
-  if (exact >= 0) return { rows, cursor: exact };
+  // An exact key keeps the full list only when exactly one row owns it. A
+  // shared alias (a mode or palette several theme rows carry) is a filter, so
+  // it never preselects one of several matches.
+  const owners = rows.reduce<number[]>((hits, row, index) => {
+    if (optionKeys(row).includes(q)) hits.push(index);
+    return hits;
+  }, []);
+  if (owners.length === 1) return { rows, cursor: owners[0] };
   const keys = (row: T) =>
     [row.token, row.id, row.label ?? "", ...(row.aliases ?? [])].map((value) =>
       value.trim().toLowerCase(),
