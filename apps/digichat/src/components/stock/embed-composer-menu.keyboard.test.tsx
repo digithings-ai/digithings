@@ -329,6 +329,50 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     fireEvent.mouseEnter(densityRow, { clientX: 410, clientY: 555 });
     expect(cursorLabel()).toMatch(/\/density/);
   });
+
+  it("takes over on the first real mouse movement into a row after keyboard nav with no prior mouse coordinates", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    const rows = rowEls();
+    const target = rows.find((row) => /\/density/.test(row.textContent ?? ""))!;
+    expect(target).toBeTruthy();
+    await user.keyboard("{ArrowDown}");
+    const before = cursorLabel();
+    expect(before).not.toMatch(/\/density/);
+
+    // Browsers can fire mouseenter before the first mousemove; entry alone is not movement.
+    fireEvent.mouseEnter(target, { clientX: 300, clientY: 200 });
+    expect(cursorLabel()).toBe(before);
+    // The real movement over the row is what takes the cursor over.
+    fireEvent.mouseMove(target, { clientX: 300, clientY: 200 });
+    expect(cursorLabel()).toMatch(/\/density/);
+  });
+
+  it("does not take over on repeated same-coordinate mouseenter, and not after a click followed by layout change", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    const rows = rowEls();
+    const a = rows.find((row) => /\/density/.test(row.textContent ?? ""))!;
+    const b = rows.find((row) => /\/view/.test(row.textContent ?? ""))!;
+    fireEvent.mouseMove(a, { clientX: 100, clientY: 120 });
+    fireEvent.mouseEnter(a, { clientX: 100, clientY: 120 });
+    expect(cursorLabel()).toMatch(/\/density/);
+    await user.keyboard("{ArrowDown}");
+    const kb = cursorLabel();
+    expect(kb).not.toMatch(/\/density/);
+    // layout shift: same coordinates, twice
+    fireEvent.mouseEnter(b, { clientX: 100, clientY: 120 });
+    fireEvent.mouseEnter(a, { clientX: 100, clientY: 120 });
+    expect(cursorLabel()).toBe(kb);
+
+    // Pointer activation then layout change under the stationary pointer.
+    fireEvent.pointerDown(b, { pointerType: "mouse", clientX: 100, clientY: 120 });
+    fireEvent.mouseEnter(a, { clientX: 100, clientY: 120 });
+    expect(cursorLabel()).toBe(kb);
+    // Real movement afterwards resumes hover selection.
+    fireEvent.mouseMove(a, { clientX: 140, clientY: 150 });
+    expect(cursorLabel()).toMatch(/\/density/);
+  });
 });
 
 describe("command menu closes completely and clears slash text (trial)", () => {

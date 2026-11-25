@@ -1750,8 +1750,15 @@ export function EmbedComposerMenu({
       lastPointerPos.current = { x: event.clientX, y: event.clientY };
       ignoreHover.current = false;
     };
-    const onPointerDownWindow = () => {
+    const onPointerDownWindow = (event: MouseEvent) => {
       lastInputModality.current = "pointer";
+      // Pointer activation (click) may reflow the list under a stationary
+      // pointer; the entry that follows is not user movement. Remember where
+      // the pointer is and require real movement to take the cursor again.
+      if (event.clientX !== 0 || event.clientY !== 0) {
+        lastPointerPos.current = { x: event.clientX, y: event.clientY };
+        ignoreHover.current = true;
+      }
     };
     const onKeyDownModality = () => {
       lastInputModality.current = "keyboard";
@@ -2458,6 +2465,19 @@ export function EmbedComposerMenu({
                       if (hasCoords) {
                         lastPointerPos.current = { x: event.clientX, y: event.clientY };
                       }
+                      if (!api.trialCommands) echoArmed.current = true;
+                      setCursor(index);
+                      if (row.hoverDetail && !isTouchSequence()) setHoveredDetailId(row.id);
+                    }}
+                    onMouseMove={(event) => {
+                      // First real movement over a row while the hover guard is armed
+                      // (keyboard nav / pointer activation). Entry alone is not movement,
+                      // and with no known prior position any movement counts as real.
+                      if (!ignoreHover.current) return;
+                      const prev = lastPointerPos.current;
+                      if (prev && prev.x === event.clientX && prev.y === event.clientY) return;
+                      ignoreHover.current = false;
+                      lastPointerPos.current = { x: event.clientX, y: event.clientY };
                       if (!api.trialCommands) echoArmed.current = true;
                       setCursor(index);
                       if (row.hoverDetail && !isTouchSequence()) setHoveredDetailId(row.id);
