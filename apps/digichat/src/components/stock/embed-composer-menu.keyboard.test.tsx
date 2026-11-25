@@ -282,6 +282,10 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect(setToolbar).toHaveBeenCalledWith(false);
     expect(onClose).not.toHaveBeenCalled();
+    expect(draftValue()).toBe("/toolbar off");
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(draftValue()).toBe("");
   });
 
   it("keeps aria roles on the cursor row: menu, menuitems, one data-cursor row", async () => {
@@ -446,6 +450,10 @@ describe("command menu closes completely and clears slash text (trial)", () => {
     await user.keyboard("{ArrowDown}{Enter}");
     expect(setToolbar).toHaveBeenCalledWith(false);
     expect(onClose).not.toHaveBeenCalled();
+    // The pick writes its value into the draft and the menu stays open on it;
+    // Escape then clears the slash text.
+    expect(draftValue()).toBe("/toolbar off");
+    expect(menuTitle()).toBe("/toolbar");
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(draftValue()).toBe("");
