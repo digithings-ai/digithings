@@ -19,6 +19,14 @@ import {
 } from "@digithings-ai/ui/chat/stock";
 import { resolveModelCatalog } from "@/lib/model-picker-catalog";
 
+// A real mouse hovering a different row is at a different position; user.hover
+// leaves every pointer at (0,0), which reads as "did not move".
+let hoverX = 0;
+async function hover(user: ReturnType<typeof userEvent.setup>, target: Element) {
+  hoverX += 7;
+  await user.pointer({ target, coords: { clientX: hoverX, clientY: hoverX } });
+}
+
 /** Navigated row: marked by data-cursor (the lighter wash); no chevron glyph on any row. */
 function isCursorRow(row: HTMLElement): boolean {
   expect(row.querySelector(".aui-menu-cursor")).toBeNull();
@@ -124,7 +132,7 @@ describe("EmbedComposerMenu exclusive pickers", () => {
 
     // The cursor wash follows hover / arrow keys; the configured value keeps its
     // diamond, so the two marks mean different things.
-    await user.hover(other);
+    await hover(user, other);
     expect(isCursorRow(other)).toBe(true);
     expect(isCursorRow(selected)).toBe(false);
     expect(hasDiamond(selected)).toBe(true);
@@ -132,7 +140,7 @@ describe("EmbedComposerMenu exclusive pickers", () => {
 
     // Navigating back to the checked row restores the cursor wash beside the
     // diamond; the diamond still marks the configured value.
-    await user.hover(selected);
+    await hover(user, selected);
     expect(isCursorRow(selected)).toBe(true);
     expect(hasDiamond(selected)).toBe(true);
 

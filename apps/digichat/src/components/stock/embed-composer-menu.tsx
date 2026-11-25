@@ -362,6 +362,31 @@ const PANE_BACK_TOKEN: Partial<Record<MenuView, string>> = {
   export: "/export",
 };
 
+/** How long compatibility mouse events trail a touch (tap) activation. */
+const TOUCH_COMPAT_MS = 800;
+/** Window after a wheel/scroll in which a first-ever movement report is reflow. */
+const SCROLL_SETTLE_MS = 150;
+
+/**
+ * Records where the pointer is and reports whether it really moved. Entry into
+ * a row, a click, a wheel tick and the compatibility mousemove after them all
+ * carry the old position, so only a changed position is movement. `null` is the
+ * explicit "unknown" state; viewport (0,0) is a real position.
+ */
+function observePointer(
+  pos: { current: { x: number; y: number } | null },
+  settleUntil: { current: number },
+  x: number,
+  y: number,
+): boolean {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+  const prev = pos.current;
+  pos.current = { x, y };
+  if (prev && prev.x === x && prev.y === y) return false;
+  if (!prev && Date.now() < settleUntil.current) return false;
+  return true;
+}
+
 const EFFORTS = ["low", "medium", "high"] as const;
 
 const SEARCH_ENGINES = [
@@ -673,7 +698,11 @@ export function EmbedComposerMenu({
   // `/private` lives in a module store, not in prefs, so the row's on/off
   // value has to subscribe or it stays stale after a toggle.
   const privateOn = useSyncExternalStore(subscribePrivateMode, isPrivateMode, () => false);
-  const rowPointer = useRef("");
+  // Pointer kind of the latest pointer event ("touch" | "mouse" | "pen" | "").
+  // Touch is only trusted for a short window around the activation, so a real
+  // mouse on a hybrid device is never stuck in touch mode.
+  const pointerKind = useRef("");
+  const touchUntil = useRef(0);
   const lastInputModality = useRef<"keyboard" | "pointer">("keyboard");
   // Roving focus: set when a key navigation starts with DOM focus inside the
   // menu so focus follows the cursor row after the render that moves it.
@@ -681,7 +710,10 @@ export function EmbedComposerMenu({
   const pendingRowFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [rowFocusTick, setRowFocusTick] = useState(0);
   const lastPointerPos = useRef<{ x: number; y: number } | null>(null);
-  const ignoreHover = useRef(false);
+  // Pointer-driven scrolling reflows rows under a stationary pointer; a
+  // movement report with no known prior position inside this window is that
+  // reflow, not the user moving the mouse.
+  const scrollSettleUntil = useRef(0);
   const openKey = `${kind}\0${providerSeed ?? ""}\0${mcpSeed ?? ""}`;
   const [appliedOpen, setAppliedOpen] = useState("");
 
@@ -1750,33 +1782,66 @@ export function EmbedComposerMenu({
   }, [api, cursor, shown, view, writesDraft]);
 
   useEffect(() => {
-    const onPointerMove = (event: MouseEvent) => {
-      const prev = lastPointerPos.current;
-      if (prev && prev.x === event.clientX && prev.y === event.clientY) return;
-      lastPointerPos.current = { x: event.clientX, y: event.clientY };
-      ignoreHover.current = false;
+    const observe = (x: number, y: number) =>
+      observePointer(lastPointerPos, scrollSettleUntil, x, y);
+    const touchWindow = () => {
+      pointerKind.current = "touch";
+      touchUntil.current = Date.now() + TOUCH_COMPAT_MS;
     };
-    const onPointerDownWindow = (event: MouseEvent) => {
-      lastInputModality.current = "pointer";
-      // Pointer activation (click) may reflow the list under a stationary
-      // pointer; the entry that follows is not user movement. Remember where
-      // the pointer is and require real movement to take the cursor again.
-      if (event.clientX !== 0 || event.clientY !== 0) {
-        lastPointerPos.current = { x: event.clientX, y: event.clientY };
-        ignoreHover.current = true;
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") touchWindow();
+      else if (event.pointerType) {
+        pointerKind.current = event.pointerType;
+        touchUntil.current = 0;
       }
+      // Position is recorded by mousemove only: pointermove fires first, and
+      // recording here would make the row's mousemove look like a repeat.
+    };
+    const onMouseMove = (event: MouseEvent) => {
+      observe(event.clientX, event.clientY);
+    };
+    const onPointerDownWindow = (event: PointerEvent | MouseEvent) => {
+      lastInputModality.current = "pointer";
+      if ("pointerType" in event && event.pointerType) {
+        if (event.pointerType === "touch") touchWindow();
+        else {
+          pointerKind.current = event.pointerType;
+          touchUntil.current = 0;
+        }
+      }
+      // Activation (click) may reflow the list under a stationary pointer; the
+      // entry that follows is not user movement.
+      observe(event.clientX, event.clientY);
+    };
+    const onPointerUpWindow = (event: PointerEvent) => {
+      if (event.pointerType === "touch") touchWindow();
+    };
+    const onWheel = (event: WheelEvent) => {
+      scrollSettleUntil.current = Date.now() + SCROLL_SETTLE_MS;
+      observe(event.clientX, event.clientY);
+    };
+    const onScroll = () => {
+      scrollSettleUntil.current = Date.now() + SCROLL_SETTLE_MS;
     };
     const onKeyDownModality = () => {
       lastInputModality.current = "keyboard";
     };
-    window.addEventListener("mousemove", onPointerMove, { passive: true });
+    window.addEventListener("mousemove", onMouseMove, { passive: true });
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
     window.addEventListener("pointerdown", onPointerDownWindow, { capture: true, passive: true });
     window.addEventListener("mousedown", onPointerDownWindow, { capture: true, passive: true });
+    window.addEventListener("pointerup", onPointerUpWindow, { capture: true, passive: true });
+    window.addEventListener("wheel", onWheel, { capture: true, passive: true });
+    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("keydown", onKeyDownModality, { capture: true, passive: true });
     return () => {
-      window.removeEventListener("mousemove", onPointerMove);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("pointermove", onPointerMove);
       window.removeEventListener("pointerdown", onPointerDownWindow, true);
       window.removeEventListener("mousedown", onPointerDownWindow, true);
+      window.removeEventListener("pointerup", onPointerUpWindow, true);
+      window.removeEventListener("wheel", onWheel, true);
+      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("keydown", onKeyDownModality, true);
     };
   }, []);
@@ -1784,7 +1849,6 @@ export function EmbedComposerMenu({
   const move = useCallback(
     (delta: number) => {
       if (!shown.length) return;
-      ignoreHover.current = true;
       echoArmed.current = true;
       setCursor((c) => stepSelectable(c, delta, shown));
     },
@@ -1885,7 +1949,6 @@ export function EmbedComposerMenu({
       if (event.key === "ArrowRight") {
         event.preventDefault();
         event.stopPropagation();
-        ignoreHover.current = true;
         armRowFocus();
         runRow(shown[cursor]);
         return;
@@ -1893,7 +1956,6 @@ export function EmbedComposerMenu({
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         event.stopPropagation();
-        ignoreHover.current = true;
         armRowFocus();
         goBack();
         return;
@@ -1901,7 +1963,6 @@ export function EmbedComposerMenu({
       if (event.key === "Home") {
         event.preventDefault();
         event.stopPropagation();
-        ignoreHover.current = true;
         echoArmed.current = true;
         armRowFocus();
         setCursor(selectableIndexes(shown)[0] ?? 0);
@@ -1910,7 +1971,6 @@ export function EmbedComposerMenu({
       if (event.key === "End") {
         event.preventDefault();
         event.stopPropagation();
-        ignoreHover.current = true;
         echoArmed.current = true;
         armRowFocus();
         const selectable = selectableIndexes(shown);
@@ -1921,7 +1981,6 @@ export function EmbedComposerMenu({
         if (event.target instanceof HTMLElement && event.target.closest("[data-composer-menu-back]")) return;
         event.preventDefault();
         event.stopPropagation();
-        ignoreHover.current = true;
         runRow(shown[cursor]);
       }
     },
@@ -2428,12 +2487,19 @@ export function EmbedComposerMenu({
                 if (row.heading) {
                   return <ComposerMenuHeading key={row.id} label={row.label} value={row.value} />;
                 }
+                // Touch-only hardware (no hover-capable pointer at all) behaves as
+                // touch for every event. On a hybrid, the pointer that produced
+                // the current event decides: a mouse is a mouse, and touch is
+                // trusted only for the short window around the tap.
                 const isTouchOnly = () =>
                   typeof window !== "undefined" &&
                   typeof window.matchMedia === "function" &&
                   (window.matchMedia("(hover: none)").matches ||
-                    window.matchMedia("(pointer: coarse)").matches);
-                const isTouchSequence = () => rowPointer.current === "touch" || isTouchOnly();
+                    window.matchMedia("(pointer: coarse)").matches) &&
+                  !window.matchMedia("(any-hover: hover)").matches;
+                const touchActive = () =>
+                  pointerKind.current === "touch" && Date.now() < touchUntil.current;
+                const isTouchSequence = () => touchActive() || isTouchOnly();
                 return (
                   <ComposerMenuRow
                     key={row.id}
@@ -2461,30 +2527,18 @@ export function EmbedComposerMenu({
                     branch={row.branch ? (row.treePrefix ?? "") + treeBranchGlyph(row.branch) : undefined}
                     aria-label={row.ariaLabel}
                     aria-selected={api.trialCommands ? undefined : index === cursor}
-                    onMouseEnter={(event) => {
-                      const hasCoords = event.clientX !== 0 || event.clientY !== 0;
-                      if (ignoreHover.current && hasCoords) {
-                        const prev = lastPointerPos.current;
-                        if (!prev || (prev.x === event.clientX && prev.y === event.clientY)) return;
-                        ignoreHover.current = false;
-                      }
-                      if (hasCoords) {
-                        lastPointerPos.current = { x: event.clientX, y: event.clientY };
-                      }
-                      if (!api.trialCommands) echoArmed.current = true;
-                      setCursor(index);
+                    onMouseEnter={() => {
+                      // Entry is hover disclosure only. The cursor is taken by real
+                      // movement (onMouseMove): a row sliding under a stationary
+                      // pointer (reflow, wheel scroll) fires entry too. Entry does
+                      // not record the position either: a real move reports the
+                      // same coordinates on entry and on the mousemove after it.
                       if (row.hoverDetail && !isTouchSequence()) setHoveredDetailId(row.id);
                     }}
                     onMouseMove={(event) => {
-                      // First real movement over a row while the hover guard is armed
-                      // (keyboard nav / pointer activation). Entry alone is not movement,
-                      // and with no known prior position any movement counts as real.
-                      if (!ignoreHover.current) return;
-                      const prev = lastPointerPos.current;
-                      if (prev && prev.x === event.clientX && prev.y === event.clientY) return;
-                      ignoreHover.current = false;
-                      lastPointerPos.current = { x: event.clientX, y: event.clientY };
-                      if (!api.trialCommands) echoArmed.current = true;
+                      if (!observePointer(lastPointerPos, scrollSettleUntil, event.clientX, event.clientY)) return;
+                      if (touchActive()) return;
+                      if (!api.trialCommands && index !== cursor) echoArmed.current = true;
                       setCursor(index);
                       if (row.hoverDetail && !isTouchSequence()) setHoveredDetailId(row.id);
                     }}
@@ -2505,12 +2559,11 @@ export function EmbedComposerMenu({
                         setFocusedDetailId((cur) => (cur === row.id ? null : cur));
                       }
                     }}
-                    onPointerDown={(event) => {
-                      rowPointer.current = event.pointerType;
+                    onPointerDown={() => {
                       lastInputModality.current = "pointer";
                       if (row.hoverDetail) {
                         setFocusedDetailId(null);
-                        if (event.pointerType === "touch" || isTouchOnly()) {
+                        if (isTouchSequence()) {
                           setHoveredDetailId(null);
                         }
                       }
@@ -2523,7 +2576,7 @@ export function EmbedComposerMenu({
                         return;
                       }
                       // The first tap selects a row and exposes its details.
-                      if (rowPointer.current === "touch" && index !== cursor &&
+                      if (touchActive() && index !== cursor &&
                         !(api.trialCommands && row.expanded !== undefined)) {
                         echoArmed.current = true;
                         setCursor(index);

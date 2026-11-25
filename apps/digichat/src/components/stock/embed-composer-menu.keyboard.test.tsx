@@ -311,9 +311,9 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     expect(densityRow).toBeTruthy();
     expect(scrollIndex).toBeGreaterThan(0);
 
-    // Mouse rests over /view at (400, 550)
-    fireEvent.mouseMove(window, { clientX: 400, clientY: 550 });
+    // Mouse moves onto /view at (400, 550)
     fireEvent.mouseEnter(viewRow, { clientX: 400, clientY: 550 });
+    fireEvent.mouseMove(viewRow, { clientX: 400, clientY: 550 });
     expect(cursorLabel()).toMatch(/\/view/);
 
     // Keyboard arrows move to /scroll and toggle it
@@ -324,13 +324,14 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     await user.keyboard("{ArrowRight}");
     expect(setScroll).toHaveBeenCalledTimes(1);
 
-    // Layout shift slides /density under the stationary pointer at (400, 550)
+    // Layout shift slides /density under the stationary pointer at (400, 550):
+    // entry and the browser's synthetic same-position mousemove are not movement.
     fireEvent.mouseEnter(densityRow, { clientX: 400, clientY: 550 });
+    fireEvent.mouseMove(densityRow, { clientX: 400, clientY: 550 });
     expect(cursorLabel()).toMatch(/\/scroll/);
 
     // Real pointer movement to new coordinates resumes hover selection
-    fireEvent.mouseMove(window, { clientX: 410, clientY: 555 });
-    fireEvent.mouseEnter(densityRow, { clientX: 410, clientY: 555 });
+    fireEvent.mouseMove(densityRow, { clientX: 410, clientY: 555 });
     expect(cursorLabel()).toMatch(/\/density/);
   });
 
@@ -352,6 +353,15 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     expect(cursorLabel()).toMatch(/\/density/);
   });
 
+  it("takes over on a first-ever mouse movement when no position is known", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    const target = rowEls().find((row) => /\/density/.test(row.textContent ?? ""))!;
+    await user.keyboard("{ArrowDown}");
+    fireEvent.mouseMove(target, { clientX: 300, clientY: 200 });
+    expect(cursorLabel()).toMatch(/\/density/);
+  });
+
   it("does not take over on repeated same-coordinate mouseenter, and not after a click followed by layout change", async () => {
     const user = userEvent.setup();
     trialHost("/");
@@ -359,7 +369,6 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     const a = rows.find((row) => /\/density/.test(row.textContent ?? ""))!;
     const b = rows.find((row) => /\/view/.test(row.textContent ?? ""))!;
     fireEvent.mouseMove(a, { clientX: 100, clientY: 120 });
-    fireEvent.mouseEnter(a, { clientX: 100, clientY: 120 });
     expect(cursorLabel()).toMatch(/\/density/);
     await user.keyboard("{ArrowDown}");
     const kb = cursorLabel();
@@ -367,14 +376,59 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     // layout shift: same coordinates, twice
     fireEvent.mouseEnter(b, { clientX: 100, clientY: 120 });
     fireEvent.mouseEnter(a, { clientX: 100, clientY: 120 });
+    fireEvent.mouseMove(a, { clientX: 100, clientY: 120 });
     expect(cursorLabel()).toBe(kb);
 
-    // Pointer activation then layout change under the stationary pointer.
+    // A real click after the mouse owned the cursor, then a reflow under it.
     fireEvent.pointerDown(b, { pointerType: "mouse", clientX: 100, clientY: 120 });
     fireEvent.mouseEnter(a, { clientX: 100, clientY: 120 });
+    fireEvent.mouseMove(a, { clientX: 100, clientY: 120 });
     expect(cursorLabel()).toBe(kb);
     // Real movement afterwards resumes hover selection.
     fireEvent.mouseMove(a, { clientX: 140, clientY: 150 });
+    expect(cursorLabel()).toMatch(/\/density/);
+  });
+
+  it("a wheel scroll under a stationary pointer does not move the cursor; real movement afterwards does", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    const rows = rowEls();
+    const a = rows.find((row) => /\/density/.test(row.textContent ?? ""))!;
+    const b = rows.find((row) => /\/view/.test(row.textContent ?? ""))!;
+    // Mouse owns the cursor on /density, then the keyboard moves it away.
+    fireEvent.mouseMove(a, { clientX: 220, clientY: 260 });
+    await user.keyboard("{ArrowDown}");
+    const kb = cursorLabel();
+    expect(kb).not.toMatch(/\/density/);
+    // Wheel ticks at the resting position scroll /view (and /density) under it.
+    fireEvent.wheel(b, { clientX: 220, clientY: 260, deltaY: 40 });
+    fireEvent.mouseEnter(b, { clientX: 220, clientY: 260 });
+    fireEvent.mouseMove(b, { clientX: 220, clientY: 260 });
+    expect(cursorLabel()).toBe(kb);
+    // A scroll with no wheel (scrollbar / momentum) settles the same way.
+    fireEvent.scroll(b);
+    fireEvent.mouseMove(a, { clientX: 220, clientY: 260 });
+    expect(cursorLabel()).toBe(kb);
+    // Real movement afterwards takes the cursor.
+    fireEvent.mouseMove(a, { clientX: 232, clientY: 270 });
+    expect(cursorLabel()).toMatch(/\/density/);
+  });
+
+  it("treats viewport (0,0) as a real pointer position, not a sentinel", async () => {
+    const user = userEvent.setup();
+    trialHost("/");
+    const rows = rowEls();
+    const a = rows.find((row) => /\/density/.test(row.textContent ?? ""))!;
+    const b = rows.find((row) => /\/view/.test(row.textContent ?? ""))!;
+    // A click at the origin arms the guard like any other position...
+    fireEvent.pointerDown(b, { pointerType: "mouse", clientX: 0, clientY: 0 });
+    await user.keyboard("{ArrowDown}");
+    const kb = cursorLabel();
+    fireEvent.mouseEnter(a, { clientX: 0, clientY: 0 });
+    fireEvent.mouseMove(a, { clientX: 0, clientY: 0 });
+    expect(cursorLabel()).toBe(kb);
+    // ...and moving off it takes over.
+    fireEvent.mouseMove(a, { clientX: 5, clientY: 5 });
     expect(cursorLabel()).toMatch(/\/density/);
   });
 });

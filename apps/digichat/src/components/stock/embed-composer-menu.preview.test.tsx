@@ -16,6 +16,14 @@ import {
   type EmbedChatPrefsApi,
 } from "@digithings-ai/ui/chat/stock";
 
+// A real mouse hovering a different row is at a different position; user.hover
+// leaves every pointer at (0,0), which reads as "did not move".
+let hoverX = 0;
+async function hover(user: ReturnType<typeof userEvent.setup>, target: Element) {
+  hoverX += 7;
+  await user.pointer({ target, coords: { clientX: hoverX, clientY: hoverX } });
+}
+
 /**
  * Live preview in the `/` menu: hovering or arrowing onto a purely visual
  * row (view, density, theme) paints the page with it; leaving or closing
@@ -133,7 +141,7 @@ describe("EmbedComposerMenu live preview", () => {
     const quiet = await screen.findByRole("menuitemradio", { name: /^\/quiet\b/ });
     expect(page()).toMatch(/^balanced\|/);
 
-    await user.hover(quiet);
+    await hover(user, quiet);
     expect(page()).toMatch(/^quiet\|/);
     // The committed value keeps its mark while another row is previewed.
     expect(screen.getByRole("menuitemradio", { name: /^\/balanced\b/ })).toHaveAttribute(
@@ -142,7 +150,7 @@ describe("EmbedComposerMenu live preview", () => {
     );
     expect(quiet).toHaveAttribute("aria-checked", "false");
 
-    await user.hover(screen.getByRole("menuitemradio", { name: /^\/balanced\b/ }));
+    await hover(user, screen.getByRole("menuitemradio", { name: /^\/balanced\b/ }));
     expect(page()).toMatch(/^balanced\|/);
   });
 
@@ -160,7 +168,7 @@ describe("EmbedComposerMenu live preview", () => {
   it("reverts the preview when the menu closes without a pick", async () => {
     const user = userEvent.setup();
     const { rerender } = render(<Host kind="view" />);
-    await user.hover(await screen.findByRole("menuitemradio", { name: /^\/verbose\b/ }));
+    await hover(user, await screen.findByRole("menuitemradio", { name: /^\/verbose\b/ }));
     expect(page()).toMatch(/^verbose\|/);
     rerender(<Host kind="view" open={false} />);
     expect(page()).toMatch(/^balanced\|/);
@@ -171,7 +179,7 @@ describe("EmbedComposerMenu live preview", () => {
     const onClose = vi.fn();
     render(<Host kind="settings" onClose={onClose} />);
     await user.click(await screen.findByRole("menuitem", { name: /\/view/ }));
-    await user.hover(await screen.findByRole("menuitemradio", { name: /^\/quiet\b/ }));
+    await hover(user, await screen.findByRole("menuitemradio", { name: /^\/quiet\b/ }));
     expect(page()).toMatch(/^quiet\|/);
     await user.keyboard("{ArrowLeft}");
     expect(await screen.findByRole("menuitem", { name: /\/view/ })).toBeTruthy();
@@ -215,13 +223,13 @@ describe("EmbedComposerMenu live preview", () => {
     const user = userEvent.setup();
     const previewPrefs = vi.fn();
     const { unmount } = render(<Host kind="models" />);
-    await user.hover(await screen.findByRole("menuitemradio", { name: "beta" }));
+    await hover(user, await screen.findByRole("menuitemradio", { name: "beta" }));
     expect(page()).toMatch(/\|alpha\|/);
     unmount();
 
     render(<Host kind="language" base={{ previewPrefs }} />);
     const rows = await screen.findAllByRole("menuitemradio");
-    await user.hover(rows[2]!);
+    await hover(user, rows[2]!);
     expect(page()).toMatch(/\|en$/);
     expect(previewPrefs.mock.calls.filter(([patch]) => patch !== null)).toEqual([]);
   });
@@ -253,7 +261,7 @@ describe("EmbedComposerMenu live preview", () => {
       </EmbedChatPrefsProvider>,
     );
     await user.click(await screen.findByRole("menuitem", { name: /\/theme/ }));
-    await user.hover(await screen.findByRole("menuitemradio", { name: /\/aura-dark/i }));
+    await hover(user, await screen.findByRole("menuitemradio", { name: /\/aura-dark/i }));
     expect(previewTheme).toHaveBeenLastCalledWith({ preference: "dark", palette: "aura" });
     expect(setTheme).not.toHaveBeenCalled();
     expect(store.size).toBe(0);
@@ -268,7 +276,7 @@ describe("EmbedComposerMenu live preview", () => {
     expect(setTheme).toHaveBeenCalledWith("dark", "aura");
     expect(onClose).not.toHaveBeenCalled();
 
-    await user.hover(screen.getByRole("menuitemradio", { name: /\/aura-light/i }));
+    await hover(user, screen.getByRole("menuitemradio", { name: /\/aura-light/i }));
     expect(previewTheme).toHaveBeenLastCalledWith({ preference: "light", palette: "aura" });
     unmount();
     expect(previewTheme).toHaveBeenLastCalledWith(null);
@@ -298,7 +306,7 @@ describe("EmbedComposerMenu live preview", () => {
       </EmbedChatPrefsProvider>,
     );
     await user.click(await screen.findByRole("menuitem", { name: /\/theme/ }));
-    await user.hover(await screen.findByRole("menuitemradio", { name: /\/aura-light/i }));
+    await hover(user, await screen.findByRole("menuitemradio", { name: /\/aura-light/i }));
     expect(document.documentElement.getAttribute("data-palette")).toBe("aura");
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(store.get("dt-theme")).toBe("dark");

@@ -345,6 +345,92 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
     expect(screen.queryByText("Search indexed files across connectors.")).toBeNull();
   });
 
+  describe("hybrid devices: touch is scoped to the tap, a real mouse still hovers", () => {
+    const DESC_A = "Search indexed files across connectors.";
+    const DESC_B = "List configured backup connections.";
+
+    function mockHybrid() {
+      // Primary input is touch (hover: none, pointer: coarse) but a mouse is attached.
+      vi.spyOn(window, "matchMedia").mockImplementation((query: string) => ({
+        matches: query === "(hover: none)" || query === "(pointer: coarse)" || query === "(any-hover: hover)",
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      }));
+    }
+
+    function renderTools() {
+      render(
+        <EmbedChatPrefsProvider
+          value={prefs({ toolControl: "agent", trialCommands: true, agentSurface: MIXED_SURFACE })}
+        >
+          <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+        </EmbedChatPrefsProvider>,
+      );
+      return {
+        a: screen.getByRole("menuitem", { name: /search_content/ }),
+        b: screen.getByRole("menuitem", { name: /list_connections/ }),
+      };
+    }
+
+    it("a real mouse move over a second described row shows its description after a tap-open / tap-close", () => {
+      mockHybrid();
+      const { a, b } = renderTools();
+      const tap = () => {
+        fireEvent.pointerDown(a, { pointerType: "touch" });
+        fireEvent.pointerUp(a, { pointerType: "touch" });
+        fireEvent.mouseEnter(a);
+        a.focus();
+        fireEvent.click(a);
+      };
+      tap();
+      expect(screen.getByText(DESC_A)).toBeTruthy();
+      tap();
+      expect(screen.queryByText(DESC_A)).toBeNull();
+
+      // The mouse takes over: pointermove reports a mouse, not touch.
+      fireEvent.pointerMove(b, { pointerType: "mouse", clientX: 30, clientY: 40 });
+      fireEvent.mouseEnter(b, { clientX: 30, clientY: 40 });
+      fireEvent.mouseMove(b, { clientX: 30, clientY: 40 });
+      expect(screen.getByText(DESC_B)).toBeTruthy();
+    });
+
+    it("touch suppression ends with its short compatibility window even without another pointer event", () => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      try {
+        mockHybrid();
+        const { a, b } = renderTools();
+        fireEvent.pointerDown(a, { pointerType: "touch" });
+        fireEvent.pointerUp(a, { pointerType: "touch" });
+        // Compatibility mouse events right after the tap are not hover.
+        fireEvent.mouseEnter(b);
+        expect(screen.queryByText(DESC_B)).toBeNull();
+        vi.setSystemTime(Date.now() + 2000);
+        fireEvent.mouseLeave(b);
+        fireEvent.mouseEnter(b);
+        expect(screen.getByText(DESC_B)).toBeTruthy();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it("a mouse click on a coarse-primary hybrid is a mouse click, not a touch toggle", () => {
+      mockHybrid();
+      const { a } = renderTools();
+      fireEvent.mouseEnter(a);
+      expect(screen.getByText(DESC_A)).toBeTruthy();
+      fireEvent.pointerDown(a, { pointerType: "mouse" });
+      fireEvent.click(a);
+      // Touch would have stored a sticky open state; leaving must close it.
+      fireEvent.mouseLeave(a);
+      expect(screen.queryByText(DESC_A)).toBeNull();
+    });
+  });
+
   it("syncs roving DOM focus, cursor, and description on Arrow nav from a focused row, keeps composer focus otherwise, and supports Left/Escape", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
