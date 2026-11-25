@@ -382,8 +382,59 @@ def test_a_newer_row_returned_despite_the_date_filter_is_refused() -> None:
 
 
 @pytest.mark.unit
+def test_a_datetime_addresses_its_calendar_day() -> None:
+    from datetime import datetime, timezone
+
+    seen: list[httpx.Request] = []
+    read_document(
+        CONFIG,
+        document_key="research/technology",
+        at_date=datetime(2026, 4, 21, 23, 30, tzinfo=timezone.utc),
+        client=_client(seen, body=_envelope(_row())),
+    )
+
+    assert seen[0].url.params["date"] == "2026-04-21"
+
+
+@pytest.mark.unit
+def test_an_expectation_alone_is_checked_without_filtering() -> None:
+    # expect_date is a local guard, not an addressed read: the request must not
+    # grow a date= filter the caller never asked for.
+    seen: list[httpx.Request] = []
+    row = read_document(
+        CONFIG,
+        document_key="research/technology",
+        expect_date="2026-04-21",
+        client=_client(seen, body=_envelope(_row(date="2026-04-21"))),
+    )
+
+    assert row["date"] == "2026-04-21"
+    assert "date" not in seen[0].url.params
+
+
+@pytest.mark.unit
+def test_an_undated_read_sends_no_date_filter() -> None:
+    seen: list[httpx.Request] = []
+    read_document(
+        CONFIG,
+        document_key="research/technology",
+        client=_client(seen, body=_envelope(_row())),
+    )
+
+    assert "date" not in seen[0].url.params
+
+
+@pytest.mark.unit
 @pytest.mark.parametrize(
-    "bad", ["2026-4-1", "2026-02-30", "21-04-2026", "  ", "2026-04-21T00:00:00"]
+    "bad",
+    [
+        "2026-4-1",
+        "2026-02-30",
+        "21-04-2026",
+        "  ",
+        "2026-04-21T00:00:00",
+        "2026-04-21T23:00:00-05:00",
+    ],
 )
 def test_a_bad_date_is_rejected_before_any_request(bad: str) -> None:
     seen: list[httpx.Request] = []
@@ -422,3 +473,67 @@ def test_the_ingest_adapter_addresses_the_date_it_names() -> None:
 
     assert row is not None
     assert seen[0].url.params["date"] == "2026-04-21"
+
+
+@pytest.mark.unit
+def test_the_ingest_adapter_drops_the_clock_time() -> None:
+    # A datetime is a date's subtype. Pasting isoformat() onto the query would
+    # send a timestamp that matches no date column, so the row would silently
+    # go missing — the adapter is documented as accepting str | date.
+    from datetime import datetime, timedelta, timezone
+
+    seen: list[httpx.Request] = []
+    row = fetch_research_row_from_app_api(
+        CONFIG,
+        # 23:30 on the 21st at -05:00 is the 22nd in UTC: the day the caller
+        # named is the 21st, and truncating an isoformat string would not say so.
+        datetime(2026, 4, 21, 23, 30, tzinfo=timezone(timedelta(hours=-5))),
+        "research/technology",
+        client=_client(seen, body=_envelope(_row())),
+    )
+
+    assert row is not None
+    assert seen[0].url.params["date"] == "2026-04-21"
+
+
+@pytest.mark.unit
+def test_a_missing_date_is_refused_rather_than_sent() -> None:
+    # None is outside the declared str | date contract, so it is a caller bug:
+    # refusing it beats sending date=None and getting an empty result back.
+    seen: list[httpx.Request] = []
+
+    with pytest.raises(DocumentDateRejected):
+        fetch_research_row_from_app_api(
+            CONFIG,
+            None,  # type: ignore[arg-type]
+            "research/technology",
+            client=_client(seen, body=_envelope(_row())),
+        )
+    assert seen == []
+
+
+@pytest.mark.unit
+def test_the_ingest_adapter_refuses_a_timestamp_string() -> None:
+    # The adapter feeds the read client's date filter. A string cut to ten
+    # characters would address the 21st for a value that is the 22nd in UTC.
+    seen: list[httpx.Request] = []
+
+    with pytest.raises(DocumentDateRejected):
+        fetch_research_row_from_app_api(
+            CONFIG,
+            "2026-04-21T23:00:00-05:00",
+            "research/technology",
+            client=_client(seen, body=_envelope(_row())),
+        )
+    assert seen == []
+
+
+@pytest.mark.unit
+def test_the_ingest_adapter_rejects_a_malformed_date_without_a_request() -> None:
+    seen: list[httpx.Request] = []
+
+    with pytest.raises(DocumentDateRejected):
+        fetch_research_row_from_app_api(
+            CONFIG, "2026-4-1", "research/technology", client=_client(seen, body=_envelope(_row()))
+        )
+    assert seen == []

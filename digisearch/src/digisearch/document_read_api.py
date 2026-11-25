@@ -47,6 +47,7 @@ import logging
 import re
 from dataclasses import dataclass
 from datetime import date as _date
+from datetime import datetime as _datetime
 from typing import Any, Mapping
 from urllib.parse import urlencode
 
@@ -127,9 +128,19 @@ def validate_document_key(document_key: str) -> str:
     return key
 
 
-def _iso_day(value: object, field: str) -> str:
-    """Return ``value`` as ``YYYY-MM-DD``, or raise :class:`DocumentDateRejected`."""
-    text = value.isoformat() if hasattr(value, "isoformat") else str(value)
+def iso_day(value: object, field: str) -> str:
+    """Return ``value`` as ``YYYY-MM-DD``, or raise :class:`DocumentDateRejected`.
+
+    A ``date`` names one day and so does a ``datetime``: the clock time has no
+    bearing on which edition is addressed, so it is dropped rather than pasted
+    onto the front of the string. A timestamp *string* is refused instead of
+    truncated, because ``2026-04-21T23:00:00-05:00`` is the 22nd in UTC and a
+    silent ``[:10]`` would address a day the caller did not name.
+    """
+    if isinstance(value, _datetime):
+        text = value.date().isoformat()
+    else:
+        text = value.isoformat() if hasattr(value, "isoformat") else str(value)
     text = text.strip()
     if not DATE_RE.match(text):
         raise DocumentDateRejected(f"{field} must be an ISO date (YYYY-MM-DD)")
@@ -145,8 +156,8 @@ def read_document(
     *,
     document_key: str,
     include_content: bool = True,
-    at_date: str | None = None,
-    expect_date: str | None = None,
+    at_date: str | _date | None = None,
+    expect_date: str | _date | None = None,
     client: httpx.Client | None = None,
 ) -> Mapping[str, Any]:
     """Read one document row by ``document_key``.
@@ -162,9 +173,12 @@ def read_document(
         which the expected route serves without the ``content`` column at all.
     at_date:
         The edition to address, sent as the route's ``date=YYYY-MM-DD`` filter.
-        A string or a ``date``. Anything that is not an ISO calendar day raises
-        :class:`DocumentDateRejected` before a request is made. Also applied as
-        the returned row's date check.
+        A ``YYYY-MM-DD`` string, a ``date`` or a ``datetime`` — for the last the
+        clock time is dropped, since it names no edition. A timestamp *string*
+        is refused rather than truncated: the first ten characters of
+        ``2026-04-21T23:00:00-05:00`` are the 22nd in UTC. Anything that is not
+        an ISO calendar day raises :class:`DocumentDateRejected` before a
+        request is made. Also applied as the returned row's date check.
     expect_date:
         The ISO date the caller believes the row belongs to. When given, a row
         whose ``date`` differs raises :class:`DocumentDateMismatch`; nothing is
@@ -187,9 +201,9 @@ def read_document(
         "absent" from "refused" from "broken".
     """
     key = validate_document_key(document_key)
-    addressed = None if at_date is None else _iso_day(at_date, "at_date")
+    addressed = None if at_date is None else iso_day(at_date, "at_date")
     if expect_date is not None:
-        expected = _iso_day(expect_date, "expect_date")
+        expected = iso_day(expect_date, "expect_date")
         if addressed is not None and addressed != expected:
             raise DocumentDateRejected(
                 f"at_date {addressed!r} contradicts expect_date {expected!r}"
@@ -266,6 +280,7 @@ __all__ = [
     "DocumentReadError",
     "DocumentReadRejected",
     "DocumentReadUnavailable",
+    "iso_day",
     "read_document",
     "validate_document_key",
 ]

@@ -14,6 +14,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import date as DateType
+from datetime import datetime
 from typing import Any, Mapping, Protocol
 
 import httpx
@@ -28,6 +29,7 @@ from digisearch.document_read_api import (
     DocumentDateMismatch,
     DocumentNotFound,
     DocumentReadConfig,
+    iso_day,
     read_document,
 )
 from digisearch.ingestion.chunkers.base import Chunker
@@ -76,6 +78,23 @@ class IndexedDocument:
     chunks_created: int
     index_name: str
     metadata: dict[str, Any] = field(default_factory=dict)
+
+
+def _iso_day_value(value: str | DateType) -> str:
+    """The calendar day ``value`` names, as ``YYYY-MM-DD``.
+
+    One rule for both row sources, borrowed from the read client, so a caller
+    cannot get a silently truncated day out of one path and a refusal out of
+    the other. A ``datetime`` is an instance of ``date``, so an ``isinstance``
+    test alone lets it through and ``isoformat()`` then turns it into a
+    timestamp, which matches no ``date`` column and would make the row go
+    missing; only the date part is meant, so the clock time is dropped. A
+    timestamp *string* is refused rather than cut to ten characters:
+    ``2026-04-21T23:00:00-05:00`` is the 22nd in UTC.
+    """
+    if isinstance(value, datetime):
+        value = value.date()
+    return iso_day(value, "date")
 
 
 def _ordinal_from_iso_date(value: str | DateType | None) -> int | None:
@@ -291,8 +310,14 @@ def fetch_research_row(
     filter, single-row select. Returns ``None`` when the row is absent so the
     caller can no-op rather than raise (publish failures + late triggers
     should not crash the indexer).
+
+    A ``date`` that is not a calendar day raises
+    :class:`~digisearch.document_read_api.DocumentDateRejected` instead, the
+    same as :func:`fetch_research_row_from_app_api`: an absent row and a
+    malformed argument are different problems, and the two row sources must
+    not disagree about which one they were given.
     """
-    date_str = date.isoformat() if isinstance(date, DateType) else str(date)[:10]
+    date_str = _iso_day_value(date)
     resp = (
         client.table("documents")
         .select(
@@ -321,6 +346,11 @@ def ingest_research_document(
     Returns ``None`` if the row is missing (no chunks indexed). The natural
     way to call this is from a polling worker or directly from research's
     ``publish_phase`` once #57 lands a queue.
+
+    A ``date`` that is not a calendar day raises
+    :class:`~digisearch.document_read_api.DocumentDateRejected` instead: an
+    absent row and a malformed argument are different problems, and this
+    mirrors :func:`ingest_research_document_from_app_api`.
     """
     row = fetch_research_row(client, date, document_key)
     if row is None:
@@ -357,8 +387,13 @@ def fetch_research_row_from_app_api(
     route that ignores the filter (or a projection that lags it) gets ``None``
     and a warning that names both dates, never the wrong day's document indexed
     under this one.
+
+    One exception to the ``None`` contract: a ``date`` that is not a calendar
+    day at all raises :class:`DocumentDateRejected` rather than no-oping. An
+    absent row and a caller's malformed argument are different problems, and
+    swallowing the second hides a bug in the caller.
     """
-    date_str = date.isoformat() if isinstance(date, DateType) else str(date)[:10]
+    date_str = _iso_day_value(date)
     try:
         # Addressed, not merely checked: the route gets date=... so a resumed or
         # historical ingest reads the edition it named instead of the newest one.
@@ -390,7 +425,10 @@ def ingest_research_document_from_app_api(
     """Fetch via the app-api route and index, mirroring :func:`ingest_research_document`.
 
     Chunking, ids and metadata come from :func:`ingest_research_payload`, so the
-    only difference from the Supabase-client path is where the row was read.
+    only difference from the Supabase-client path is where the row was read —
+    including what a bad ``date`` does: it raises
+    :class:`~digisearch.document_read_api.DocumentDateRejected` from either path
+    rather than returning ``None``.
     """
     row = fetch_research_row_from_app_api(config, date, document_key, client=client)
     if row is None:
