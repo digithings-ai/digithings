@@ -7,7 +7,7 @@ describes the contract this client expects of that route rather than shipped
 server code. The payload tests here hold the client to its half; the guarantees
 that only a server can make are named as such and are not tested here.
 
-Expected route: ``GET /documents?key=<document_key>[&include=content]``. It must
+Expected route: ``GET /documents?key=<document_key>[&date=<YYYY-MM-DD>][&before=<YYYY-MM-DD>][&include=content]``. It must
 return the twelve metadata columns, make the body opt-in behind
 ``include=content``, scope every read to the deployment's workspace, and answer
 an unknown key and another workspace's key with one indistinguishable 404. The
@@ -21,8 +21,13 @@ wants. Such a caller passes ``at_date``: the read is addressed with
 ``date=YYYY-MM-DD`` (the route's exact-edition filter) and the returned row is
 still checked against that date, so a route that ignores the filter, or a
 projection that lags it, raises :class:`DocumentDateMismatch` instead of
-indexing the wrong day. There is no "latest strictly before a date" here yet —
-that shape needs ``before=`` upstream (digiquant-stack#139).
+indexing the wrong day. A caller that wants the newest edition *strictly
+earlier* than a day passes ``before``: the read is addressed with
+``before=YYYY-MM-DD`` (the route's ``date=lt.`` filter, so the bound excludes
+the newest row inside the query rather than after one row comes back), and the
+returned row is checked against the bound — a row on or after the cutoff raises
+:class:`DocumentDateMismatch`. The two addressed shapes are mutually exclusive,
+as they are on the route.
 
 Two things this client does not do, because they are the route's job:
 
@@ -92,7 +97,11 @@ class DocumentReadUnavailable(DocumentReadError):
 
 
 class DocumentDateMismatch(DocumentReadError):
-    """The returned row is for a different date than the caller asked for."""
+    """The returned row is for a different date than the caller asked for.
+
+    Covers both addressed shapes: an exact ``at_date`` that the row does not
+    equal, and a ``before`` cutoff that the row does not strictly precede.
+    """
 
 
 class DocumentDateRejected(DocumentReadError):
@@ -151,12 +160,24 @@ def iso_day(value: object, field: str) -> str:
     return text
 
 
+def _is_calendar_day(text: str) -> bool:
+    """True when ``text`` is an ISO day that exists (``2026-02-30`` is not)."""
+    if not DATE_RE.match(text):
+        return False
+    try:
+        _date.fromisoformat(text)
+    except ValueError:
+        return False
+    return True
+
+
 def read_document(
     config: DocumentReadConfig,
     *,
     document_key: str,
     include_content: bool = True,
     at_date: str | _date | None = None,
+    before: str | _date | None = None,
     expect_date: str | _date | None = None,
     client: httpx.Client | None = None,
 ) -> Mapping[str, Any]:
@@ -179,6 +200,16 @@ def read_document(
         ``2026-04-21T23:00:00-05:00`` are the 22nd in UTC. Anything that is not
         an ISO calendar day raises :class:`DocumentDateRejected` before a
         request is made. Also applied as the returned row's date check.
+    before:
+        The cutoff for "the newest edition strictly earlier than this day",
+        sent as the route's ``before=YYYY-MM-DD`` filter (a ``date=lt.``
+        predicate in the query). Same accepted shapes as ``at_date``. Mutually
+        exclusive with ``at_date``: passing both raises
+        :class:`DocumentDateRejected` before a request is made, as the route
+        would answer 400. The returned row must strictly precede the cutoff —
+        an edition on that date, a later one, or a date that cannot be shown
+        to precede it raises :class:`DocumentDateMismatch`, so a filter the
+        server ignored is caught instead of indexed.
     expect_date:
         The ISO date the caller believes the row belongs to. When given, a row
         whose ``date`` differs raises :class:`DocumentDateMismatch`; nothing is
@@ -202,17 +233,27 @@ def read_document(
     """
     key = validate_document_key(document_key)
     addressed = None if at_date is None else iso_day(at_date, "at_date")
+    cutoff = None if before is None else iso_day(before, "before")
+    if addressed is not None and cutoff is not None:
+        # The route answers 400 for this pair; refuse it before the round trip.
+        raise DocumentDateRejected("at_date and before are mutually exclusive")
     if expect_date is not None:
         expected = iso_day(expect_date, "expect_date")
         if addressed is not None and addressed != expected:
             raise DocumentDateRejected(
                 f"at_date {addressed!r} contradicts expect_date {expected!r}"
             )
+        if cutoff is not None and expected >= cutoff:
+            raise DocumentDateRejected(
+                f"expect_date {expected!r} does not precede before {cutoff!r}"
+            )
     else:
         expected = addressed
     params: dict[str, str] = {"key": key}
     if addressed is not None:
         params["date"] = addressed
+    elif cutoff is not None:
+        params["before"] = cutoff
     if include_content:
         params["include"] = "content"
     url = f"{config.base_url.rstrip('/')}/documents?{urlencode(params)}"
@@ -263,6 +304,14 @@ def read_document(
         if actual != expected:
             raise DocumentDateMismatch(
                 f"documents read returned {actual or 'no date'!r} for requested date {expected!r} ({key})"
+            )
+    elif cutoff is not None:
+        # Strictly earlier, and only a real calendar day proves it: a date the
+        # client cannot parse is refused rather than compared as a string.
+        actual = str(row.get("date") or "")[:10]
+        if not _is_calendar_day(actual) or actual >= cutoff:
+            raise DocumentDateMismatch(
+                f"documents read returned {actual or 'no date'!r} for before {cutoff!r} ({key})"
             )
 
     return row
