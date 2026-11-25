@@ -363,6 +363,7 @@ def _with_index_name(resp: SearchResponse, index_name: str) -> SearchResponse:
         if not result.index_names:
             result.index_names = [index_name]
     resp.index_names = [index_name]
+    resp.index_backends = {index_name: resp.backend}
     return resp
 
 
@@ -595,10 +596,16 @@ def query_index(query: Query, index_name: str = "default") -> SearchResponse:
         _leg_is_complete(response, page_size, skip) for response in responses
     ):
         total_count = len(merged)
+    index_backends = {name: response.backend for name, response in zip(names, responses)}
     return _maybe_rerank(
         query,
         SearchResponse(
-            results=page, facets=None, backend="multi", index_names=names, total_count=total_count
+            results=page,
+            facets=None,
+            backend="multi",
+            index_names=names,
+            index_backends=index_backends,
+            total_count=total_count,
         ),
     )
 
@@ -723,6 +730,54 @@ def route_add_chunks(index_name: str, chunks: list[Chunk]) -> str | None:
 def add_chunks(index_name: str, chunks: list[Chunk]) -> None:
     """Add chunks via :func:`route_add_chunks` (Vectorize, Chroma, or stub)."""
     route_add_chunks(index_name, chunks)
+
+
+def _leg_chunk_count(index_name: str, backend: str | None) -> int | None:
+    """Read-only occupancy for one index leg on *backend*, or ``None`` when unobservable."""
+    if backend == BACKEND_STUB:
+        return len(_stub_index.get(index_name, []))
+    if backend == BACKEND_SQLITE:
+        from digisearch.indexes.backends.sqlite_exact import (
+            SQLiteExactBackend,
+            _db_path,
+            sqlite_collection_count,
+        )
+
+        key = (str(_db_path(None)), index_name)
+        cached = _SQLITE_BACKENDS.get(key)
+        if isinstance(cached, SQLiteExactBackend):
+            try:
+                return cached.count()
+            except (OSError, sqlite3.Error) as exc:
+                logger.debug("sqlite cached occupancy check failed for %r: %s", index_name, exc)
+                return None
+        return sqlite_collection_count(index_name)
+    return None
+
+
+def response_indexes_are_empty(response: SearchResponse) -> bool | None:
+    """Confirm whether every queried index leg in *response* has zero stored chunks.
+
+    Returns ``True`` only when occupancy is confirmed to be 0 for every leg
+    using the backend that actually served that leg. Returns ``False`` when any
+    confirmed leg is populated. Returns ``None`` when any leg's occupancy is
+    unobservable (e.g. remote Azure/Vectorize/Chroma), per-leg backend identity
+    is missing, or a read-only occupancy check fails.
+    """
+    if response.index_backends:
+        leg_backends = response.index_backends
+    elif response.index_names and response.backend and response.backend != "multi":
+        leg_backends = {name: response.backend for name in response.index_names}
+    else:
+        return None
+    if not leg_backends:
+        return None
+    counts = [_leg_chunk_count(name, backend) for name, backend in leg_backends.items()]
+    if any(count is not None and count > 0 for count in counts):
+        return False
+    if all(count == 0 for count in counts):
+        return True
+    return None
 
 
 def get_stub_index() -> dict[str, list[Chunk]]:

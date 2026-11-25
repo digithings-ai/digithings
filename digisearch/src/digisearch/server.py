@@ -37,7 +37,7 @@ from digisearch.client import (
     declare_art9_surface,
     require_art9_clear,
 )
-from digisearch.core.models import Query
+from digisearch.core.models import MAX_TOP_K, Query
 from digisearch.indexes.backends.backend_errors import CorpusNotSeededError
 from digisearch.indexes.backends.vectorize import MAX_TOP_K as _VECTORIZE_MAX_TOP_K
 from digisearch.logging import configure_logging
@@ -418,7 +418,7 @@ class QueryRequest(BaseModel):
 
     text: str = Field(..., min_length=1, description="Search query text")
     index_name: str = Field(default="default", description="Index/collection name")
-    top_k: int = Field(default=10, ge=1, le=100)
+    top_k: int = Field(default=10, ge=1, le=MAX_TOP_K)
     mode: str = Field(
         default="hybrid",
         description=(
@@ -551,7 +551,7 @@ class ResearchTurnRequest(BaseModel):
 
     user_message: str = Field(..., min_length=1, description="User question or search intent")
     index_name: str = Field(default="default", description="Index/collection name")
-    top_k: int = Field(default=10, ge=1, le=100)
+    top_k: int = Field(default=10, ge=1, le=MAX_TOP_K)
     mode: str = Field(
         default="hybrid",
         description=(

@@ -17,7 +17,7 @@ from mcp.server.fastmcp.exceptions import ToolError
 from pydantic import ValidationError
 
 from digisearch.client import SURFACE_MCP, require_art9_clear
-from digisearch.core.models import Query
+from digisearch.core.models import MAX_TOP_K, Query
 from digisearch.grokipedia.tools import grokipedia_get_page as _grokipedia_get_page
 from digisearch.grokipedia.tools import grokipedia_search as _grokipedia_search
 from digisearch.logging import configure_logging
@@ -131,11 +131,18 @@ def create_mcp_with_indexes(client: object) -> FastMCP:
     return mcp
 
 
+def _top_k_error(top_k: Any) -> str | None:
+    """Validate ``top_k`` as an integer in ``1..MAX_TOP_K``; return error text or None."""
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1 or top_k > MAX_TOP_K:
+        return f"top_k must be an integer between 1 and {MAX_TOP_K}, got {top_k!r}"
+    return None
+
+
 @mcp.tool()
 def semantic(
     text: str,
     index_name: str | None = None,
-    top_k: int = 10,
+    top_k: Any = 10,
     mode: str = "hybrid",
 ) -> str:
     """Search documents in digisearch. Returns relevant chunks for RAG or agent context.
@@ -145,6 +152,9 @@ def semantic(
     """
     idx = index_name or DIGISEARCH_INDEX or "default"
     _enforce_mcp_index(idx)
+    top_k_err = _top_k_error(top_k)
+    if top_k_err is not None:
+        return f"[digisearch query error: {top_k_err}]"
     q = Query(text=text, top_k=top_k, mode=mode)
     if _digisearch_client is not None:
         try:
@@ -270,7 +280,7 @@ def web_search(
 @mcp.tool()
 def search_strategies(
     query: str,
-    top_k: int = 10,
+    top_k: Any = 10,
     date_from_ymd: int | None = None,
     date_to_ymd: int | None = None,
     doc_type: str | None = None,
@@ -292,6 +302,9 @@ def search_strategies(
     list when nothing matches.
     """
     _enforce_mcp_index(index_name or RESEARCH_INDEX_NAME or "research")
+    top_k_err = _top_k_error(top_k)
+    if top_k_err is not None:
+        return [{"error": top_k_err}]
     return _search_strategies_impl(
         query=query,
         top_k=top_k,
@@ -314,7 +327,7 @@ try:
     def research_turn(
         user_message: str,
         index_name: str | None = None,
-        top_k: int = 10,
+        top_k: Any = 10,
         mode: str = "hybrid",
         workspace_id: str | None = None,
         source: str = "corpus",
@@ -327,6 +340,9 @@ try:
         """
         idx = index_name or DIGISEARCH_INDEX or "default"
         _enforce_mcp_index(idx)
+        top_k_err = _top_k_error(top_k)
+        if top_k_err is not None:
+            return _json.dumps({"service": "digisearch", "error": top_k_err}, indent=2)
         payload = {
             "user_message": user_message,
             "index_name": idx,
@@ -784,6 +800,31 @@ def install_art9_surface_screen(server: Any | None = None) -> int:
         logger.info("art9 screen installed on %d digisearch MCP tools", wrapped)
     return wrapped
 
+
+_TOP_K_TOOL_NAMES = frozenset({"semantic", "search_strategies", "research_turn"})
+
+
+def _align_top_k_tool_schemas(server: Any | None = None) -> None:
+    """Advertise integer 1..MAX_TOP_K bounds on registered MCP tools whose arg is raw ``Any``."""
+    srv = mcp if server is None else server
+    manager = getattr(srv, "_tool_manager", None)
+    if manager is None:
+        return
+    for tool in manager.list_tools():
+        if tool.name not in _TOP_K_TOOL_NAMES:
+            continue
+        props = tool.parameters.get("properties") if isinstance(tool.parameters, dict) else None
+        if isinstance(props, dict) and "top_k" in props:
+            props["top_k"] = {
+                "default": 10,
+                "minimum": 1,
+                "maximum": MAX_TOP_K,
+                "title": "Top K",
+                "type": "integer",
+            }
+
+
+_align_top_k_tool_schemas()
 
 #: Number of MCP tools the import-time screen covers. Asserted non-zero by the tests.
 ART9_SCREENED_TOOLS = install_art9_surface_screen()
