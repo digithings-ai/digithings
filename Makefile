@@ -53,10 +53,9 @@ up-ghcr-digichat: require-env
 down:
 	docker compose down
 
-# macOS arm64 ships no `cuda-bindings` wheel, so `--all-extras` cannot resolve
-# there (it pulls `rerank`/`all`, which reach cuda-bindings). The CUDA extras are
-# not exercised by these test targets, so exclude them on Darwin only; Linux
-# (including CI) keeps every extra.
+# `cuda-bindings` is Linux-only, so `--all-extras` resolves on Darwin. These
+# test targets still do not exercise `rerank` or `all`, so Darwin excludes
+# them. Linux, including CI, keeps every extra.
 UV_ALL_EXTRAS_EXCLUDES :=
 ifeq ($(shell uname -s),Darwin)
 UV_ALL_EXTRAS_EXCLUDES := --no-extra rerank --no-extra all

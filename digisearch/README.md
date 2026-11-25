@@ -12,13 +12,9 @@ From the repository root:
 uv sync --frozen --all-packages --all-extras
 ```
 
-On macOS arm64 that command fails to resolve: `cuda-bindings` ships no wheel there, and the `rerank` and `all` extras reach it. Exclude those two extras, as the `Makefile` does for Darwin (`UV_ALL_EXTRAS_EXCLUDES`):
+That resolves on macOS as well as Linux. The `rerank` extra requires `cuda-bindings` only on Linux, and `cuda-bindings` publishes no macOS wheel. The `Makefile` test targets still pass `--no-extra rerank --no-extra all` on Darwin because those targets do not exercise rerank.
 
-```bash
-uv sync --frozen --all-packages --all-extras --no-extra rerank --no-extra all
-```
-
-Linux keeps every extra. The CLI is then `.venv/bin/digisearch` (or `uv run digisearch`).
+The CLI is then `.venv/bin/digisearch` (or `uv run digisearch`).
 
 ## Quickstart (offline, local SQLite)
 
@@ -87,8 +83,8 @@ The unit tests run offline. Live legs are opt-in through `DIGISEARCH_WEB_SEARCH_
 
 Current behaviour of the CLI:
 
-- There is no `--version` flag and no `health` subcommand; both exit 2. Use `curl` against `/health` on a running server.
-- `query --top-k` is not validated: `0` and negative values are accepted and return no hits.
-- A query with no hits (for example an empty or unknown index, or the substring stub with no match) prints nothing and exits 0. The default SQLite backend has no relevance floor: a populated index always returns the top-K nearest chunks, so an off-topic query still prints low-score hits.
+- `--version` and `-V` print `digisearch <package version>` and exit 0, before subcommand parsing. There is no `health` subcommand; it exits 2. Use `curl` against `/health` on a running server.
+- `query --top-k` accepts `1` through `100` (`MAX_TOP_K`). `0`, a negative value, and any value above `100` exit 2. The default is 10.
+- A query with no hits prints one stderr line, leaves stdout empty, and exits 0. An empty or unknown index says `index is empty or unknown`. A populated index with no match says `No results` and does not use that phrase. The default SQLite backend has no relevance floor: a populated index always returns the top-K nearest chunks, so an off-topic query still prints low-score hits.
 - `index inspect` reads the in-memory stub index, not the configured backend, so it does not list SQLite contents. `index build` is a no-op placeholder that prints guidance.
 - The package metadata still points at `ARCHITECTURE.md` as its readme.
