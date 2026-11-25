@@ -469,7 +469,7 @@ function agentMcpServerRows(
   return agentFunctionRows(
     {
       id: `agent-${view}::${server.label}`,
-      label: slashName(server.label),
+      label: server.label,
       ...(description ? { detail: description, hoverDetail: true } : { plain: true }),
       value:
         view === "mcp"
@@ -492,7 +492,7 @@ export function agentSurfaceToolRows(surface: AgentSurface): MenuRow[] {
     const description = tool.description?.trim() || undefined;
     return {
       id: `agent-tools::${tool.kind}::${i}`,
-      label: slashName(name),
+      label: name,
       value: agentToolLine(tool),
       ...(description ? { detail: description, hoverDetail: true } : { plain: true }),
       token: name,

@@ -167,8 +167,8 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    const wsRow = screen.getByRole("menuitem", { name: /\/web_search_preview/ });
-    expect(wsRow.querySelector("span.flex-1")?.textContent).toBe("/web_search_preview");
+    const wsRow = screen.getByRole("menuitem", { name: /web_search_preview/ });
+    expect(wsRow.querySelector("span.flex-1")?.textContent).toBe("web_search_preview");
   });
 
   it("opens the /scrollbar submenu and selects auto without closing the menu", async () => {
@@ -330,9 +330,9 @@ describe("composer palette sync", () => {
       </EmbedChatPrefsProvider>,
     );
     expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
-    const fileSearch = screen.getByRole("menuitem", { name: /^\/file_search/ });
+    const fileSearch = screen.getByRole("menuitem", { name: "file_search" });
     expect(fileSearch.hasAttribute("aria-checked")).toBe(false);
-    expect(screen.getByRole("menuitem", { name: /^\/records(?: |$)/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
     await user.click(fileSearch);
     expect(api.setExtraTool).not.toHaveBeenCalled();
@@ -344,7 +344,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="mcp" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitem", { name: /^\/records(?: |$)/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
     expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
   });
@@ -385,7 +385,7 @@ describe("composer palette sync", () => {
 
 /** The /tools page as text: one line per row, the branch glyph, label and value. */
 function toolsTree(): string {
-  return Array.from(document.querySelectorAll<HTMLElement>("button[id^='dc-menu-']"))
+  return Array.from(document.querySelectorAll<HTMLElement>("[id^='dc-menu-']"))
     .map((row) => {
       const glyph = row.querySelector("[data-slot='tools-tree-branch']")?.textContent ?? "";
       const label = row.querySelector("span.flex-1")?.textContent ?? "";
