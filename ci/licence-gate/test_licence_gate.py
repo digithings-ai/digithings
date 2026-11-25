@@ -1398,5 +1398,71 @@ class ScopedNameKeyTests(unittest.TestCase):
                 )
 
 
+class ShippedNoticeTests(unittest.TestCase):
+    """shipped_notice_findings: each evidenced closure row must appear verbatim in the shipped NOTICE (#135)."""
+
+    ROW = {
+        "name": "certifi",
+        "version": "2026.10.23",
+        "notice_entry": {
+            "kind": "attribution-license",
+            "artifact_sha256": "a" * 64,
+            "text_sha256": "b" * 64,
+        },
+    }
+    UNEVIDENCED = {"name": "bcrypt", "version": "5.0.0", "notice_entry": None}
+
+    def _contract(self, rows=None, notice_path="digisearch/NOTICE") -> dict:
+        contract = {"closure": [self.ROW] if rows is None else rows}
+        if notice_path is not None:
+            contract["notice_path"] = notice_path
+        return contract
+
+    def _line(self, row=None) -> str:
+        return lg.notice_evidence_line(row or self.ROW)
+
+    def test_pass_when_every_evidenced_line_is_present(self) -> None:
+        notice = f"header\n  {self._line()}  \nfooter\n"
+        self.assertEqual(lg.shipped_notice_findings(self._contract(), notice), [])
+
+    def test_unevidenced_rows_owe_nothing_without_notice_path(self) -> None:
+        contract = self._contract(rows=[self.UNEVIDENCED], notice_path=None)
+        self.assertEqual(lg.shipped_notice_findings(contract, None), [])
+
+    def test_missing_notice_file_is_a_finding(self) -> None:
+        findings = lg.shipped_notice_findings(self._contract(), None)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["reason"], lg.SHIPPED_NOTICE_REASON)
+        self.assertIn("absent at digisearch/NOTICE", findings[0]["detail"])
+
+    def test_missing_evidence_line_is_a_finding(self) -> None:
+        findings = lg.shipped_notice_findings(self._contract(), "header only\n")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["reason"], lg.SHIPPED_NOTICE_REASON)
+        self.assertEqual((findings[0]["name"], findings[0]["version"]), ("certifi", "2026.10.23"))
+
+    def test_drift_in_artifact_digest_is_a_finding(self) -> None:
+        drifted = dict(self.ROW, notice_entry=dict(self.ROW["notice_entry"], artifact_sha256="c" * 64))
+        findings = lg.shipped_notice_findings(self._contract(), f"{self._line(drifted)}\n")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["reason"], lg.SHIPPED_NOTICE_REASON)
+
+    def test_drift_in_version_is_a_finding(self) -> None:
+        drifted = dict(self.ROW, version="2026.10.22")
+        findings = lg.shipped_notice_findings(self._contract(), f"{self._line(drifted)}\n")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["version"], "2026.10.23")
+
+    def test_evidenced_rows_without_notice_path_is_a_finding(self) -> None:
+        findings = lg.shipped_notice_findings(self._contract(notice_path=None), None)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["detail"], "evidenced rows but no notice_path declared")
+
+    def test_absent_text_digest_renders_as_dash(self) -> None:
+        verified = dict(self.ROW, notice_entry={"kind": "verified-absence", "artifact_sha256": "d" * 64})
+        self.assertTrue(self._line(verified).endswith("| text_sha256=-"))
+        self.assertEqual(lg.shipped_notice_findings(self._contract(rows=[verified]), f"{self._line(verified)}\n"), [])
+
+
 if __name__ == "__main__":
     unittest.main()
