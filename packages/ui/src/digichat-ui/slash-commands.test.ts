@@ -399,6 +399,10 @@ describe("palette frame", () => {
     const shared = submenuRows(rows, "datatap");
     expect(shared.rows.map((row) => row.id)).toEqual(["datatap-light", "datatap-dark"]);
     expect(shared.cursor).toBe(0);
+    // The default position is flagged so Enter cannot commit it unasked.
+    expect(shared.ambiguous).toBe(true);
+    expect(submenuRows(rows, "datatap-dark").ambiguous).toBeUndefined();
+    expect(submenuRows(rows, "dat").ambiguous).toBeUndefined();
     // A unique id still keeps the full list and highlights its own row.
     expect(submenuRows(rows, "datatap-dark")).toEqual({ rows, cursor: 1 });
     expect(submenuRows(rows, "datatap dark")).toEqual({ rows, cursor: 1 });

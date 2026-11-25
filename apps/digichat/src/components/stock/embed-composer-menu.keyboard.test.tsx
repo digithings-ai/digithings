@@ -379,6 +379,40 @@ describe("command menu keyboard (trial, draft-driven)", () => {
   });
 });
 
+describe("ambiguous /theme alias needs a deliberate choice", () => {
+  beforeEach(mountHost);
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  const themes = ["datatap-light", "datatap-dark"];
+
+  it("Enter on `/theme datatap` keeps the picker open and picks nothing; arrow then Enter picks", async () => {
+    const user = userEvent.setup();
+    trialHost("/theme datatap", { themes });
+    expect(menuTitle()).toBe("/theme");
+    expect(rowEls()).toHaveLength(2);
+    expect(cursorIndex()).toBe(-1);
+
+    await user.keyboard("{Enter}");
+    expect(menuTitle()).toBe("/theme");
+    expect(draftValue()).toBe("/theme datatap");
+    expect(cursorIndex()).toBe(-1);
+
+    await user.keyboard("{ArrowDown}");
+    expect(cursorIndex()).toBe(0);
+    await user.keyboard("{Enter}");
+    // The arrow echoes the highlighted option into the draft; Enter commits it.
+    expect(draftValue()).toMatch(/^\/theme datatap (light|dark)$/);
+  });
+
+  it("a unique exact id still selects its own row immediately", async () => {
+    trialHost("/theme datatap-dark", { themes });
+    expect(menuTitle()).toBe("/theme");
+    expect(cursorLabel()).toMatch(/datatap-dark/);
+  });
+});
+
 describe("command menu closes completely and clears slash text (trial)", () => {
   beforeEach(mountHost);
   afterEach(() => {

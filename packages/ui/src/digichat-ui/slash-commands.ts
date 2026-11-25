@@ -627,7 +627,8 @@ export type SubmenuOption = {
 /**
  * Filter a pane. A unique exact option token keeps the full list and
  * highlights that row, so the next arrow still moves; a token several rows
- * share filters instead. A partial query uses startsWith
+ * share filters instead (`ambiguous`: the first row is only the default
+ * position, never a choice). A partial query uses startsWith
  * on the token, id, label, and aliases. With `contains` (model lists), a
  * case-insensitive substring match is enough, ranked: a name (label or
  * alias) that starts with the query, then any key that starts with it, then
@@ -637,7 +638,7 @@ export function submenuRows<T extends SubmenuOption>(
   rows: readonly T[],
   filter: string,
   opts: { contains?: boolean } = {},
-): { rows: readonly T[]; cursor: number } {
+): { rows: readonly T[]; cursor: number; ambiguous?: boolean } {
   const q = filter.trim().toLowerCase();
   if (!q) return { rows, cursor: -1 };
   // An exact key keeps the full list only when exactly one row owns it. A
@@ -648,13 +649,16 @@ export function submenuRows<T extends SubmenuOption>(
     return hits;
   }, []);
   if (owners.length === 1) return { rows, cursor: owners[0] };
+  // Several rows own the typed key: the caller must not commit one of them on
+  // Enter until the user chooses (`ambiguous`).
+  const ambiguous = owners.length > 1;
   const keys = (row: T) =>
     [row.token, row.id, row.label ?? "", ...(row.aliases ?? [])].map((value) =>
       value.trim().toLowerCase(),
     );
   if (!opts.contains) {
     const matched = rows.filter((row) => keys(row).some((value) => value.startsWith(q)));
-    return { rows: matched, cursor: matched.length ? 0 : -1 };
+    return { rows: matched, cursor: matched.length ? 0 : -1, ...(ambiguous ? { ambiguous } : {}) };
   }
   const rank = (row: T): number => {
     const names = [row.label ?? "", ...(row.aliases ?? [])].map((value) => value.trim().toLowerCase());
@@ -668,7 +672,7 @@ export function submenuRows<T extends SubmenuOption>(
     .filter((entry) => entry.rank >= 0)
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map((entry) => entry.row);
-  return { rows: matched, cursor: matched.length ? 0 : -1 };
+  return { rows: matched, cursor: matched.length ? 0 : -1, ...(ambiguous ? { ambiguous } : {}) };
 }
 
 function optionKeys(row: SubmenuOption): string[] {

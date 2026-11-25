@@ -1697,6 +1697,10 @@ export function EmbedComposerMenu({
     const from = seededView;
     setSeededView(view);
     let seed = cursorOnCurrentRow(shown);
+    // A filter already typed when the page opens (pasted or typed before the
+    // menu mounted) positions the cursor the same way a later keystroke does.
+    if (selection.ambiguous) seed = -1;
+    else if (selection.cursor >= 0) seed = selection.cursor;
     if (view === "provider" && (from === "provider-key" || from === "provider-model")) {
       // Back from a provider form: land on the provider the user opened, not
       // on the one that happens to be connected (index 0 is HOUSE_BACKEND_ID).
@@ -1712,7 +1716,9 @@ export function EmbedComposerMenu({
   const [appliedFilter, setAppliedFilter] = useState(filterKey);
   if (appliedFilter !== filterKey) {
     setAppliedFilter(filterKey);
-    if (selection.cursor >= 0) setCursor(selection.cursor);
+    // An ambiguous alias highlights nothing: Enter waits for a deliberate choice.
+    if (selection.ambiguous) setCursor(-1);
+    else if (selection.cursor >= 0) setCursor(selection.cursor);
   }
 
   // Form pages own the arrow keys and read-only pages have no rows; neither
