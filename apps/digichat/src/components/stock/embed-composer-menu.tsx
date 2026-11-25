@@ -720,10 +720,11 @@ export function EmbedComposerMenu({
   // Roving focus: set when a key navigation starts with DOM focus inside the
   // menu so focus follows the cursor row after the render that moves it.
   const pendingRowFocus = useRef(false);
-  // Set when the pending request must wait for a pane change: the row that was
-  // under the cursor when it was armed. Focus is not handed out while it is
-  // still mounted, because that is the pane that is about to be torn down.
-  const pendingFocusFromRow = useRef<HTMLElement | null>(null);
+  // Set when the pending request must wait for a pane change: the pane key
+  // (`view` + sub-state) active when it was armed. Focus is not handed out
+  // until the pane actually changes, so an in-place activation can never be
+  // satisfied by a later cursor move on the same pane.
+  const pendingFocusFromPane = useRef<string | null>(null);
   const pendingRowFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [rowFocusTick, setRowFocusTick] = useState(0);
   const lastPointerPos = useRef<{ x: number; y: number } | null>(null);
@@ -1910,6 +1911,32 @@ export function EmbedComposerMenu({
     if (view === "provider-model" && customModel) customModelRef.current?.focus();
   }, [view, customModel]);
 
+  const paneKey = `${view}:${customModel ? "custom" : ""}`;
+
+  const clearPendingRowFocus = useCallback(() => {
+    if (pendingRowFocusTimer.current) {
+      clearTimeout(pendingRowFocusTimer.current);
+      pendingRowFocusTimer.current = null;
+    }
+    pendingRowFocus.current = false;
+    pendingFocusFromPane.current = null;
+  }, []);
+
+  useEffect(() => {
+    const onFocusIn = (event: FocusEvent) => {
+      if (!pendingRowFocus.current) return;
+      const target = event.target;
+      if (target instanceof Node && !menuRootRef.current?.contains(target)) {
+        clearPendingRowFocus();
+      }
+    };
+    document.addEventListener("focusin", onFocusIn, true);
+    return () => {
+      document.removeEventListener("focusin", onFocusIn, true);
+      clearPendingRowFocus();
+    };
+  }, [clearPendingRowFocus]);
+
   /**
    * Ask the next render to put DOM focus on the cursor row. `leavesPane` is for
    * actions that replace the pane (Enter/Right on a branch row, Back, Left):
@@ -1917,21 +1944,24 @@ export function EmbedComposerMenu({
    * so focus must wait for the NEW pane instead of landing on a row of the pane
    * being torn down and then falling to <body> with it.
    */
-  const armRowFocus = useCallback((leavesPane = false) => {
-    const active = typeof document !== "undefined" ? document.activeElement : null;
-    const inMenu = !!active && !!menuRootRef.current?.contains(active);
-    if (pendingRowFocusTimer.current) clearTimeout(pendingRowFocusTimer.current);
-    pendingRowFocus.current = inMenu;
-    pendingFocusFromRow.current = leavesPane
-      ? (menuBodyRef.current?.querySelector<HTMLElement>('[data-cursor="true"]') ?? null)
-      : null;
-    if (!inMenu) return;
-    setRowFocusTick((t) => t + 1);
-    // Never let an unconsumed request steal focus from a later, unrelated render.
-    pendingRowFocusTimer.current = setTimeout(() => {
-      pendingRowFocus.current = false;
-    }, 150);
-  }, []);
+  const armRowFocus = useCallback(
+    (leavesPane = false) => {
+      const active = typeof document !== "undefined" ? document.activeElement : null;
+      const inMenu = !!active && !!menuRootRef.current?.contains(active);
+      clearPendingRowFocus();
+      if (!inMenu) return;
+      pendingRowFocus.current = true;
+      pendingFocusFromPane.current = leavesPane ? paneKey : null;
+      setRowFocusTick((t) => t + 1);
+      // Never let an unconsumed request steal focus from a later, unrelated render.
+      pendingRowFocusTimer.current = setTimeout(() => {
+        pendingRowFocus.current = false;
+        pendingFocusFromPane.current = null;
+        pendingRowFocusTimer.current = null;
+      }, 150);
+    },
+    [clearPendingRowFocus, paneKey],
+  );
 
   // The Back button unmounts with the pane it leaves; keep roving focus alive.
   const goBackKeepingFocus = useCallback(() => {
@@ -1941,9 +1971,14 @@ export function EmbedComposerMenu({
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
+      if (event.key === "Tab") {
+        clearPendingRowFocus();
+        return;
+      }
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopPropagation();
+        clearPendingRowFocus();
         if (view === "mcp-edit" && mcpIdDropdownOpen) {
           closeMcpIdDropdown();
         }
@@ -2013,7 +2048,7 @@ export function EmbedComposerMenu({
         runRow(shown[cursor]);
       }
     },
-    [api.trialCommands, armRowFocus, closeMcpIdDropdown, cursor, dismiss, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
+    [api.trialCommands, armRowFocus, clearPendingRowFocus, closeMcpIdDropdown, cursor, dismiss, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
   );
 
   useEffect(() => {
@@ -2025,14 +2060,13 @@ export function EmbedComposerMenu({
   // focus (outline, accessible description) onto the new cursor row.
   useEffect(() => {
     if (!pendingRowFocus.current) return;
+    const fromPane = pendingFocusFromPane.current;
+    if (fromPane !== null && fromPane === paneKey) return;
     const row = menuBodyRef.current?.querySelector<HTMLElement>('[data-cursor="true"]');
     if (!row) return;
-    const from = pendingFocusFromRow.current;
-    if (from && from.isConnected && from === row) return;
-    pendingFocusFromRow.current = null;
-    pendingRowFocus.current = false;
+    clearPendingRowFocus();
     if (document.activeElement !== row) row.focus({ preventScroll: true });
-  }, [rowFocusTick, cursor, view, shown]);
+  }, [clearPendingRowFocus, rowFocusTick, cursor, paneKey, shown]);
 
   // Keep the arrow-key cursor inside the scroll viewport. Without this the
   // cursor walks past the fold on long pages (language, models) and the menu

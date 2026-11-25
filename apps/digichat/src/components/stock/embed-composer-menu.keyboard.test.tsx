@@ -556,6 +556,40 @@ describe("keyboard focus never falls to document.body when its element unmounts"
     await user.keyboard("{Escape}");
     expect(document.activeElement).toBe(screen.getByLabelText("Message"));
   });
+
+  it("Enter on an in-place /toolbar choice does not steal focus back after Tab-out and mousemove", async () => {
+    const user = userEvent.setup();
+    focusHost("/toolbar ");
+    expect(menuTitle()).toBe("/toolbar");
+
+    const outside = document.createElement("button");
+    outside.type = "button";
+    outside.textContent = "Outside";
+    document.body.appendChild(outside);
+
+    const rows = rowEls();
+    expect(rows.length).toBe(2);
+    const first = rows[0]!;
+    const second = rows[1]!;
+
+    second.focus();
+    expect(document.activeElement).toBe(second);
+    expect(focusInMenu()).toBe(true);
+
+    // Apply in-place choice; pane stays open.
+    await user.keyboard("{Enter}");
+    expect(menuTitle()).toBe("/toolbar");
+
+    // Tab out of the menu onto an outside control.
+    await user.tab();
+    expect(focusInMenu()).toBe(false);
+    expect(document.activeElement).toBe(outside);
+
+    // Moving the mouse across the other option within 150 ms must not pull focus back.
+    fireEvent.mouseMove(first, { clientX: 200, clientY: 220 });
+    expect(focusInMenu()).toBe(false);
+    expect(document.activeElement).toBe(outside);
+  });
 });
 
 describe("command menu closes completely and clears slash text (trial)", () => {
