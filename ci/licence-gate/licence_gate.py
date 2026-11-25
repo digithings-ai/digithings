@@ -1523,6 +1523,59 @@ def run_gate(doc: dict) -> tuple[int, dict]:
         return 2, {"exit": 2, "errors": [{"reason": error.reason, "detail": error.detail}], "findings": []}
 
 
+SHIPPED_NOTICE_REASON = "shipped-notice-evidence-missing"
+
+
+def notice_evidence_line(row: dict) -> str | None:
+    """The NOTICE line that carries a closure row's notice evidence, or None.
+
+    ci/licence-gate/generate_notice.py writes exactly this line for every
+    evidenced row. The gate checks for the same line, so the two cannot drift
+    apart silently: a changed name, version, kind or digest breaks the match.
+    """
+    entry = row.get("notice_entry")
+    if not isinstance(entry, dict):
+        return None
+    text_sha = entry.get("text_sha256") or "-"
+    return (
+        f"{row.get('name')} {row.get('version')} | {entry.get('kind')} | "
+        f"artifact_sha256={entry.get('artifact_sha256')} | text_sha256={text_sha}"
+    )
+
+
+def shipped_notice_findings(contract: dict, notice_text: str | None) -> list[dict]:
+    """Each evidenced closure row of a published image must appear in its shipped NOTICE.
+
+    An image with no evidenced rows owes nothing here, unless it declares a
+    notice_path, which must then exist. An evidenced row with no declared
+    notice_path, a missing NOTICE file, or a missing or drifted line is a finding.
+    """
+    evidenced = []
+    for row in contract.get("closure") or []:
+        if isinstance(row, dict):
+            line = notice_evidence_line(row)
+            if line is not None:
+                evidenced.append((row, line))
+    declared = contract.get("notice_path")
+    if not evidenced and not declared:
+        return []
+    if not declared:
+        return [{"reason": SHIPPED_NOTICE_REASON, "detail": "evidenced rows but no notice_path declared"}]
+    if notice_text is None:
+        return [{"reason": SHIPPED_NOTICE_REASON, "detail": f"shipped NOTICE absent at {declared}"}]
+    shipped = {line.strip() for line in notice_text.splitlines()}
+    return [
+        {
+            "reason": SHIPPED_NOTICE_REASON,
+            "name": row.get("name"),
+            "version": row.get("version"),
+            "detail": "notice evidence line missing or drifted in shipped NOTICE",
+        }
+        for row, line in evidenced
+        if line not in shipped
+    ]
+
+
 def _run_gate(doc: dict) -> tuple[int, dict]:
     if not isinstance(doc, dict):
         raise GateInputError("invalid-input", "gate document is not an object")
@@ -1581,6 +1634,14 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
         # H2: per-row shipped-closure notice gaps are real findings even when
         # the expression contract passed (they also block release acceptance).
         findings.extend({"image": name, **finding} for finding in result.notice_findings)
+        # The shipped NOTICE carries every evidenced closure row (generated block).
+        role = contract.get("role") or ("published-image" if contract.get("release_image") else None)
+        if role == "published-image":
+            shipped = doc.get("shipped_notices") or {}
+            findings.extend(
+                {"image": name, **finding}
+                for finding in shipped_notice_findings(contract, shipped.get(name))
+            )
         # H4: a published image that is not accepted must reach exit 1 even when
         # its expression contract passed (e.g. only its NOTICE evidence failed).
         # excluded/runner-download are deliberately unaccepted, never failures.

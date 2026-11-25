@@ -405,50 +405,70 @@ def pending_replacements(contracts: dict) -> list[dict]:
     return pending
 
 
+def read_shipped_notice(root, notice_path):
+    """Return the shipped NOTICE text, or None when the file is absent."""
+    try:
+        return (root / notice_path).read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+
+
+def load_document(root) -> dict:
+    policy = load_json(HERE / "licence-policy.json")
+    # The committed lists keep licenseListVersion and the ids. The
+    # personal-data scan treats every tracked JSON file as a seed payload.
+    data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
+    lg.set_policy_data(data)
+    assert_policy(policy, data, root)
+    inventory = load_json(HERE / "inventory.json")
+    images = load_json(HERE / "images.json")
+    notices = load_json(HERE / "notices.json")
+    contracts = images.get("contracts")
+    if not isinstance(contracts, dict):
+        raise lg.GateInputError("invalid-input", "images.contracts is not an object")
+    assert_runner_commands(root, contracts)
+    packages = inventory.get("packages")
+    if not isinstance(packages, list):
+        raise lg.GateInputError("inventory-invalid", "inventory.packages is not a list")
+    index = index_inventory(packages)
+    # B1/M5/L3: bind the tier dispositions to the lock's artifact hashes.
+    artifacts = lock_artifact_hashes(root)
+    # Attach the image notices-file evidence per closure row (Chris
+    # 2026-11-18 ruling). The lookup is by normalized name + version; a
+    # row with no entry carries None and keeps its inventory notice
+    # status as the only evidence path.
+    notices_index = lg.index_notices(notices)
+    for contract in contracts.values():
+        if contract.get("role") == "published-image":
+            fill_published(root, contract, index, artifacts)
+            for closure_row in contract.get("closure") or []:
+                if isinstance(closure_row, dict):
+                    closure_row["notice_entry"] = notices_index.get(
+                        (lg.norm(str(closure_row.get("name"))), str(closure_row.get("version")))
+                    )
+    # The shipped NOTICE text per contract that declares notice_path. None
+    # means the file is absent; the gate reports that as a finding.
+    shipped_notices = {
+        name: read_shipped_notice(root, contract["notice_path"])
+        for name, contract in contracts.items()
+        if isinstance(contract, dict) and contract.get("notice_path")
+    }
+    candidate_sha, lock_sha256 = lock_ids(root)
+    return {
+        "candidate_sha": candidate_sha,
+        "lock_sha256": lock_sha256,
+        "inventory": inventory,
+        "notices": notices,
+        "lock_artifacts": artifacts,
+        "images": {"discovered": discover(root), "contracts": contracts},
+        "shipped_notices": shipped_notices,
+    }
+
+
 def main() -> int:
     try:
-        root = repo_root()
-        policy = load_json(HERE / "licence-policy.json")
-        # The committed lists keep licenseListVersion and the ids. The
-        # personal-data scan treats every tracked JSON file as a seed payload.
-        data = lg.load_policy_data(HERE / "spdx-licenses.json", HERE / "spdx-exceptions.json")
-        lg.set_policy_data(data)
-        assert_policy(policy, data, root)
-        inventory = load_json(HERE / "inventory.json")
-        images = load_json(HERE / "images.json")
-        notices = load_json(HERE / "notices.json")
-        contracts = images.get("contracts")
-        if not isinstance(contracts, dict):
-            raise lg.GateInputError("invalid-input", "images.contracts is not an object")
-        assert_runner_commands(root, contracts)
-        packages = inventory.get("packages")
-        if not isinstance(packages, list):
-            raise lg.GateInputError("inventory-invalid", "inventory.packages is not a list")
-        index = index_inventory(packages)
-        # B1/M5/L3: bind the tier dispositions to the lock's artifact hashes.
-        artifacts = lock_artifact_hashes(root)
-        # Attach the image notices-file evidence per closure row (Chris
-        # 2026-11-18 ruling). The lookup is by normalized name + version; a
-        # row with no entry carries None and keeps its inventory notice
-        # status as the only evidence path.
-        notices_index = lg.index_notices(notices)
-        for contract in contracts.values():
-            if contract.get("role") == "published-image":
-                fill_published(root, contract, index, artifacts)
-                for closure_row in contract.get("closure") or []:
-                    if isinstance(closure_row, dict):
-                        closure_row["notice_entry"] = notices_index.get(
-                            (lg.norm(str(closure_row.get("name"))), str(closure_row.get("version")))
-                        )
-        candidate_sha, lock_sha256 = lock_ids(root)
-        document = {
-            "candidate_sha": candidate_sha,
-            "lock_sha256": lock_sha256,
-            "inventory": inventory,
-            "notices": notices,
-            "lock_artifacts": artifacts,
-            "images": {"discovered": discover(root), "contracts": contracts},
-        }
+        document = load_document(repo_root())
+        contracts = document["images"]["contracts"]
     except lg.GateInputError as error:
         return cannot(error.reason, error.detail)
     code, report = lg.run_gate(document)

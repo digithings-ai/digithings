@@ -352,5 +352,22 @@ class PublishedExtraTests(unittest.TestCase):
         self.assertIn("cuda-bindings", {entry["name"] for entry in notices["entries"]})
 
 
+class ShippedDigisearchNoticeTests(unittest.TestCase):
+    """The real digisearch/NOTICE carries every evidenced closure row line (#135)."""
+
+    def test_live_notice_carries_every_evidenced_closure_row(self) -> None:
+        document = rlg.load_document(repo_root())
+        contract = document["images"]["contracts"]["digisearch"]
+        self.assertEqual(contract["notice_path"], "digisearch/NOTICE")
+        shipped = document["shipped_notices"]["digisearch"]
+        self.assertIsNotNone(shipped)
+        self.assertEqual(lg.shipped_notice_findings(contract, shipped), [])
+        lines = [lg.notice_evidence_line(row) for row in contract["closure"]]
+        evidenced = [line for line in lines if line is not None]
+        self.assertGreater(len(evidenced), 0)
+        shipped_lines = {line.strip() for line in shipped.splitlines()}
+        self.assertTrue(set(evidenced) <= shipped_lines)
+
+
 if __name__ == "__main__":
     unittest.main()

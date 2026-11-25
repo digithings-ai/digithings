@@ -274,6 +274,27 @@ record is a structured input error, never a silent edit.
   **evidence** requires every disposition's necessity record to be a committed
   file under `ci/licence-gate/evidence/` — a scratch or deleted path is an
   input error.
+- **NOTICE generation and shipping (#135), with caveat.**
+  `ci/licence-gate/generate_notice.py` (stdlib; `--check` exits 1 on drift)
+  writes the Python-package section of `digisearch/NOTICE` between the BEGIN and
+  END marker lines, from the same closure the gate evaluates. The hand-written
+  base-image section above BEGIN is never read for content or rewritten. The
+  Dockerfile copies that one file into the image.
+  - *Shape decision (Chris):* extend `digisearch/NOTICE` with the generated
+    block rather than shipping a separate file.
+  - *Platform scope (Chris):* linux. Uv has no `--python-platform` flag on the
+    pinned versions (0.10.2, 0.12.24), so the scope is a marker filter:
+    `RELEASE_TARGET` (sys_platform linux, posix, cpython, python 3.12) drops only
+    rows whose markers are provably false on that target. Unparseable or
+    undeclared markers keep the row (fail closed).
+  - *Binding:* each evidenced row needs its exact line (name, version, kind,
+    `artifact_sha256`, `text_sha256` or `-`). Otherwise the gate fails
+    `shipped-notice-evidence-missing`. The obligation covers published images
+    that declare `notice_path` or have evidenced rows.
+  - *Caveat, not done:* `notices.json` holds digests and kinds, not verbatim
+    licence or copyright text, so the shipped NOTICE binds each row by digest
+    only. The text itself still has to be reproduced from upstream and
+    checked by counsel. Until then this item is not fully complete.
 
 An interim acceptance that still ships is listed under `pending_replacements` in
 the gate report. A replacement (pdfplumber→pypdf, and any future one) is its own
@@ -281,8 +302,9 @@ change with tests and an independent review.
 
 **Server-side coverage gaps, deliberately stated:** the gate covers the
 digisearch Python image only. digichat and the other npm surfaces are not
-covered (§0), and the gate verifies notice *evidence*, not a shipped NOTICE
-file.
+covered (§0). For the digisearch image the gate also checks that the shipped
+NOTICE carries each evidenced row's line (see the NOTICE bullet above). It does
+not check verbatim licence text, which the repo does not hold.
 
 **Deferred — deferred, not waived.** Each item gates release:
 
@@ -292,7 +314,7 @@ file.
 | npm closure scan for digichat (standalone `node_modules` + client bundle) | deferred; blocks digichat shipping |
 | §1a pins: base-image digest pin, pip pin or drop, curl version record; pip/uv and vendored-bundle inventory rows | required, not yet applied |
 | Counsel questions: LGPL binary source route (pointer vs mirror); container aggregation and the OS-layer source route; share-alike shipped-data scope; NVIDIA optional-extra declaration | open; answers gate release, not the gate code |
-| NOTICE file generation and shipping: generate the release NOTICE from `notices.json` and copy it into the published digisearch image | deferred; blocks release |
+| NOTICE generation and shipping for digisearch (generated Python section, gate check, linux scope) | done with caveat (§6 NOTICE bullet, #135); verbatim licence text still missing from the repo, so not fully complete |
 | GPU-chain inventory rows, the install-docs NVIDIA note (§5), and the check that no published wheel/sdist of ours vendors NVIDIA files | pending; `inventory.json` and `uv.lock` are untouched by it |
 | Runtime-fetched-assets list (§4) | pending |
 

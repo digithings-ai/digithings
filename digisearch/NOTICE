@@ -55,3 +55,110 @@ customers. It covers the OS layer of the base image; Python itself is
 PSF-licensed, and the digisearch application code is licensed separately.
 
 Refs: digithings #243, #135, #149.
+
+=== BEGIN GENERATED PYTHON PACKAGE NOTICES (ci/licence-gate/generate_notice.py) ===
+Python packages in this image (generated from ci/licence-gate/notices.json; do not edit).
+Scope: the closure of `uv export --frozen --package digisearch` with the image's declared extras, for sys_platform=linux, python 3.12.
+Rows: 97. With NOTICE evidence: 22. Without: 75.
+
+Evidence lines (the licence gate requires each one verbatim):
+bcrypt 5.0.0 | verified-absence | artifact_sha256=9fffdb387abe6aa775af36ef16f55e318dcda4194ddbf82007a6f21da29de8f5 | text_sha256=-
+certifi 2026.10.23 | attribution-license | artifact_sha256=e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1 | text_sha256=71e58126155aad1d2fe47a32cf6457bd64c92b1f786b70330f866d251c67ecc4
+chonkie-core 0.10.2 | attribution-license | artifact_sha256=51dbf2163dac5ad695dde3f92155c6febb9332b5fb5a174ac80ae9fc8f8ccde9 | text_sha256=390180b2d5fc74c433f6825744b4e7a4443a6eb816012bf2d1bd8b56e9bf9d20
+coverage 7.15.2 | verified-absence | artifact_sha256=eb6bcae8d1a9d305351ecb108232441d11c5cfe9de840a04388ba5d2db8d735c | text_sha256=-
+cryptography 49.0.0 | verified-absence | artifact_sha256=026ac7423e6fa66872d3bf889be5974507da3944f866f704fa200eadacd00001 | text_sha256=-
+flatbuffers 25.12.19 | verified-absence | artifact_sha256=7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4 | text_sha256=-
+hf-xet 1.5.2 | verified-absence | artifact_sha256=d6f9c58549407b84b9a5383afd68db0acc42345326a3159990b36a5ca8a20e4e | text_sha256=-
+huggingface-hub 1.25.1 | verified-absence | artifact_sha256=004d4e70350517e24c68a7dbb7dc5e40b2b6aefef8f94bf7a85f6f9835102ea5 | text_sha256=-
+model2vec 0.9.0 | attribution-license | artifact_sha256=8bcf3258d5668678739c13226a562d39eeaeb8fcac9b142bc4aceef8800d5b9d | text_sha256=abe2f118d2bd3a788b5db60afd635b195c717066c8d41d49eb635215e9530ed4
+packaging 26.2 | verified-absence | artifact_sha256=5fc45236b9446107ff2415ce77c807cee2862cb6fac22b8a73826d0693b0980e | text_sha256=-
+primp 2.0.1 | attribution-license | artifact_sha256=9a7be373adfded677a9092ae2743873d5c8a9573148d617a189d26715f7d8ea5 | text_sha256=85a0f7cdc14caa614ddd852fd3a796f5a977a7ed4315c502c89c50f1aefd5a81
+prometheus-client 0.26.0 | notice-file | artifact_sha256=fa93d06737aa02bacd05794768508bb97d2fbee28cb3bca04eaae92f0ca953d6 | text_sha256=4efa1874aeaa60f365f5797e617f1ff933e15e508eaf751e9848ed4413d7a7ae
+psycopg 3.3.4 | attribution-license | artifact_sha256=b6bbc25ccf05c8fad3b061d9db2ef0909a555171b84b07f29458a447253d679a | text_sha256=e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118
+psycopg-binary 3.3.4 | attribution-license | artifact_sha256=e7510c37550f91a187e3660a8cc50d4b760f8c3b8b2f89ebc5698cd2c7f2c85d | text_sha256=e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118
+python-multipart 0.0.32 | verified-absence | artifact_sha256=ff6d3f776f16878c894e52e107296ffc890e913c611b1a4ec6c44e2821fe2e23 | text_sha256=-
+readability-lxml 0.8.4.1 | verified-absence | artifact_sha256=874c0cea22c3bf2b78c7f8df831bfaad3c0a89b7301d45a188db581652b4b465 | text_sha256=-
+requests 2.34.2 | notice-file | artifact_sha256=2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0 | text_sha256=f5110972dedad2b4e9d314518daf3b7d72d6e02e499acd802181de6f74571dcc
+safetensors 0.8.0 | verified-absence | artifact_sha256=f7838e5135a406ad3e02efdcb8cf2e5397d368b0154537c4fec682dbc544d452 | text_sha256=-
+tenacity 9.1.4 | verified-absence | artifact_sha256=6095a360c919085f28c6527de529e76a06ad89b23659fa881ae0649b867a9d55 | text_sha256=-
+tokenizers 0.23.1 | verified-absence | artifact_sha256=93120a930b919416da7cd10a2f606ac9919cc69cacae7980fa2140e277660948 | text_sha256=-
+tokie 0.1.4 | attribution-license | artifact_sha256=6eecd300fa19704fb3022aaedf8c1eafa9d9825c87ee13d2203e383bab4e764f | text_sha256=b75cec5088c12e47e0cd075f9db7182caa5019605af4239b1476abde7beb16fc
+tqdm 4.70.0 | attribution-license | artifact_sha256=7f585706bfddbdebf89daac705b2dfcc16890130727d3197ca62c732b4310953 | text_sha256=d7f6b933cefd79be5941e417de7e2f2e2c665122c8b708a9993534aecdd579cf
+
+Rows without NOTICE evidence (no line is required for these):
+annotated-doc 0.0.5
+annotated-types 0.8.0
+anyio 4.14.2
+attrs 26.1.0
+azure-core 1.41.0
+azure-search-documents 12.0.0
+beautifulsoup4 4.15.0
+cffi 2.1.0
+chardet 7.4.3
+charset-normalizer 3.4.9
+chonkie 1.7.0
+click 8.4.2
+cssselect 1.5.0
+ddgs 9.16.0
+fastapi 0.141.1
+filelock 3.32.2
+fsspec 2026.2.0
+greenlet 3.5.4
+h11 0.16.0
+httpcore 1.0.9
+httptools 0.8.0
+httpx 0.28.1
+httpx-sse 0.4.3
+idna 3.18
+iniconfig 2.3.0
+isodate 0.7.2
+jinja2 3.1.6
+joblib 1.5.3
+jsonschema 4.26.0
+jsonschema-specifications 2025.9.1
+lxml 6.1.1
+lxml-html-clean 0.4.5
+markdown-it-py 4.2.0
+markdownify 1.2.3
+markupsafe 3.0.3
+mcp 1.29.0
+mdurl 0.1.2
+numpy 2.5.1
+onnxruntime 1.28.0
+pluggy 1.6.0
+polars 1.44.2
+polars-runtime-32 1.44.2
+protobuf 7.35.1
+pycparser 3.0
+pydantic 2.13.4
+pydantic-core 2.46.4
+pydantic-settings 2.14.2
+pygments 2.20.0
+pyjwt 2.15.1
+pypdf 7.1.1
+pytest 9.1.1
+pytest-cov 7.1.0
+python-docx 1.2.0
+python-dotenv 1.2.2
+python-json-logger 4.1.0
+pyyaml 6.0.3
+redis 8.0.1
+referencing 0.37.0
+rich 15.0.0
+rpds-py 2026.6.3
+ruff 0.16.0
+shellingham 1.5.4
+six 1.17.0
+soupsieve 2.9.1
+sqlalchemy 2.0.51
+sse-starlette 3.4.6
+starlette 1.3.1
+typer 0.27.0
+typing-extensions 4.16.0
+typing-inspection 0.4.2
+urllib3 2.7.0
+uvicorn 0.52.0
+uvloop 0.22.1
+watchfiles 1.2.0
+websockets 15.0.1
+=== END GENERATED PYTHON PACKAGE NOTICES ===

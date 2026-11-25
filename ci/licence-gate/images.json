@@ -8,6 +8,7 @@
       "package": "digisearch",
       "extras": ["server", "ingestion", "azure", "minilm", "web-search"],
       "export_args": ["--no-hashes", "--no-emit-project"],
+      "notice_path": "digisearch/NOTICE",
       "selects_web_search": true,
       "selects_rerank": false,
       "selects_all": false
