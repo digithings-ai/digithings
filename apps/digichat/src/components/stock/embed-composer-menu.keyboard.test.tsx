@@ -467,6 +467,73 @@ describe("ambiguous /theme alias needs a deliberate choice", () => {
   });
 });
 
+describe("keyboard focus never falls to document.body when its element unmounts", () => {
+  beforeEach(mountHost);
+  afterEach(() => {
+    document.body.replaceChildren();
+  });
+
+  // Production: the composer input and the portalled menu share .aui-composer-root.
+  function focusHost(draft: string) {
+    const onClose = vi.fn();
+    const container = document.querySelector<HTMLElement>(".aui-composer-root")!;
+    render(<Host trial initialDraft={draft} spies={{ onClose }} />, { container });
+    return { onClose };
+  }
+
+  const menuEl = () => document.querySelector<HTMLElement>("[data-embed-composer-menu]");
+  const focusInMenu = () => {
+    const active = document.activeElement;
+    return !!active && !!menuEl()?.contains(active);
+  };
+
+  it("Enter on a branch row after Tab leaves focus inside the new pane", async () => {
+    const user = userEvent.setup();
+    focusHost("/");
+    screen.getByLabelText("Message").focus();
+    await user.tab();
+    expect(focusInMenu()).toBe(true);
+    expect(menuTitle()).toBe("Settings");
+    await user.keyboard("{Enter}");
+    // The root row unmounted when the pane changed; focus must follow it.
+    expect(menuTitle()).not.toBe("Settings");
+    expect(document.activeElement).not.toBe(document.body);
+    expect(focusInMenu()).toBe(true);
+  });
+
+  it("Enter on Back (via its click) leaves focus in the parent pane", async () => {
+    const user = userEvent.setup();
+    focusHost("/language ");
+    expect(menuTitle()).not.toBe("Settings");
+    const back = document.querySelector<HTMLElement>("[data-composer-menu-back]");
+    expect(back).toBeTruthy();
+    back!.focus();
+    await user.keyboard("{Enter}");
+    expect(menuTitle()).toBe("Settings");
+    expect(document.activeElement).not.toBe(document.body);
+    expect(focusInMenu()).toBe(true);
+  });
+
+  it("Escape with focus inside the menu returns focus to the composer", async () => {
+    const user = userEvent.setup();
+    const { onClose } = focusHost("/");
+    screen.getByLabelText("Message").focus();
+    await user.tab();
+    expect(focusInMenu()).toBe(true);
+    await user.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalled();
+    expect(document.activeElement).toBe(screen.getByLabelText("Message"));
+  });
+
+  it("Escape with focus in the composer leaves focus there", async () => {
+    const user = userEvent.setup();
+    focusHost("/");
+    screen.getByLabelText("Message").focus();
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(screen.getByLabelText("Message"));
+  });
+});
+
 describe("command menu closes completely and clears slash text (trial)", () => {
   beforeEach(mountHost);
   afterEach(() => {

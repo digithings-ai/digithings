@@ -387,6 +387,22 @@ function observePointer(
   return true;
 }
 
+/** Focus the composer text input that owns this menu, if one can be found. */
+function focusComposerInput(menuRoot: HTMLElement | null): void {
+  if (!menuRoot) return;
+  const scopes = [menuRoot.parentElement, menuRoot.closest("[data-thread-skin]")];
+  for (const scope of scopes) {
+    if (!scope) continue;
+    const input = Array.from(
+      scope.querySelectorAll<HTMLElement>('textarea, input:not([type="hidden"]), [contenteditable="true"]'),
+    ).find((el) => !menuRoot.contains(el));
+    if (input) {
+      input.focus({ preventScroll: true });
+      return;
+    }
+  }
+}
+
 const EFFORTS = ["low", "medium", "high"] as const;
 
 const SEARCH_ENGINES = [
@@ -707,6 +723,10 @@ export function EmbedComposerMenu({
   // Roving focus: set when a key navigation starts with DOM focus inside the
   // menu so focus follows the cursor row after the render that moves it.
   const pendingRowFocus = useRef(false);
+  // Set when the pending request must wait for a pane change: the row that was
+  // under the cursor when it was armed. Focus is not handed out while it is
+  // still mounted, because that is the pane that is about to be torn down.
+  const pendingFocusFromRow = useRef<HTMLElement | null>(null);
   const pendingRowFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [rowFocusTick, setRowFocusTick] = useState(0);
   const lastPointerPos = useRef<{ x: number; y: number } | null>(null);
@@ -1904,11 +1924,21 @@ export function EmbedComposerMenu({
     if (view === "provider-model" && customModel) customModelRef.current?.focus();
   }, [view, customModel]);
 
-  const armRowFocus = useCallback(() => {
+  /**
+   * Ask the next render to put DOM focus on the cursor row. `leavesPane` is for
+   * actions that replace the pane (Enter/Right on a branch row, Back, Left):
+   * the pane changes a render later (the draft round-trips through the host),
+   * so focus must wait for the NEW pane instead of landing on a row of the pane
+   * being torn down and then falling to <body> with it.
+   */
+  const armRowFocus = useCallback((leavesPane = false) => {
     const active = typeof document !== "undefined" ? document.activeElement : null;
     const inMenu = !!active && !!menuRootRef.current?.contains(active);
     if (pendingRowFocusTimer.current) clearTimeout(pendingRowFocusTimer.current);
     pendingRowFocus.current = inMenu;
+    pendingFocusFromRow.current = leavesPane
+      ? (menuBodyRef.current?.querySelector<HTMLElement>('[data-cursor="true"]') ?? null)
+      : null;
     if (!inMenu) return;
     setRowFocusTick((t) => t + 1);
     // Never let an unconsumed request steal focus from a later, unrelated render.
@@ -1916,6 +1946,12 @@ export function EmbedComposerMenu({
       pendingRowFocus.current = false;
     }, 150);
   }, []);
+
+  // The Back button unmounts with the pane it leaves; keep roving focus alive.
+  const goBackKeepingFocus = useCallback(() => {
+    armRowFocus(true);
+    goBack();
+  }, [armRowFocus, goBack]);
 
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
@@ -1925,7 +1961,12 @@ export function EmbedComposerMenu({
         if (view === "mcp-edit" && mcpIdDropdownOpen) {
           closeMcpIdDropdown();
         }
+        // Closing unmounts the focused row. When focus was inside the menu
+        // hand it back to the composer instead of letting it fall to <body>.
+        const active = document.activeElement;
+        const focusWasInMenu = !!active && !!menuRootRef.current?.contains(active);
         dismiss();
+        if (focusWasInMenu) focusComposerInput(menuRootRef.current);
         return;
       }
       // mcp-edit owns its keys (id-list arrows/Enter, auth radios). Do not steal them.
@@ -1949,14 +1990,14 @@ export function EmbedComposerMenu({
       if (event.key === "ArrowRight") {
         event.preventDefault();
         event.stopPropagation();
-        armRowFocus();
+        armRowFocus(true);
         runRow(shown[cursor]);
         return;
       }
       if (event.key === "ArrowLeft") {
         event.preventDefault();
         event.stopPropagation();
-        armRowFocus();
+        armRowFocus(true);
         goBack();
         return;
       }
@@ -1981,6 +2022,8 @@ export function EmbedComposerMenu({
         if (event.target instanceof HTMLElement && event.target.closest("[data-composer-menu-back]")) return;
         event.preventDefault();
         event.stopPropagation();
+        // Like ArrowRight: a branch row replaces the pane, so focus must follow.
+        armRowFocus(true);
         runRow(shown[cursor]);
       }
     },
@@ -1998,6 +2041,9 @@ export function EmbedComposerMenu({
     if (!pendingRowFocus.current) return;
     const row = menuBodyRef.current?.querySelector<HTMLElement>('[data-cursor="true"]');
     if (!row) return;
+    const from = pendingFocusFromRow.current;
+    if (from && from.isConnected && from === row) return;
+    pendingFocusFromRow.current = null;
     pendingRowFocus.current = false;
     if (document.activeElement !== row) row.focus({ preventScroll: true });
   }, [rowFocusTick, cursor, view, shown]);
@@ -2136,7 +2182,7 @@ export function EmbedComposerMenu({
       form={formView || (api.trialCommands === true && view === "help")}
       canNavigate={canNavigate}
       explicitHeader={api.trialCommands || formView}
-      onBack={view !== "main" ? goBack : undefined}
+      onBack={view !== "main" ? goBackKeepingFocus : undefined}
     >
           {view === "provider-key" ? (
             <Label className="flex flex-col items-stretch gap-1 px-3 py-1.5" htmlFor={keyFormId}>
