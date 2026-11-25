@@ -1,5 +1,19 @@
 # cuda-bindings — licence disposition evidence
 
+## Update 2026-11-24 (#62): cuda-bindings restricted to Linux; inventory re-bound
+
+- `digisearch[rerank]` and `digisearch[all]` now declare
+  `cuda-bindings>=13.4.1; sys_platform == 'linux'`, so neither extra pulls
+  cuda-bindings on Windows or macOS. The 12 `win_amd64`/`win_arm64` wheels
+  were pruned from uv.lock; the manylinux wheels and the Linux resolution
+  are unchanged.
+- cuda-bindings 13.5.0's cuda-pathfinder dependency (>=1.4.2, lock keeps
+  1.8.1, Apache-2.0) carries uv's fork marker
+  `sys_platform != 'emscripten' and sys_platform != 'win32'` (uv.lock:1002),
+  true on Linux, so pathfinder is still installed there.
+- `ci/licence-gate/inventory.json` is re-bound to the new uv.lock blob and
+  sha256; no licence row, count or disposition changed.
+
 ## Update 2026-11-20 (#245): floor raised to >=13.4.1, lock resolves 13.5.0 (Apache-2.0)
 
 - `digisearch[rerank]` now declares `cuda-bindings>=13.4.1` alongside
@@ -26,7 +40,9 @@
   (tier_if_shipped now A, was C). The CPU default closure is untouched
   (measured: identical digisearch published export before/after, 100 pins).
 - 13.5.0's cuda-pathfinder dependency (>=1.4.2, lock keeps 1.8.1, Apache-2.0)
-  is now unconditional — the 13.3.1 platform marker on that edge is gone.
+  was unconditional as recorded here — the 13.3.1 platform marker on that
+  edge was gone. #62 above restored uv's fork marker
+  `sys_platform != 'emscripten' and sys_platform != 'win32'`.
   The torch->cuda-bindings edge keeps its
   `python_full_version < '3.15' and sys_platform == 'linux'` marker.
 
