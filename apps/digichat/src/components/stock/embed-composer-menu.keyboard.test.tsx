@@ -414,6 +414,30 @@ describe("command menu keyboard (trial, draft-driven)", () => {
     expect(cursorLabel()).toMatch(/\/density/);
   });
 
+  it("takes over on the first real mouse movement after a coordinate-free scroll with no prior pointer position", () => {
+    // Open a long pane from the keyboard before any mouse position is known.
+    trialHost("/language ");
+    expect(menuTitle()).toBe("/language");
+    const rows = rowEls();
+    expect(rows.length).toBeGreaterThan(3);
+    const body = document.querySelector<HTMLElement>(".dc-composer-menu-body")!;
+    expect(body).toBeTruthy();
+    const initialIndex = cursorIndex();
+    const otherIndex = initialIndex === 0 ? 1 : 0;
+    const otherRow = rows[otherIndex]!;
+
+    // Selected row scrolls into view (coordinate-free scroll event) while no
+    // mouse coordinates have been recorded yet.
+    fireEvent.scroll(body);
+    // Entry alone still must not move the cursor.
+    fireEvent.mouseEnter(otherRow, { clientX: 240, clientY: 180 });
+    expect(cursorIndex()).toBe(initialIndex);
+
+    // One genuine mousemove onto another row within 150 ms must take over.
+    fireEvent.mouseMove(otherRow, { clientX: 241, clientY: 180 });
+    expect(cursorIndex()).toBe(otherIndex);
+  });
+
   it("treats viewport (0,0) as a real pointer position, not a sentinel", async () => {
     const user = userEvent.setup();
     trialHost("/");

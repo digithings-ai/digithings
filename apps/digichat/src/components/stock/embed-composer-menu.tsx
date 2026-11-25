@@ -364,18 +364,16 @@ const PANE_BACK_TOKEN: Partial<Record<MenuView, string>> = {
 
 /** How long compatibility mouse events trail a touch (tap) activation. */
 const TOUCH_COMPAT_MS = 800;
-/** Window after a wheel/scroll in which a first-ever movement report is reflow. */
-const SCROLL_SETTLE_MS = 150;
 
 /**
  * Records where the pointer is and reports whether it really moved. Entry into
  * a row, a click, a wheel tick and the compatibility mousemove after them all
- * carry the old position, so only a changed position is movement. `null` is the
- * explicit "unknown" state; viewport (0,0) is a real position.
+ * carry the old position, so only a changed position (or a first-ever mousemove
+ * with no prior sample) is movement. `null` is the explicit "unknown" state;
+ * viewport (0,0) is a real position.
  */
 function observePointer(
   pos: { current: { x: number; y: number } | null },
-  settleUntil: { current: number },
   x: number,
   y: number,
 ): boolean {
@@ -383,7 +381,6 @@ function observePointer(
   const prev = pos.current;
   pos.current = { x, y };
   if (prev && prev.x === x && prev.y === y) return false;
-  if (!prev && Date.now() < settleUntil.current) return false;
   return true;
 }
 
@@ -730,10 +727,6 @@ export function EmbedComposerMenu({
   const pendingRowFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [rowFocusTick, setRowFocusTick] = useState(0);
   const lastPointerPos = useRef<{ x: number; y: number } | null>(null);
-  // Pointer-driven scrolling reflows rows under a stationary pointer; a
-  // movement report with no known prior position inside this window is that
-  // reflow, not the user moving the mouse.
-  const scrollSettleUntil = useRef(0);
   const openKey = `${kind}\0${providerSeed ?? ""}\0${mcpSeed ?? ""}`;
   const [appliedOpen, setAppliedOpen] = useState("");
 
@@ -1802,8 +1795,7 @@ export function EmbedComposerMenu({
   }, [api, cursor, shown, view, writesDraft]);
 
   useEffect(() => {
-    const observe = (x: number, y: number) =>
-      observePointer(lastPointerPos, scrollSettleUntil, x, y);
+    const observe = (x: number, y: number) => observePointer(lastPointerPos, x, y);
     const touchWindow = () => {
       pointerKind.current = "touch";
       touchUntil.current = Date.now() + TOUCH_COMPAT_MS;
@@ -1837,11 +1829,7 @@ export function EmbedComposerMenu({
       if (event.pointerType === "touch") touchWindow();
     };
     const onWheel = (event: WheelEvent) => {
-      scrollSettleUntil.current = Date.now() + SCROLL_SETTLE_MS;
       observe(event.clientX, event.clientY);
-    };
-    const onScroll = () => {
-      scrollSettleUntil.current = Date.now() + SCROLL_SETTLE_MS;
     };
     const onKeyDownModality = () => {
       lastInputModality.current = "keyboard";
@@ -1852,7 +1840,6 @@ export function EmbedComposerMenu({
     window.addEventListener("mousedown", onPointerDownWindow, { capture: true, passive: true });
     window.addEventListener("pointerup", onPointerUpWindow, { capture: true, passive: true });
     window.addEventListener("wheel", onWheel, { capture: true, passive: true });
-    window.addEventListener("scroll", onScroll, { capture: true, passive: true });
     window.addEventListener("keydown", onKeyDownModality, { capture: true, passive: true });
     return () => {
       window.removeEventListener("mousemove", onMouseMove);
@@ -1861,7 +1848,6 @@ export function EmbedComposerMenu({
       window.removeEventListener("mousedown", onPointerDownWindow, true);
       window.removeEventListener("pointerup", onPointerUpWindow, true);
       window.removeEventListener("wheel", onWheel, true);
-      window.removeEventListener("scroll", onScroll, true);
       window.removeEventListener("keydown", onKeyDownModality, true);
     };
   }, []);
@@ -2582,7 +2568,7 @@ export function EmbedComposerMenu({
                       if (row.hoverDetail && !isTouchSequence()) setHoveredDetailId(row.id);
                     }}
                     onMouseMove={(event) => {
-                      if (!observePointer(lastPointerPos, scrollSettleUntil, event.clientX, event.clientY)) return;
+                      if (!observePointer(lastPointerPos, event.clientX, event.clientY)) return;
                       if (touchActive()) return;
                       if (!api.trialCommands && index !== cursor) echoArmed.current = true;
                       setCursor(index);
