@@ -112,8 +112,7 @@
     "README.md",
     "DESIGN.md",
     "CHAT_THEME.md",
-    "CHARTS.md",
-    "PUBLISH.md"
+    "CHARTS.md"
   ],
   "publishConfig": {
     "access": "public"

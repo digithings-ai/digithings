@@ -24,6 +24,28 @@ Since 2026-11-23 the release line is `0.1.0` for every package: nothing is publi
 yet, so a changed package **replaces** its existing `0.1.0` in the LAN registry —
 delete that version, then publish `0.1.0` again (replace in place).
 
+### Replace a served version in place (LAN Forgejo registry)
+
+Versions stay at `0.1.0` until the first public release: do not bump to iterate.
+Chris runs every step (agents never run `npm publish` / `npm unpublish`).
+
+1. On `develop` at the release commit: `cd packages/ui && npm pack --pack-destination <scratch>`.
+2. Record the tarball: `shasum -a 256 <file>.tgz`, `shasum -a 512 <file>.tgz` and the commit
+   (`git rev-parse HEAD`). Keep them with the release evidence. The served `0.1.0` that
+   predates this has no provenance (sha256 `40d1dc67…`, 872,174 B); the new record is the
+   provenance going forward.
+3. Delete the served version: Forgejo Packages UI (owner `digithings-ai` → package → `0.1.0` →
+   Delete), or `DELETE /api/v1/packages/digithings-ai/npm/<name>/0.1.0` (listed in the instance
+   swagger; scoped names need their URL-encoded form). `npm unpublish <name>@0.1.0 --registry <forge npm url>`
+   is the CLI equivalent.
+4. Publish the exact recorded tarball: `npm publish <file>.tgz --registry <forge npm url>`. A `409`
+   conflict means the delete did not take effect; retry step 3, do not bump the version.
+5. Verify: `npm view <name>@0.1.0 dist.integrity` matches the recorded tarball's sha512.
+
+Forgejo allows deleting a package version, so the same version can be uploaded again.
+Re-upload of a deleted version has not been exercised from this tree. Consumers holding a
+lockfile `integrity` for the old `0.1.0` get `EINTEGRITY` until they refresh it.
+
 ## Public packages (publish these at EOY)
 
 | Registry name | Workspace path |
@@ -76,8 +98,8 @@ Legacy `@digithings/*` or `@digiquant/contract` scopes on npm, if any versions e
 
 - [ ] Confirm GitHub `develop` matches forge stack through Wave E
 - [ ] **Create the `@digiquant-io` npm org** (scope is E404 today; required before first `contract` publish)
-- [ ] **Confirm `@digithings-ai/ui` is at `0.1.0` before publish** — `0.1.0` is already on the LAN registry, so republishing means deleting that version and publishing `0.1.0` again (replace in place)
-- [ ] **Bump `@digithings-ai/catalog` before republish** — Wave E changed its contents, so npm will reject republishing `0.1.0` (pick `0.1.1` or `0.2.0`)
+- [ ] **Confirm `@digithings-ai/ui` is at `0.1.0` before publish** — `0.1.0` is already on the LAN registry; replace it in place with the steps in [Replace a served version in place](#replace-a-served-version-in-place-lan-forgejo-registry)
+- [ ] **Replace `@digithings-ai/catalog@0.1.0` in place** — Wave E changed its contents; the LAN registry takes a re-upload only after the served version is deleted, and the version stays `0.1.0` (no bump) until the public release
 - [ ] Split-repo cutover PRs (R3/R4) bumped to umbrella imports (optional before deprecate)
 - [ ] `npm view <name> versions` / `dependencies` for each orphan — note what still points at them
 - [ ] Publish `@digithings-ai/ui@0.1.0`, `@digithings-ai/catalog`, `@digiquant-io/contract` **before** deprecating orphans
