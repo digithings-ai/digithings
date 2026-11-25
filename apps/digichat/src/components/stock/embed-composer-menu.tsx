@@ -675,6 +675,11 @@ export function EmbedComposerMenu({
   const privateOn = useSyncExternalStore(subscribePrivateMode, isPrivateMode, () => false);
   const rowPointer = useRef("");
   const lastInputModality = useRef<"keyboard" | "pointer">("keyboard");
+  // Roving focus: set when a key navigation starts with DOM focus inside the
+  // menu so focus follows the cursor row after the render that moves it.
+  const pendingRowFocus = useRef(false);
+  const pendingRowFocusTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [rowFocusTick, setRowFocusTick] = useState(0);
   const lastPointerPos = useRef<{ x: number; y: number } | null>(null);
   const ignoreHover = useRef(false);
   const openKey = `${kind}\0${providerSeed ?? ""}\0${mcpSeed ?? ""}`;
@@ -1822,6 +1827,19 @@ export function EmbedComposerMenu({
     if (view === "provider-model" && customModel) customModelRef.current?.focus();
   }, [view, customModel]);
 
+  const armRowFocus = useCallback(() => {
+    const active = typeof document !== "undefined" ? document.activeElement : null;
+    const inMenu = !!active && !!menuRootRef.current?.contains(active);
+    if (pendingRowFocusTimer.current) clearTimeout(pendingRowFocusTimer.current);
+    pendingRowFocus.current = inMenu;
+    if (!inMenu) return;
+    setRowFocusTick((t) => t + 1);
+    // Never let an unconsumed request steal focus from a later, unrelated render.
+    pendingRowFocusTimer.current = setTimeout(() => {
+      pendingRowFocus.current = false;
+    }, 150);
+  }, []);
+
   const onKeyDown = useCallback(
     (event: KeyboardEvent) => {
       if (event.key === "Escape") {
@@ -1838,12 +1856,14 @@ export function EmbedComposerMenu({
       if (event.key === "ArrowDown") {
         event.preventDefault();
         event.stopPropagation();
+        armRowFocus();
         move(1);
         return;
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
         event.stopPropagation();
+        armRowFocus();
         move(-1);
         return;
       }
@@ -1853,6 +1873,7 @@ export function EmbedComposerMenu({
         event.preventDefault();
         event.stopPropagation();
         ignoreHover.current = true;
+        armRowFocus();
         runRow(shown[cursor]);
         return;
       }
@@ -1860,6 +1881,7 @@ export function EmbedComposerMenu({
         event.preventDefault();
         event.stopPropagation();
         ignoreHover.current = true;
+        armRowFocus();
         goBack();
         return;
       }
@@ -1868,6 +1890,7 @@ export function EmbedComposerMenu({
         event.stopPropagation();
         ignoreHover.current = true;
         echoArmed.current = true;
+        armRowFocus();
         setCursor(selectableIndexes(shown)[0] ?? 0);
         return;
       }
@@ -1876,6 +1899,7 @@ export function EmbedComposerMenu({
         event.stopPropagation();
         ignoreHover.current = true;
         echoArmed.current = true;
+        armRowFocus();
         const selectable = selectableIndexes(shown);
         setCursor(selectable[selectable.length - 1] ?? Math.max(0, shown.length - 1));
         return;
@@ -1888,13 +1912,23 @@ export function EmbedComposerMenu({
         runRow(shown[cursor]);
       }
     },
-    [api.trialCommands, closeMcpIdDropdown, cursor, dismiss, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
+    [api.trialCommands, armRowFocus, closeMcpIdDropdown, cursor, dismiss, formPage, goBack, mcpIdDropdownOpen, move, runRow, shown, view],
   );
 
   useEffect(() => {
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [onKeyDown]);
+
+  // Roving focus: after a key navigation that began inside the menu, move DOM
+  // focus (outline, accessible description) onto the new cursor row.
+  useEffect(() => {
+    if (!pendingRowFocus.current) return;
+    const row = menuBodyRef.current?.querySelector<HTMLElement>('[data-cursor="true"]');
+    if (!row) return;
+    pendingRowFocus.current = false;
+    if (document.activeElement !== row) row.focus({ preventScroll: true });
+  }, [rowFocusTick, cursor, view, shown]);
 
   // Keep the arrow-key cursor inside the scroll viewport. Without this the
   // cursor walks past the fold on long pages (language, models) and the menu

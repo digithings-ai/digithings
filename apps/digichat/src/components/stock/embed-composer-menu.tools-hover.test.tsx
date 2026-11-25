@@ -345,13 +345,15 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
     expect(screen.queryByText("Search indexed files across connectors.")).toBeNull();
   });
 
-  it("keeps arrow navigation, Left back, and Escape close working with focusable description rows", async () => {
+  it("syncs roving DOM focus, cursor, and description on Arrow nav from a focused row, keeps composer focus otherwise, and supports Left/Escape", async () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
+    const composer = document.createElement("textarea");
+    document.querySelector(".aui-composer-root")?.appendChild(composer);
     const api = prefs({
       toolControl: "agent",
       trialCommands: true,
-      paletteFromDraft: true,
+      paletteFromDraft: false,
       agentSurface: MIXED_SURFACE,
     });
     render(
@@ -365,20 +367,57 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
         "[data-embed-composer-menu] [data-slot='composer-menu-row']:not([data-composer-menu-back])",
       ),
     );
+    // Order: [0] azure_ai_search (plain), [1] web_search_preview (desc), [2] datatap_mcp (desc), [3] list_connections (desc), ...
     expect(rows[0]?.getAttribute("data-cursor")).toBe("true");
 
+    // 1. Navigating while composer is focused keeps DOM focus in the composer.
+    composer.focus();
+    expect(document.activeElement).toBe(composer);
     await user.keyboard("{ArrowDown}");
+    expect(document.activeElement).toBe(composer);
     expect(rows[1]?.getAttribute("data-cursor")).toBe("true");
+    expect(screen.queryByText("Search public web pages for current facts.")).toBeNull();
 
-    // Focusing a row syncs cursor without breaking subsequent arrow navigation
-    fireEvent.focus(rows[2]!);
-    expect(rows[2]?.getAttribute("data-cursor")).toBe("true");
+    // 2. Tab into a described tool row: activeElement, cursor, description, aria-describedby all align.
+    const webSearch = screen.getByRole("menuitem", { name: /web_search_preview/ });
+    const datatapMcp = screen.getByRole("menuitem", { name: /datatap_mcp/ });
+    await user.tab();
+    // Skip Back button if it's the first tabbable inside the menu.
+    if (document.activeElement?.hasAttribute("data-composer-menu-back")) {
+      await user.tab();
+    }
+    expect(document.activeElement).toBe(webSearch);
+    expect(webSearch.getAttribute("data-cursor")).toBe("true");
+    const webDesc = screen.getByText("Search public web pages for current facts.");
+    expect(webSearch.getAttribute("aria-describedby")).toBe(webDesc.id);
+
+    // 3. ArrowDown from focused tool row moves DOM focus, cursor, and description to the next row.
     await user.keyboard("{ArrowDown}");
-    expect(rows[3]?.getAttribute("data-cursor")).toBe("true");
+    expect(document.activeElement).toBe(datatapMcp);
+    expect(datatapMcp.getAttribute("data-cursor")).toBe("true");
+    expect(webSearch.getAttribute("data-cursor")).toBeNull();
+    expect(screen.queryByText("Search public web pages for current facts.")).toBeNull();
+    const mcpDesc = screen.getByText("Query backup catalogs and search indexed content.");
+    expect(datatapMcp.getAttribute("aria-describedby")).toBe(mcpDesc.id);
 
-    // Escape still closes the whole menu
+    // 4. ArrowUp moves DOM focus, cursor, and description back to web_search_preview.
+    await user.keyboard("{ArrowUp}");
+    expect(document.activeElement).toBe(webSearch);
+    expect(webSearch.getAttribute("data-cursor")).toBe("true");
+    expect(screen.getByText("Search public web pages for current facts.")).toBeTruthy();
+    expect(screen.queryByText("Query backup catalogs and search indexed content.")).toBeNull();
+
+    // 5. ArrowLeft returns to parent Settings menu and moves DOM focus to the active parent row.
+    await user.keyboard("{ArrowLeft}");
+    expect(screen.getByRole("menu", { name: "Settings" })).toBeTruthy();
+    const activeParent = document.querySelector<HTMLElement>(
+      "[data-embed-composer-menu] [data-slot='composer-menu-row'][data-cursor='true']",
+    );
+    expect(activeParent).not.toBeNull();
+    expect(document.activeElement).toBe(activeParent);
+
+    // 6. Escape closes the whole menu.
     await user.keyboard("{Escape}");
     expect(onClose).toHaveBeenCalledTimes(1);
-    expect(api.setComposerDraft).toHaveBeenCalledWith("");
   });
 });
