@@ -11,10 +11,11 @@ Tests stay backend-free — they rely on the in-memory stub gated by
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 import pytest
 from digisearch.core.models import Query
+from digisearch.document_read_api import DocumentDateRejected
 from digisearch.research_ingest import (
     RESEARCH_INDEX_NAME,
     IndexedDocument,
@@ -332,6 +333,30 @@ def test_fetch_research_row_filters_by_natural_key() -> None:
     assert found is not None
     assert found["document_key"] == "energy"
     assert fetch_research_row(client, date(2026, 4, 21), "missing-key") is None
+
+
+@pytest.mark.unit
+def test_fetch_research_row_addresses_the_day_a_datetime_names() -> None:
+    """Both row sources take the same day out of a datetime, clock time dropped."""
+    rows = [_make_research_row(document_key="technology", iso_date="2026-04-21")]
+    # 23:30 on the 21st at -05:00: isoformat() would put a timestamp in .eq()
+    # and match no date column, so the row would silently go missing.
+    found = fetch_research_row(
+        _FakeSupabase(rows),
+        datetime(2026, 4, 21, 23, 30, tzinfo=timezone(timedelta(hours=-5))),
+        "technology",
+    )
+    assert found is not None
+    assert found["date"] == "2026-04-21"
+
+
+@pytest.mark.unit
+def test_fetch_research_row_refuses_a_timestamp_string() -> None:
+    """A timestamp string names no single edition and is refused, not truncated."""
+    rows = [_make_research_row(document_key="technology", iso_date="2026-04-21")]
+
+    with pytest.raises(DocumentDateRejected):
+        fetch_research_row(_FakeSupabase(rows), "2026-04-21T23:00:00-05:00", "technology")
 
 
 @pytest.mark.unit
