@@ -298,8 +298,9 @@ export async function POST(req: Request) {
 
   // Dev-only: a canned reply so the tool chain (reasoning, grouped tool
   // calls, the banners around them) can be reviewed in the local embed
-  // without a model behind it. Never in production.
-  if (isDemoChatEnabled() && !byokKey) {
+  // without a model behind it. Never in production, and never for a trial id:
+  // those always pass the readiness gate below.
+  if (isDemoChatEnabled() && !byokKey && !trialId) {
     return demoChatResponse();
   }
 

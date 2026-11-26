@@ -4540,6 +4540,38 @@ describe("POST /api/chat limits", () => {
         await res.text();
       });
 
+      describe("with the local demo chat switched on", () => {
+        beforeEach(() => vi.stubEnv("DIGICHAT_DEMO_CHAT", "1"));
+        afterEach(() => vi.unstubAllEnvs());
+
+        it("still refuses a trial request with no token", async () => {
+          const req = new Request("http://localhost/api/chat", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ messages: messages(), trialId: TRIAL_ID }),
+          });
+          const res = await POST(req);
+          expect(res.status).toBe(404);
+          expect(await res.text()).toBe("trial not found");
+          expectNothingServed();
+        });
+
+        it("still refuses a trial that is not ready", async () => {
+          useReadiness("pending_chat");
+          const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+          expect(res.status).toBe(503);
+          expect(await res.json()).toMatchObject({ error: "trial_not_ready" });
+          expectNothingServed();
+        });
+
+        it("never answers a trial id with the canned demo reply", async () => {
+          const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+          expect(res.status).toBe(200);
+          await res.text();
+          expect(vi.mocked(createFoundryStreamResponse)).toHaveBeenCalledTimes(1);
+        });
+      });
+
       it("refuses a request with no token exactly like an unknown trial", async () => {
         const req = new Request("http://localhost/api/chat", {
           method: "POST",
