@@ -14,10 +14,11 @@ vi.mock("next/navigation", () => ({
   },
 }));
 
-// The page's only client component. Stubbed so this test covers the page's own
-// validation and config resolution, not the chat shell's module graph.
-vi.mock("../../home-stock-client", () => ({
-  HomeStockClient: function HomeStockClient() {
+// The page's only client component (it owns the readiness gate and mounts the
+// chat once ready). Stubbed so this test covers the page's own validation and
+// config resolution, not the chat shell's module graph.
+vi.mock("./trial-landing", () => ({
+  TrialLanding: function TrialLanding() {
     return null;
   },
 }));
@@ -64,7 +65,7 @@ afterEach(() => {
 });
 
 describe("/t/[trialId]", () => {
-  it("renders the chat from the primary deployment and passes the trial id", async () => {
+  it("renders the landing from the primary deployment and passes the trial id", async () => {
     setDigichatConfigForTests(trialConfig());
     const element = await renderPage(TRIAL_ID);
 

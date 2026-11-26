@@ -9,6 +9,8 @@ vi.mock("@/lib/adapters/foundry/agent-surface", () => ({
 import { GET } from "./route";
 import { resetEmbedTenantRegistryForTests } from "@/lib/embed-tenants";
 import { resetDigichatConfigForTests } from "@/lib/deploy-config/loader";
+import { TRIAL_TOKEN_HEADER, setTrialReadinessClientForTests } from "@/lib/trial-gate";
+import { createFixtureReadinessClient, type FixtureOutcome } from "@/lib/trial-readiness";
 
 const TRIAL_CONFIG = resolve(__dirname, "../../../../config/datatap-trial-shared.yaml");
 const TRIALS_PROJECT =
@@ -40,6 +42,17 @@ const SURFACE = {
   mcp: [],
 };
 
+const TRIAL_TOKEN = "trial-access-token";
+
+function useReadiness(state: FixtureOutcome) {
+  setTrialReadinessClientForTests(
+    createFixtureReadinessClient({ [TRIAL_ID]: { token: TRIAL_TOKEN, states: [state] } }),
+  );
+}
+
+const trialRequest = (headers: Record<string, string> = { [TRIAL_TOKEN_HEADER]: TRIAL_TOKEN }) =>
+  new Request(`http://127.0.0.1/api/agent-surface?trialId=${TRIAL_ID}`, { headers });
+
 const embedRequest = (headers: Record<string, string>) =>
   new Request("http://127.0.0.1/api/agent-surface", { headers });
 
@@ -50,9 +63,11 @@ beforeEach(() => {
   resetDigichatConfigForTests();
   readAgentSurface.mockReset();
   readAgentSurface.mockResolvedValue(SURFACE);
+  useReadiness("ready");
 });
 
 afterEach(() => {
+  setTrialReadinessClientForTests(null);
   vi.unstubAllEnvs();
   resetEmbedTenantRegistryForTests();
   resetDigichatConfigForTests();
@@ -74,15 +89,50 @@ describe("GET /api/agent-surface", () => {
   });
 
   it("renders the trial agent from the deployment template", async () => {
-    const res = await GET(
-      new Request(`http://127.0.0.1/api/agent-surface?trialId=${TRIAL_ID}`),
-    );
+    const res = await GET(trialRequest());
     expect(res.status).toBe(200);
     expect(readAgentSurface).toHaveBeenCalledWith({
       projectEndpoint: TRIALS_PROJECT,
       agentName: `trial-${TRIAL_ID}`,
       discoverMcp: true,
       manifestMcpTools: {},
+    });
+  });
+
+  describe("trial readiness gate", () => {
+    it("refuses a trial request with no token like an unknown trial", async () => {
+      const res = await GET(trialRequest({}));
+      expect(res.status).toBe(404);
+      expect(readAgentSurface).not.toHaveBeenCalled();
+    });
+
+    it("refuses a wrong token like an unknown trial", async () => {
+      const res = await GET(trialRequest({ [TRIAL_TOKEN_HEADER]: "wrong" }));
+      expect(res.status).toBe(404);
+      expect(readAgentSurface).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ["pending_resources", 503],
+      ["pending_chat", 503],
+      ["unavailable", 503],
+      ["retry", 503],
+      ["failed", 404],
+      ["expired", 404],
+    ] as const)("refuses the %s state with a bare %i before any read", async (state, status) => {
+      useReadiness(state);
+      const res = await GET(trialRequest());
+      expect(res.status).toBe(status);
+      expect(await res.text()).toBe("");
+      expect(readAgentSurface).not.toHaveBeenCalled();
+    });
+
+    it("does not gate embed tenants", async () => {
+      setTrialReadinessClientForTests(null);
+      const res = await GET(
+        embedRequest({ "x-embed-host": "https://dev.datatap.stream", "x-embed-token": "website-token" }),
+      );
+      expect(res.status).toBe(200);
     });
   });
 

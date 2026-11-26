@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { AgentSurface } from "@digithings-ai/ui/chat/stock";
 import { p } from "@/lib/base-path";
 import { resolveEmbedHost } from "@/lib/embed-gate";
+import { TRIAL_TOKEN_HEADER } from "@/lib/trial-token-header";
 
 const TRIAL_AGENT_REFRESH = "digichat:trial-agent-surface-refresh";
 
@@ -14,7 +15,7 @@ export function refreshTrialAgentSurface(trialId: string): void {
 /** Which chat's agent to read: the embed tenant, or the `/t/{id}` trial. */
 export type AgentSurfaceSource =
   | { kind: "embed"; token?: string | null; host?: string | null }
-  | { kind: "trial"; trialId: string };
+  | { kind: "trial"; trialId: string; token?: string };
 
 /** The fields of a route body the toolbar may render, and nothing else. */
 export function parseAgentSurface(json: unknown): AgentSurface | null {
@@ -63,6 +64,7 @@ export function useAgentSurface(source: AgentSurfaceSource | null): AgentSurface
   const token = source?.kind === "embed" ? (source.token ?? "") : "";
   const host = source?.kind === "embed" ? (source.host ?? "") : "";
   const trialId = source?.kind === "trial" ? source.trialId : "";
+  const trialToken = source?.kind === "trial" ? (source.token ?? "") : "";
 
   useEffect(() => {
     if (!trialId) return;
@@ -80,6 +82,7 @@ export function useAgentSurface(source: AgentSurfaceSource | null): AgentSurface
     let url = p("/api/agent-surface");
     if (kind === "trial") {
       url += `?trialId=${encodeURIComponent(trialId)}`;
+      if (trialToken) headers[TRIAL_TOKEN_HEADER] = trialToken;
     } else {
       headers["X-Embed-Host"] = resolveEmbedHost(host || undefined);
       if (token) headers["X-Embed-Token"] = token;
@@ -95,7 +98,7 @@ export function useAgentSurface(source: AgentSurfaceSource | null): AgentSurface
     return () => {
       cancelled = true;
     };
-  }, [kind, token, host, trialId, revision]);
+  }, [kind, token, host, trialId, trialToken, revision]);
 
   return surface;
 }

@@ -127,6 +127,11 @@ import {
 } from "@/lib/digigraph-upstream";
 import { createFoundryStreamResponse } from "@/lib/adapters/foundry/stream";
 import { hasFoundryAgent } from "@/lib/adapters/foundry/agent-lookup";
+import {
+  TRIAL_TOKEN_HEADER,
+  setTrialReadinessClientForTests,
+} from "@/lib/trial-gate";
+import { createFixtureReadinessClient } from "@/lib/trial-readiness";
 import { createAiSdkStreamResponse } from "@/lib/adapters/ai-sdk/stream";
 import { createDigigraphTraceStreamResponse } from "@/lib/adapters/digithings/stream";
 import { resetEmbedTrialQuotaForTests } from "@/lib/embed-turn-quota";
@@ -4435,13 +4440,27 @@ describe("POST /api/chat limits", () => {
 
   describe("per-trial Foundry routing (/t/[trialId], DigiChat 2.7.1)", () => {
     const TRIAL_ID = "0123456789abcdef0123456789abcdef";
+    const TRIAL_TOKEN = "trial-access-token";
+
+    function useReadiness(state: Parameters<typeof createFixtureReadinessClient>[0][string]["states"][number]) {
+      setTrialReadinessClientForTests(
+        createFixtureReadinessClient({
+          [TRIAL_ID]: { token: TRIAL_TOKEN, states: [state] },
+          // A second ready trial, for tests that cross conversation ownership.
+          ["0".repeat(32)]: { token: TRIAL_TOKEN, states: [state] },
+        }),
+      );
+    }
 
     beforeEach(() => {
       vi.mocked(createFoundryStreamResponse).mockClear();
       vi.mocked(hasFoundryAgent).mockReset();
       vi.mocked(hasFoundryAgent).mockResolvedValue(true);
       vi.mocked(resolveChatTenantContext).mockResolvedValue(mockAuthCtx);
+      useReadiness("ready");
     });
+
+    afterEach(() => setTrialReadinessClientForTests(null));
 
     function messages() {
       return [{ id: "1", role: "user", parts: [{ type: "text", text: "hi" }] }];
@@ -4450,7 +4469,11 @@ describe("POST /api/chat limits", () => {
     function chatRequest(body: Record<string, unknown>, headers?: Record<string, string>) {
       return new Request("http://localhost/api/chat", {
         method: "POST",
-        headers: new Headers({ "content-type": "application/json", ...headers }),
+        headers: new Headers({
+          "content-type": "application/json",
+          [TRIAL_TOKEN_HEADER]: TRIAL_TOKEN,
+          ...headers,
+        }),
         body: JSON.stringify(body),
       });
     }
@@ -4501,6 +4524,95 @@ describe("POST /api/chat limits", () => {
 
       expect(res.status).toBe(404);
       expect(await res.text()).toBe("trial not found");
+    });
+
+    describe("readiness gate", () => {
+      beforeEach(() => useTenant({ agentNameTemplate: "trial-{trialId}" }));
+
+      function expectNothingServed() {
+        expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
+        expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+      }
+
+      it("serves a ready trial", async () => {
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+        expect(res.status).toBe(200);
+        await res.text();
+      });
+
+      describe("with the local demo chat switched on", () => {
+        beforeEach(() => vi.stubEnv("DIGICHAT_DEMO_CHAT", "1"));
+        afterEach(() => vi.unstubAllEnvs());
+
+        it("still refuses a trial request with no token", async () => {
+          const req = new Request("http://localhost/api/chat", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ messages: messages(), trialId: TRIAL_ID }),
+          });
+          const res = await POST(req);
+          expect(res.status).toBe(404);
+          expect(await res.text()).toBe("trial not found");
+          expectNothingServed();
+        });
+
+        it("still refuses a trial that is not ready", async () => {
+          useReadiness("pending_chat");
+          const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+          expect(res.status).toBe(503);
+          expect(await res.json()).toMatchObject({ error: "trial_not_ready" });
+          expectNothingServed();
+        });
+
+        it("never answers a trial id with the canned demo reply", async () => {
+          const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+          expect(res.status).toBe(200);
+          await res.text();
+          expect(vi.mocked(createFoundryStreamResponse)).toHaveBeenCalledTimes(1);
+        });
+      });
+
+      it("refuses a request with no token exactly like an unknown trial", async () => {
+        const req = new Request("http://localhost/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ messages: messages(), trialId: TRIAL_ID }),
+        });
+        const res = await POST(req);
+        expect(res.status).toBe(404);
+        expect(await res.text()).toBe("trial not found");
+        expectNothingServed();
+      });
+
+      it("refuses a wrong token exactly like an unknown trial", async () => {
+        const res = await POST(
+          chatRequest({ messages: messages(), trialId: TRIAL_ID }, { [TRIAL_TOKEN_HEADER]: "wrong" }),
+        );
+        expect(res.status).toBe(404);
+        expect(await res.text()).toBe("trial not found");
+        expectNothingServed();
+      });
+
+      it.each([
+        ["pending_resources", 503, "trial_not_ready"],
+        ["pending_chat", 503, "trial_not_ready"],
+        ["unavailable", 503, "trial_unavailable"],
+        ["retry", 503, "trial_unavailable"],
+        ["failed", 410, "trial_closed"],
+        ["expired", 410, "trial_closed"],
+      ] as const)("refuses the %s state as %i %s before any agent lookup", async (state, status, error) => {
+        useReadiness(state);
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+        expect(res.status).toBe(status);
+        expect(await res.json()).toMatchObject({ error });
+        expectNothingServed();
+      });
+
+      it("never echoes the token in a refusal", async () => {
+        useReadiness("unavailable");
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+        expect(await res.text()).not.toContain(TRIAL_TOKEN);
+      });
     });
 
     it("b. renders the template into the agent name the Foundry adapter sends", async () => {

@@ -6,7 +6,7 @@
  * and ThreadListPrimitive sidebar (inside the runtime provider).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import type { UIMessage } from "ai";
 import { AssistantChatTransport, useAISDKRuntime } from "@assistant-ui/ai-sdk";
@@ -31,6 +31,13 @@ import type { DigichatClientConfig } from "@/lib/deploy-config";
 import { conversationIdFromParts } from "@/lib/ui-stream-parts";
 import { toStockChatPrefsConfig, withTrialAgentSurface } from "@/lib/route-client-config";
 import { refreshTrialAgentSurface, useAgentSurface } from "@/hooks/use-agent-surface";
+import { TrialAccessContext } from "@/lib/trial-access-context";
+import {
+  classifyTrialSendError,
+  withTrialSendFailure,
+  type TrialSendFailure,
+} from "@/lib/trial-send-failure";
+import { TRIAL_TOKEN_HEADER } from "@/lib/trial-token-header";
 import {
   setPendingForceTool,
   setPendingTurnMode,
@@ -104,7 +111,10 @@ const PREFS_DEPS = {
  * agent's tools once per mount and opts into the deployment's context meter.
  */
 function useShellPrefsConfig(clientConfig: DigichatClientConfig, trialId?: string) {
-  const agentSurface = useAgentSurface(trialId ? { kind: "trial", trialId } : null);
+  const { token } = useContext(TrialAccessContext);
+  const agentSurface = useAgentSurface(
+    trialId ? { kind: "trial", trialId, ...(token ? { token } : {}) } : null,
+  );
   const base = toStockChatPrefsConfig(clientConfig);
   return trialId ? withTrialAgentSurface(base, clientConfig, agentSurface) : base;
 }
@@ -128,6 +138,13 @@ function useShellThreadRuntime(
 ) {
   const conversationId = useRef<string | undefined>(undefined);
   const conversationToken = useRef<string | undefined>(undefined);
+  // Read at send time so a re-render with a new token or callback never
+  // rebuilds the transport.
+  const trialAccess = useContext(TrialAccessContext);
+  const trialAccessRef = useRef(trialAccess);
+  useEffect(() => {
+    trialAccessRef.current = trialAccess;
+  }, [trialAccess]);
   const transport = useMemo(
     () =>
       // eslint-disable-next-line react-hooks/refs -- the transport reads conversationId/conversationToken in its send-time callback
@@ -135,12 +152,17 @@ function useShellThreadRuntime(
         api: p("/api/chat"),
         credentials: "include",
         fetch: trialId
-          ? (async (input: RequestInfo | URL, init?: RequestInit) => {
-              const res = await fetch(input, init);
-              const tok = res.headers.get("x-external-conversation-token")?.trim();
-              if (tok) conversationToken.current = tok;
-              return res;
-            }) as typeof fetch
+          ? withTrialSendFailure(
+              // eslint-disable-next-line react-hooks/refs -- send-time callback
+              (async (input: RequestInfo | URL, init?: RequestInit) => {
+                const res = await fetch(input, init);
+                const tok = res.headers.get("x-external-conversation-token")?.trim();
+                if (tok) conversationToken.current = tok;
+                return res;
+              }) as typeof fetch,
+              // eslint-disable-next-line react-hooks/refs -- read at send time
+              (failure) => trialAccessRef.current.onUnavailable?.(failure),
+            )
           : undefined,
         prepareSendMessagesRequest: ({ messages, id, body, headers }) => {
           const h = new Headers(headers as HeadersInit | undefined);
@@ -151,6 +173,8 @@ function useShellThreadRuntime(
               h.set("X-External-Conversation-Token", conversationToken.current);
             }
           }
+          const trialToken = trialId ? trialAccessRef.current.token : undefined;
+          if (trialToken) h.set(TRIAL_TOKEN_HEADER, trialToken);
           const threadKey = typeof id === "string" && id ? id : sessionKey;
           h.set("X-Digichat-Session", threadKey);
           const turnMode = takePendingTurnMode(threadKey);
@@ -216,6 +240,11 @@ function useShellThreadRuntime(
 
   const chat = useChat<UIMessage>({
     transport,
+    onError: (error) => {
+      if (!trialId) return;
+      const failure = classifyTrialSendError(error);
+      if (failure) trialAccessRef.current.onUnavailable?.(failure);
+    },
     onData: (part) => {
       if (!trialId) return;
       const id = conversationIdFromParts([part]);
@@ -500,12 +529,22 @@ export function HomeStockClient({
   clientConfig,
   userId,
   trialId,
+  trialToken,
+  onTrialUnavailable,
 }: {
   clientConfig: DigichatClientConfig;
   userId?: string;
   /** `/t/[trialId]`: routes every turn to that trial's Foundry agent. */
   trialId?: string;
+  /** The trial access token, sent as `x-trial-access-token` on chat and agent-surface calls. */
+  trialToken?: string;
+  /** A trial send failed because the assistant is down (maintenance) or the trial closed (recheck). */
+  onTrialUnavailable?: (reason: TrialSendFailure) => void;
 }) {
+  const trialAccess = useMemo(
+    () => ({ token: trialToken, onUnavailable: onTrialUnavailable }),
+    [trialToken, onTrialUnavailable],
+  );
   // The embed seeds this from the tenant config. The stock shell has to as
   // well, or `/private` and `?private=1` never reach the chat header.
   useEffect(() => {
@@ -522,8 +561,14 @@ export function HomeStockClient({
     !skinOwnsPageChrome(clientConfig.chrome.skin)
   ) {
     return (
-      <HomeStockClientMemory clientConfig={clientConfig} userId={userId} trialId={trialId} />
+      <TrialAccessContext.Provider value={trialAccess}>
+        <HomeStockClientMemory clientConfig={clientConfig} userId={userId} trialId={trialId} />
+      </TrialAccessContext.Provider>
     );
   }
-  return <HomeStockClientSingle clientConfig={clientConfig} userId={userId} trialId={trialId} />;
+  return (
+    <TrialAccessContext.Provider value={trialAccess}>
+      <HomeStockClientSingle clientConfig={clientConfig} userId={userId} trialId={trialId} />
+    </TrialAccessContext.Provider>
+  );
 }

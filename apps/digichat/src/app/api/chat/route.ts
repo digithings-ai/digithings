@@ -40,6 +40,7 @@ import { createDigigraphTraceStreamResponse } from "@/lib/adapters/digithings/st
 import { createFoundryStreamResponse } from "@/lib/adapters/foundry/stream";
 import { hasFoundryAgent } from "@/lib/adapters/foundry/agent-lookup";
 import { isTrialId, renderTrialAgentName, TRIAL_NOT_FOUND_TEXT } from "@/lib/trial-agent";
+import { readTrialGate, type TrialGateDenial } from "@/lib/trial-gate";
 import { createAiSdkStreamResponse } from "@/lib/adapters/ai-sdk/stream";
 import { createNonAiSdkStreamResponse } from "@/lib/adapters/non-ai-sdk";
 import { createTurnGuard, guardrailPrepareStep } from "@/lib/guardrails/turn";
@@ -140,6 +141,30 @@ function trialNotFoundResponse(): Response {
     status: 404,
     headers: { "content-type": "text/plain; charset=utf-8" },
   });
+}
+
+/**
+ * Refusal for a trial the readiness gate did not open. `unknown` is the plain
+ * "trial not found" 404. The 503s are non-terminal (the client shows the
+ * maintenance state in place and reconnects); 410 is terminal.
+ */
+function trialGateResponse(reason: TrialGateDenial): Response {
+  switch (reason) {
+    case "unknown":
+      return trialNotFoundResponse();
+    case "not_ready":
+      return jsonError(503, "trial_not_ready", "This trial's chat is still being set up.", {
+        "cache-control": "no-store",
+      });
+    case "unavailable":
+      return jsonError(503, "trial_unavailable", "This trial's assistant is temporarily unavailable.", {
+        "cache-control": "no-store",
+      });
+    case "closed":
+      return jsonError(410, "trial_closed", "This trial is no longer available.", {
+        "cache-control": "no-store",
+      });
+  }
 }
 
 export async function POST(req: Request) {
@@ -273,8 +298,9 @@ export async function POST(req: Request) {
 
   // Dev-only: a canned reply so the tool chain (reasoning, grouped tool
   // calls, the banners around them) can be reviewed in the local embed
-  // without a model behind it. Never in production.
-  if (isDemoChatEnabled() && !byokKey) {
+  // without a model behind it. Never in production, and never for a trial id:
+  // those always pass the readiness gate below.
+  if (isDemoChatEnabled() && !byokKey && !trialId) {
     return demoChatResponse();
   }
 
@@ -335,6 +361,12 @@ export async function POST(req: Request) {
     if (!backend || !isFoundryConfig(backend) || !backend.agentNameTemplate) {
       return trialNotFoundResponse();
     }
+    // Readiness gate: chat opens only when Apollo reports `ready` for the
+    // token on this request. Runs before any agent lookup or conversation
+    // check, so a trial that is not open never reaches Foundry. A missing or
+    // wrong token is the same plain 404 as an unknown trial.
+    const gate = await readTrialGate(req, trialId);
+    if (!gate.open) return trialGateResponse(gate.reason);
     trialAgentName = renderTrialAgentName(backend.agentNameTemplate, trialId);
     // Bind each Foundry conversation to this deployment, trial, owner, and an
     // independent server-issued continuation token so concurrent cookieless

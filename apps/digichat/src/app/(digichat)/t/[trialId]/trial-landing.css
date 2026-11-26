@@ -1,0 +1,66 @@
+@import "@digithings-ai/ui/styles/digichat-boot-loader.css";
+
+/* `/t/{id}` trial landing: the deployment mark and one status line, centred.
+   Reuses the `.dboot-brand*` loader (mark, status, pulsing dot); this sheet
+   only lays the page out. The retry view adds one label-only control. */
+.trial-landing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  overflow-wrap: anywhere;
+}
+
+.trial-landing:focus {
+  outline: none;
+}
+
+.trial-landing[data-overlay] {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.trial-landing .dboot-brand {
+  width: 100%;
+  max-width: 33ch;
+  gap: 14px;
+}
+
+.trial-landing-status {
+  min-height: 1.25em;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--ink-soft, var(--ink));
+}
+
+.trial-landing-action {
+  min-height: 24px;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  /* The muted ink token fails AA for small text on light (3.22:1). */
+  color: var(--ink-soft, var(--ink));
+  font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.trial-landing-action:hover {
+  color: var(--ink);
+}
+
+.trial-landing-action:focus-visible {
+  outline: 2px solid var(--accent, var(--ink));
+  outline-offset: 2px;
+}
