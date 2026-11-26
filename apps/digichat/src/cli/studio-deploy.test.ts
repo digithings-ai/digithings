@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildStudioCompose } from "../app/(devkit)/devkit/devkit-export";
 import { formatStudioOutcome } from "./studio-config";
-import { resolveStudioSkinsDir, runStudioDeploy } from "./studio-deploy";
+import { composeUpArgs, resolveStudioSkinsDir, runStudioDeploy } from "./studio-deploy";
 import pkg from "../../package.json";
 
 const GOOD = [
@@ -65,6 +65,26 @@ describe("studio deploy compose generation", () => {
     expect(built.compose.composeYaml).toContain(`- "/srv/skins:/app/config/examples/skins:ro"`);
   });
 
+  it("escapes quotes in host paths inside the compose YAML", () => {
+    const { file } = fixture();
+    const configPath = `/tmp/a"b.yaml`;
+    const skinsPath = `/tmp/sk"ins`;
+    const built = buildStudioCompose({
+      text: GOOD,
+      source: file,
+      version: pkg.version,
+      configPath,
+      skinsPath,
+    });
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    const text = built.compose.composeYaml;
+    expect(text).toContain(`- ${JSON.stringify(`${configPath}:/app/config/acme.yaml:ro`)}`);
+    expect(text).toContain(`- ${JSON.stringify(`${skinsPath}:/app/config/examples/skins:ro`)}`);
+    expect(text).toContain(`- ${JSON.stringify("127.0.0.1:3005:3000")}`);
+    expect(text).not.toContain(`"/tmp/a"b.yaml`);
+  });
+
   it("refuses a REPLACE- placeholder and writes no compose file", () => {
     const text = GOOD.replace(
       "    type: digigraph",
@@ -122,6 +142,49 @@ describe("studio deploy verbs", () => {
     });
     expect(result.exitCode).toBe(0);
     expect(result.body.config).toBe(file);
+  });
+
+  it("preview uses docker compose -f <file> up -d --no-build", () => {
+    expect(composeUpArgs("/tmp/acme.compose.yaml")).toEqual([
+      "compose",
+      "-f",
+      "/tmp/acme.compose.yaml",
+      "up",
+      "-d",
+      "--no-build",
+    ]);
+  });
+
+  it("deploy writes the file when no container engine is available", () => {
+    const { file, out } = fixture();
+    const result = runStudioDeploy(["deploy", "--config", file, "--out", out], {}, {
+      engineAvailable: () => false,
+      composeUp: () => {
+        throw new Error("compose up must not run");
+      },
+    });
+    expect(result.exitCode).toBe(0);
+    expect(existsSync(out)).toBe(true);
+  });
+
+  it("resolves an extends base from deps.cwd", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "studio-extends-"));
+    mkdirSync(join(cwd, "config"));
+    writeFileSync(join(cwd, "config", "only-here.yaml"), GOOD, "utf8");
+    const site = mkdtempSync(join(tmpdir(), "studio-site-"));
+    const file = join(site, "digichat.yaml");
+    writeFileSync(
+      file,
+      ["version: 1", "schema_version: 2", "extends: only-here", "deployment:", "  slug: acme", ""].join("\n"),
+      "utf8",
+    );
+    const out = join(cwd, "out.yaml");
+    const missed = runStudioDeploy(["deploy", "--config", file, "--out", out]);
+    expect(missed.exitCode).toBe(1);
+    expect(String(missed.body.error)).toMatch(/only-here/);
+    const hit = runStudioDeploy(["deploy", "--config", file, "--out", out], {}, { cwd });
+    expect(hit.exitCode).toBe(0);
+    expect(readFileSync(out, "utf8")).toContain("image:");
   });
 
   it("returns exit 2 when no container engine is available", () => {
