@@ -70,6 +70,7 @@ import {
   type SkinChromeValue,
 } from "@digithings-ai/ui/chat/stock";
 
+import { bootRequestSuppressed } from "./boot-request";
 import { DigiChatHost } from "./digichat-host";
 
 /** Minimum cube sweep before the boot parks (keeps the contour visible). */
@@ -201,8 +202,11 @@ export function ProductStockShell({
   // Boot animation lifecycle: sweep, park after BOOT_MIN_MS, fade, unmount.
   // A document that already settled (soft navigation, warm container) starts
   // skipped: replaying the boot would flash the loader over a live chat.
+  const requestedBoot = bootLabVariant ?? cfg.chrome.loading ?? null;
+  const bootSuppressed = bootRequestSuppressed(requestedBoot);
+  // `none` settles before paint, so the overlay never mounts.
   const bootAlreadyReady =
-    typeof document !== "undefined" && hasDigichatReady();
+    bootSuppressed || (typeof document !== "undefined" && hasDigichatReady());
   const [bootReady, setBootReady] = useState(bootAlreadyReady);
   const [bootDone, setBootDone] = useState(bootAlreadyReady);
   const [bootHidden, setBootHidden] = useState(bootAlreadyReady);
@@ -219,7 +223,7 @@ export function ProductStockShell({
   // prop still wins, then the deployment's `chrome.loading`; `classic` opts
   // back into the pre-banner welcome loader.
   const [bootVariant] = useState<BootLabVariant | null>(() =>
-    resolveBootLabVariant(bootLabVariant ?? cfg.chrome.loading ?? null),
+    bootSuppressed ? null : resolveBootLabVariant(requestedBoot),
   );
 
   // Transition lab switch: `?handoff=` picks how the boot hands off to the

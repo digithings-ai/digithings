@@ -40,6 +40,12 @@ COPY apps/digichat ./apps/digichat
 COPY tsconfig.base.json ./tsconfig.base.json
 # BYOK provider pins are imported from the repo-root config (#5020).
 COPY config/byok-providers.json ./config/byok-providers.json
+# Empty unless the official image build passes --build-arg DIGICHAT_EDITION=oss.
+# Both names are set before `npm run build` so the server and the client
+# bundle (which Next inlines from the public name) agree.
+ARG DIGICHAT_EDITION=""
+ENV DIGICHAT_EDITION=$DIGICHAT_EDITION
+ENV NEXT_PUBLIC_DIGICHAT_EDITION=$DIGICHAT_EDITION
 # Same bake as infra/docker/Dockerfile.digichat-cloudflare: health version matches package.json.
 # sharp is an optionalDependency of next, not a dependency of this app, so the
 # standalone trace carries it whatever apps/digichat/package.json says. Nothing
@@ -75,6 +81,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/digichat/drizzle ./apps/digi
 # Operator deploy YAML examples (DIGICHAT_CONFIG_PATH=/app/config/examples/skins/<id>.yaml)
 COPY --from=builder --chown=nextjs:nodejs /app/apps/digichat/config /app/config
 COPY --from=builder /tmp/digichat-version /etc/digichat-version
+ARG DIGICHAT_EDITION=""
+ENV DIGICHAT_EDITION=$DIGICHAT_EDITION
 ARG DIGICHAT_VERSION
 ENV DIGICHAT_VERSION=$DIGICHAT_VERSION
 # OCI image annotations: make the image self-describing so an immutable digest

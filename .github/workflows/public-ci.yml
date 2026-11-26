@@ -95,6 +95,8 @@ jobs:
       # (#394). python3 and git only; no install needed.
       - name: Doc links
         run: python3 scripts/check_doc_links.py
+      - name: Oss edition lock
+        run: python3 scripts/check_digichat_oss_edition.py
       - name: Private terms
         env:
           R0_PRIVATE_TERMS: ${{ secrets.R0_PRIVATE_TERMS }}

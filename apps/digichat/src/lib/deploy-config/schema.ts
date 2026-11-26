@@ -187,15 +187,47 @@ export const AccentSchema = z.object({
   foreground: z.string().regex(HEX_COLOR, "must be #rrggbb"),
 });
 
+export type DigichatEdition = "oss" | "default";
+
+/**
+ * Which edition this parse uses. An explicit value wins. Otherwise the server
+ * reads `DIGICHAT_EDITION` and a browser bundle reads
+ * `NEXT_PUBLIC_DIGICHAT_EDITION` — client modules import this file, and Next
+ * only inlines the public name. Both unset means the default edition.
+ */
+export function editionFromEnv(env: {
+  DIGICHAT_EDITION?: string;
+  NEXT_PUBLIC_DIGICHAT_EDITION?: string;
+  [key: string]: string | undefined;
+}): DigichatEdition | undefined {
+  if (env.DIGICHAT_EDITION === undefined && env.NEXT_PUBLIC_DIGICHAT_EDITION === undefined) {
+    return undefined;
+  }
+  const value = env.DIGICHAT_EDITION ?? env.NEXT_PUBLIC_DIGICHAT_EDITION;
+  return value === "oss" ? "oss" : "default";
+}
+
+/** Set by `parseDigichatConfig` for the duration of one synchronous parse. */
+let editionOverride: DigichatEdition | undefined;
+
+/** True for the oss image. Client and server both come through `editionFromEnv`. */
+export function isOssEdition(): boolean {
+  const edition = editionOverride ?? editionFromEnv(process.env);
+  return edition === "oss";
+}
+
 /**
  * Boot animation for the chat surface. `banner` (the default) is the digichat
  * hero banner's LOADING pass — the same cover the digithings.ai site shell
  * shows — and every boot-lab variant can be named instead
  * (`packages/ui/src/components/chat/boot-lab.tsx` is the runtime source of
  * truth for the list). `classic` keeps the pre-banner welcome loader. The
- * embed's `?boot=` parameter still overrides this per URL.
+ * embed's `?boot=` parameter still overrides this per URL. `none` is the
+ * configured off value. The oss image rejects it at parse time. The enum
+ * always lists it, so one module serves both editions.
  */
-export const BootLoadingSchema = z.enum([
+
+const BOOT_LOADING_VALUES = [
   "banner",
   "brand",
   "classic",
@@ -211,7 +243,10 @@ export const BootLoadingSchema = z.enum([
   "tooltask",
   "toolreason",
   "toolfull",
-]);
+  "none",
+] as const;
+
+export const BootLoadingSchema = z.enum(BOOT_LOADING_VALUES);
 export type BootLoading = z.infer<typeof BootLoadingSchema>;
 
 export const LauncherSchema = z
@@ -342,12 +377,22 @@ export const ChromeSchema = z
   .superRefine((chrome, ctx) => {
     const result = resolveTenantChatSlug(chrome);
     if (!result.ok) ctx.addIssue({ code: "custom", message: result.detail, path: ["pathPrefix"] });
+    // `none` is rejected when DIGICHAT_EDITION=oss. Other loading values stay.
+    if (isOssEdition() && chrome.loading === "none") {
+      ctx.addIssue({
+        code: "custom",
+        message: "loading mode 'none' is not permitted when DIGICHAT_EDITION=oss",
+        path: ["loading"],
+      });
+    }
   })
   .transform((chrome) => {
     const next = { ...chrome };
     // RETIRED (digithings#370): accepted above so an old YAML loads, dropped
     // here so nothing downstream can read a face that no longer exists.
     delete next.fonts;
+    // The oss image keeps attribution on. A false or omitted value is ignored.
+    if (isOssEdition()) next.attribution = true;
     if (next.pathPrefix === undefined) return next;
     // TODO(P-exit): fold the legacy full path onto the slug.
     const result = resolveTenantChatSlug(chrome);
@@ -1729,17 +1774,30 @@ export function defaultTokenTenantAuth(input: unknown): unknown {
   return changed ? { ...input, hosts } : input;
 }
 
+export type DigichatParseOptions = {
+  openRouterConfigured?: boolean;
+  /** Forces the edition for this parse. Unset reads the process env. */
+  edition?: DigichatEdition;
+};
+
 /** Parse + validate unknown JSON/YAML object. Throws on failure (fail closed). */
 export function parseDigichatConfig(
   input: unknown,
   ctx = "digichat config",
-  opts?: { openRouterConfigured?: boolean },
+  opts?: DigichatParseOptions,
 ): DigichatConfig {
   // The `schema_version` gate runs first, fail-closed on an unknown version,
   // and brings an older known one forward before the schema sees the document.
-  const result = DigichatConfigSchema.safeParse(
-    defaultTokenTenantAuth(migrateDocumentSchemaVersion(input, ctx)),
-  );
+  const previous = editionOverride;
+  if (opts?.edition !== undefined) editionOverride = opts.edition;
+  let result: ReturnType<typeof DigichatConfigSchema.safeParse>;
+  try {
+    result = DigichatConfigSchema.safeParse(
+      defaultTokenTenantAuth(migrateDocumentSchemaVersion(input, ctx)),
+    );
+  } finally {
+    editionOverride = previous;
+  }
   if (!result.success) {
     const detail = result.error.issues
       .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)
