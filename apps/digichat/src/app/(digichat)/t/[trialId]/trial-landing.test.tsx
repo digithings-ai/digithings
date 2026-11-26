@@ -4,9 +4,12 @@
  * reload, recovery, expiry, and the hand-off to chat on the same URL.
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useEffect, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DigichatClientConfig } from "@/lib/deploy-config";
 import { MAX_CONSECUTIVE_FAILURES, POLL_BUDGET_MS } from "@/lib/trial-landing";
+
+const chatLife = vi.hoisted(() => ({ mounts: 0, unmounts: 0 }));
 
 vi.mock("../../home-stock-client", () => ({
   HomeStockClient: function HomeStockClient(props: {
@@ -14,8 +17,21 @@ vi.mock("../../home-stock-client", () => ({
     trialToken?: string;
     onTrialUnavailable?: (reason: "unavailable" | "recheck") => void;
   }) {
+    // Stand-ins for the real chat's in-memory conversation state.
+    const [draft, setDraft] = useState("");
+    useEffect(() => {
+      chatLife.mounts += 1;
+      return () => {
+        chatLife.unmounts += 1;
+      };
+    }, []);
     return (
       <div data-testid="chat" data-trial={props.trialId} data-token={props.trialToken}>
+        <input
+          aria-label="draft"
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+        />
         <button type="button" onClick={() => props.onTrialUnavailable?.("unavailable")}>
           send-unavailable
         </button>
@@ -72,6 +88,8 @@ async function settle(ms = 0) {
 }
 
 beforeEach(() => {
+  chatLife.mounts = 0;
+  chatLife.unmounts = 0;
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-11-26T10:00:00Z"));
   window.sessionStorage.clear();
@@ -346,6 +364,64 @@ describe("chat send fails because the assistant is unavailable", () => {
     await settle(30_000);
     expect(screen.queryByText("Temporarily unavailable")).not.toBeInTheDocument();
     expect(screen.getByTestId("chat")).toBeInTheDocument();
+  });
+
+  const chatBox = () => document.querySelector("[data-trial-chat]") as HTMLElement;
+  const draft = () => screen.getByLabelText("draft") as HTMLInputElement;
+
+  it("keeps the same chat instance and its state across ready, maintenance and ready", async () => {
+    lastStep([{ state: "ready" }]);
+    await open();
+    fireEvent.change(draft(), { target: { value: "keep-me" } });
+    expect(chatLife.mounts).toBe(1);
+    expect(chatBox()).not.toHaveAttribute("inert");
+
+    lastStep([{ state: "unavailable" }, { state: "ready" }]);
+    fireEvent.click(screen.getByText("send-unavailable"));
+    await settle();
+    expect(screen.getByText("Temporarily unavailable")).toBeInTheDocument();
+    expect(chatBox()).toHaveAttribute("inert");
+    expect(chatBox()).toHaveAttribute("aria-hidden", "true");
+    expect(draft().value).toBe("keep-me");
+
+    await settle(30_000);
+    expect(screen.queryByText("Temporarily unavailable")).not.toBeInTheDocument();
+    expect(chatBox()).not.toHaveAttribute("inert");
+    expect(draft().value).toBe("keep-me");
+    expect(chatLife.mounts).toBe(1);
+    expect(chatLife.unmounts).toBe(0);
+  });
+
+  it("keeps the chat inert through Check again until the server says ready", async () => {
+    lastStep([{ state: "ready" }]);
+    await open();
+    lastStep(["network"]);
+    fireEvent.click(screen.getByText("send-unavailable"));
+    await settle(60_000);
+    expect(screen.getByText("We couldn’t check your trial status")).toBeInTheDocument();
+    expect(chatBox()).toHaveAttribute("inert");
+
+    let answer: (res: Response) => void = () => {};
+    fetchMock.mockImplementation(
+      () => new Promise<Response>((resolve) => (answer = resolve)),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    await settle();
+    expect(chatBox()).toHaveAttribute("inert");
+    expect(chatBox()).toHaveAttribute("aria-hidden", "true");
+
+    await act(async () => {
+      answer(
+        new Response(JSON.stringify({ state: "ready" }), {
+          status: 200,
+          headers: { "content-type": "application/json" },
+        }),
+      );
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(chatBox()).not.toHaveAttribute("inert");
+    expect(screen.queryByRole("button", { name: "Check again" })).not.toBeInTheDocument();
+    expect(chatLife.mounts).toBe(1);
   });
 
   it("re-checks readiness after a closed or unknown refusal and shows the real state", async () => {

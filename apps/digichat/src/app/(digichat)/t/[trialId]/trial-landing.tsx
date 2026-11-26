@@ -164,7 +164,10 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
     [recheck],
   );
 
-  const overlay = chatOpen && view !== "ready" && view !== "checking";
+  // Once chat has opened, anything but a fresh "ready" covers it, including
+  // "checking": a re-check must not uncover a live composer before the server
+  // has said the assistant is back.
+  const overlay = chatOpen && view !== "ready";
 
   // Move focus into the notice when it covers the chat; give it back after.
   useEffect(() => {
@@ -179,10 +182,7 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
   }, [overlay]);
 
   const chat = chatOpen ? (
-    <div
-      data-trial-chat
-      {...(overlay ? { inert: true, "aria-hidden": true } : {})}
-    >
+    <div data-trial-chat {...(overlay ? { inert: true, "aria-hidden": true } : {})}>
       <HomeStockClient
         clientConfig={clientConfig}
         trialId={trialId}
@@ -192,7 +192,9 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
     </div>
   ) : null;
 
-  if (chatOpen && !overlay) return chat;
+  // The chat is always the first child of the same fragment, so toggling the
+  // overlay never changes its position in the tree and never remounts it.
+  const showLanding = !chatOpen || overlay;
 
   const copy = view === "checking" || view === "ready" ? null : LANDING_COPY[view];
   const loading = view === "checking" ? true : (copy?.loading ?? false);
@@ -202,49 +204,51 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
   return (
     <>
       {chat}
-      <main
-        ref={rootRef}
-        data-trial-landing
-        data-view={view}
-        {...(overlay ? { "data-overlay": "" } : {})}
-        tabIndex={-1}
-        className="trial-landing"
-        aria-busy={loading}
-      >
-        <div className="dboot-brand">
-          {logoSrc ? (
-            // eslint-disable-next-line @next/next/no-img-element -- deployment mark, same markup as the boot loader
-            <img src={logoSrc} alt="" width={40} height={40} className="dboot-brand-logo" />
-          ) : null}
-          {title ? <h1 className="dboot-brand-title">{title}</h1> : null}
-          <div className="trial-landing-live" aria-live="polite" aria-atomic="true">
-            {copy ? (
-              <>
+      {showLanding ? (
+        <main
+          ref={rootRef}
+          data-trial-landing
+          data-view={view}
+          {...(overlay ? { "data-overlay": "" } : {})}
+          tabIndex={-1}
+          className="trial-landing"
+          aria-busy={loading}
+        >
+          <div className="dboot-brand">
+            {logoSrc ? (
+              // eslint-disable-next-line @next/next/no-img-element -- deployment mark, same markup as the boot loader
+              <img src={logoSrc} alt="" width={40} height={40} className="dboot-brand-logo" />
+            ) : null}
+            {title ? <h1 className="dboot-brand-title">{title}</h1> : null}
+            <div className="trial-landing-live" aria-live="polite" aria-atomic="true">
+              {copy ? (
+                <>
+                  <div className="dboot-brand-status">
+                    {loading ? <span className="dboot-brand-dot" aria-hidden="true" /> : null}
+                    <span>{copy.status}</span>
+                  </div>
+                  <p className="trial-landing-description">{copy.description}</p>
+                  {view === "maintenance" && lastChecked ? (
+                    <p className="trial-landing-checked">
+                      Last checked{" "}
+                      {lastChecked.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                  ) : null}
+                </>
+              ) : loading ? (
                 <div className="dboot-brand-status">
-                  {loading ? <span className="dboot-brand-dot" aria-hidden="true" /> : null}
-                  <span>{copy.status}</span>
+                  <span className="dboot-brand-dot" aria-hidden="true" />
                 </div>
-                <p className="trial-landing-description">{copy.description}</p>
-                {view === "maintenance" && lastChecked ? (
-                  <p className="trial-landing-checked">
-                    Last checked{" "}
-                    {lastChecked.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                  </p>
-                ) : null}
-              </>
-            ) : loading ? (
-              <div className="dboot-brand-status">
-                <span className="dboot-brand-dot" aria-hidden="true" />
-              </div>
+              ) : null}
+            </div>
+            {copy?.action ? (
+              <button type="button" className="trial-landing-action" onClick={onCheckAgain}>
+                {copy.action}
+              </button>
             ) : null}
           </div>
-          {copy?.action ? (
-            <button type="button" className="trial-landing-action" onClick={onCheckAgain}>
-              {copy.action}
-            </button>
-          ) : null}
-        </div>
-      </main>
+        </main>
+      ) : null}
     </>
   );
 }
