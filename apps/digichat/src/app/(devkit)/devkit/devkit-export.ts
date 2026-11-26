@@ -372,12 +372,14 @@ export function buildStudioCompose(
         `    image: ${image}`,
         "    # mount-first: the config is a read-only bind mount, never baked into the image",
         "    volumes:",
-        `      - "${input.configPath}:${containerConfig}:ro"`,
-        ...(input.skinsPath ? [`      - "${input.skinsPath}:/app/config/examples/skins:ro"`] : []),
+        `      - ${JSON.stringify(`${input.configPath}:${containerConfig}:ro`)}`,
+        ...(input.skinsPath
+          ? [`      - ${JSON.stringify(`${input.skinsPath}:/app/config/examples/skins:ro`)}`]
+          : []),
         "    environment:",
         ...envLines,
         "    ports:",
-        `      - "127.0.0.1:${port}:3000"`,
+        `      - ${JSON.stringify(`127.0.0.1:${port}:3000`)}`,
       ].join("\n") + "\n";
 
     return {

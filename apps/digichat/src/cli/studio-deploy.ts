@@ -15,10 +15,11 @@
  * holds a REPLACE- placeholder, is refused before any file is written.
  *
  * `preview` then starts that file with `docker compose up -d --no-build`.
- * `deploy` only writes it. The engine probe and the up runner are injected:
- * unit tests omit them and never touch a container. The CLI entry passes both.
- * A missing engine is exit 2 and writes nothing. A same-content compose file
- * is left in place; a different file still needs --force.
+ * `deploy` only writes it and does not need a container engine. The engine
+ * probe and the up runner are injected: unit tests omit them and never touch
+ * a container. The CLI entry passes both. A missing engine is exit 2 for
+ * preview and writes nothing. A same-content compose file is left in place;
+ * a different file still needs --force.
  */
 
 import { spawnSync } from "node:child_process";
@@ -58,7 +59,7 @@ const DEPLOY_USAGE = [
   "  --config defaults to DIGICHAT_CONFIG_PATH. --out defaults to <slug>.compose.yaml in the working directory.",
   "  preview writes the compose file and starts it. deploy only writes the file. No image is built or published.",
   "  A file that already matches is left as-is. A different file still needs --force.",
-  "exit codes: 0 ok, 1 invalid, 2 IO failure or missing container engine",
+  "exit codes: 0 ok, 1 invalid, 2 IO failure, or a missing container engine on preview",
 ].join("\n");
 
 type DeployFlags = {
@@ -129,12 +130,8 @@ export function parseDeployArgs(argv: string[], env: NodeJS.ProcessEnv): DeployF
 }
 
 /** Resolve an `extends:` base from the config's own directory, then cwd/config and cwd. */
-function readBaseReader(configPath: string): (name: string) => unknown {
-  const dirs = [
-    dirname(resolve(configPath)),
-    join(process.cwd(), "config"),
-    process.cwd(),
-  ];
+function readBaseReader(configPath: string, cwd: string): (name: string) => unknown {
+  const dirs = [dirname(resolve(configPath)), join(cwd, "config"), cwd];
   const unique = [...new Set(dirs)];
   return (name) => {
     if (name.includes("..") || name.startsWith("/") || name.includes("\\") || /^[A-Za-z]:/.test(name)) {
@@ -243,17 +240,21 @@ export function resolveStudioSkinsDir(configPath: string, cwd = process.cwd()): 
   return null;
 }
 
+/** Arguments `composeUp` passes to docker. Tests assert this list and do not run it. */
+export function composeUpArgs(composeFile: string): string[] {
+  return ["compose", "-f", composeFile, "up", "-d", "--no-build"];
+}
+
 /**
  * Start the compose file. `--no-build` keeps the pinned image: this does not
  * bake or publish. Called by the CLI entry for preview, never by unit tests.
  */
 export function composeUp(composeFile: string): { status: number; error?: string } {
   try {
-    const result = spawnSync(
-      "docker",
-      ["compose", "-f", composeFile, "up", "-d", "--no-build"],
-      { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] },
-    );
+    const result = spawnSync("docker", composeUpArgs(composeFile), {
+      encoding: "utf8",
+      stdio: ["ignore", "ignore", "pipe"],
+    });
     if (result.error) return { status: 2, error: result.error.message };
     if (result.status === 0) return { status: 0 };
     const detail =
@@ -306,13 +307,13 @@ export function runStudioDeploy(
     version: pkg.version,
     configPath: file,
     skinsPath: skinsDir ?? undefined,
-    readBase: readBaseReader(file),
+    readBase: readBaseReader(file, deps.cwd ?? process.cwd()),
   });
   if (!built.ok) return fail(1, built.error, { path: file });
-  if (deps.engineAvailable && !deps.engineAvailable()) {
+  if (flags.verb === "preview" && deps.engineAvailable && !deps.engineAvailable()) {
     return fail(
       2,
-      "no container engine available: install docker with the compose plugin to run studio deploy/preview",
+      "no container engine available: install docker with the compose plugin to run studio preview",
       { path: file },
     );
   }
