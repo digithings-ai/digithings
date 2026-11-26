@@ -46,7 +46,8 @@
   border: 0;
   border-radius: 3px;
   background: transparent;
-  color: var(--ink-mute);
+  /* The muted ink token fails AA for small text on light (3.22:1). */
+  color: var(--ink-soft, var(--ink));
   font: inherit;
   font-size: 0.75rem;
   line-height: 1;
