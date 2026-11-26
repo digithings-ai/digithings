@@ -328,6 +328,63 @@ describe("DigichatConfigSchema", () => {
     }
   });
 
+  it("reads the public client mirror when the server name is unset", () => {
+    const prevServer = process.env.DIGICHAT_EDITION;
+    const prevClient = process.env.NEXT_PUBLIC_DIGICHAT_EDITION;
+    delete process.env.DIGICHAT_EDITION;
+    process.env.NEXT_PUBLIC_DIGICHAT_EDITION = "oss";
+    try {
+      expect(() =>
+        parseDigichatConfig({
+          version: 1,
+          deployment: {
+            slug: "acme",
+            chrome: { loading: "none" },
+            backend: { type: "digigraph" },
+          },
+        }),
+      ).toThrow(/not permitted when DIGICHAT_EDITION=oss/);
+      const hidden = parseDigichatConfig({
+        version: 1,
+        deployment: {
+          slug: "acme",
+          chrome: { attribution: false },
+          backend: { type: "digigraph" },
+        },
+      });
+      expect(hidden.deployment?.chrome.attribution).toBe(true);
+    } finally {
+      if (prevServer === undefined) delete process.env.DIGICHAT_EDITION;
+      else process.env.DIGICHAT_EDITION = prevServer;
+      if (prevClient === undefined) delete process.env.NEXT_PUBLIC_DIGICHAT_EDITION;
+      else process.env.NEXT_PUBLIC_DIGICHAT_EDITION = prevClient;
+    }
+  });
+
+  it("lets an explicit default edition ignore an oss environment", () => {
+    const prev = process.env.DIGICHAT_EDITION;
+    process.env.DIGICHAT_EDITION = "oss";
+    try {
+      const cfg = parseDigichatConfig(
+        {
+          version: 1,
+          deployment: {
+            slug: "acme",
+            chrome: { loading: "none", attribution: false },
+            backend: { type: "digigraph" },
+          },
+        },
+        "digichat config",
+        { edition: "default" },
+      );
+      expect(cfg.deployment?.chrome.loading).toBe("none");
+      expect(cfg.deployment?.chrome.attribution).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.DIGICHAT_EDITION;
+      else process.env.DIGICHAT_EDITION = prev;
+    }
+  });
+
   it("accepts official thread skins and fails closed on unknown ones", () => {
     const cfg = parseDigichatConfig({
       version: 1,

@@ -35,12 +35,14 @@ import { expandExtendsDocument } from "./extends-merge";
 import { DEFAULT_PREMIUM_WINDOW_SECONDS } from "@/lib/premium-budget/budget";
 // js-yaml v4 — default safe schema via load() with no schema override.
 import {
+  editionFromEnv,
   parseDigichatConfig,
   parseWelcomeCopy,
   welcomeBodyLines,
   welcomeTitle,
   type DigichatConfig,
   type DigichatDeployment,
+  type DigichatParseOptions,
 } from "./schema";
 import { BASELINE_EMBED_WELCOME } from "@/lib/baseline-embed";
 import { FIRST_PARTY_EMBED_HOSTS } from "@/lib/embed-first-party";
@@ -109,14 +111,14 @@ export function expandDigichatDocument(input: unknown): unknown {
 export function materializeDigichatConfig(
   input: unknown,
   ctx = "digichat config",
-  opts?: { openRouterConfigured?: boolean },
+  opts?: DigichatParseOptions,
 ): DigichatConfig {
   return parseDigichatConfig(expandDigichatDocument(input), ctx, opts);
 }
 
 function loadDefaultsDocument(
   ctx: string,
-  opts?: { openRouterConfigured?: boolean },
+  opts?: DigichatParseOptions,
 ): DigichatConfig {
   const path = defaultsYamlCandidates().find((candidate) => existsSync(candidate));
   if (!path) {
@@ -579,6 +581,7 @@ function mergeEmbedTenantsOverlay(
   config: DigichatConfig | null,
   tenantsRaw: string | undefined,
   openRouter: boolean,
+  edition: DigichatParseOptions["edition"],
 ): DigichatConfig {
   const registry = parseEmbedTenants(tenantsRaw);
   if (registry.size === 0) {
@@ -660,7 +663,7 @@ function mergeEmbedTenantsOverlay(
       hosts,
     },
     "digichat config (tenants merge)",
-    { openRouterConfigured: openRouter },
+    { openRouterConfigured: openRouter, edition },
   );
 }
 
@@ -755,10 +758,12 @@ export function loadDigichatConfig(opts: LoadDigichatConfigOptions = {}): Digich
           ? readFileSync(path, "utf8")
           : null;
 
+  const edition = editionFromEnv(env);
   if (contents != null && contents.trim()) {
     const parsed = expandDigichatDocument(parseYamlOrJson(contents, source));
     fromDocument = parseDigichatConfig(parsed, source, {
       openRouterConfigured: openRouterConfigured(env),
+      edition,
     });
   } else if (contents != null && !contents.trim()) {
     throw new Error(`${source}: empty document`);
@@ -770,13 +775,19 @@ export function loadDigichatConfig(opts: LoadDigichatConfigOptions = {}): Digich
   let merged: DigichatConfig;
   if (tenantsRaw?.trim()) {
     // The registry overlay wins over the document, whichever it came from.
-    merged = mergeEmbedTenantsOverlay(fromDocument, tenantsRaw, openRouterConfigured(env));
+    merged = mergeEmbedTenantsOverlay(
+      fromDocument,
+      tenantsRaw,
+      openRouterConfigured(env),
+      edition,
+    );
   } else if (fromDocument) {
     merged = fromDocument;
   } else {
     // No document and no tenant overlay: house (defaults.yaml).
     merged = loadDefaultsDocument("digichat config (defaults)", {
       openRouterConfigured: openRouterConfigured(env),
+      edition,
     });
   }
 
