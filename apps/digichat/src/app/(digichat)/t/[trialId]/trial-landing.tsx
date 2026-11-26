@@ -9,6 +9,7 @@
  * it never provisions, creates an agent or sends email.
  */
 import { useCallback, useEffect, useRef, useState } from "react";
+import { p } from "@/lib/base-path";
 import type { DigichatClientConfig } from "@/lib/deploy-config";
 import {
   LANDING_COPY,
@@ -55,7 +56,7 @@ function resolveToken(trialId: string): string | null {
 
 async function checkOnce(trialId: string, token: string, signal: AbortSignal): Promise<Check> {
   try {
-    const res = await fetch(`/api/trial/${trialId}/chat-readiness`, {
+    const res = await fetch(p(`/api/trial/${trialId}/chat-readiness`), {
       cache: "no-store",
       headers: { authorization: `Bearer ${token}` },
       signal,
