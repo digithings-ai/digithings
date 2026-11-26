@@ -637,9 +637,11 @@
   color: var(--ink);
 }
 
-/* The branding line takes the same tone as an unlit context cell. */
+/* 11px secondary ink. A faded mix of --ink-mute falls under 4.5:1 on both
+   canvases; --ink-soft is the pair that stays readable on --bg, --surface
+   and --term-bg in each theme. */
 .aui-skin-credit {
-  color: color-mix(in oklab, var(--ink-mute) 22%, transparent);
+  color: var(--ink-soft);
 }
 
 :is(.aui-theme-stage, [data-thread-skin="digichat"]) .aui-composer-toolbar-inner {
