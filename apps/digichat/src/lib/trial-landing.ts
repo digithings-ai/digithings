@@ -53,56 +53,28 @@ export function viewForState(state: TrialReadinessState): LandingView {
   }
 }
 
+/**
+ * Each non-ready view is the deployment mark plus one short status line.
+ * Only a view the visitor can act on carries a control (`action`).
+ */
 export type LandingCopy = {
   status: string;
-  description: string;
   /** Pulsing dot: the page is still working toward `ready`. */
   loading: boolean;
   action?: string;
 };
 
-type CopiedView = Exclude<LandingView, "checking" | "ready">;
+type CopiedView = Exclude<LandingView, "ready">;
 
 export const LANDING_COPY: Record<CopiedView, LandingCopy> = {
-  resources: {
-    status: "Provisioning resources",
-    description:
-      "Chat opens here when your trial and its tools are ready. You can return using the same link.",
-    loading: true,
-  },
-  setup: {
-    status: "Preparing chat",
-    description:
-      "We’re checking that chat and its tools are ready. You can return using the same link.",
-    loading: true,
-  },
-  maintenance: {
-    status: "Temporarily unavailable",
-    description:
-      "Your assistant is temporarily unavailable for maintenance; this page will reconnect automatically.",
-    loading: true,
-  },
-  failed: {
-    status: "Your trial could not be set up",
-    description: "Contact DataTap support for help with your trial.",
-    loading: false,
-  },
-  expired: {
-    status: "Your trial has ended",
-    description: "Contact DataTap if you’d like to continue using chat.",
-    loading: false,
-  },
-  unknown: {
-    status: "Trial link unavailable",
-    description: "Check the link in your trial email and try opening it again.",
-    loading: false,
-  },
-  retry: {
-    status: "We couldn’t check your trial status",
-    description: "You can try again or reopen the same link later.",
-    loading: false,
-    action: "Check again",
-  },
+  checking: { status: "Checking trial", loading: true },
+  resources: { status: "Setting up trial", loading: true },
+  setup: { status: "Preparing chat", loading: true },
+  maintenance: { status: "Chat is under maintenance", loading: true },
+  failed: { status: "Something went wrong", loading: false },
+  expired: { status: "Trial ended", loading: false },
+  unknown: { status: "Link not found", loading: false },
+  retry: { status: "Status check failed", loading: false, action: "Check again" },
 };
 
 /** Consecutive failed status checks before the page stops and offers a retry. */

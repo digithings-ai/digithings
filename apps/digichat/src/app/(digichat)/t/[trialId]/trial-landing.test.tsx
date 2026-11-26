@@ -118,7 +118,7 @@ const lastStep = (all: Step[]) => {
 describe("token handling", () => {
   it("shows the unknown state without any request when no token is present", async () => {
     await open("");
-    expect(screen.getByText("Trial link unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Link not found")).toBeInTheDocument();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
@@ -156,10 +156,7 @@ describe("token handling", () => {
   it("shows the unknown state when the server does not know the token", async () => {
     steps = [{ status: 404 }];
     await open();
-    expect(screen.getByText("Trial link unavailable")).toBeInTheDocument();
-    expect(
-      screen.getByText("Check the link in your trial email and try opening it again."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Link not found")).toBeInTheDocument();
     await settle(60_000);
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -167,17 +164,15 @@ describe("token handling", () => {
 
 describe("states (direct visit, then reload)", () => {
   it.each([
-    ["pending_resources", "Provisioning resources", /Chat opens here when your trial/],
-    ["pending_chat", "Preparing chat", /checking that chat and its tools are ready/],
-    ["failed", "Your trial could not be set up", /Contact DataTap support/],
-    ["expired", "Your trial has ended", /Contact DataTap if you/],
-    ["unavailable", "Temporarily unavailable", /temporarily unavailable for maintenance/],
-  ])("renders %s and renders it again on reload", async (state, status, description) => {
+    ["pending_resources", "Setting up trial"],
+    ["pending_chat", "Preparing chat"],
+    ["failed", "Something went wrong"],
+    ["expired", "Trial ended"],
+    ["unavailable", "Chat is under maintenance"],
+  ])("renders %s and renders it again on reload", async (state, status) => {
     steps = [{ state }];
     const first = await open();
-    expect(screen.getByRole("heading", { name: "DataTap Chat" })).toBeInTheDocument();
-    expect(screen.getByText(status)).toBeInTheDocument();
-    expect(screen.getByText(description)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent(status);
     expect(screen.queryByTestId("chat")).not.toBeInTheDocument();
     first.unmount();
 
@@ -188,19 +183,39 @@ describe("states (direct visit, then reload)", () => {
     expect(screen.getByText(status)).toBeInTheDocument();
   });
 
-  it("shows when maintenance was last checked", async () => {
-    steps = [{ state: "unavailable" }];
-    await open();
-    expect(screen.getByText(/Last checked/)).toBeInTheDocument();
-  });
+  const landing = () => document.querySelector("[data-trial-landing]") as HTMLElement;
 
-  it("shows the DataTap mark and a live, atomic status region", async () => {
+  it.each([
+    [[{ state: "pending_resources" }], "Setting up trial", false],
+    [[{ state: "pending_chat" }], "Preparing chat", false],
+    [[{ state: "unavailable" }], "Chat is under maintenance", false],
+    [[{ state: "failed" }], "Something went wrong", false],
+    [[{ state: "expired" }], "Trial ended", false],
+    [[{ status: 404 }], "Link not found", false],
+    [["network"], "Status check failed", true],
+  ] as [Step[], string, boolean][])(
+    "shows only the logo and one line for %o",
+    async (script, line, hasControl) => {
+      lastStep(script);
+      await open();
+      await settle(60_000);
+      expect(screen.getByRole("status").textContent).toBe(line);
+      expect(landing().querySelectorAll("p, h1, h2, h3")).toHaveLength(0);
+      expect(landing().querySelectorAll("button")).toHaveLength(hasControl ? 1 : 0);
+      expect(landing().textContent).toBe(hasControl ? `${line}Check again` : line);
+      expect(landing().querySelectorAll("img")).toHaveLength(1);
+    },
+  );
+
+  it("shows the DataTap mark and a polite, atomic status line", async () => {
     await open();
     const logo = document.querySelector("img.dboot-brand-logo") as HTMLImageElement;
     expect(logo.getAttribute("src")).toBe("/icons/datatap.svg");
-    const live = document.querySelector('[aria-live="polite"]') as HTMLElement;
+    expect(logo.getAttribute("alt")).toBe("DataTap Chat");
+    const live = screen.getByRole("status");
+    expect(live.getAttribute("aria-live")).toBe("polite");
     expect(live.getAttribute("aria-atomic")).toBe("true");
-    expect(live).toHaveTextContent("Provisioning resources");
+    expect(live).toHaveTextContent("Setting up trial");
   });
 
   it("pulses only while working toward ready", async () => {
@@ -217,8 +232,9 @@ describe("states (direct visit, then reload)", () => {
     setUrl(`#k=${TOKEN}`);
     fetchMock.mockImplementation(() => new Promise(() => {}));
     render(<TrialLanding clientConfig={config} trialId={ID} />);
-    expect(screen.queryByText("Provisioning resources")).not.toBeInTheDocument();
+    expect(screen.queryByText("Setting up trial")).not.toBeInTheDocument();
     expect(screen.queryByText("Preparing chat")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Checking trial");
   });
 });
 
@@ -226,7 +242,7 @@ describe("open the link before ready, then the same link opens chat", () => {
   it("walks resources, setup and ready on one URL and opens chat once", async () => {
     lastStep([{ state: "pending_resources" }, { state: "pending_chat" }, { state: "ready" }]);
     await open();
-    expect(screen.getByText("Provisioning resources")).toBeInTheDocument();
+    expect(screen.getByText("Setting up trial")).toBeInTheDocument();
     await settle(2_100);
     expect(screen.getByText("Preparing chat")).toBeInTheDocument();
     await settle(15_000);
@@ -249,7 +265,7 @@ describe("open the link before ready, then the same link opens chat", () => {
   it("reconnects from maintenance without a reload", async () => {
     lastStep([{ state: "unavailable" }, { state: "unavailable" }, { state: "ready" }]);
     await open();
-    expect(screen.getByText("Temporarily unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Chat is under maintenance")).toBeInTheDocument();
     await settle(20_000);
     expect(screen.getByTestId("chat")).toBeInTheDocument();
   });
@@ -258,7 +274,7 @@ describe("open the link before ready, then the same link opens chat", () => {
     lastStep([{ state: "pending_chat" }, { state: "expired" }]);
     await open();
     await settle(20_000);
-    expect(screen.getByText("Your trial has ended")).toBeInTheDocument();
+    expect(screen.getByText("Trial ended")).toBeInTheDocument();
     const calls = fetchMock.mock.calls.length;
     await settle(120_000);
     expect(fetchMock).toHaveBeenCalledTimes(calls);
@@ -269,9 +285,9 @@ describe("status interruption", () => {
   it("recovers from one transient error without showing the retry state", async () => {
     lastStep(["network", { state: "pending_resources" }]);
     await open();
-    expect(screen.queryByText("We couldn’t check your trial status")).not.toBeInTheDocument();
+    expect(screen.queryByText("Status check failed")).not.toBeInTheDocument();
     await settle(20_000);
-    expect(screen.getByText("Provisioning resources")).toBeInTheDocument();
+    expect(screen.getByText("Setting up trial")).toBeInTheDocument();
   });
 
   it.each([[{ status: 503 }], [{ status: 429 }], ["network" as const]])(
@@ -280,8 +296,7 @@ describe("status interruption", () => {
       lastStep([failure]);
       await open();
       await settle(60_000);
-      expect(screen.getByText("We couldn’t check your trial status")).toBeInTheDocument();
-      expect(screen.getByText("You can try again or reopen the same link later.")).toBeInTheDocument();
+      expect(screen.getByText("Status check failed")).toBeInTheDocument();
       expect(screen.getByRole("button", { name: "Check again" })).toBeInTheDocument();
       expect(fetchMock).toHaveBeenCalledTimes(MAX_CONSECUTIVE_FAILURES);
       await settle(120_000);
@@ -357,12 +372,11 @@ describe("chat send fails because the assistant is unavailable", () => {
     lastStep([{ state: "unavailable" }, { state: "ready" }]);
     fireEvent.click(screen.getByText("send-unavailable"));
     await settle();
-    expect(screen.getByText("Temporarily unavailable")).toBeInTheDocument();
-    expect(screen.getByText(/reconnect automatically/)).toBeInTheDocument();
+    expect(screen.getByText("Chat is under maintenance")).toBeInTheDocument();
     expect(screen.queryByText(/assistant unavailable/i)).not.toBeInTheDocument();
     expect(screen.getByTestId("chat")).toBeInTheDocument();
     await settle(30_000);
-    expect(screen.queryByText("Temporarily unavailable")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chat is under maintenance")).not.toBeInTheDocument();
     expect(screen.getByTestId("chat")).toBeInTheDocument();
   });
 
@@ -379,13 +393,13 @@ describe("chat send fails because the assistant is unavailable", () => {
     lastStep([{ state: "unavailable" }, { state: "ready" }]);
     fireEvent.click(screen.getByText("send-unavailable"));
     await settle();
-    expect(screen.getByText("Temporarily unavailable")).toBeInTheDocument();
+    expect(screen.getByText("Chat is under maintenance")).toBeInTheDocument();
     expect(chatBox()).toHaveAttribute("inert");
     expect(chatBox()).toHaveAttribute("aria-hidden", "true");
     expect(draft().value).toBe("keep-me");
 
     await settle(30_000);
-    expect(screen.queryByText("Temporarily unavailable")).not.toBeInTheDocument();
+    expect(screen.queryByText("Chat is under maintenance")).not.toBeInTheDocument();
     expect(chatBox()).not.toHaveAttribute("inert");
     expect(draft().value).toBe("keep-me");
     expect(chatLife.mounts).toBe(1);
@@ -398,13 +412,11 @@ describe("chat send fails because the assistant is unavailable", () => {
     lastStep(["network"]);
     fireEvent.click(screen.getByText("send-unavailable"));
     await settle(60_000);
-    expect(screen.getByText("We couldn’t check your trial status")).toBeInTheDocument();
+    expect(screen.getByText("Status check failed")).toBeInTheDocument();
     expect(chatBox()).toHaveAttribute("inert");
 
     let answer: (res: Response) => void = () => {};
-    fetchMock.mockImplementation(
-      () => new Promise<Response>((resolve) => (answer = resolve)),
-    );
+    fetchMock.mockImplementation(() => new Promise<Response>((resolve) => (answer = resolve)));
     fireEvent.click(screen.getByRole("button", { name: "Check again" }));
     await settle();
     expect(chatBox()).toHaveAttribute("inert");
@@ -430,7 +442,7 @@ describe("chat send fails because the assistant is unavailable", () => {
     lastStep([{ state: "expired" }]);
     fireEvent.click(screen.getByText("send-closed"));
     await settle(5_000);
-    expect(screen.getByText("Your trial has ended")).toBeInTheDocument();
+    expect(screen.getByText("Trial ended")).toBeInTheDocument();
     expect(screen.queryByTestId("chat")).not.toBeInTheDocument();
   });
 });

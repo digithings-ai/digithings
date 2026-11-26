@@ -41,24 +41,49 @@ describe("viewForState", () => {
 });
 
 describe("LANDING_COPY", () => {
-  it("carries the approved copy for each view", () => {
-    expect(LANDING_COPY.resources.status).toBe("Provisioning resources");
-    expect(LANDING_COPY.setup.status).toBe("Preparing chat");
-    expect(LANDING_COPY.failed.status).toBe("Your trial could not be set up");
-    expect(LANDING_COPY.expired.status).toBe("Your trial has ended");
-    expect(LANDING_COPY.unknown.status).toBe("Trial link unavailable");
-    expect(LANDING_COPY.retry.status).toBe("We couldn’t check your trial status");
+  const LINES = {
+    checking: "Checking trial",
+    resources: "Setting up trial",
+    setup: "Preparing chat",
+    maintenance: "Chat is under maintenance",
+    failed: "Something went wrong",
+    expired: "Trial ended",
+    unknown: "Link not found",
+    retry: "Status check failed",
+  } as const;
+
+  it("gives every non-ready view one short status line and nothing else", () => {
+    expect(Object.keys(LANDING_COPY).sort()).toEqual(Object.keys(LINES).sort());
+    for (const [view, line] of Object.entries(LINES)) {
+      const copy = LANDING_COPY[view as keyof typeof LINES];
+      expect(copy.status).toBe(line);
+      expect(Object.keys(copy).sort()).toEqual(
+        view === "retry" ? ["action", "loading", "status"] : ["loading", "status"],
+      );
+    }
+  });
+
+  it("keeps the lines short, sentence case and free of punctuation", () => {
+    for (const { status } of Object.values(LANDING_COPY)) {
+      expect(status.length).toBeLessThanOrEqual(28);
+      expect(status[0]).toBe(status[0].toUpperCase());
+      expect(status.slice(1)).toBe(status.slice(1).toLowerCase());
+      expect(status).toMatch(/^[A-Za-z ]+$/);
+    }
+  });
+
+  it("offers a control only where the visitor can act", () => {
     expect(LANDING_COPY.retry.action).toBe("Check again");
-    expect(LANDING_COPY.maintenance.description).toContain(
-      "temporarily unavailable for maintenance",
-    );
-    expect(LANDING_COPY.maintenance.description).toContain("reconnect automatically");
+    const withAction = Object.entries(LANDING_COPY)
+      .filter(([, copy]) => "action" in copy)
+      .map(([view]) => view);
+    expect(withAction).toEqual(["retry"]);
   });
 
   it("pulses only while the page is still working toward ready", () => {
-    expect(LANDING_COPY.resources.loading).toBe(true);
-    expect(LANDING_COPY.setup.loading).toBe(true);
-    expect(LANDING_COPY.maintenance.loading).toBe(true);
+    for (const v of ["checking", "resources", "setup", "maintenance"] as const) {
+      expect(LANDING_COPY[v].loading).toBe(true);
+    }
     for (const v of ["failed", "expired", "unknown", "retry"] as const) {
       expect(LANDING_COPY[v].loading).toBe(false);
     }

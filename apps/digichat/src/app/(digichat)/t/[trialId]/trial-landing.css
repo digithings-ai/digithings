@@ -1,7 +1,8 @@
 @import "@digithings-ai/ui/styles/digichat-boot-loader.css";
 
-/* `/t/{id}` trial landing. Reuses the `.dboot-brand*` loader (mark, title,
-   pulsing dot); this sheet only lays the page out. */
+/* `/t/{id}` trial landing: the deployment mark and one status line, centred.
+   Reuses the `.dboot-brand*` loader (mark, status, pulsing dot); this sheet
+   only lays the page out. The retry view adds one label-only control. */
 .trial-landing {
   display: flex;
   align-items: center;
@@ -12,8 +13,6 @@
   background: var(--bg);
   color: var(--ink);
   font-family: var(--font-mono);
-  font-size: 13px;
-  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 
@@ -30,42 +29,34 @@
 .trial-landing .dboot-brand {
   width: 100%;
   max-width: 33ch;
+  gap: 14px;
 }
 
-.trial-landing-live {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  min-height: 1em;
-}
-
-.trial-landing-description {
-  margin: 0;
-  max-width: 33ch;
-  font-size: 13px;
-  color: var(--ink-mute);
-}
-
-.trial-landing-checked {
-  margin: 0;
-  font-size: 12px;
-  color: var(--ink-mute);
+.trial-landing-status {
+  min-height: 1.25em;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+  color: var(--ink-soft, var(--ink));
 }
 
 .trial-landing-action {
-  margin-top: 4px;
-  padding: 6px 14px;
-  border: 1px solid var(--ink-mute);
-  border-radius: 4px;
+  min-height: 24px;
+  margin: 0;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 3px;
   background: transparent;
-  color: var(--ink);
+  color: var(--ink-mute);
   font: inherit;
+  font-size: 0.75rem;
+  line-height: 1;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
 .trial-landing-action:hover {
-  border-color: var(--ink);
+  color: var(--ink);
 }
 
 .trial-landing-action:focus-visible {

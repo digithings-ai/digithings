@@ -78,7 +78,6 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
   const [polledView, setView] = useState<LandingView>("checking");
   // No token at all is the unknown state; derived, not stored.
   const view: LandingView = token === null ? "unknown" : polledView;
-  const [lastChecked, setLastChecked] = useState<Date | null>(null);
   // Chat stays mounted once opened, so an in-place maintenance notice never
   // loses the conversation.
   const [chatOpen, setChatOpen] = useState(false);
@@ -113,7 +112,6 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
     const run = async () => {
       const result = await checkOnce(trialId, token, controller.signal);
       if (controller.signal.aborted) return;
-      setLastChecked(new Date());
       if (result.kind === "failure") {
         failures += 1;
         if (failures >= MAX_CONSECUTIVE_FAILURES) {
@@ -196,8 +194,7 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
   // overlay never changes its position in the tree and never remounts it.
   const showLanding = !chatOpen || overlay;
 
-  const copy = view === "checking" || view === "ready" ? null : LANDING_COPY[view];
-  const loading = view === "checking" ? true : (copy?.loading ?? false);
+  const copy = view === "ready" ? null : LANDING_COPY[view];
   const title = clientConfig.chrome?.title;
   const logoSrc = clientConfig.chrome?.favicon;
 
@@ -212,34 +209,26 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
           {...(overlay ? { "data-overlay": "" } : {})}
           tabIndex={-1}
           className="trial-landing"
-          aria-busy={loading}
         >
           <div className="dboot-brand">
             {logoSrc ? (
               // eslint-disable-next-line @next/next/no-img-element -- deployment mark, same markup as the boot loader
-              <img src={logoSrc} alt="" width={40} height={40} className="dboot-brand-logo" />
+              <img
+                src={logoSrc}
+                alt={title ?? ""}
+                width={40}
+                height={40}
+                className="dboot-brand-logo"
+              />
             ) : null}
-            {title ? <h1 className="dboot-brand-title">{title}</h1> : null}
-            <div className="trial-landing-live" aria-live="polite" aria-atomic="true">
-              {copy ? (
-                <>
-                  <div className="dboot-brand-status">
-                    {loading ? <span className="dboot-brand-dot" aria-hidden="true" /> : null}
-                    <span>{copy.status}</span>
-                  </div>
-                  <p className="trial-landing-description">{copy.description}</p>
-                  {view === "maintenance" && lastChecked ? (
-                    <p className="trial-landing-checked">
-                      Last checked{" "}
-                      {lastChecked.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                    </p>
-                  ) : null}
-                </>
-              ) : loading ? (
-                <div className="dboot-brand-status">
-                  <span className="dboot-brand-dot" aria-hidden="true" />
-                </div>
-              ) : null}
+            <div
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+              className="dboot-brand-status trial-landing-status"
+            >
+              {copy?.loading ? <span className="dboot-brand-dot" aria-hidden="true" /> : null}
+              {copy ? <span>{copy.status}</span> : null}
             </div>
             {copy?.action ? (
               <button type="button" className="trial-landing-action" onClick={onCheckAgain}>
