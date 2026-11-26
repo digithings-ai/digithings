@@ -4,13 +4,9 @@ import {
   type FixtureOutcome,
   type TrialReadinessClient,
 } from "./trial-readiness";
+import { TRIAL_TOKEN_HEADER } from "./trial-token-header";
 
-/**
- * Header carrying the trial access token on DigiChat's own routes (chat POST,
- * agent-surface). `Authorization` stays reserved for machine keys
- * (`requireDigiChatAuth`), so the trial token never competes with it.
- */
-export const TRIAL_TOKEN_HEADER = "x-trial-access-token";
+export { TRIAL_TOKEN_HEADER };
 
 /** Why a trial request was denied. `unknown` is indistinguishable from a bad id or token. */
 export type TrialGateDenial = "unknown" | "not_ready" | "unavailable" | "closed";

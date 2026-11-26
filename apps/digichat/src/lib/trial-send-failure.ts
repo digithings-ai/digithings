@@ -30,3 +30,20 @@ export function classifyTrialSendError(error: unknown): TrialSendFailure | null 
   const text = error instanceof Error ? error.message : typeof error === "string" ? error : "";
   return text.includes(ASSISTANT_UNAVAILABLE_TEXT) ? "unavailable" : null;
 }
+
+/**
+ * Wrap the chat transport's fetch: a send the readiness gate refuses is
+ * reported to `notify`, and the response passes through untouched so the
+ * normal error path still runs.
+ */
+export function withTrialSendFailure(
+  base: typeof fetch,
+  notify: (failure: TrialSendFailure) => void,
+): typeof fetch {
+  return (async (input: RequestInfo | URL, init?: RequestInit) => {
+    const res = await base(input, init);
+    const failure = await classifyTrialSendRefusal(res);
+    if (failure) notify(failure);
+    return res;
+  }) as typeof fetch;
+}

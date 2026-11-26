@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ASSISTANT_UNAVAILABLE_TEXT } from "./assistant-unavailable";
-import { classifyTrialSendError, classifyTrialSendRefusal } from "./trial-send-failure";
+import {
+  classifyTrialSendError,
+  classifyTrialSendRefusal,
+  withTrialSendFailure,
+  type TrialSendFailure,
+} from "./trial-send-failure";
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
@@ -43,5 +48,32 @@ describe("classifyTrialSendError (stream error mid-turn)", () => {
   it("ignores other errors", () => {
     expect(classifyTrialSendError(new Error("network down"))).toBeNull();
     expect(classifyTrialSendError(undefined)).toBeNull();
+  });
+});
+
+describe("withTrialSendFailure (chat fetch wrapper)", () => {
+  it("reports a refused send and still returns the response untouched", async () => {
+    const seen: TrialSendFailure[] = [];
+    const res = json(503, { error: "trial_unavailable" });
+    const wrapped = withTrialSendFailure(
+      (async () => res) as unknown as typeof fetch,
+      (failure) => seen.push(failure),
+    );
+    const out = await wrapped("/api/chat", { method: "POST" });
+    expect(out).toBe(res);
+    expect(seen).toEqual(["unavailable"]);
+    expect(await out.json()).toEqual({ error: "trial_unavailable" });
+  });
+
+  it("stays silent on success and ordinary failures", async () => {
+    const seen: TrialSendFailure[] = [];
+    for (const res of [new Response("ok"), new Response("boom", { status: 500 })]) {
+      const wrapped = withTrialSendFailure(
+        (async () => res) as unknown as typeof fetch,
+        (failure) => seen.push(failure),
+      );
+      await wrapped("/api/chat");
+    }
+    expect(seen).toEqual([]);
   });
 });
