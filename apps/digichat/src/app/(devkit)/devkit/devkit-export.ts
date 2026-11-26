@@ -286,8 +286,9 @@ export function buildComposeBundle(slug: string, text: string): ComposeBundle {
  *
  * Extends buildComposeBundle into a runnable compose file for `studio preview`
  * and `studio deploy`. Mount-first by design: the pinned published image is
- * referenced, never built, and the config is a read-only bind mount. The CLI
- * neither bakes an image nor pulls one — docker compose does that if asked.
+ * referenced, never built, and the config is a read-only bind mount. When
+ * `skinsPath` is set, that directory is mounted at /app/config/examples/skins.
+ * The CLI neither bakes an image nor publishes one.
  *
  * Fail-closed before any file is written: a REPLACE- template placeholder is
  * refused (same token rule as deploy-config/loader.ts), and the document must
@@ -324,6 +325,8 @@ export interface StudioComposeInput {
   version: string;
   /** Absolute host path of the config file, mounted read-only. */
   configPath: string;
+  /** Host skins directory, mounted read-only when the CLI found one. */
+  skinsPath?: string;
   /** Local publish port; defaults to 3005. */
   port?: number;
   /** Resolve an `extends:` base; a self-contained config needs none. */
@@ -370,6 +373,7 @@ export function buildStudioCompose(
         "    # mount-first: the config is a read-only bind mount, never baked into the image",
         "    volumes:",
         `      - "${input.configPath}:${containerConfig}:ro"`,
+        ...(input.skinsPath ? [`      - "${input.skinsPath}:/app/config/examples/skins:ro"`] : []),
         "    environment:",
         ...envLines,
         "    ports:",

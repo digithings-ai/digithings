@@ -1,10 +1,10 @@
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buildStudioCompose } from "../app/(devkit)/devkit/devkit-export";
 import { formatStudioOutcome } from "./studio-config";
-import { runStudioDeploy } from "./studio-deploy";
+import { resolveStudioSkinsDir, runStudioDeploy } from "./studio-deploy";
 import pkg from "../../package.json";
 
 const GOOD = [
@@ -48,6 +48,21 @@ describe("studio deploy compose generation", () => {
     expect(text).toContain("AUTH_SECRET:");
     expect(text).not.toContain("build:");
     expect(text).not.toContain("REPLACE-");
+    expect(text).not.toContain("examples/skins");
+  });
+
+  it("adds a read-only skins volume when a skins directory is supplied", () => {
+    const { file } = fixture();
+    const built = buildStudioCompose({
+      text: GOOD,
+      source: file,
+      version: pkg.version,
+      configPath: file,
+      skinsPath: "/srv/skins",
+    });
+    expect(built.ok).toBe(true);
+    if (!built.ok) return;
+    expect(built.compose.composeYaml).toContain(`- "/srv/skins:/app/config/examples/skins:ro"`);
   });
 
   it("refuses a REPLACE- placeholder and writes no compose file", () => {
@@ -125,5 +140,97 @@ describe("studio deploy verbs", () => {
     const result = runStudioDeploy(["preview", "--config", missing, "--out", join(dir, "x.yaml")]);
     expect(result.exitCode).toBe(2);
     expect(String(result.body.error)).toMatch(/not found/);
+  });
+
+  it("preview runs the injected compose up and does not start one when the runner is omitted", () => {
+    const { file, out } = fixture();
+    const calls: string[] = [];
+    const result = runStudioDeploy(["preview", "--config", file, "--out", out], {}, {
+      composeUp: (composeFile) => {
+        calls.push(composeFile);
+        return { status: 0 };
+      },
+    });
+    expect(result.exitCode).toBe(0);
+    expect(result.body.booted).toBe(true);
+    expect(calls).toEqual([out]);
+    const quiet = runStudioDeploy(["preview", "--config", file, "--out", out, "--force"]);
+    expect(quiet.exitCode).toBe(0);
+    expect(quiet.body.booted).toBe(false);
+  });
+
+  it("deploy writes the file and does not call compose up", () => {
+    const { file, out } = fixture();
+    const calls: string[] = [];
+    const result = runStudioDeploy(["deploy", "--config", file, "--out", out], {}, {
+      composeUp: (composeFile) => {
+        calls.push(composeFile);
+        return { status: 0 };
+      },
+    });
+    expect(result.exitCode).toBe(0);
+    expect(calls).toEqual([]);
+    expect(result.body.booted).toBeUndefined();
+  });
+
+  it("returns exit 2 when preview's compose up fails, after the file is written", () => {
+    const { file, out } = fixture();
+    const result = runStudioDeploy(["preview", "--config", file, "--out", out], {}, {
+      composeUp: () => ({ status: 1, error: "no such image" }),
+    });
+    expect(result.exitCode).toBe(2);
+    expect(String(result.body.error)).toMatch(/no such image/);
+    expect(existsSync(out)).toBe(true);
+  });
+
+  it("does not boot when the engine probe is false", () => {
+    const { file, out } = fixture();
+    const result = runStudioDeploy(["preview", "--config", file, "--out", out], {}, {
+      engineAvailable: () => false,
+      composeUp: () => {
+        throw new Error("compose up must not run");
+      },
+    });
+    expect(result.exitCode).toBe(2);
+    expect(existsSync(out)).toBe(false);
+  });
+
+  it("treats a second identical run as success and still refuses a different file", () => {
+    const { file, out } = fixture();
+    const first = runStudioDeploy(["deploy", "--config", file, "--out", out]);
+    expect(first.exitCode).toBe(0);
+    const stamped = statSync(out).mtimeMs;
+    const second = runStudioDeploy(["deploy", "--config", file, "--out", out]);
+    expect(second.exitCode).toBe(0);
+    expect(statSync(out).mtimeMs).toBe(stamped);
+    writeFileSync(out, "other: true\n", "utf8");
+    const changed = runStudioDeploy(["deploy", "--config", file, "--out", out], {}, {
+      composeUp: () => {
+        throw new Error("compose up must not run");
+      },
+    });
+    expect(changed.exitCode).toBe(1);
+    expect(String(changed.body.error)).toMatch(/--force/);
+    expect(readFileSync(out, "utf8")).toBe("other: true\n");
+    const forced = runStudioDeploy(["deploy", "--config", file, "--out", out, "--force"]);
+    expect(forced.exitCode).toBe(0);
+    expect(readFileSync(out, "utf8")).toContain(`image: ${IMAGE}`);
+  });
+
+  it("mounts the skins directory the CLI resolves", () => {
+    const { dir, file, out } = fixture();
+    const skins = join(dir, "config/examples/skins");
+    mkdirSync(skins, { recursive: true });
+    writeFileSync(join(skins, "chatgpt.yaml"), "version: 1\n", "utf8");
+    const siblingOnly = mkdtempSync(join(tmpdir(), "studio-skins-"));
+    const sibling = join(siblingOnly, "skins");
+    mkdirSync(sibling);
+    const nested = join(siblingOnly, "site.yaml");
+    expect(resolveStudioSkinsDir(nested, dir)).toBe(skins);
+    expect(resolveStudioSkinsDir(nested, siblingOnly)).toBe(sibling);
+    expect(resolveStudioSkinsDir(join(dir, "missing.yaml"), mkdtempSync(join(tmpdir(), "studio-none-")))).toBeNull();
+    const result = runStudioDeploy(["deploy", "--config", file, "--out", out], {}, { cwd: dir });
+    expect(result.exitCode).toBe(0);
+    expect(readFileSync(out, "utf8")).toContain(`- "${skins}:/app/config/examples/skins:ro"`);
   });
 });

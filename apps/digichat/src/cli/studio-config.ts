@@ -70,7 +70,7 @@ import {
 } from "../app/(devkit)/devkit/devkit-export";
 import { expandDigichatDocument } from "../lib/deploy-config/loader";
 import { parseDigichatConfig } from "../lib/deploy-config/schema";
-import { hasComposeEngine, runStudioDeploy, type StudioDeployDeps } from "./studio-deploy";
+import { composeUp, hasComposeEngine, runStudioDeploy, type StudioDeployDeps } from "./studio-deploy";
 
 export type StudioExit = 0 | 1 | 2;
 
@@ -95,6 +95,7 @@ const USAGE = [
   "       studio preview|deploy [--config <path>] [--out <compose.yaml>] [--force] [--json]",
   "  --out defaults to <slug>.tar.gz in the working directory for export; import writes only with --out.",
   "  --force replaces an existing output file; without it an existing file, a symlink, or --out equal to the input is refused.",
+  "  preview starts the compose project after writing it. deploy only writes the file. A same-content file is left as-is.",
   "exit codes: 0 ok, 1 invalid, 2 IO failure",
 ].join("\n");
 
@@ -741,7 +742,10 @@ function isDirectRun(): boolean {
 if (isDirectRun()) {
   const argv = process.argv.slice(2);
   const compact = argv.includes("--json");
-  const outcome = runStudioConfig(argv, process.env, { engineAvailable: hasComposeEngine });
+  const outcome = runStudioConfig(argv, process.env, {
+    engineAvailable: hasComposeEngine,
+    composeUp,
+  });
   process.stdout.write(formatStudioOutcome(outcome, compact));
   process.exit(outcome.exitCode);
 }

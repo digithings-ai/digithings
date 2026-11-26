@@ -10,13 +10,15 @@
  * Both verbs generate a local compose file by extending buildComposeBundle:
  * the image is the pinned ghcr.io/digithings-ai/digichat tag from this app's
  * package.json version, the config is a read-only bind mount (mount-first),
- * and nothing is baked, published or pulled by the CLI. A config that does not
- * parse, or that still holds a REPLACE- placeholder, is refused before any
- * file is written.
+ * and a skins directory is mounted the same way when one is found. Nothing is
+ * baked or published by the CLI. A config that does not parse, or that still
+ * holds a REPLACE- placeholder, is refused before any file is written.
  *
- * The engine probe is injected: unit tests call runStudioDeploy without it and
- * never touch a container. The CLI entry passes hasComposeEngine(), which only
- * checks for the docker compose plugin — a missing engine is exit 2.
+ * `preview` then starts that file with `docker compose up -d --no-build`.
+ * `deploy` only writes it. The engine probe and the up runner are injected:
+ * unit tests omit them and never touch a container. The CLI entry passes both.
+ * A missing engine is exit 2 and writes nothing. A same-content compose file
+ * is left in place; a different file still needs --force.
  */
 
 import { spawnSync } from "node:child_process";
@@ -42,12 +44,20 @@ export type { StudioExit, StudioOutcome } from "./studio-config";
 export type StudioDeployDeps = {
   /** Injected only by the CLI entry; omitted in tests so no engine is touched. */
   engineAvailable?: () => boolean;
+  /**
+   * `preview` only. The CLI entry passes composeUp. Tests pass a fake.
+   * Omitted, and with no engine probe, preview writes the file and does not boot.
+   */
+  composeUp?: (composeFile: string) => { status: number; error?: string };
+  /** Working directory for the skins probe. Tests pass a fixture root. */
+  cwd?: string;
 };
 
 const DEPLOY_USAGE = [
   "usage: studio preview|deploy [--config <path>] [--out <compose.yaml>] [--force] [--json]",
   "  --config defaults to DIGICHAT_CONFIG_PATH. --out defaults to <slug>.compose.yaml in the working directory.",
-  "  Both verbs are non-interactive and write a local compose file; no image is built, published or pulled.",
+  "  preview writes the compose file and starts it. deploy only writes the file. No image is built or published.",
+  "  A file that already matches is left as-is. A different file still needs --force.",
   "exit codes: 0 ok, 1 invalid, 2 IO failure or missing container engine",
 ].join("\n");
 
@@ -199,10 +209,59 @@ function writeComposeOutput(
   } catch {
     // Either path vanished between checks; the rename decides.
   }
+  const body = text.endsWith("\n") ? text : `${text}\n`;
+  let current: string;
+  try {
+    current = readFileSync(out, "utf8");
+  } catch {
+    return fail(2, `cannot read ${out}`, { path: out });
+  }
+  if (current === body) return null;
   if (!force) {
     return fail(1, `refusing to overwrite ${out} — pass --force to replace it`, { path: out });
   }
   return writeAtomic(out, text);
+}
+
+/**
+ * Skins directory for the compose mount, same probe order as studio export:
+ * `<cwd>/config/examples/skins`, then `<config-dir>/skins`. Null when neither
+ * is a directory, so a catalog skin id with no yaml sibling still deploys.
+ */
+export function resolveStudioSkinsDir(configPath: string, cwd = process.cwd()): string | null {
+  const dirs = [join(cwd, "config/examples/skins"), join(dirname(resolve(configPath)), "skins")];
+  const seen = new Set<string>();
+  for (const dir of dirs) {
+    if (seen.has(dir)) continue;
+    seen.add(dir);
+    try {
+      if (statSync(dir).isDirectory()) return dir;
+    } catch {
+      // That candidate is absent. The next one may exist.
+    }
+  }
+  return null;
+}
+
+/**
+ * Start the compose file. `--no-build` keeps the pinned image: this does not
+ * bake or publish. Called by the CLI entry for preview, never by unit tests.
+ */
+export function composeUp(composeFile: string): { status: number; error?: string } {
+  try {
+    const result = spawnSync(
+      "docker",
+      ["compose", "-f", composeFile, "up", "-d", "--no-build"],
+      { encoding: "utf8", stdio: ["ignore", "ignore", "pipe"] },
+    );
+    if (result.error) return { status: 2, error: result.error.message };
+    if (result.status === 0) return { status: 0 };
+    const detail =
+      (result.stderr || "").trim().split("\n").filter(Boolean).at(-1) || "docker compose up failed";
+    return { status: 2, error: detail };
+  } catch (err) {
+    return { status: 2, error: (err as Error).message };
+  }
 }
 
 /**
@@ -240,11 +299,13 @@ export function runStudioDeploy(
       path: file,
     });
   }
+  const skinsDir = resolveStudioSkinsDir(file, deps.cwd ?? process.cwd());
   const built = buildStudioCompose({
     text,
     source: file,
     version: pkg.version,
     configPath: file,
+    skinsPath: skinsDir ?? undefined,
     readBase: readBaseReader(file),
   });
   if (!built.ok) return fail(1, built.error, { path: file });
@@ -256,9 +317,17 @@ export function runStudioDeploy(
     );
   }
 
-  const out = flags.outPath ? resolve(flags.outPath) : join(process.cwd(), `${built.compose.slug}.compose.yaml`);
+  const out = flags.outPath ? resolve(flags.outPath) : join(deps.cwd ?? process.cwd(), `${built.compose.slug}.compose.yaml`);
   const written = writeComposeOutput(out, built.compose.composeYaml, flags.force, file);
   if (written) return written;
+  let booted = false;
+  if (flags.verb === "preview" && (deps.composeUp || deps.engineAvailable)) {
+    const started = (deps.composeUp ?? composeUp)(out);
+    if (started.status !== 0) {
+      return fail(2, started.error || "docker compose up failed", { path: out });
+    }
+    booted = true;
+  }
   return ok({
     verb: flags.verb,
     path: out,
@@ -268,5 +337,6 @@ export function runStudioDeploy(
     url: built.compose.url,
     slug: built.compose.slug,
     secrets: built.compose.secrets.map((secret) => secret.variable),
+    ...(flags.verb === "preview" ? { booted } : {}),
   });
 }
