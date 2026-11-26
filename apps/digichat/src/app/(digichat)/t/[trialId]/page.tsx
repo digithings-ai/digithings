@@ -7,7 +7,7 @@
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { HomeStockClient } from "../../home-stock-client";
+import { TrialLanding } from "./trial-landing";
 import { resolveRouteClientConfig } from "@/lib/route-client-config";
 import { getDigichatConfig, getPrimaryDeployment } from "@/lib/deploy-config/loader";
 import { isTrialId } from "@/lib/trial-agent";
@@ -54,5 +54,5 @@ export default async function TrialPage({
   }
   const client = resolveRouteClientConfig({ mode: "product", deployment });
 
-  return <HomeStockClient clientConfig={client} trialId={trialId} />;
+  return <TrialLanding clientConfig={client} trialId={trialId} />;
 }
