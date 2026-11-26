@@ -70,6 +70,7 @@ import {
 } from "../app/(devkit)/devkit/devkit-export";
 import { expandDigichatDocument } from "../lib/deploy-config/loader";
 import { parseDigichatConfig } from "../lib/deploy-config/schema";
+import { hasComposeEngine, runStudioDeploy, type StudioDeployDeps } from "./studio-deploy";
 
 export type StudioExit = 0 | 1 | 2;
 
@@ -80,6 +81,7 @@ export type StudioOutcome = {
 
 const VERBS = new Set(["get", "set", "unset", "validate", "diff"]);
 const BUNDLE_VERBS = new Set(["export", "import"]);
+const DEPLOY_VERBS = new Set(["preview", "deploy"]);
 
 /** Compressed bundle input cap: a config + skins bundle is a few KiB gzipped. */
 const MAX_BUNDLE_INPUT_BYTES = 8 * 1024 * 1024;
@@ -90,6 +92,7 @@ const USAGE = [
   "usage: studio config <get|set|unset|validate|diff> [--config <path>] [--against <path>] [--json]",
   "       studio export --config <path> [--out <bundle.tar.gz>] [--force] [--json]",
   "       studio import --bundle <bundle.tar.gz> [--out <config.yaml>] [--force] [--json]",
+  "       studio preview|deploy [--config <path>] [--out <compose.yaml>] [--force] [--json]",
   "  --out defaults to <slug>.tar.gz in the working directory for export; import writes only with --out.",
   "  --force replaces an existing output file; without it an existing file, a symlink, or --out equal to the input is refused.",
   "exit codes: 0 ok, 1 invalid, 2 IO failure",
@@ -644,10 +647,12 @@ function runStudioImport(flags: Flags): StudioOutcome {
 export function runStudioConfig(
   argv: string[],
   env: NodeJS.ProcessEnv = process.env,
+  deps?: StudioDeployDeps,
 ): StudioOutcome {
   const flags = parseStudioArgs(argv, env);
   if (flags.error) return fail(1, flags.error);
   if (flags.verb === "help") return ok({ verb: "help", usage: USAGE });
+  if (DEPLOY_VERBS.has(flags.verb ?? "")) return runStudioDeploy(argv, env, deps);
   if (!flags.verb || (!VERBS.has(flags.verb) && !BUNDLE_VERBS.has(flags.verb))) {
     return fail(1, USAGE);
   }
@@ -736,7 +741,7 @@ function isDirectRun(): boolean {
 if (isDirectRun()) {
   const argv = process.argv.slice(2);
   const compact = argv.includes("--json");
-  const outcome = runStudioConfig(argv);
+  const outcome = runStudioConfig(argv, process.env, { engineAvailable: hasComposeEngine });
   process.stdout.write(formatStudioOutcome(outcome, compact));
   process.exit(outcome.exitCode);
 }
