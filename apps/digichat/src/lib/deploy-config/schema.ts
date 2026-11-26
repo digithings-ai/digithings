@@ -193,9 +193,17 @@ export const AccentSchema = z.object({
  * shows — and every boot-lab variant can be named instead
  * (`packages/ui/src/components/chat/boot-lab.tsx` is the runtime source of
  * truth for the list). `classic` keeps the pre-banner welcome loader. The
- * embed's `?boot=` parameter still overrides this per URL.
+ * embed's `?boot=` parameter still overrides this per URL. `none` is the
+ * configured off value. An image started with `DIGICHAT_EDITION=oss` rejects
+ * it at parse time. The enum always lists it, so one module serves both
+ * editions.
  */
-export const BootLoadingSchema = z.enum([
+/** True when this process was started with `DIGICHAT_EDITION=oss`. */
+export function isOssEdition(): boolean {
+  return process.env.DIGICHAT_EDITION === "oss";
+}
+
+const BOOT_LOADING_VALUES = [
   "banner",
   "brand",
   "classic",
@@ -211,7 +219,10 @@ export const BootLoadingSchema = z.enum([
   "tooltask",
   "toolreason",
   "toolfull",
-]);
+  "none",
+] as const;
+
+export const BootLoadingSchema = z.enum(BOOT_LOADING_VALUES);
 export type BootLoading = z.infer<typeof BootLoadingSchema>;
 
 export const LauncherSchema = z
@@ -342,12 +353,22 @@ export const ChromeSchema = z
   .superRefine((chrome, ctx) => {
     const result = resolveTenantChatSlug(chrome);
     if (!result.ok) ctx.addIssue({ code: "custom", message: result.detail, path: ["pathPrefix"] });
+    // `none` is rejected when DIGICHAT_EDITION=oss. Other loading values stay.
+    if (isOssEdition() && chrome.loading === "none") {
+      ctx.addIssue({
+        code: "custom",
+        message: "loading mode 'none' is not permitted when DIGICHAT_EDITION=oss",
+        path: ["loading"],
+      });
+    }
   })
   .transform((chrome) => {
     const next = { ...chrome };
     // RETIRED (digithings#370): accepted above so an old YAML loads, dropped
     // here so nothing downstream can read a face that no longer exists.
     delete next.fonts;
+    // The oss image keeps attribution on. A false or omitted value is ignored.
+    if (isOssEdition()) next.attribution = true;
     if (next.pathPrefix === undefined) return next;
     // TODO(P-exit): fold the legacy full path onto the slug.
     const result = resolveTenantChatSlug(chrome);
