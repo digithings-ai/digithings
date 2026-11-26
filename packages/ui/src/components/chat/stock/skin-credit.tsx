@@ -12,8 +12,8 @@
  * (not per-skin copies) keeps the branding identical on every skin we
  * ship.
  *
- * It paints no canvas of its own: tiny centered text inheriting the surface
- * color at reduced opacity, no border or separator. It returns null when the
+ * It paints no canvas of its own: tiny centered text in the secondary ink,
+ * no border or separator. It returns null when the
  * host opted out (`chrome.attribution: false` / embed `attribution: false`),
  * read from `SkinChromeProvider` (default on without a provider).
  */
