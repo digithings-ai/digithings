@@ -34,6 +34,7 @@ import {
 import type { DigiTurnMode } from "@/lib/turn-mode";
 import { isMutatingTurnMode } from "@/lib/turn-mode";
 import { abortableSleep, waitOutRateLimit } from "@/lib/rate-limit-wait";
+import { ASSISTANT_UNAVAILABLE_TEXT } from "@/lib/assistant-unavailable";
 import { TOOL_CAP_INSTRUCTION } from "@/lib/guardrails/budget";
 import type { TurnGuard } from "@/lib/guardrails/turn";
 import {
@@ -2372,7 +2373,7 @@ export async function createFoundryStreamResponse(opts: {
           );
           writer.write({
             type: "error",
-            errorText: "The assistant is unavailable right now. Please try again shortly.",
+            errorText: ASSISTANT_UNAVAILABLE_TEXT,
           });
         }
       } finally {
