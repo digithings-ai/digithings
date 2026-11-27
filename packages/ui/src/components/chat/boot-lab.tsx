@@ -206,8 +206,9 @@ const TOOLCHAIN_VARIANTS: ReadonlySet<BootLabVariant> = new Set([
 
 const REASONING_LABEL = "waking up the container";
 /** Readiness cap: embedded surfaces wait for the app handshake; standalone
- *  surfaces never send one, so they settle on their own sooner. Embedded
- *  surfaces that pass the cap surface a failure + retry instead of settling. */
+ *  surfaces never send one, so they settle on their own sooner. An embedded
+ *  surface that passes the cap fails open - the error shows while the boot
+ *  settles, so a failed handshake never hides the chat behind the overlay. */
 const EMBEDDED_CAP_MS = 120_000;
 const STANDALONE_CAP_MS = 3_000;
 /** Same-window failure signal: the app may dispatch it when the boot dies.
@@ -309,7 +310,7 @@ function useAppReady(enabled: boolean): { ready: boolean; timedOut: boolean } {
     window.addEventListener(DIGI_CHAT_READY_EVENT, onReady, { once: true });
     const standalone = window.parent === window;
     // Standalone surfaces never receive the handshake, so they settle on
-    // their own; embedded surfaces that time out surface a failure + retry.
+    // their own; embedded surfaces that time out fail open (see `failed` below).
     const cap = setTimeout(() => {
       if (standalone) setReady(true);
       else setTimedOut(true);
@@ -623,7 +624,7 @@ function ToolChain({
     if (chainDone) onDone();
   }, [chainDone, onDone]);
   // The last row waits on the real ready edge - that is the honest "connect"
-  // beat; a failed boot leaves its X up instead of settling.
+  // beat; a failed boot leaves its X up until the overlay fails open and settles.
   const completedMs =
     chainDone && doneAt[rows.length - 1] != null
       ? doneAt[rows.length - 1]! - mountClock.current
@@ -760,8 +761,9 @@ export function BootLabOverlay({
   const failed = isToolchain && !hostOwnsReady && (appFailed || app.timedOut);
   // The tool chain runs to completion and then waits for the real ready
   // signal, so long cold starts keep a live row instead of looking done.
-  // A failed boot never settles: the overlay keeps the error + retry up.
-  const active = isToolchain ? ready && chainDone && appReady && !failed : ready;
+  // A failed boot fails open: the error row stays visible while the overlay
+  // settles and reveals the chat, instead of wedging the shell forever.
+  const active = isToolchain ? ready && chainDone && (appReady || failed) : ready;
   useSettle(active, onSettled);
   const label = LABELS[variant];
   return (
@@ -786,7 +788,9 @@ export function BootLabOverlay({
       {isToolchain ? (
         <ToolChain
           instant={reduced}
-          ready={appReady}
+          // A failed boot never gets the handshake, so end the final "connect"
+          // row on failure too; otherwise the chain itself would hang.
+          ready={appReady || failed}
           failed={failed}
           showReasoning={variant === "toolreason" || variant === "toolfull"}
           facts={facts}
