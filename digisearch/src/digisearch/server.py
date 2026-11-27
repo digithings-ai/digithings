@@ -2101,9 +2101,10 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
     The target watch is resolved by matching the NESTED event envelope's
     ``data.monitorId`` against stored ``Watch.exa_monitor_id`` values — the
     minimal derivation that needs no new store API; tenanta-scoped watches
-    never match (§5). Signature verification happens before any translation or
-    persistence, and the resolved watch must be ``backend="exa"`` (a mismatch
-    is a misconfiguration: 409 ``watch_backend_mismatch``, nothing persisted).
+    never match (§5). Signature verification happens before the lookup result
+    is returned (DS-04) and before any translation or persistence, and the
+    resolved watch must be ``backend="exa"`` (a mismatch is a misconfiguration:
+    409 ``watch_backend_mismatch``, nothing persisted).
 
     Non-terminal deliveries are acked 200 ``{"acknowledged": true}`` without
     persisting. That set is defined by exclusion in the adapter: ``running``,
@@ -2157,13 +2158,32 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
         return _monitor_error(request, 422, exc.code, str(exc))
 
     store = get_monitor_store()
+    candidates = [
+        candidate
+        for candidate in store.list_watches()
+        if candidate.workspace_id != tenanta_WORKSPACE_ID
+    ]
+    presented = request.headers.get("exa-signature") or ""
+    # DS-04: authenticate before resolving the named watch. Checking the
+    # signature against the eligible watches' secrets first means an
+    # unauthenticated delivery gets 401 whether or not the monitor id exists,
+    # so the route cannot be used to enumerate linked watches.
+    secrets: dict[str, str] = {}
+    for candidate in candidates:
+        try:
+            secret = store.get_delivery_secret(candidate.watch_id)
+        except MonitorStoreError:
+            continue
+        if secret:
+            secrets[candidate.watch_id] = secret
+    if not any(
+        verify_exa_signature(header=presented, body=raw_body, secret=secret)
+        for secret in secrets.values()
+    ):
+        return _monitor_error(request, 401, "exa_bad_signature", "Invalid EXA webhook signature.")
+
     watch = next(
-        (
-            candidate
-            for candidate in store.list_watches()
-            if candidate.exa_monitor_id == exa_monitor_id
-            and candidate.workspace_id != tenanta_WORKSPACE_ID
-        ),
+        (candidate for candidate in candidates if candidate.exa_monitor_id == exa_monitor_id),
         None,
     )
     if watch is None:
@@ -2173,12 +2193,12 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
             "watch_not_found",
             f"No watch is linked to EXA monitor {exa_monitor_id!r}.",
         )
-    try:
-        secret = store.get_delivery_secret(watch.watch_id)
-    except MonitorStoreError as exc:
-        return _store_error(request, exc)
-    presented = request.headers.get("exa-signature") or ""
-    if not secret or not verify_exa_signature(header=presented, body=raw_body, secret=secret):
+    # The delivery must be signed with the target watch's own secret: a valid
+    # signature for a different watch must not authorise cross-watch replay.
+    target_secret = secrets.get(watch.watch_id, "")
+    if not target_secret or not verify_exa_signature(
+        header=presented, body=raw_body, secret=target_secret
+    ):
         return _monitor_error(request, 401, "exa_bad_signature", "Invalid EXA webhook signature.")
     if watch.backend != "exa":
         return _monitor_error(

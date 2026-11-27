@@ -994,6 +994,36 @@ def test_exa_webhook_bad_payload_or_unknown_monitor_fails_closed(monkeypatch, tm
 
 
 @pytest.mark.unit
+def test_exa_webhook_checks_signature_before_revealing_an_unknown_watch(monkeypatch, tmp_path):
+    """DS-04: an unsigned delivery must get 401, never a 404 that enumerates
+    which EXA monitor ids are linked to a watch."""
+    _patch_monitor_store(monkeypatch, tmp_path)
+    import digisearch.server as srv
+
+    _create_watch(_monitor_client(), backend="exa", exa_monitor_id="exa_mon_1")
+    anon = TestClient(srv.app)
+    unknown = _event(monitorId="does-not-exist")
+    body = json.dumps(unknown, separators=(",", ":")).encode()
+
+    unsigned = anon.post(
+        "/v1/monitors/exa_webhook",
+        content=body,
+        headers={"Content-Type": "application/json"},
+    )
+    assert unsigned.status_code == 401, unsigned.text
+    assert unsigned.json()["error"]["code"] == "exa_bad_signature"
+
+    bad_body, bad_headers = _signed_delivery(unknown, "not-the-watch-secret")
+    bad = anon.post(
+        "/v1/monitors/exa_webhook",
+        content=bad_body,
+        headers={**bad_headers, "Content-Type": "application/json"},
+    )
+    assert bad.status_code == 401, bad.text
+    assert bad.json()["error"]["code"] == "exa_bad_signature"
+
+
+@pytest.mark.unit
 def test_exa_webhook_non_exa_backend_watch_fails_closed(monkeypatch, tmp_path):
     """A watch linked to a remote EXA monitor must be backend="exa" (Task 8c)."""
     _patch_monitor_store(monkeypatch, tmp_path)
