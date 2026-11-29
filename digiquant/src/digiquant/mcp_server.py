@@ -642,10 +642,11 @@ def digiquant_get_live_daily_bars(
 
     Never reads R2, Supabase or the manifest seal and never writes a store or
     on-disk cache, so a stale or missing seal cannot change the result. The
-    fetch runs under :func:`yfinance_memory_cache` so yfinance's own SQLite
-    tz/cookie caches stay in memory. One ``fetch_batch`` call covers every ticker not already in the in-process
-    900 s TTL; a ticker the vendor did not return carries a per-ticker
-    ``error`` instead of failing the batch. Argument errors (empty batch, more
+    fetch runs under :func:`yfinance_memory_cache`, so on this thread
+    yfinance's own SQLite tz/cookie caches are served from memory (other
+    callers keep theirs). One ``fetch_batch`` call covers every ticker not
+    already in the in-process 900 s TTL; a ticker the vendor did not return
+    carries a per-ticker ``error`` instead of failing the batch. Argument errors (empty batch, more
     than 25 tickers, bad lookback, unknown indicator) return ``{"error"}``.
     """
     try:
@@ -1193,7 +1194,8 @@ def create_mcp_server(
         back-adjustments for splits/dividends, late corrections). This tool
         never reads R2, Supabase or the manifest seal, so a stale seal does
         not affect it. It writes no store or on-disk cache: the vendor
-        library's own tz/cookie caches are held in memory for the fetch.
+        library's own tz/cookie caches are served from memory for this
+        call's thread, and the vendor request runs single-threaded.
         """
         return digiquant_get_live_daily_bars(
             tickers, lookback_days=lookback_days, indicators=indicators

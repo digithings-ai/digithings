@@ -19,6 +19,12 @@ from digiquant.data.prices.fetchers import FetchResult
 
 pytestmark = pytest.mark.unit
 
+_YF_MANAGERS = (
+    ("_TzCacheManager", "_tz_cache"),
+    ("_CookieCacheManager", "_Cookie_cache"),
+    ("_ISINCacheManager", "_isin_cache"),
+)
+
 
 def _frame(symbol: str, rows: int = 320) -> pl.DataFrame:
     start = dt.date(2025, 1, 1)
@@ -79,6 +85,17 @@ def _isolated(monkeypatch):
         return real_open(file, mode, *args, **kwargs)
 
     monkeypatch.setattr(builtins, "open", _guarded_open)
+    # Every tool call installs the yfinance cache router on the process-wide
+    # managers; snapshot them so no test sees another test's router.
+    try:
+        import yfinance.cache as yf_cache
+    except ImportError:
+        yf_cache = None
+    if yf_cache is not None:
+        for mgr_name, attr in _YF_MANAGERS:
+            mgr = getattr(yf_cache, mgr_name)
+            monkeypatch.setattr(mgr, attr, getattr(mgr, attr))
+            monkeypatch.setattr(mgr, "_initialise", mgr.__dict__["_initialise"])
     yield
     mcp._ttl.clear()
 
@@ -308,18 +325,27 @@ def test_short_vendor_history_returns_fewer_rows_with_cold_lead(monkeypatch):
 
 @pytest.fixture
 def _yf_cache_in_tmp(monkeypatch, tmp_path):
-    """Point yfinance's SQLite caches at *tmp_path* with fresh managers."""
+    """Point yfinance's SQLite caches at *tmp_path* with fresh (cold) managers.
+
+    The router install replaces each manager's cache attribute and
+    ``_initialise``; monkeypatch restores both after the test.
+    """
     yf_cache = pytest.importorskip("yfinance.cache")
     for db_mgr in ("_TzDBManager", "_CookieDBManager", "_ISINDBManager"):
         mgr = getattr(yf_cache, db_mgr)
         monkeypatch.setattr(mgr, "_db", None)
         monkeypatch.setattr(mgr, "_cache_dir", str(tmp_path / "py-yfinance"))
-    monkeypatch.setattr(yf_cache._TzCacheManager, "_tz_cache", None)
-    monkeypatch.setattr(yf_cache._CookieCacheManager, "_Cookie_cache", None)
-    monkeypatch.setattr(yf_cache._ISINCacheManager, "_isin_cache", None)
+    for mgr_name, attr in _YF_MANAGERS:
+        mgr = getattr(yf_cache, mgr_name)
+        monkeypatch.setattr(mgr, attr, None)
+        monkeypatch.setattr(mgr, "_initialise", mgr.__dict__["_initialise"])
     yield yf_cache, tmp_path / "py-yfinance"
     for db_mgr in ("_TzDBManager", "_CookieDBManager", "_ISINDBManager"):
         getattr(yf_cache, db_mgr).close_db()
+
+
+def _files(cache_dir) -> set[str]:
+    return {p.name for p in cache_dir.iterdir()} if cache_dir.exists() else set()
 
 
 def _download_touching_caches(yf_cache, rows: int = 320):
@@ -351,42 +377,166 @@ def _download_touching_caches(yf_cache, rows: int = 320):
 
 
 def test_real_fetch_batch_keeps_yfinance_caches_in_memory(monkeypatch, _yf_cache_in_tmp):
-    """Review fix: the real ``fetch_batch`` boundary (only ``yf.download`` is
-    stubbed) must not create yfinance's tz/cookie SQLite files."""
+    """The real ``fetch_batch`` boundary (only ``yf.download`` is stubbed)
+    creates no yfinance SQLite file, and runs the vendor single-threaded."""
     yf = pytest.importorskip("yfinance")
     yf_cache, cache_dir = _yf_cache_in_tmp
-    monkeypatch.setattr(yf, "download", _download_touching_caches(yf_cache))
+    stub = _download_touching_caches(yf_cache)
+    seen: list[dict] = []
 
+    def _download(symbols, **kwargs):
+        seen.append(kwargs)
+        return stub(symbols, **kwargs)
+
+    monkeypatch.setattr(yf, "download", _download)
     out = json.loads(mcp.digiquant_get_live_daily_bars(["SPY"], lookback_days=10))
     assert out["tickers"]["SPY"]["rows"], out
-    assert not cache_dir.exists() or not any(cache_dir.iterdir())
-    # The original (unset) managers are restored once the call returns.
-    assert yf_cache._TzCacheManager._tz_cache is None
-    assert yf_cache._CookieCacheManager._Cookie_cache is None
+    assert _files(cache_dir) == set()
+    assert seen and seen[0]["threads"] is False
+    # Ordinary callers still see the normal (empty) SQLite-backed caches.
+    assert yf_cache.get_tz_cache().lookup("SPY") is None
+
+
+def test_ordinary_fetch_batch_keeps_threads_and_disk_cache(monkeypatch, _yf_cache_in_tmp):
+    """Unguarded callers are unchanged: threaded download, SQLite caches."""
+    yf = pytest.importorskip("yfinance")
+    from digiquant.data.prices.fetchers import fetch_batch, yfinance_memory_cache
+
+    yf_cache, cache_dir = _yf_cache_in_tmp
+    monkeypatch.setattr(builtins, "open", open)  # undo the autouse guard: disk writes expected
+    with yfinance_memory_cache():
+        pass  # router installed and guard released
+    stub = _download_touching_caches(yf_cache, rows=5)
+    seen: list[dict] = []
+
+    def _download(symbols, **kwargs):
+        seen.append(kwargs)
+        return stub(symbols, **kwargs)
+
+    monkeypatch.setattr(yf, "download", _download)
+    fetch_batch(["SPY"], start="2025-01-01", end="2025-01-10")
+    assert seen[0]["threads"] is True
+    assert {"tkr-tz.db", "cookies.db"} <= _files(cache_dir)
 
 
 def test_probe_detects_yfinance_cache_writes_without_the_guard(monkeypatch, _yf_cache_in_tmp):
     """Control: the same stand-in outside ``yfinance_memory_cache`` does write
-    SQLite, so the test above would catch a regression."""
+    SQLite, so the boundary tests would catch a regression."""
     yf_cache, cache_dir = _yf_cache_in_tmp
     monkeypatch.setattr(builtins, "open", open)  # undo the autouse guard for this control
     _download_touching_caches(yf_cache, rows=5)(["SPY"])
-    names = {p.name for p in cache_dir.iterdir()}
-    assert {"tkr-tz.db", "cookies.db"} <= names
+    assert {"tkr-tz.db", "cookies.db"} <= _files(cache_dir)
 
 
-def test_memory_cache_is_refcounted_and_restores(monkeypatch, _yf_cache_in_tmp):
+def test_cold_start_race_with_ordinary_lazy_init(monkeypatch, _yf_cache_in_tmp):
+    """Review round 2: an ordinary caller already inside yfinance's lazy init
+    (holding its init lock) when a guarded fetch starts must not make the
+    guarded store hit SQLite, and keeps its own disk cache."""
+    import threading
+
     from digiquant.data.prices.fetchers import yfinance_memory_cache
 
-    yf_cache, _ = _yf_cache_in_tmp
-    sentinel = object()
-    monkeypatch.setattr(yf_cache._TzCacheManager, "_tz_cache", sentinel)
+    yf_cache, cache_dir = _yf_cache_in_tmp
+    monkeypatch.setattr(builtins, "open", open)  # ordinary path writes on purpose below
+    mgr = yf_cache._TzCacheManager
+    real_init = mgr.__dict__["_initialise"].__func__
+    entered, release = threading.Event(), threading.Event()
+
+    def _slow_init(cls, cache_dir=None):
+        entered.set()
+        assert release.wait(5)
+        real_init(cls, cache_dir)
+
+    monkeypatch.setattr(mgr, "_initialise", classmethod(_slow_init))
+    ordinary: dict = {}
+    guarded: dict = {}
+
+    def _ordinary():
+        ordinary["cache"] = yf_cache.get_tz_cache()
+
+    def _guarded():
+        try:
+            with yfinance_memory_cache():
+                yf_cache.get_tz_cache().store("RACE", "UTC")
+                guarded["lookup"] = yf_cache.get_tz_cache().lookup("RACE")
+        except BaseException as exc:  # surfaced below
+            guarded["exc"] = exc
+
+    t1 = threading.Thread(target=_ordinary)
+    t1.start()
+    assert entered.wait(5)
+    t2 = threading.Thread(target=_guarded)
+    t2.start()
+    t2.join(0.2)  # t2 is blocked on yfinance's init lock behind t1
+    release.set()
+    t1.join(5)
+    t2.join(5)
+    assert "exc" not in guarded, guarded.get("exc")
+    assert guarded["lookup"] == "UTC"
+    assert _files(cache_dir) == set()
+    # The ordinary caller's cache is still the SQLite one, isolated from the
+    # guarded entry, and it persists.
+    assert yf_cache.get_tz_cache().lookup("RACE") is None
+    ordinary["cache"].store("ORD", "UTC")
+    yf_cache.get_tz_cache().store("ORD2", "UTC")
+    assert "tkr-tz.db" in _files(cache_dir)
+
+
+def test_late_lazy_init_cannot_replace_the_router(_yf_cache_in_tmp):
+    """The other interleaving: an ordinary caller passed the ``is None`` check
+    before install and runs ``_initialise`` after it."""
+    from digiquant.data.prices.fetchers import _RoutedCache, yfinance_memory_cache
+
+    yf_cache, cache_dir = _yf_cache_in_tmp
     with yfinance_memory_cache():
-        inner = yf_cache._TzCacheManager._tz_cache
-        assert inner is not sentinel
-        with yfinance_memory_cache():
-            assert yf_cache._TzCacheManager._tz_cache is inner
-        assert yf_cache._TzCacheManager._tz_cache is inner
-        inner.store("SPY", "America/New_York")
-        assert inner.lookup("SPY") == "America/New_York"
-    assert yf_cache._TzCacheManager._tz_cache is sentinel
+        for mgr_name, attr in _YF_MANAGERS:
+            mgr = getattr(yf_cache, mgr_name)
+            mgr._initialise()
+            assert isinstance(getattr(mgr, attr), _RoutedCache)
+        yf_cache.get_tz_cache().store("LATE", "UTC")
+        yf_cache.get_cookie_cache().store("curlCffi", {".yahoo.com": {"/": {}}})
+    assert _files(cache_dir) == set()
+
+
+def test_guard_is_per_thread(monkeypatch, _yf_cache_in_tmp):
+    """While one thread is guarded, another thread keeps the SQLite cache."""
+    import threading
+
+    from digiquant.data.prices.fetchers import memory_cache_active, yfinance_memory_cache
+
+    yf_cache, cache_dir = _yf_cache_in_tmp
+    monkeypatch.setattr(builtins, "open", open)  # the unguarded thread writes on purpose
+    inside, done = threading.Event(), threading.Event()
+    seen: dict = {}
+
+    def _guarded():
+        with yfinance_memory_cache(), yfinance_memory_cache():
+            seen["active"] = memory_cache_active()
+            yf_cache.get_tz_cache().store("G", "UTC")
+            inside.set()
+            assert done.wait(5)
+            seen["own"] = yf_cache.get_tz_cache().lookup("G")
+            seen["other"] = yf_cache.get_tz_cache().lookup("O")
+        seen["after"] = memory_cache_active()
+
+    t = threading.Thread(target=_guarded)
+    t.start()
+    assert inside.wait(5)
+    assert memory_cache_active() is False
+    yf_cache.get_tz_cache().store("O", "UTC")
+    assert yf_cache.get_tz_cache().lookup("G") is None
+    done.set()
+    t.join(5)
+    assert seen == {"active": True, "own": "UTC", "other": None, "after": False}
+    assert "tkr-tz.db" in _files(cache_dir)
+
+
+def test_unexpected_yfinance_layout_fails_closed(monkeypatch, _yf_cache_in_tmp):
+    """If the cache classes move, the live tool refuses rather than writing."""
+    yf = pytest.importorskip("yfinance")
+    yf_cache, cache_dir = _yf_cache_in_tmp
+    monkeypatch.delattr(yf_cache, "_CookieCache")
+    monkeypatch.setattr(yf, "download", _download_touching_caches(yf_cache))
+    out = json.loads(mcp.digiquant_get_live_daily_bars(["SPY"]))
+    assert "cache layout changed" in out["tickers"]["SPY"]["error"]
+    assert _files(cache_dir) == set()

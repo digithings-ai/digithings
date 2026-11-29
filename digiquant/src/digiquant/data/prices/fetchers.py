@@ -170,7 +170,9 @@ def fetch_batch(
 
     import pandas as pd  # type: ignore[import-not-found]
 
-    kwargs: dict = {"progress": False, "threads": True}
+    # Under yfinance_memory_cache the cache guard is per thread, so the vendor
+    # call must not fan out to worker threads. Ordinary callers are unchanged.
+    kwargs: dict = {"progress": False, "threads": not memory_cache_active()}
     if start:
         kwargs["start"] = start
         if end:
@@ -238,56 +240,112 @@ class _MemoryCookieCache:
             self._data[strategy] = (cookie, time.monotonic())
 
 
-_memory_cache_lock = threading.Lock()
-_memory_cache_depth = 0
-_memory_cache_saved: list[tuple[type, str, object]] = []
-_memory_caches: list[tuple[str, str, Callable[[], object]]] = [
-    ("_TzCacheManager", "_tz_cache", _MemoryKV),
-    ("_CookieCacheManager", "_Cookie_cache", _MemoryCookieCache),
-    ("_ISINCacheManager", "_isin_cache", _MemoryKV),
-]
-_memory_cache_instances: dict[str, object] = {}
+# Per-thread routing of yfinance's tz / cookie / ISIN caches (#504 review).
+#
+# yfinance keeps each cache as a process-wide manager attribute, created
+# lazily (the ``None`` check runs outside its init lock). Swapping that
+# attribute per call races ordinary callers' lazy init. Instead a router is
+# installed once, under yfinance's own init lock, and each manager's
+# ``_initialise`` is patched to keep it, so a late lazy init cannot replace
+# it. The router sends a thread inside :func:`yfinance_memory_cache` to an
+# in-memory cache and every other thread to the normal SQLite cache
+# (created lazily, exactly as yfinance would), so ordinary callers keep
+# their persistence and never see the memory entries.
+
+_memory_guard = threading.local()
+_router_install_lock = threading.Lock()
+# (manager class, attribute, yfinance disk-cache class, memory factory)
+_ROUTED_CACHES: tuple[tuple[str, str, str, Callable[[], object]], ...] = (
+    ("_TzCacheManager", "_tz_cache", "_TzCache", _MemoryKV),
+    ("_CookieCacheManager", "_Cookie_cache", "_CookieCache", _MemoryCookieCache),
+    ("_ISINCacheManager", "_isin_cache", "_ISINCache", _MemoryKV),
+)
+
+
+def memory_cache_active() -> bool:
+    """True when the current thread is inside :func:`yfinance_memory_cache`."""
+    return getattr(_memory_guard, "depth", 0) > 0
+
+
+class _RoutedCache:
+    """yfinance cache stand-in: memory for guarded threads, SQLite otherwise."""
+
+    def __init__(self, disk: object | None, disk_factory: Callable[[], object], memory: object):
+        self._disk = disk
+        self._disk_factory = disk_factory
+        self._memory = memory
+        self._lock = threading.Lock()
+
+    def _target(self) -> object:
+        if memory_cache_active():
+            return self._memory
+        if self._disk is None:
+            with self._lock:
+                if self._disk is None:
+                    self._disk = self._disk_factory()
+        return self._disk
+
+    def lookup(self, key):
+        return self._target().lookup(key)  # type: ignore[attr-defined]
+
+    def store(self, key, value):
+        return self._target().store(key, value)  # type: ignore[attr-defined]
+
+    def __getattr__(self, name: str):
+        return getattr(self._target(), name)
+
+
+def _install_cache_router(yf_cache) -> None:
+    """Install the routers once; fail closed if yfinance's layout differs."""
+    with _router_install_lock, yf_cache._cache_init_lock:
+        for mgr_name, attr, disk_cls_name, memory_factory in _ROUTED_CACHES:
+            manager = getattr(yf_cache, mgr_name, None)
+            disk_cls = getattr(yf_cache, disk_cls_name, None)
+            if manager is None or disk_cls is None or not hasattr(manager, attr):
+                raise RuntimeError(
+                    f"yfinance cache layout changed ({mgr_name}.{attr} / {disk_cls_name}); "
+                    "refusing an unguarded fetch that could write its SQLite cache"
+                )
+            current = getattr(manager, attr)
+            if isinstance(current, _RoutedCache):
+                continue
+            router = _RoutedCache(current, disk_cls, memory_factory())
+            setattr(manager, attr, router)
+
+            def _initialise(cls, cache_dir=None, _attr=attr, _router=router):
+                # A lazy init that passed the ``is None`` check before the
+                # router was installed lands here; keep the router.
+                if not isinstance(getattr(cls, _attr), _RoutedCache):
+                    setattr(cls, _attr, _router)
+
+            manager._initialise = classmethod(_initialise)
 
 
 @contextmanager
 def yfinance_memory_cache() -> Iterator[None]:
-    """Serve yfinance's tz / cookie / ISIN caches from memory while active.
+    """Keep yfinance's tz / cookie / ISIN caches in memory for this thread.
 
     yfinance persists those lookups to SQLite under the user cache dir. A
     caller that must not write to disk (the live MCP bars tool) wraps
-    :func:`fetch_batch` in this. The swap is process-wide and refcounted: a
-    concurrent yfinance call elsewhere in the process also uses the memory
-    caches until the last holder exits (it loses persistence, not
-    correctness), then the original managers are restored. Entries survive
-    between uses in this process only. A yfinance without these managers is
-    left untouched.
+    :func:`fetch_batch` in this. Only the current thread is guarded;
+    :func:`fetch_batch` therefore runs yfinance single-threaded while the
+    guard is active, so no vendor worker thread escapes it. Other threads in
+    the process keep the normal SQLite caches. Memory entries live for the
+    process only. Raises ``RuntimeError`` (fail closed) when yfinance's
+    cache layout is not the one this was written against.
     """
-    global _memory_cache_depth
     try:
         from yfinance import cache as yf_cache  # type: ignore[import-not-found]
     except ImportError:
+        # fetch_batch reports yfinance_unavailable; nothing can write.
         yield
         return
-    with _memory_cache_lock:
-        if _memory_cache_depth == 0:
-            _memory_cache_saved.clear()
-            for cls_name, attr, factory in _memory_caches:
-                manager = getattr(yf_cache, cls_name, None)
-                if manager is None or not hasattr(manager, attr):
-                    continue
-                _memory_cache_saved.append((manager, attr, getattr(manager, attr)))
-                inst = _memory_cache_instances.setdefault(cls_name, factory())
-                setattr(manager, attr, inst)
-        _memory_cache_depth += 1
+    _install_cache_router(yf_cache)
+    _memory_guard.depth = getattr(_memory_guard, "depth", 0) + 1
     try:
         yield
     finally:
-        with _memory_cache_lock:
-            _memory_cache_depth -= 1
-            if _memory_cache_depth == 0:
-                for manager, attr, original in _memory_cache_saved:
-                    setattr(manager, attr, original)
-                _memory_cache_saved.clear()
+        _memory_guard.depth -= 1
 
 
 def fetch_quotes(
