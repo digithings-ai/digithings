@@ -75,6 +75,10 @@ DOCUMENT_KEY_RE = re.compile(r"^[A-Za-z0-9 ._:@/+\-]+$")
 #: caller did not mean (or be refused upstream after a round trip).
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+#: The shape of a returned ``date``: a day, optionally followed by a clock time.
+#: Only a prefilter — :func:`_returned_day` parses the full value.
+_RETURNED_DATE_RE = re.compile(r"(\d{4}-\d{2}-\d{2})(?:[T ].+)?")
+
 
 class DocumentReadError(RuntimeError):
     """Base class for a failed document read."""
@@ -160,15 +164,30 @@ def iso_day(value: object, field: str) -> str:
     return text
 
 
-def _is_calendar_day(text: str) -> bool:
-    """True when ``text`` is an ISO day that exists (``2026-02-30`` is not)."""
-    if not DATE_RE.match(text):
-        return False
+def _returned_day(value: object) -> str | None:
+    """The ISO day a returned ``date`` names, or ``None`` when it names none.
+
+    The whole value is validated, never just its first ten characters:
+    ``2026-04-20garbage`` names no day, and slicing it would let it pass as the
+    20th against a cutoff or an exact expectation. Accepted shapes are a bare
+    calendar day and an ISO timestamp on one (``T`` or space separator,
+    optional fraction and offset), which is how a ``date`` column can
+    serialise. The day is the one written: the offset is not used to move the
+    edition onto another day.
+    """
+    if not isinstance(value, str):
+        return None
+    match = _RETURNED_DATE_RE.fullmatch(value)
+    if match is None:
+        return None
+    day = match.group(1)
     try:
-        _date.fromisoformat(text)
+        _date.fromisoformat(day)
+        if len(value) > len(day):
+            _datetime.fromisoformat(value)
     except ValueError:
-        return False
-    return True
+        return None
+    return day
 
 
 def read_document(
@@ -299,19 +318,20 @@ def read_document(
         # A wrong row under the right status is worse than an error.
         raise DocumentReadUnavailable(f"documents read returned key {returned_key!r} for {key!r}")
 
-    if expected is not None:
-        actual = str(row.get("date") or "")[:10]
-        if actual != expected:
+    if expected is not None or cutoff is not None:
+        # Validate the whole returned date before any comparison: a value that
+        # names no calendar day is refused, never compared as a string prefix.
+        actual = _returned_day(row.get("date"))
+        shown = actual or "no valid date"
+        if expected is not None:
+            if actual != expected:
+                raise DocumentDateMismatch(
+                    f"documents read returned {shown!r} for requested date {expected!r} ({key})"
+                )
+        elif cutoff is not None and (actual is None or actual >= cutoff):
+            # Strictly earlier: an edition on the cutoff day is not "before" it.
             raise DocumentDateMismatch(
-                f"documents read returned {actual or 'no date'!r} for requested date {expected!r} ({key})"
-            )
-    elif cutoff is not None:
-        # Strictly earlier, and only a real calendar day proves it: a date the
-        # client cannot parse is refused rather than compared as a string.
-        actual = str(row.get("date") or "")[:10]
-        if not _is_calendar_day(actual) or actual >= cutoff:
-            raise DocumentDateMismatch(
-                f"documents read returned {actual or 'no date'!r} for before {cutoff!r} ({key})"
+                f"documents read returned {shown!r} for before {cutoff!r} ({key})"
             )
 
     return row

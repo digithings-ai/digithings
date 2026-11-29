@@ -728,3 +728,93 @@ def test_the_ingest_adapter_rejects_a_malformed_date_without_a_request() -> None
             CONFIG, "2026-4-1", "research/technology", client=_client(seen, body=_envelope(_row()))
         )
     assert seen == []
+
+
+# A returned date is validated in full before it is compared. Slicing the first
+# ten characters let ``2026-04-20garbage`` pass as the 20th, both against a
+# cutoff and against an exact expectation.
+_MALFORMED_RETURNED_DATES = [
+    "2026-04-20garbage",
+    "2026-04-20 garbage",
+    "2026-04-20T",
+    "2026-04-20T25:00:00",
+    "2026-04-20T00:00:00+99:00",
+    "2026-04-20\n",
+    "20260420",
+]
+
+# The full-timestamp shapes a ``date`` column can serialise to. Each names the
+# 20th as written; the offset does not move the edition to another day.
+_TIMESTAMPED_RETURNED_DATES = [
+    "2026-04-20T00:00:00",
+    "2026-04-20T00:00:00Z",
+    "2026-04-20T00:00:00+00:00",
+    "2026-04-20T00:00:00.000000+00:00",
+    "2026-04-20 00:00:00",
+]
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("returned", _MALFORMED_RETURNED_DATES)
+@pytest.mark.parametrize("expect", [None, "2026-04-20"])
+def test_a_before_read_refuses_a_malformed_returned_date(returned: str, expect: str | None) -> None:
+    seen: list[httpx.Request] = []
+    with pytest.raises(DocumentDateMismatch):
+        read_document(
+            CONFIG,
+            document_key="research/technology",
+            before="2026-04-21",
+            expect_date=expect,
+            client=_client(seen, body=_envelope(_row(date=returned))),
+        )
+    assert len(seen) == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("returned", _MALFORMED_RETURNED_DATES)
+def test_an_exact_read_refuses_a_malformed_returned_date(returned: str) -> None:
+    seen: list[httpx.Request] = []
+    with pytest.raises(DocumentDateMismatch):
+        read_document(
+            CONFIG,
+            document_key="research/technology",
+            at_date="2026-04-20",
+            client=_client(seen, body=_envelope(_row(date=returned))),
+        )
+    assert len(seen) == 1
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("returned", _TIMESTAMPED_RETURNED_DATES)
+@pytest.mark.parametrize(
+    "dates",
+    [
+        {"before": "2026-04-21"},
+        {"before": "2026-04-21", "expect_date": "2026-04-20"},
+        {"at_date": "2026-04-20"},
+    ],
+)
+def test_a_timestamped_returned_date_is_read_as_its_day(
+    returned: str, dates: dict[str, str]
+) -> None:
+    seen: list[httpx.Request] = []
+    row = read_document(
+        CONFIG,
+        document_key="research/technology",
+        client=_client(seen, body=_envelope(_row(date=returned))),
+        **dates,
+    )
+    assert row["date"] == returned
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize("returned", ["2026-04-21T00:00:00", "2026-04-21 00:00:00+00:00"])
+def test_a_before_read_refuses_a_timestamp_on_the_cutoff_day(returned: str) -> None:
+    seen: list[httpx.Request] = []
+    with pytest.raises(DocumentDateMismatch):
+        read_document(
+            CONFIG,
+            document_key="research/technology",
+            before="2026-04-21",
+            client=_client(seen, body=_envelope(_row(date=returned))),
+        )
