@@ -534,6 +534,221 @@ def digiquant_get_macro_series(
         return _tool_error(exc)
 
 
+# ── Live daily bars + indicators, no R2 / Supabase / seal (MD-0 gap 1) ──
+#
+# A sibling of ``digiquant_get_price_technicals`` that never touches the
+# sealed history: it pulls daily OHLCV through the same yfinance helper the
+# R2 live overlap uses (``fetch_batch``), runs the shared
+# ``compute_indicators``, and keeps results only in the in-process TTL map.
+
+_LIVE_BARS_MAX_TICKERS = 25  # matches the HTTP market route cap
+_LIVE_BARS_DEFAULT_LOOKBACK = 250
+_LIVE_BARS_MAX_LOOKBACK = 500
+# Extra sessions fetched ahead of the window so the slowest indicators
+# (``sma_200`` / ``zscore_200`` need 199 prior bars) are warm on the first
+# returned row.
+_LIVE_BARS_WARMUP_BARS = 210
+# Calendar days per session used to size the fetch. 365/250 allows ~11
+# closures a year beyond weekends (NYSE runs ~9-10), plus a fixed pad.
+_LIVE_BARS_CALENDAR_PER_SESSION = 365 / 250
+_LIVE_BARS_CALENDAR_PAD_DAYS = 30
+_LIVE_BARS_DEFAULT_INDICATORS: tuple[str, ...] = ("sma_*", "rsi_*", "macd*")
+
+
+def _live_bars_span_days(lookback_days: int) -> int:
+    """Calendar days to fetch for *lookback_days* rows plus indicator warmup."""
+    import math
+
+    sessions = lookback_days + _LIVE_BARS_WARMUP_BARS
+    return math.ceil(sessions * _LIVE_BARS_CALENDAR_PER_SESSION) + _LIVE_BARS_CALENDAR_PAD_DAYS
+
+
+def _live_bars_columns(indicators: list[str] | None) -> tuple[list[str], str | None]:
+    """Resolve indicator names / ``fnmatch`` patterns against ``TECHNICAL_COLUMNS``.
+
+    Returns ``(columns, error)``. ``["all"]`` selects every column; an empty
+    list selects none (bars only). A pattern matching nothing is an error so a
+    typo never silently drops a column.
+    """
+    from fnmatch import fnmatchcase
+
+    from digiquant.data.prices import TECHNICAL_COLUMNS
+
+    patterns = list(_LIVE_BARS_DEFAULT_INDICATORS) if indicators is None else list(indicators)
+    if any(str(p).strip().lower() == "all" for p in patterns):
+        return list(TECHNICAL_COLUMNS), None
+    selected: list[str] = []
+    for raw in patterns:
+        pat = str(raw).strip().lower()
+        hits = [c for c in TECHNICAL_COLUMNS if fnmatchcase(c, pat)]
+        if not hits:
+            return [], (
+                f"unknown indicator {raw!r}; use names or patterns over: "
+                + ", ".join(TECHNICAL_COLUMNS)
+            )
+        selected.extend(c for c in hits if c not in selected)
+    return [c for c in TECHNICAL_COLUMNS if c in selected], None
+
+
+def _json_clean(value: Any) -> Any:
+    """NaN/inf → None so the payload is strict JSON."""
+    import math
+
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    return value
+
+
+def _live_bars_rows(frame: Any, lookback: int, columns: list[str]) -> list[dict]:
+    """OHLCV + selected indicator rows (date ascending, last *lookback*)."""
+    import polars as pl
+
+    from digiquant.data.prices.technicals import compute_indicators
+
+    if "timestamp" not in frame.columns and "date" in frame.columns:
+        frame = frame.rename({"date": "timestamp"})
+    ohlcv = (
+        frame.with_columns(pl.col("timestamp").cast(pl.Date))
+        .filter(pl.col("close").is_not_null())
+        .unique(subset="timestamp", keep="last")
+        .sort("timestamp")
+    )
+    if ohlcv.is_empty():
+        return []
+    indicators = compute_indicators(ohlcv)
+    if indicators.height != ohlcv.height:
+        raise RuntimeError(
+            f"indicator/price row mismatch: {indicators.height} vs {ohlcv.height} rows"
+        )
+    bars = ohlcv.select(
+        pl.col("timestamp").alias("date"),
+        *(
+            pl.col(c).cast(pl.Float64) if c in ohlcv.columns else pl.lit(None, pl.Float64).alias(c)
+            for c in ("open", "high", "low", "close", "volume")
+        ),
+    )
+    joined = pl.concat([bars, indicators.select(columns)], how="horizontal")
+    return [
+        {k: _json_clean(v) for k, v in row.items()} for row in _tail(joined.to_dicts(), lookback)
+    ]
+
+
+def digiquant_get_live_daily_bars(
+    tickers: list[str],
+    lookback_days: int = _LIVE_BARS_DEFAULT_LOOKBACK,
+    indicators: list[str] | None = None,
+) -> str:
+    """Live daily OHLCV + indicator columns for up to 25 tickers (JSON).
+
+    Never reads R2, Supabase or the manifest seal and never writes a store or
+    on-disk cache, so a stale or missing seal cannot change the result. The
+    fetch runs under :func:`yfinance_memory_cache`, so on this thread
+    yfinance's own SQLite tz/cookie caches are served from memory (other
+    callers keep theirs). One ``fetch_batch`` call covers every ticker not
+    already in the in-process 900 s TTL; a ticker the vendor did not return
+    carries a per-ticker ``error`` instead of failing the batch. Argument errors (empty batch, more
+    than 25 tickers, bad lookback, unknown indicator) return ``{"error"}``.
+    """
+    try:
+        from datetime import UTC
+        from datetime import datetime as _datetime
+        from datetime import timedelta as _td
+
+        if isinstance(tickers, str):
+            tickers = [tickers]
+        tickers = list(tickers or [])
+        # The cap is on the list as supplied, before normalization or dedup.
+        if len(tickers) > _LIVE_BARS_MAX_TICKERS:
+            return json.dumps(
+                {
+                    "error": (
+                        f"too many tickers: {len(tickers)} > {_LIVE_BARS_MAX_TICKERS}; "
+                        "split the request into batches of 25"
+                    )
+                }
+            )
+        symbols: list[str] = []
+        for raw in tickers:
+            sym = str(raw).strip().upper()
+            if sym and sym not in symbols:
+                symbols.append(sym)
+        if not symbols:
+            return json.dumps({"error": "tickers must list at least one symbol"})
+        if isinstance(lookback_days, bool) or not isinstance(lookback_days, int):
+            return json.dumps({"error": "lookback_days must be an integer >= 1"})
+        if lookback_days < 1 or lookback_days > _LIVE_BARS_MAX_LOOKBACK:
+            return json.dumps(
+                {"error": f"lookback_days must be between 1 and {_LIVE_BARS_MAX_LOOKBACK}"}
+            )
+        columns, col_error = _live_bars_columns(indicators)
+        if col_error is not None:
+            return json.dumps({"error": col_error})
+
+        cols_key = tuple(columns)
+        results: dict[str, dict] = {}
+        missing: list[str] = []
+        for sym in symbols:
+            cached = _ttl_get(("live_daily_bars", sym, lookback_days, cols_key))
+            if cached is not None:
+                results[sym] = json.loads(cached)
+            else:
+                missing.append(sym)
+
+        if missing:
+            from digiquant.data.prices.fetchers import fetch_batch, yfinance_memory_cache
+
+            # UTC is never behind the US session date; ``end`` is exclusive.
+            today = _datetime.now(tz=UTC).date()
+            span = _live_bars_span_days(lookback_days)
+            try:
+                # yfinance's tz/cookie caches are SQLite on disk by default;
+                # keep them in memory so this read writes nothing.
+                with yfinance_memory_cache():
+                    fetched = fetch_batch(
+                        missing,
+                        start=(today - _td(days=span)).isoformat(),
+                        end=(today + _td(days=1)).isoformat(),
+                    )
+                frames, errors = fetched.frames, fetched.errors
+            except Exception as exc:
+                frames, errors = {}, {s: f"{type(exc).__name__}: {exc}" for s in missing}
+            for sym in missing:
+                frame = frames.get(sym)
+                if sym in errors and (frame is None or frame.is_empty()):
+                    results[sym] = {"error": str(errors[sym])}
+                    continue
+                if frame is None or frame.is_empty():
+                    results[sym] = {"error": "no_data"}
+                    continue
+                try:
+                    rows = _live_bars_rows(frame, lookback_days, columns)
+                except Exception as exc:
+                    results[sym] = {"error": f"{type(exc).__name__}: {exc}"}
+                    continue
+                if not rows:
+                    results[sym] = {"error": "no_data"}
+                    continue
+                entry = {"as_of": str(rows[-1]["date"]), "rows": rows}
+                results[sym] = entry
+                # Only successful reads are cached; an error retries next call.
+                _ttl[("live_daily_bars", sym, lookback_days, cols_key)] = (
+                    time.time(),
+                    json.dumps(entry, default=str),
+                )
+
+        return json.dumps(
+            {
+                "source": "live",
+                "lookback_days": lookback_days,
+                "indicators": columns,
+                "tickers": {sym: results[sym] for sym in symbols},
+            },
+            default=str,
+        )
+    except Exception as exc:
+        return _tool_error(exc)
+
+
 def digiquant_get_trade_levels(
     direction: str,
     ohlc_json: str | None = None,
@@ -604,6 +819,7 @@ READ_SCOPE_TOOLS: frozenset[str] = frozenset(
     {
         "digiquant_list_strategies",
         "digiquant_get_price_technicals",
+        "digiquant_get_live_daily_bars",
         "digiquant_get_macro_series",
         "digiquant_get_trade_levels",
         "digiquant_query_research",
@@ -944,6 +1160,46 @@ def create_mcp_server(
         is unavailable.
         """
         return digiquant_get_price_technicals(ticker, lookback=lookback, as_of=as_of)
+
+    @_maybe_tool("digiquant_get_live_daily_bars")
+    def digiquant_get_live_daily_bars_tool(
+        tickers: list[str],
+        lookback_days: int = _LIVE_BARS_DEFAULT_LOOKBACK,
+        indicators: list[str] | None = None,
+    ) -> str:
+        """Live daily OHLCV bars + indicator columns for a batch of tickers (JSON).
+
+        ``tickers``: a list of at most 25 entries, counted as supplied (before
+        upper-casing and dedup); a longer list is rejected, so split the batch.
+        ``lookback_days``: trading-day rows per ticker, default 250, max 500.
+        About 210 extra sessions are fetched so ``sma_200`` / ``zscore_200``
+        are warm on the first row; a ticker with shorter vendor history (a
+        recent listing) returns fewer rows and null leading indicators.
+        ``indicators``: column names or patterns from the
+        ``compute_indicators`` set (e.g. ``["sma_*", "rsi_14", "atr_14"]``,
+        ``["all"]``, or ``[]`` for bars only); default ``sma_*``, ``rsi_*``,
+        ``macd*``.
+
+        Returns ``{"source": "live", "lookback_days", "indicators",
+        "tickers": {SYM: {"as_of", "rows": [{date, open, high, low, close,
+        volume, <indicators>}]} | {"error"}}}``. ``as_of`` is the last bar
+        actually served. A failed ticker carries its own ``error``; the rest
+        of the batch still returns.
+
+        Freshness: pulled live from the free vendor feed (yfinance), which can
+        be ~15 minutes delayed; during a session the last bar is the
+        in-progress day, not a settled close. Results are cached in-process
+        for 900 s. Revisions: live daily history can differ from the sealed R2
+        generations served by ``digiquant_get_price_technicals`` (vendor
+        back-adjustments for splits/dividends, late corrections). This tool
+        never reads R2, Supabase or the manifest seal, so a stale seal does
+        not affect it. It writes no store or on-disk cache: the vendor
+        library's own tz/cookie caches are served from memory for this
+        call's thread, and the vendor request runs single-threaded.
+        """
+        return digiquant_get_live_daily_bars(
+            tickers, lookback_days=lookback_days, indicators=indicators
+        )
 
     @_maybe_tool("digiquant_get_macro_series")
     def digiquant_get_macro_series_tool(

@@ -163,6 +163,15 @@ All three adapters (`IBAdapterStub`, `AlpacaAdapterStub`, `QuantConnectAdapterSt
 
 REST endpoints, MCP hosting (scope `digiquant:backtest`, Worker-native `DigiQuantMcpAgent`), the CLI, and market-data reads.
 
+Two Python MCP tools serve daily equity technicals:
+
+| Tool | Source | Seal dependency |
+|---|---|---|
+| `digiquant_get_price_technicals` | sealed R2 generation + live overlap after the seal | required; flags `stale` |
+| `digiquant_get_live_daily_bars` | live `fetch_batch` (yfinance) only, a list of at most 25 tickers, `lookback_days` ≤ 500, `compute_indicators` columns (default `sma_*`, `rsi_*`, `macd*`) | none; never reads R2/Supabase, writes no store or disk cache (yfinance tz/cookie caches served from memory for the calling thread via `yfinance_memory_cache`; other callers keep the SQLite caches), 900 s in-process TTL |
+
+Live bars can be ~15 minutes delayed and can differ from the sealed history (vendor revisions); per-ticker failures come back as a per-ticker `error`.
+
 ## 4. Data Model
 
 ### BacktestResult
