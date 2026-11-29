@@ -142,9 +142,8 @@ def test_default_indicator_columns_present(monkeypatch):
     )
     row = out["tickers"]["SPY"]["rows"][-1]
     assert set(row) == {"date", "open", "high", "low", "close", "volume", *expected}
-    # Warm: enough history was requested for sma_200 to be populated.
-    assert row["sma_200"] is not None
-    assert row["rsi_14"] is not None
+    # Column shape only: this fixture ignores the requested dates, so warmup
+    # is asserted by the date-aware max-lookback test below.
 
 
 def test_indicator_selection_patterns_and_bars_only(monkeypatch):
@@ -280,7 +279,14 @@ def test_max_lookback_first_row_is_warm_with_monthly_closures(monkeypatch):
     assert len(rows) == 500
     assert rows[0]["sma_200"] is not None
     assert rows[0]["zscore_200"] is not None
+    assert rows[0]["rsi_14"] is not None
     assert len(calls) == 1
+    # The fixture really has gaps beyond weekends in the requested range.
+    lo = dt.date.fromisoformat(calls[0]["start"])
+    hi = dt.date.fromisoformat(calls[0]["end"])
+    weekdays = sum(1 for i in range((hi - lo).days) if (lo + dt.timedelta(days=i)).weekday() < 5)
+    served = fetch(["SPY"], start=calls[0]["start"], end=calls[0]["end"]).frames["SPY"].height
+    assert weekdays - served >= 30
 
 
 def test_short_vendor_history_returns_fewer_rows_with_cold_lead(monkeypatch):
