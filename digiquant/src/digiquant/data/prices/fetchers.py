@@ -11,7 +11,10 @@ pandas object to callers.
 from __future__ import annotations
 
 import re
+import threading
 import time
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -195,6 +198,96 @@ def fetch_batch(
         frames[ticker] = _pandas_to_polars(pdf, ticker)
 
     return FetchResult(frames=frames, errors=errors)
+
+
+class _MemoryKV:
+    """In-process stand-in for a yfinance SQLite key/value cache (tz, ISIN)."""
+
+    def __init__(self) -> None:
+        self._data: dict = {}
+
+    def lookup(self, key):
+        return self._data.get(key)
+
+    def store(self, key, value) -> None:
+        if value is None:
+            self._data.pop(key, None)
+        else:
+            self._data[key] = value
+
+
+class _MemoryCookieCache:
+    """In-process stand-in for yfinance's cookie cache (same lookup shape)."""
+
+    def __init__(self) -> None:
+        self._data: dict = {}
+
+    def lookup(self, strategy):
+        import datetime as _dt
+
+        hit = self._data.get(strategy)
+        if hit is None:
+            return None
+        cookie, fetched = hit
+        return {"cookie": cookie, "age": _dt.timedelta(seconds=time.monotonic() - fetched)}
+
+    def store(self, strategy, cookie) -> None:
+        if cookie is None:
+            self._data.pop(strategy, None)
+        else:
+            self._data[strategy] = (cookie, time.monotonic())
+
+
+_memory_cache_lock = threading.Lock()
+_memory_cache_depth = 0
+_memory_cache_saved: list[tuple[type, str, object]] = []
+_memory_caches: list[tuple[str, str, Callable[[], object]]] = [
+    ("_TzCacheManager", "_tz_cache", _MemoryKV),
+    ("_CookieCacheManager", "_Cookie_cache", _MemoryCookieCache),
+    ("_ISINCacheManager", "_isin_cache", _MemoryKV),
+]
+_memory_cache_instances: dict[str, object] = {}
+
+
+@contextmanager
+def yfinance_memory_cache() -> Iterator[None]:
+    """Serve yfinance's tz / cookie / ISIN caches from memory while active.
+
+    yfinance persists those lookups to SQLite under the user cache dir. A
+    caller that must not write to disk (the live MCP bars tool) wraps
+    :func:`fetch_batch` in this. The swap is process-wide and refcounted: a
+    concurrent yfinance call elsewhere in the process also uses the memory
+    caches until the last holder exits (it loses persistence, not
+    correctness), then the original managers are restored. Entries survive
+    between uses in this process only. A yfinance without these managers is
+    left untouched.
+    """
+    global _memory_cache_depth
+    try:
+        from yfinance import cache as yf_cache  # type: ignore[import-not-found]
+    except ImportError:
+        yield
+        return
+    with _memory_cache_lock:
+        if _memory_cache_depth == 0:
+            _memory_cache_saved.clear()
+            for cls_name, attr, factory in _memory_caches:
+                manager = getattr(yf_cache, cls_name, None)
+                if manager is None or not hasattr(manager, attr):
+                    continue
+                _memory_cache_saved.append((manager, attr, getattr(manager, attr)))
+                inst = _memory_cache_instances.setdefault(cls_name, factory())
+                setattr(manager, attr, inst)
+        _memory_cache_depth += 1
+    try:
+        yield
+    finally:
+        with _memory_cache_lock:
+            _memory_cache_depth -= 1
+            if _memory_cache_depth == 0:
+                for manager, attr, original in _memory_cache_saved:
+                    setattr(manager, attr, original)
+                _memory_cache_saved.clear()
 
 
 def fetch_quotes(

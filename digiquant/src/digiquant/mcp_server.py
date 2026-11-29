@@ -544,10 +544,23 @@ def digiquant_get_macro_series(
 _LIVE_BARS_MAX_TICKERS = 25  # matches the HTTP market route cap
 _LIVE_BARS_DEFAULT_LOOKBACK = 250
 _LIVE_BARS_MAX_LOOKBACK = 500
-# Extra trading days fetched ahead of the window so the slowest indicators
-# (``sma_200`` / ``zscore_200``) are warm on the first returned row.
+# Extra sessions fetched ahead of the window so the slowest indicators
+# (``sma_200`` / ``zscore_200`` need 199 prior bars) are warm on the first
+# returned row.
 _LIVE_BARS_WARMUP_BARS = 210
+# Calendar days per session used to size the fetch. 365/250 allows ~11
+# closures a year beyond weekends (NYSE runs ~9-10), plus a fixed pad.
+_LIVE_BARS_CALENDAR_PER_SESSION = 365 / 250
+_LIVE_BARS_CALENDAR_PAD_DAYS = 30
 _LIVE_BARS_DEFAULT_INDICATORS: tuple[str, ...] = ("sma_*", "rsi_*", "macd*")
+
+
+def _live_bars_span_days(lookback_days: int) -> int:
+    """Calendar days to fetch for *lookback_days* rows plus indicator warmup."""
+    import math
+
+    sessions = lookback_days + _LIVE_BARS_WARMUP_BARS
+    return math.ceil(sessions * _LIVE_BARS_CALENDAR_PER_SESSION) + _LIVE_BARS_CALENDAR_PAD_DAYS
 
 
 def _live_bars_columns(indicators: list[str] | None) -> tuple[list[str], str | None]:
@@ -628,8 +641,9 @@ def digiquant_get_live_daily_bars(
     """Live daily OHLCV + indicator columns for up to 25 tickers (JSON).
 
     Never reads R2, Supabase or the manifest seal and never writes a store or
-    on-disk cache, so a stale or missing seal cannot change the result. One
-    ``fetch_batch`` call covers every ticker not already in the in-process
+    on-disk cache, so a stale or missing seal cannot change the result. The
+    fetch runs under :func:`yfinance_memory_cache` so yfinance's own SQLite
+    tz/cookie caches stay in memory. One ``fetch_batch`` call covers every ticker not already in the in-process
     900 s TTL; a ticker the vendor did not return carries a per-ticker
     ``error`` instead of failing the batch. Argument errors (empty batch, more
     than 25 tickers, bad lookback, unknown indicator) return ``{"error"}``.
@@ -641,22 +655,24 @@ def digiquant_get_live_daily_bars(
 
         if isinstance(tickers, str):
             tickers = [tickers]
+        tickers = list(tickers or [])
+        # The cap is on the list as supplied, before normalization or dedup.
+        if len(tickers) > _LIVE_BARS_MAX_TICKERS:
+            return json.dumps(
+                {
+                    "error": (
+                        f"too many tickers: {len(tickers)} > {_LIVE_BARS_MAX_TICKERS}; "
+                        "split the request into batches of 25"
+                    )
+                }
+            )
         symbols: list[str] = []
-        for raw in tickers or []:
+        for raw in tickers:
             sym = str(raw).strip().upper()
             if sym and sym not in symbols:
                 symbols.append(sym)
         if not symbols:
             return json.dumps({"error": "tickers must list at least one symbol"})
-        if len(symbols) > _LIVE_BARS_MAX_TICKERS:
-            return json.dumps(
-                {
-                    "error": (
-                        f"too many tickers: {len(symbols)} > {_LIVE_BARS_MAX_TICKERS}; "
-                        "split the request into batches of 25"
-                    )
-                }
-            )
         if isinstance(lookback_days, bool) or not isinstance(lookback_days, int):
             return json.dumps({"error": "lookback_days must be an integer >= 1"})
         if lookback_days < 1 or lookback_days > _LIVE_BARS_MAX_LOOKBACK:
@@ -678,18 +694,20 @@ def digiquant_get_live_daily_bars(
                 missing.append(sym)
 
         if missing:
-            from digiquant.data.prices.fetchers import fetch_batch
+            from digiquant.data.prices.fetchers import fetch_batch, yfinance_memory_cache
 
             # UTC is never behind the US session date; ``end`` is exclusive.
             today = _datetime.now(tz=UTC).date()
-            # Trading days → calendar days (5/7) plus a holiday buffer.
-            span = (lookback_days + _LIVE_BARS_WARMUP_BARS) * 7 // 5 + 14
+            span = _live_bars_span_days(lookback_days)
             try:
-                fetched = fetch_batch(
-                    missing,
-                    start=(today - _td(days=span)).isoformat(),
-                    end=(today + _td(days=1)).isoformat(),
-                )
+                # yfinance's tz/cookie caches are SQLite on disk by default;
+                # keep them in memory so this read writes nothing.
+                with yfinance_memory_cache():
+                    fetched = fetch_batch(
+                        missing,
+                        start=(today - _td(days=span)).isoformat(),
+                        end=(today + _td(days=1)).isoformat(),
+                    )
                 frames, errors = fetched.frames, fetched.errors
             except Exception as exc:
                 frames, errors = {}, {s: f"{type(exc).__name__}: {exc}" for s in missing}
@@ -1150,9 +1168,12 @@ def create_mcp_server(
     ) -> str:
         """Live daily OHLCV bars + indicator columns for a batch of tickers (JSON).
 
-        ``tickers``: 1-25 symbols (more is rejected; split the batch).
-        ``lookback_days``: trading-day rows per ticker, default 250, max 500
-        (extra history is fetched so ``sma_200`` is warm on the first row).
+        ``tickers``: a list of at most 25 entries, counted as supplied (before
+        upper-casing and dedup); a longer list is rejected, so split the batch.
+        ``lookback_days``: trading-day rows per ticker, default 250, max 500.
+        About 210 extra sessions are fetched so ``sma_200`` / ``zscore_200``
+        are warm on the first row; a ticker with shorter vendor history (a
+        recent listing) returns fewer rows and null leading indicators.
         ``indicators``: column names or patterns from the
         ``compute_indicators`` set (e.g. ``["sma_*", "rsi_14", "atr_14"]``,
         ``["all"]``, or ``[]`` for bars only); default ``sma_*``, ``rsi_*``,
@@ -1171,7 +1192,8 @@ def create_mcp_server(
         generations served by ``digiquant_get_price_technicals`` (vendor
         back-adjustments for splits/dividends, late corrections). This tool
         never reads R2, Supabase or the manifest seal, so a stale seal does
-        not affect it, and it writes no store or on-disk cache.
+        not affect it. It writes no store or on-disk cache: the vendor
+        library's own tz/cookie caches are held in memory for the fetch.
         """
         return digiquant_get_live_daily_bars(
             tickers, lookback_days=lookback_days, indicators=indicators

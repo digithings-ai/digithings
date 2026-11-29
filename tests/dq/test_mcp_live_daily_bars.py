@@ -219,3 +219,168 @@ def test_registered_on_read_scope():
     assert "15 minutes" in desc
     assert "revisions" in desc
     assert "never reads r2" in desc
+
+
+def test_cap_counts_the_supplied_list_before_dedup(monkeypatch):
+    """Review fix: 26 repeats of one symbol is still a 26-entry list."""
+    spy = _patch_fetch(monkeypatch, _FetchSpy())
+    out = json.loads(mcp.digiquant_get_live_daily_bars(["SPY"] * 26))
+    assert "too many tickers: 26 > 25" in out["error"]
+    assert spy.calls == []
+    ok = json.loads(mcp.digiquant_get_live_daily_bars(["SPY", "spy", " SPY "], lookback_days=1))
+    assert list(ok["tickers"]) == ["SPY"]
+
+
+def _dated_fetch(closures_per_month: int = 1):
+    """Fake vendor honouring the requested range: weekdays in ``[start, end)``
+    minus the first *closures_per_month* weekdays of every month."""
+    calls: list[dict] = []
+
+    def _fetch(tickers, *, period="3mo", start=None, end=None, dry_run=False):
+        calls.append({"start": start, "end": end})
+        lo, hi = dt.date.fromisoformat(start), dt.date.fromisoformat(end)
+        days: list[dt.date] = []
+        seen: dict[tuple[int, int], int] = {}
+        d = lo
+        while d < hi:
+            if d.weekday() < 5:
+                key = (d.year, d.month)
+                seen[key] = seen.get(key, 0) + 1
+                if seen[key] > closures_per_month:
+                    days.append(d)
+            d += dt.timedelta(days=1)
+        closes = [100.0 + i * 0.1 for i in range(len(days))]
+        frame = pl.DataFrame(
+            {
+                "timestamp": days,
+                "open": closes,
+                "high": [c + 1 for c in closes],
+                "low": [c - 1 for c in closes],
+                "close": closes,
+                "volume": [1.0] * len(days),
+                "symbol": [tickers[0]] * len(days),
+            }
+        )
+        return FetchResult(frames={t: frame for t in tickers}, errors={})
+
+    return _fetch, calls
+
+
+def test_max_lookback_first_row_is_warm_with_monthly_closures(monkeypatch):
+    """Review fix: 500 rows with ~12 closures a year beyond weekends keeps the
+    first ``sma_200`` / ``zscore_200`` populated (date-aware fixture)."""
+    import digiquant.data.prices.fetchers as fetchers
+
+    fetch, calls = _dated_fetch(closures_per_month=1)
+    monkeypatch.setattr(fetchers, "fetch_batch", fetch)
+    out = json.loads(
+        mcp.digiquant_get_live_daily_bars(["SPY"], lookback_days=500, indicators=["all"])
+    )
+    rows = out["tickers"]["SPY"]["rows"]
+    assert len(rows) == 500
+    assert rows[0]["sma_200"] is not None
+    assert rows[0]["zscore_200"] is not None
+    assert len(calls) == 1
+
+
+def test_short_vendor_history_returns_fewer_rows_with_cold_lead(monkeypatch):
+    """A recent listing: fewer rows than asked and null leading sma_200 (documented)."""
+    import digiquant.data.prices.fetchers as fetchers
+
+    short = _frame("NEW", rows=120)
+    monkeypatch.setattr(
+        fetchers,
+        "fetch_batch",
+        lambda tickers, **_k: FetchResult(frames={"NEW": short}, errors={}),
+    )
+    rows = json.loads(mcp.digiquant_get_live_daily_bars(["NEW"], lookback_days=250))["tickers"][
+        "NEW"
+    ]["rows"]
+    assert len(rows) == 120
+    assert rows[0]["sma_200"] is None
+
+
+@pytest.fixture
+def _yf_cache_in_tmp(monkeypatch, tmp_path):
+    """Point yfinance's SQLite caches at *tmp_path* with fresh managers."""
+    yf_cache = pytest.importorskip("yfinance.cache")
+    for db_mgr in ("_TzDBManager", "_CookieDBManager", "_ISINDBManager"):
+        mgr = getattr(yf_cache, db_mgr)
+        monkeypatch.setattr(mgr, "_db", None)
+        monkeypatch.setattr(mgr, "_cache_dir", str(tmp_path / "py-yfinance"))
+    monkeypatch.setattr(yf_cache._TzCacheManager, "_tz_cache", None)
+    monkeypatch.setattr(yf_cache._CookieCacheManager, "_Cookie_cache", None)
+    monkeypatch.setattr(yf_cache._ISINCacheManager, "_isin_cache", None)
+    yield yf_cache, tmp_path / "py-yfinance"
+    for db_mgr in ("_TzDBManager", "_CookieDBManager", "_ISINDBManager"):
+        getattr(yf_cache, db_mgr).close_db()
+
+
+def _download_touching_caches(yf_cache, rows: int = 320):
+    """A ``yf.download`` stand-in that uses the caches the way yfinance does
+    (tz lookup/store in ``base.py``, cookie store/lookup in ``data.py``)."""
+    import pandas as pd
+
+    def _download(symbols, **_kwargs):
+        tz = yf_cache.get_tz_cache()
+        if tz.lookup(symbols[0]) is None:
+            tz.store(symbols[0], "America/New_York")
+        cookies = yf_cache.get_cookie_cache()
+        cookies.store("curlCffi", {".yahoo.com": {"/": {"A3": "synthetic"}}})
+        assert cookies.lookup("curlCffi")["cookie"]
+        idx = pd.date_range("2025-01-01", periods=rows, freq="B", name="Date")
+        closes = [100.0 + i * 0.1 for i in range(rows)]
+        return pd.DataFrame(
+            {
+                "Open": closes,
+                "High": [c + 1 for c in closes],
+                "Low": [c - 1 for c in closes],
+                "Close": closes,
+                "Volume": [1.0] * rows,
+            },
+            index=idx,
+        )
+
+    return _download
+
+
+def test_real_fetch_batch_keeps_yfinance_caches_in_memory(monkeypatch, _yf_cache_in_tmp):
+    """Review fix: the real ``fetch_batch`` boundary (only ``yf.download`` is
+    stubbed) must not create yfinance's tz/cookie SQLite files."""
+    yf = pytest.importorskip("yfinance")
+    yf_cache, cache_dir = _yf_cache_in_tmp
+    monkeypatch.setattr(yf, "download", _download_touching_caches(yf_cache))
+
+    out = json.loads(mcp.digiquant_get_live_daily_bars(["SPY"], lookback_days=10))
+    assert out["tickers"]["SPY"]["rows"], out
+    assert not cache_dir.exists() or not any(cache_dir.iterdir())
+    # The original (unset) managers are restored once the call returns.
+    assert yf_cache._TzCacheManager._tz_cache is None
+    assert yf_cache._CookieCacheManager._Cookie_cache is None
+
+
+def test_probe_detects_yfinance_cache_writes_without_the_guard(monkeypatch, _yf_cache_in_tmp):
+    """Control: the same stand-in outside ``yfinance_memory_cache`` does write
+    SQLite, so the test above would catch a regression."""
+    yf_cache, cache_dir = _yf_cache_in_tmp
+    monkeypatch.setattr(builtins, "open", open)  # undo the autouse guard for this control
+    _download_touching_caches(yf_cache, rows=5)(["SPY"])
+    names = {p.name for p in cache_dir.iterdir()}
+    assert {"tkr-tz.db", "cookies.db"} <= names
+
+
+def test_memory_cache_is_refcounted_and_restores(monkeypatch, _yf_cache_in_tmp):
+    from digiquant.data.prices.fetchers import yfinance_memory_cache
+
+    yf_cache, _ = _yf_cache_in_tmp
+    sentinel = object()
+    monkeypatch.setattr(yf_cache._TzCacheManager, "_tz_cache", sentinel)
+    with yfinance_memory_cache():
+        inner = yf_cache._TzCacheManager._tz_cache
+        assert inner is not sentinel
+        with yfinance_memory_cache():
+            assert yf_cache._TzCacheManager._tz_cache is inner
+        assert yf_cache._TzCacheManager._tz_cache is inner
+        inner.store("SPY", "America/New_York")
+        assert inner.lookup("SPY") == "America/New_York"
+    assert yf_cache._TzCacheManager._tz_cache is sentinel
