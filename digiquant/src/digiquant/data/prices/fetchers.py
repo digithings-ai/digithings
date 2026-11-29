@@ -332,14 +332,28 @@ def yfinance_memory_cache() -> Iterator[None]:
     guard is active, so no vendor worker thread escapes it. Other threads in
     the process keep the normal SQLite caches. Memory entries live for the
     process only. Raises ``RuntimeError`` (fail closed) when yfinance's
-    cache layout is not the one this was written against.
+    cache module cannot be imported or its layout is not the one this was
+    written against. Only a missing yfinance skips the guard.
     """
     try:
-        from yfinance import cache as yf_cache  # type: ignore[import-not-found]
+        import yfinance  # type: ignore[import-not-found]  # noqa: F401
     except ImportError:
+        yfinance_missing = True
+    else:
+        yfinance_missing = False
+    if yfinance_missing:
         # fetch_batch reports yfinance_unavailable; nothing can write.
         yield
         return
+    try:
+        from yfinance import cache as yf_cache  # type: ignore[import-not-found]
+    except ImportError as exc:
+        # yfinance itself imports, so fetch_batch would reach a working
+        # download through the SQLite cache: refuse instead of going unguarded.
+        raise RuntimeError(
+            f"yfinance cache module unavailable ({exc}); "
+            "refusing an unguarded fetch that could write its SQLite cache"
+        ) from exc
     _install_cache_router(yf_cache)
     _memory_guard.depth = getattr(_memory_guard, "depth", 0) + 1
     try:

@@ -540,3 +540,30 @@ def test_unexpected_yfinance_layout_fails_closed(monkeypatch, _yf_cache_in_tmp):
     out = json.loads(mcp.digiquant_get_live_daily_bars(["SPY"]))
     assert "cache layout changed" in out["tickers"]["SPY"]["error"]
     assert _files(cache_dir) == set()
+
+
+def test_cache_import_failure_fails_closed(monkeypatch, _yf_cache_in_tmp):
+    """Review round 3: yfinance imports but ``yfinance.cache`` does not. The
+    guard must refuse, so no vendor call happens and no SQLite file appears."""
+    yf = pytest.importorskip("yfinance")
+    yf_cache, cache_dir = _yf_cache_in_tmp
+    calls: list[dict] = []
+    stub = _download_touching_caches(yf_cache)
+
+    def _download(symbols, **kwargs):
+        calls.append(kwargs)
+        return stub(symbols, **kwargs)
+
+    monkeypatch.setattr(yf, "download", _download)
+    real_import = builtins.__import__
+
+    def _import(name, globals=None, locals=None, fromlist=(), level=0):
+        if name == "yfinance.cache" or (name == "yfinance" and fromlist and "cache" in fromlist):
+            raise ImportError("simulated: yfinance.cache unavailable")
+        return real_import(name, globals, locals, fromlist, level)
+
+    monkeypatch.setattr(builtins, "__import__", _import)
+    out = json.loads(mcp.digiquant_get_live_daily_bars(["SPY"]))
+    assert "cache module unavailable" in out["tickers"]["SPY"]["error"]
+    assert calls == []
+    assert _files(cache_dir) == set()
