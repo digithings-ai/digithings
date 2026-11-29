@@ -7,7 +7,9 @@ from typing import Any
 from digisearch.core.tables import FilterClause, matches_filters
 
 
-def chunk_metadata_matches(structured: list[dict[str, Any]] | None, meta: dict[str, Any] | None) -> bool:
+def chunk_metadata_matches(
+    structured: list[dict[str, Any]] | None, meta: dict[str, Any] | None
+) -> bool:
     """Return True if *meta* satisfies all structured filter clauses (AND)."""
     if not structured:
         return True
