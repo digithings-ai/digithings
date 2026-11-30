@@ -137,6 +137,7 @@ def test_check_tokens_reports_status_by_name_and_path_only(tokens):
     assert f"present: {_REVIEWER} ({_REVIEWER_REL})" in proc.stdout
     assert "missing: FORGEJO_RUNNERS_READ_TOKEN " in proc.stdout
     assert "missing: FORGEJO_PAPERCLIP_WEBHOOK_SECRET " in proc.stdout
+    assert "missing: MISTRAL_USAGE_API_KEY (secrets/MISTRAL_USAGE_API_KEY.env)" in proc.stdout
     assert _VALUE not in combined
     assert proc.returncode == 1
     assert "find-generic-password" not in mod.TOKEN_FILES["FORGEJO_RUNNERS_READ_TOKEN"]
