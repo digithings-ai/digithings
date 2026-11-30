@@ -126,7 +126,7 @@ def _supabase_row(
     wikilinks: list[str] | None = None,
 ) -> dict[str, Any]:
     """A raw ``architecture_notes`` row shape -- ``note_type``/``summary``/
-    ``wikilinks`` are top-level columns there (``scripts/sync_architecture_vault.py``),
+    ``wikilinks`` are top-level columns there (the retired Supabase vault publisher),
     not frontmatter keys, unlike the on-disk vault's ``_write_note`` shape below."""
     return {
         "vault_path": path,
@@ -334,7 +334,7 @@ def test_read_vault_derives_summary_and_wikilinks_from_body(tmp_path: Path) -> N
     those two columns is always empty on this read path -- silently undoing the
     one-time backfill's restored values on the ongoing CI publish's first push to
     ``main``. ``_read_vault`` must derive both from the body itself, the same way
-    ``sync_architecture_vault.py``'s Supabase publisher did (``_summary_from_body``;
+    the retired Supabase publisher did (``_summary_from_body``;
     wikilink targets via ``parse_links``, matching ``Vault``'s own outlink
     computation)."""
     _write_note(
@@ -517,9 +517,7 @@ def test_main_exits_nonzero_when_the_vault_read_finds_zero_notes(
     """#2239 review Important I3: ``Path.rglob`` on a missing/empty directory yields
     nothing rather than raising, so a typo'd ``--vault`` (or a ``--prefix`` that
     matches nothing) used to be a clean exit 0 reporting `written: 0` -- a green CI
-    run that published nothing, with no D1 credentials needed to trigger it. Matches
-    the guard ``scripts/sync_onboard_vault.py`` already has for the same mistake on
-    its sibling read path.
+    run that published nothing, with no D1 credentials needed to trigger it.
     """
     monkeypatch.delenv("D1_ACCOUNT_ID", raising=False)
     monkeypatch.delenv("D1_API_TOKEN", raising=False)
@@ -740,7 +738,7 @@ def test_from_supabase_carries_top_level_summary_wikilinks_and_note_type(
 ) -> None:
     """#2239 review Important I2: ``architecture_notes`` stores ``summary``,
     ``wikilinks`` and ``note_type`` as top-level table columns
-    (``scripts/sync_architecture_vault.py``'s ``build_rows``), not frontmatter keys.
+    (written by the retired Supabase vault publisher), not frontmatter keys.
     ``SupabaseStore.list_notes``/``NoteRow`` only carry the four columns on-disk-
     vault-shaped callers need, so reading the backfill through them silently
     dropped all three -- ``wikilinks`` would be ``[]`` for 100% of backfilled notes.

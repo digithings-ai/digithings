@@ -64,8 +64,7 @@ docker-compose.override.yml
 # Not source code, and not ours to extend this repository's MIT licence over —
 # Counsel version-controls it as an issue-tracker document instead.
 # Anchored to repo root for the same reason as /projects/* above: an unanchored
-# rule would also match docs/knowledge/, which scripts/seed_knowledge_vault.py
-# uses as a real vault directory. The whole directory is ignored, not an allowlist
+# rule would also match docs/knowledge/, a real vault directory name. The whole directory is ignored, not an allowlist
 # of files, so what Counsel adds later is covered too.
 # dt-snapshot's capture step (`git add -A`) honours this, which is what keeps the
 # policy out of the backup refs it pushes to the public github remote.

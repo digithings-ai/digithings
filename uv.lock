@@ -1200,9 +1200,6 @@ otel = [
     { name = "opentelemetry-instrumentation-httpx" },
     { name = "opentelemetry-sdk" },
 ]
-supabase = [
-    { name = "supabase" },
-]
 
 [package.dev-dependencies]
 dev = [
@@ -1222,9 +1219,8 @@ requires-dist = [
     { name = "opentelemetry-sdk", marker = "extra == 'otel'", specifier = ">=1.24.0" },
     { name = "prometheus-client", specifier = ">=0.20" },
     { name = "pydantic", specifier = ">=2" },
-    { name = "supabase", marker = "extra == 'supabase'", specifier = ">=2" },
 ]
-provides-extras = ["supabase", "otel"]
+provides-extras = ["otel"]
 
 [package.metadata.requires-dev]
 dev = [

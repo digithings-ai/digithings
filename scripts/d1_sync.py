@@ -232,7 +232,7 @@ def row_params(
     when omitted (``None``) -- the on-disk vault's shape, where all three are YAML
     frontmatter, not table columns. ``_read_supabase`` passes them explicitly
     instead: in ``architecture_notes`` these three are top-level table columns
-    (``scripts/sync_architecture_vault.py``), not frontmatter keys, and defaulting
+    (written by the retired Supabase vault publisher), not frontmatter keys, and defaulting
     to ``frontmatter.get(...)`` there silently dropped all three for every
     backfilled note (#2239 review, Important I2).
 
@@ -269,12 +269,30 @@ def row_params(
     ]
 
 
+def _summary_from_body(body: str) -> str:
+    """The note's tagline: the first Markdown blockquote line under the H1.
+
+    Falls back to the first non-heading, non-empty line. Moved here unchanged from
+    the retired ``scripts/sync_architecture_vault.py`` (digithings#33), so the D1
+    publish path keeps deriving ``summary`` exactly as the Supabase one did.
+    """
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped.startswith(">"):
+            return stripped.lstrip(">").strip()
+    for line in body.splitlines():
+        stripped = line.strip()
+        if stripped and not stripped.startswith("#"):
+            return stripped
+    return ""
+
+
 def _read_vault(vault_root: Path, prefix: str) -> list[list[Any]]:
     """Read every note under ``prefix`` from an on-disk vault directory.
 
-    ``summary``/``wikilinks`` are derived from ``body`` here -- the same way
-    ``sync_architecture_vault.py``'s ``build_rows`` derives them for the Supabase
-    publisher this read path replaces (``_summary_from_body``; wikilink targets via
+    ``summary``/``wikilinks`` are derived from ``body`` here -- the same way the
+    retired Supabase publisher this read path replaces derived them
+    (:func:`_summary_from_body`; wikilink targets via
     ``digivault.wikilinks.parse_links``, matching ``Vault``'s own outlink computation)
     -- rather than left to ``row_params``'s frontmatter-key fallback. That fallback is
     always empty here: the onboard writer (``scripts/docs_onboard/write_vault_notes.py``)
@@ -286,7 +304,6 @@ def _read_vault(vault_root: Path, prefix: str) -> list[list[Any]]:
     from digivault.wikilinks import parse_links
 
     from digivault import frontmatter as fm
-    from scripts.sync_architecture_vault import _summary_from_body
 
     out: list[list[Any]] = []
     for path in sorted(vault_root.rglob("*.md")):
@@ -310,7 +327,7 @@ def _read_vault(vault_root: Path, prefix: str) -> list[list[Any]]:
 #: Columns this backfill needs beyond ``SupabaseStore``'s ``_SELECT`` (which only
 #: carries the four columns on-disk-vault-shaped callers need). In
 #: ``architecture_notes``, ``note_type``/``summary``/``wikilinks`` are top-level
-#: table columns (``scripts/sync_architecture_vault.py``'s ``build_rows``), not
+#: table columns (written by the retired Supabase vault publisher), not
 #: frontmatter keys -- reading through ``SupabaseStore.list_notes``/``NoteRow``
 #: (shared with other callers) silently dropped all three for every backfilled note
 #: (#2239 review, Important I2). Selected via ``SupabaseStore.list_raw`` -- a select
@@ -415,9 +432,7 @@ def main(argv: list[str] | None = None) -> int:
         # raising, and an empty Supabase page under a wrong prefix is
         # indistinguishable from "no matches" -- either way, a typo'd --vault or
         # --prefix used to be a clean exit 0 reporting `written: 0`, a green CI run
-        # that published nothing (#2239 review, Important I3). Matches the guard
-        # `scripts/sync_onboard_vault.py` already has (lines 60-63) for the same
-        # class of mistake on its sibling read path.
+        # that published nothing (#2239 review, Important I3).
         source = "Supabase architecture_notes" if args.from_supabase else args.vault
         print(
             f"error: no notes found under prefix {prefix!r} in {source!r}; refusing to "

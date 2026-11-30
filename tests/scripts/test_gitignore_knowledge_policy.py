@@ -55,7 +55,7 @@ TRACKED = (
     "AGENTS.md",
     "docs/agents/CODE_REVIEW_POLICY.md",
     "digiquant/supabase/migrations/engine/118_knowledge_notes_vault_namespace.sql",
-    "scripts/seed_knowledge_vault.py",
+    "tests/scripts/test_gitignore_knowledge_policy.py",
     # The `/projects/*` allowlist exception must survive an edit next to it.
     "projects/README.md",
 )
@@ -137,8 +137,8 @@ def test_no_tracked_source_is_shadowed() -> None:
 def test_the_rule_is_anchored_to_the_repo_root() -> None:
     """The leading slash is load-bearing, so assert it rather than trust it.
 
-    An unanchored rule would also swallow `docs/knowledge/`, the vault directory
-    `scripts/seed_knowledge_vault.py` writes to — the same failure ADR-0006
+    An unanchored rule would also swallow `docs/knowledge/`, a real vault
+    directory name — the same failure ADR-0006
     records for an unanchored `projects/` rule.
     """
     hits = _check_ignore(NOT_IGNORED_BY_NAME)

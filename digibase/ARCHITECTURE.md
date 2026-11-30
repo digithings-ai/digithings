@@ -19,8 +19,9 @@ digibase plays two distinct roles that must not be conflated:
 
 ## 2. Current Implementation State
 
-The library ships modules under `digibase/src/digibase/`, including the optional
-`connectors/` write client (Supabase via `digibase[supabase]`).
+The library ships modules under `digibase/src/digibase/`. The former
+`connectors/` package (a Supabase write client behind `digibase[supabase]`) was
+retired with its last callers, the Supabase vault publishers (digithings#33).
 
 | File | Purpose | Shipped |
 |------|---------|---------|
@@ -36,7 +37,6 @@ The library ships modules under `digibase/src/digibase/`, including the optional
 | `art9.py` | GDPR Art. 9 special-category registry, route floor, and text/body screening | Yes |
 | `art9_middleware.py` | ASGI admission middleware that fronts ingestion routes with the Art. 9 floor | Yes |
 | `identity.py` | Cloudflare Access claim normalisation and workspace binding | Yes |
-| `connectors/supabase.py` | Supabase upsert, filtered-select, and guarded filtered-delete connector (requires `digibase[supabase]`) | Yes |
 | `util.py` | Small shared utilities | Yes |
 
 The package is declared in `digibase/pyproject.toml` at version `0.1.0`. It requires Python 3.12+, Pydantic v2, httpx 0.27+, FastAPI 0.115+, and `prometheus-client >= 0.20`. OTel support is gated behind the `[otel]` optional extra, which pulls in the OpenTelemetry SDK, OTLP HTTP exporter, and FastAPI instrumentation packages.
@@ -389,96 +389,6 @@ Installs Starlette's `CORSMiddleware` with a fixed minimal profile
 time: `<SERVICE>_CORS_ORIGINS` → `DIGI_CORS_ORIGINS` → legacy
 `DIGI_ALLOWED_ORIGINS` → `[]` (most restrictive). Each origin may contain
 `${VAR}` / `$VAR` references expanded from the current environment.
-
-### `digibase.connectors.supabase`
-
-Requires the `digibase[supabase]` optional extra (`supabase>=2`). The `supabase`
-import is deferred into `from_env`, so importing the module never pulls the
-dependency on a lightweight base install. Mirrors
-the digiquant Supabase wrappers (`SupabaseClient` Protocol, `from_env`,
-metadata-only audit redaction) so digiquant can adopt this connector later, and
-consolidates client_repo's hand-rolled `client.table(T).upsert(...)` /
-`.select(...).eq(...)` access.
-
-```python
-class SupabaseClient(Protocol):
-    def table(self, name: str) -> Any: ...
-
-class SupabaseNotConfiguredError(RuntimeError): ...
-
-@dataclass
-class SupabaseWriteResult:
-    success: bool
-    table: str = ""
-    rows: int = 0          # rows sent (chunked upserts sum across batches)
-    error: str = ""
-
-@dataclass
-class SupabaseReadResult:
-    success: bool
-    rows: list[dict[str, Any]] = field(default_factory=list)
-    count: int | None = None   # server-side total when count= requested
-    error: str = ""
-
-class SupabaseConnector:
-    DEFAULT_CHUNK = 500
-
-    def __init__(self, client: SupabaseClient) -> None: ...
-
-    @classmethod
-    def from_env(
-        cls, *, url_var: str = "SUPABASE_URL", key_var: str = "SUPABASE_SERVICE_ROLE_KEY"
-    ) -> SupabaseConnector: ...
-
-    @property
-    def client(self) -> SupabaseClient: ...
-
-    def upsert(
-        self,
-        table: str,
-        rows: dict[str, Any] | list[dict[str, Any]],
-        *,
-        on_conflict: str | None = None,
-        chunk: int = DEFAULT_CHUNK,
-    ) -> SupabaseWriteResult: ...
-
-    def select(
-        self,
-        table: str,
-        columns: str = "*",
-        *,
-        eq: dict[str, Any] | None = None,
-        gte: dict[str, Any] | None = None,
-        lte: dict[str, Any] | None = None,
-        in_: dict[str, list[Any] | tuple[Any, ...]] | None = None,
-        order: str | None = None,
-        desc: bool = False,
-        limit: int | None = None,
-        count: str | None = None,
-    ) -> SupabaseReadResult: ...
-```
-
-`from_env` resolves `SUPABASE_URL` + the service-role key (`SUPABASE_SERVICE_ROLE_KEY`
-by default; both overridable), raising `SupabaseNotConfiguredError` when either
-is unset/blank — this guard runs *before* the deferred `create_client` import,
-so a missing-config error never requires the optional dependency. Construct with
-an injected client for tests (a fake satisfying `SupabaseClient`) or callers that
-already hold a `supabase.Client`.
-
-`upsert` accepts a single row or a list, batches lists in `chunk`-sized requests
-(default 500), and is idempotent when `on_conflict` names the row's unique
-key(s). Client/transport errors are caught and surfaced as
-`SupabaseWriteResult(success=False, error=...)` rather than raised — matching
-a per-write success/error result rather than raising. `select` composes PostgREST filters
-(logical AND) and returns decoded `response.data`; failures surface as
-`SupabaseReadResult(success=False, error=...)`.
-
-**Audit (security).** Every successful upsert emits one redacted audit line via
-`digibase.audit.redact_mapping` containing *only* metadata — `table`,
-`operation`, `rows`, `on_conflict`. Row bodies are never logged: `redact_mapping`
-is shallow and key-name-based, so it cannot scrub PII or licensed data carried
-inside row dicts. This matches the explicit warnings in both digiquant Supabase
-modules.
 
 ---
 

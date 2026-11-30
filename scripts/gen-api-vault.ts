@@ -3,10 +3,10 @@
  *
  * Reads the same authored content + serializers that drive the /docs page
  * (single source of truth) and writes one Obsidian-style markdown note per
- * module and per guide into `docs/vision/api/`. The existing production sync
- * (`scripts/sync_architecture_vault.py`, triggered on push to main when
- * `docs/vision/**` changes) then upserts them into Supabase `architecture_notes`,
- * so the digithings.ai chat can search and cite the API docs.
+ * module and per guide into `docs/vision/api/`. The vault publish path
+ * (`scripts/d1_sync.py --vault`) then writes them to the D1 vault, so the
+ * digithings.ai chat can search and cite the API docs. (The Supabase
+ * `architecture_notes` publisher was retired in digithings#33.)
  *
  * Run from the repo root:  node_modules/.bin/tsx scripts/gen-api-vault.ts
  * (Re-run whenever apiDocs.ts / sharedDocs.ts change; commit the output.)
