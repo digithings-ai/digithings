@@ -89,8 +89,7 @@ default), `default_timeout_ms` (TE uses 45 000), `browser` (both use chromium),
 
 Playwright is imported lazily inside this function. If it is absent,
 `BrowserNotAvailableError` is raised with an actionable
-`pip install 'digifetch[browser]' && playwright install chromium` message
-(mirrors `digibase.connectors.supabase.from_env`).
+`pip install 'digifetch[browser]' && playwright install chromium` message.
 
 ### `with_retry` / `RetryPolicy`
 

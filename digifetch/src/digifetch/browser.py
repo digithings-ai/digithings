@@ -24,8 +24,8 @@ Playwright is the ``digifetch[browser]`` extra and is **not** imported at module
 import time — the ``from playwright.sync_api import sync_playwright`` is deferred
 into :func:`browser_session` so ``import digifetch`` works (and tests run)
 without playwright or a downloaded browser. A missing dependency raises an
-actionable :class:`BrowserNotAvailableError`, mirroring
-``digibase.connectors.supabase.from_env`` and the FX desk's own TE ``RuntimeError``.
+actionable :class:`BrowserNotAvailableError`, mirroring the FX desk's own TE
+``RuntimeError``.
 
 Typing without the dependency
 -----------------------------
