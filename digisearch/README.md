@@ -12,7 +12,13 @@ From the repository root:
 uv sync --frozen --all-packages --all-extras
 ```
 
-That resolves on macOS as well as Linux. The `rerank` extra requires `cuda-bindings` only on Linux, and `cuda-bindings` publishes no macOS wheel. The `Makefile` test targets still pass `--no-extra rerank --no-extra all` on Darwin because those targets do not exercise rerank.
+That resolves on Linux and on Apple Silicon Macs running macOS 14 or later. The workspace requires `cuda-bindings` only on Linux, so its missing macOS wheel no longer blocks the resolve. The `rerank` and `all` extras still pull `torch` through `sentence-transformers`, and the locked `torch` 2.14.0 has no source distribution and only a `macosx_14_0_arm64` wheel for macOS. On an Intel Mac, or on macOS before 14, exclude those two extras:
+
+```bash
+uv sync --frozen --all-packages --all-extras --no-extra rerank --no-extra all
+```
+
+The `Makefile` test targets pass the same two exclusions on every Darwin host. The rerank unit tests replace `sentence-transformers` with mocks, so they run without the extras.
 
 The CLI is then `.venv/bin/digisearch` (or `uv run digisearch`).
 
@@ -85,6 +91,6 @@ Current behaviour of the CLI:
 
 - `--version` and `-V` print `digisearch <package version>` and exit 0, before subcommand parsing. There is no `health` subcommand; it exits 2. Use `curl` against `/health` on a running server.
 - `query --top-k` accepts `1` through `100` (`MAX_TOP_K`). `0`, a negative value, and any value above `100` exit 2. The default is 10.
-- A query with no hits prints one stderr line, leaves stdout empty, and exits 0. An empty or unknown index says `index is empty or unknown`. A populated index with no match says `No results` and does not use that phrase. The default SQLite backend has no relevance floor: a populated index always returns the top-K nearest chunks, so an off-topic query still prints low-score hits.
+- A query with no hits prints one stderr line, leaves stdout empty, and exits 0. The line is `No results for '<text>' in index '<index>'.` It adds `(index is empty or unknown)` only when the CLI can confirm that every index it searched is empty or absent, as it can for a local SQLite or stub index. A remote backend that returns no hits gets the plain line. The default SQLite backend has no relevance floor: a populated index always returns the top-K nearest chunks, so an off-topic query still prints low-score hits.
 - `index inspect` reads the in-memory stub index, not the configured backend, so it does not list SQLite contents. `index build` is a no-op placeholder that prints guidance.
 - The package metadata still points at `ARCHITECTURE.md` as its readme.

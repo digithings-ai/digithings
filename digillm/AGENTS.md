@@ -131,15 +131,22 @@ install first — `uv sync --frozen --package digillm` alone collects with 1 err
 uv sync --frozen --all-packages --all-extras   # prerequisite for the suite below
 ```
 
-That full sync resolves on macOS. `digisearch[rerank]` requires `cuda-bindings`
-only on Linux, so the missing Darwin wheel no longer fails the resolve. The
-scoped sync is still enough for this suite: it installs digillm, digifetch, and
-the third-party dependencies of every sibling package the suite imports (the
-sibling sources themselves are already on `pytest.ini`'s `pythonpath`):
+That full sync resolves on Linux and on Apple Silicon macOS 14 or later.
+`digisearch[rerank]` requires `cuda-bindings` only on Linux, but `rerank` and
+`all` still pull `torch`, whose locked release ships no source distribution and
+only a `macosx_14_0_arm64` wheel for macOS. A scoped sync that adds digisearch
+and leaves out those two extras is enough for this suite on any platform, and
+installs no `torch`:
 
 ```bash
-uv sync --frozen --package digillm --package digifetch --all-extras
+uv sync --frozen --package digillm --package digifetch --package digisearch \
+  --all-extras --no-extra rerank --no-extra all
 ```
+
+`--package digisearch` is required. `pytest digillm/tests` reads
+`digillm/pyproject.toml`, not the root `pytest.ini`, so the sibling sources are
+not on its `pythonpath`. Without digisearch installed,
+`test_local_minilm_never_reaches_this_leaf` fails on the import.
 
 ```bash
 # Full suite (offline; every provider call is monkeypatched).

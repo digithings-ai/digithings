@@ -53,8 +53,10 @@ up-ghcr-digichat: require-env
 down:
 	docker compose down
 
-# `cuda-bindings` is Linux-only, so `--all-extras` resolves on Darwin. These
-# test targets still do not exercise `rerank` or `all`, so Darwin excludes
+# The workspace requires `cuda-bindings` only on Linux, so the CUDA edge no
+# longer blocks `--all-extras` on Darwin. `rerank` and `all` still pull `torch`,
+# whose locked macOS wheel is arm64 on macOS 14+ only, so Darwin omits those two
+# extras. The rerank unit tests mock `sentence-transformers` and do not need
 # them. Linux, including CI, keeps every extra.
 UV_ALL_EXTRAS_EXCLUDES :=
 ifeq ($(shell uname -s),Darwin)
