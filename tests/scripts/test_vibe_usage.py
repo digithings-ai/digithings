@@ -107,6 +107,39 @@ def test_null_vibe_budget_is_502(usage):
     assert payload == {"error": "no vibe budget"}
 
 
+def test_uses_vibe_budget_not_api_budget_or_top_level(usage):
+    module, _home, root = usage
+    _write_key(root, _SENTINEL)
+    body = {
+        "usage_percentage": 1,
+        "reset_at": "2026-01-01T00:00:00Z",
+        "api_budget": {"usage_percentage": 2, "reset_at": "2026-06-01T00:00:00Z"},
+        "vibe_budget": {"usage_percentage": "42.5", "reset_at": _RESET},
+    }
+    status, payload = module.respond(lambda _key: (200, json.dumps(body).encode()))
+    assert status == 200
+    window = payload["accounts"][0]["windows"][0]
+    assert window["usedPercent"] == 42.5
+    assert window["resetsAt"] == _RESET
+    rendered = json.dumps(payload)
+    assert "2026-01-01" not in rendered
+    assert "2026-06-01" not in rendered
+
+
+def test_null_vibe_budget_does_not_fall_back(usage):
+    module, _home, root = usage
+    _write_key(root, _SENTINEL)
+    body = {
+        "usage_percentage": 9,
+        "reset_at": "2026-01-01T00:00:00Z",
+        "api_budget": {"usage_percentage": 8, "reset_at": "2026-06-01T00:00:00Z"},
+        "vibe_budget": None,
+    }
+    status, payload = module.respond(lambda _key: (200, json.dumps(body).encode()))
+    assert status == 502
+    assert payload == {"error": "no vibe budget"}
+
+
 def test_upstream_401_403_and_429(usage):
     module, _home, root = usage
     _write_key(root, _SENTINEL)
