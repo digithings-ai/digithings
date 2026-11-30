@@ -16,26 +16,31 @@ def _default_parsers() -> list[Parser]:
     parsers: list[Parser] = []
     try:
         from digisearch.ingestion.parsers.pdf import PDFParser
+
         parsers.append(PDFParser())
     except ImportError:
         logger.debug("optional pdf dependency missing; skipping PDFParser")
     try:
         from digisearch.ingestion.parsers.docx import DocxParser
+
         parsers.append(DocxParser())
     except ImportError:
         logger.debug("optional docx dependency missing; skipping DocxParser")
     try:
         from digisearch.ingestion.parsers.html import HTMLParser
+
         parsers.append(HTMLParser())
     except ImportError:
         logger.debug("optional html dependency missing; skipping HTMLParser")
     try:
         from digisearch.ingestion.parsers.markdown import MarkdownParser
+
         parsers.append(MarkdownParser())
     except ImportError:
         logger.debug("optional markdown dependency missing; skipping MarkdownParser")
     try:
         from digisearch.ingestion.parsers.csv import CSVParser
+
         parsers.append(CSVParser())
     except ImportError:
         logger.debug("optional csv dependency missing; skipping CSVParser")
