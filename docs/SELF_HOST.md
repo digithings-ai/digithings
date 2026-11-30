@@ -399,12 +399,11 @@ integration and is never the default.
 
 **Never commit a secret, never paste one into a comment, and never echo one into a log.** Secrets arrive as environment variables; use them by name.
 
-The plan (S5) introduces a single secrets manifest at `config/contract/secrets.yaml` listing, per secret: its name, which consumers need it, whether it is required in the self-host variant or the hosted variant or both, and where the value comes from. A `dt secrets render` step then writes `.dev.vars` and `.env.local` at mode 600. **That tooling does not exist yet**; until it does, set the variables in `.env` and `.env.local` yourself.
+The plan (S5) introduces a single secrets manifest at `config/contract/secrets.yaml` listing, per secret: its name, which consumers need it, whether it is required in the self-host variant or the hosted variant or both, and where the value comes from. `scripts/dt-secrets render` writes `.dev.vars` at mode 0600.
 
 Intended behaviour, so you know what to expect:
 
-- **macOS:** values come from the Keychain via `security find-generic-password -s digithings/<name>`.
-- **Linux and other open-source setups:** `pass`, a 1Password CLI, or a plain `.env` you fill in by hand.
+- **Token files:** `scripts/dt-secrets` reads an explicit name-to-path table. Each path is exact and sits under `~/.config/digithings` (`forgejo-tokens/<user>.token` or `secrets/<name>.env`). The file must be mode 0600 and owned by the current user. A symlink that leaves that directory is refused. A name with no table entry is an error. A missing file is reported by name and relative path. The tool never prints a value. A contract secret with no mapped file is reported missing.
 - **Local-only keys** (the local Supabase anon and service keys, the local digikey root key) are generated locally. They are never copied from production.
 - `.dev.vars`, `.dev.vars.local` and `.env.local` are ignored by Git, and the secret scan runs as a pre-commit hook and in CI.
 
