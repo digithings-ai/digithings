@@ -23,6 +23,7 @@ Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.
 | `no-chroma` | — | `no-chroma` |
 | `tui` | — | `tui` |
 | `licence` | — | `licence` |
+| _(new)_ `licence-contract` (import-linter MIT→commercial contract, L1 of the licence SPLIT PLAN) | — | `licence-contract` |
 | `gate` | `gate` (light aggregate) | `gate` (full) |
 
 Nothing was deleted: every pre-split check still runs on the GitHub full suite (or, for

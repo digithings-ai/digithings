@@ -1,0 +1,19 @@
+digigraph
+Copyright (c) 2026 the digithings authors
+Licensed under the MIT License — see the repository root LICENSE.
+
+This product includes third-party software:
+
+- Apache ECharts ^5.5.0, declared in
+  src/digigraph/tools/analytics/visualization/echarts/package.json and used by
+  the bundled render_svg.mjs server-side renderer. Licensed under the Apache
+  License 2.0: Copyright 2017-2024 The Apache Software Foundation. This product
+  includes software developed at The Apache Software Foundation
+  (https://www.apache.org/). Full licence text:
+  https://www.apache.org/licenses/LICENSE-2.0. The upstream NOTICE text is
+  recorded verbatim in ci/licence-gate/notices.json.
+
+The authoritative machine-readable record for the whole repository is
+ci/licence-gate/ (policy: POLICY.md, component records: inventory.json,
+attribution records: notices.json); the human entry point is the repository
+root NOTICE.
