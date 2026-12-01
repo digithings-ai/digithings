@@ -1,0 +1,112 @@
+# Publish the digithings module images to GHCR as PRIVATE packages, pinned :0.1.0 (CHR-1094).
+#
+# Contract:
+#   * one matrix entry per module with a Dockerfile; digitrace and digibot head
+#     the matrix — they are the two images pull-ghcr could not fetch (CHR-1094);
+#   * every image is pushed ONLY as ghcr.io/digithings-ai/<module>:0.1.0
+#     (metadata-action type=raw) — releases stay 0.1.0, never :latest;
+#   * auth is the workflow's own GITHUB_TOKEN with packages:write — no new secrets;
+#   * after the push, package visibility is forced to private through the GHCR
+#     API (a public repo would otherwise default new packages to public).
+#
+# Guard: tests/config/test_compose_ghcr_publish.py fails if a compose.ghcr.yml
+# image has no entry here, or is not pinned :0.1.0.
+#
+# Triggers: push to main (GitHub is promotion-only) and workflow_dispatch.
+# Forgejo develop never runs .github/workflows (it reads .forgejo/workflows),
+# so landing this file on the forge cannot trigger a GHCR push.
+
+name: Publish GHCR images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-ghcr-images-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    name: publish ${{ matrix.package }}:0.1.0
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # CHR-1094 first: the two images pull-ghcr could not fetch.
+          - package: digitrace
+            image: ghcr.io/digithings-ai/digitrace
+            dockerfile: digitrace/Dockerfile
+          - package: digibot
+            image: ghcr.io/digithings-ai/digibot
+            dockerfile: digibot/Dockerfile
+          - package: digichat
+            image: ghcr.io/digithings-ai/digichat
+            dockerfile: apps/digichat/Dockerfile
+          - package: digikey
+            image: ghcr.io/digithings-ai/digikey
+            dockerfile: digikey/Dockerfile
+          - package: digigraph
+            image: ghcr.io/digithings-ai/digraph
+            dockerfile: digigraph/Dockerfile
+          - package: digiquant
+            image: ghcr.io/digithings-ai/digiquant
+            dockerfile: digiquant/Dockerfile
+          - package: digisearch
+            image: ghcr.io/digithings-ai/digisearch
+            dockerfile: digisearch/Dockerfile
+          - package: digivault
+            image: ghcr.io/digithings-ai/digivault
+            dockerfile: digivault/Dockerfile
+          - package: digillm
+            image: ghcr.io/digithings-ai/digillm
+            dockerfile: infra/docker/Dockerfile.digillm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR with the workflow token
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata (pinned :0.1.0 raw tag only, never :latest)
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ matrix.image }}
+          tags: type=raw,value=0.1.0
+
+      - name: Build and push ${{ matrix.image }}:0.1.0
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Force package visibility to private
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -sf -X PATCH \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            "https://api.github.com/orgs/${{ github.repository_owner }}/packages/container/${{ matrix.package }}/visibility" \
+            -d '{"visibility":"private"}'
