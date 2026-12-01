@@ -99,7 +99,7 @@ browser → digithings-digichat Worker (/chat*)
   → the app's embed route renders the chat directly (no Pages shell, no iframe)
 ```
 
-One gate, one behaviour: `apps/digichat-cloudflare/src/legacy-invite-gate.ts` is the only
+One gate, one behaviour: R5 `digithings-ai/digithings-stack` `apps/digichat-cloudflare/src/legacy-invite-gate.ts` is the only
 place the invite is checked. The token is `<CLIENT>_INVITE_KEY`; the Pages shell and
 its twin gate were removed in the 2026-10-27 consolidation.
 
@@ -146,7 +146,7 @@ dialled. Auth modes are in `src/mcp-edge-auth.ts:507-539`, the host rewrite in
 
 The separation is made in exactly two places: the Worker's `legacyInviteGate` rewrites
 `/chat/<client>` onto the app's `/chat/embed` route with `host=<client>.digithings.ai`
-(`apps/digichat-cloudflare/src/legacy-invite-gate.ts`), and the `<client>.digithings.ai` row exists
+(R5 `digithings-ai/digithings-stack` `apps/digichat-cloudflare/src/legacy-invite-gate.ts`), and the `<client>.digithings.ai` row exists
 only in KV (`embed-tenants`) and in the `config-yaml` document. There is no second
 Worker, no second container, no second KV, and no second shell.
 

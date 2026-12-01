@@ -105,6 +105,17 @@ SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/wt-conflicts.XXXXXX")"
 cleanup() { rm -rf "$SCRATCH"; }
 trap cleanup EXIT
 
+# Every git command below targets $SCRATCH, so isolating them here stays scoped to
+# the throwaway repo this fixture builds; no real checkout and no host setting is
+# touched. A developer's global config must not reach the fixture: on a host whose
+# core.hooksPath points at a hook chain, the fixture's own `git commit` is aborted
+# by the reference-transaction hook before a single assertion runs, and the suite
+# then fails for a reason that has nothing to do with the script under test.
+# Pinning the two config roots to /dev/null also covers signing keys and init
+# templates, which the per-repo `commit.gpgsign false` below only partly covered.
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_SYSTEM=/dev/null
+
 ORIGIN="$SCRATCH/origin.git"
 WORK="$SCRATCH/work"
 mkdir -p "$ORIGIN" "$WORK"
