@@ -55,10 +55,53 @@ HELD_GLIBC = {
 
 FROM_RE = re.compile(r"^FROM\s+(\S+)", re.MULTILINE)
 
+#: A uv step that would populate uv's cache inside the image layer.
+UV_INSTALL_RE = re.compile(r"\buv\s+(?:pip\s+install|pip\s+compile|sync)\b")
+#: Image-wide switch: ``ENV UV_NO_CACHE=1`` disables the cache for every uv run.
+UV_NO_CACHE_RE = re.compile(r"\bUV_NO_CACHE\s*=\s*(?:1|true)\b", re.IGNORECASE)
+#: Per-command switch: a BuildKit cache mount keeps the cache out of the layer.
+UV_CACHE_MOUNT_RE = re.compile(
+    r"--mount=type=cache\b[^\n]*target=[^\s]*(?:\.cache/uv|\$\{?UV_CACHE_DIR)"
+)
+
 
 def froms(rel: str) -> list[str]:
     text = (REPO_ROOT / rel).read_text(encoding="utf-8")
     return FROM_RE.findall(text)
+
+
+def directives(rel: str) -> list[str]:
+    """A Dockerfile's lines with whole-line comments dropped.
+
+    Comments are excluded because both MCP Dockerfiles explain in prose that
+    ``uv sync --frozen`` is deliberately not used; matching that text would
+    invent an install step that does not exist.
+    """
+    text = (REPO_ROOT / rel).read_text(encoding="utf-8")
+    return [line for line in text.splitlines() if not line.lstrip().startswith("#")]
+
+
+@pytest.mark.parametrize("name,rel", sorted(MIGRATED_PY.items()))
+def test_migrated_image_does_not_bake_the_uv_cache(name: str, rel: str) -> None:
+    """No migrated image may leave ``/root/.cache/uv`` in its final layer.
+
+    ``PIP_NO_CACHE_DIR`` governs pip only. Alpine leaf 1 left 97.4 MB (digikey)
+    and 121.9 MB (digivault) of uv cache in the images because nothing turned
+    the cache off (review finding F2), so each migrated Dockerfile must disable
+    it image-wide, per command, or by mounting it outside the layer.
+    """
+    lines = directives(rel)
+    installs = [line for line in lines if UV_INSTALL_RE.search(line)]
+    assert installs, f"{rel} has no uv install step; this guard would be vacuous"
+    if any(UV_NO_CACHE_RE.search(line) for line in lines):
+        return
+    for line in installs:
+        assert "--no-cache" in line or UV_CACHE_MOUNT_RE.search(line), (
+            f"{rel} installs with uv and keeps uv's cache in the image layer: "
+            f"{line.strip()}. Set UV_NO_CACHE=1 in the ENV block, pass "
+            "--no-cache, or mount --mount=type=cache,target=/root/.cache/uv. "
+            "PIP_NO_CACHE_DIR does not govern uv."
+        )
 
 
 @pytest.mark.parametrize("name,rel", sorted(MIGRATED_PY.items()))

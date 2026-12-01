@@ -256,3 +256,7 @@ r0-private-names.txt
 # digisearch websets cache written by local runs and tests
 .digisearch/
 .digisearch_embed_cache.db
+
+# digidev gate workspace: the review record it writes is local evidence, never
+# committed. .digidev/gate.py in this dir is tracked and unaffected by this rule.
+.digidev/
