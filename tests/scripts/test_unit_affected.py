@@ -135,16 +135,37 @@ def test_root_packaging_config_runs_the_root_suite():
 
 
 def test_root_lock_maps_to_the_suites_that_parse_it():
-    """Three suites read the root lock; a pin change must run the ones that parse it.
+    """A lock-only change must run every reader of the root lock.
 
     `tests/baseline` guards that it is the only lock, and two `tests/scripts`
     tests parse its packages and pins, so the baseline suite alone would let a
-    broken pin through.
+    broken pin through. `ci/licence-gate/test_product_gate.py` hashes `uv.lock`
+    against the inventory's `candidate_sha`/`lock_sha256`, so a lock-only change
+    must run that suite as well: without it 50fd176aaa changed the lock without
+    rebinding, and the gate exits 2 on every branch — a non-verdict that masks
+    any real package finding.
     """
     mode, paths, unmapped = ua.classify(["uv.lock"])
     assert mode == "affected"
-    assert paths == ["tests/baseline", "tests/scripts"]
+    assert paths == ["tests/baseline", "tests/scripts", "ci/licence-gate"]
     assert unmapped == []
+
+
+def test_a_lock_only_change_reaches_the_licence_gate_unittest_branch():
+    """The workflow runs `ci/licence-gate` as unittest only when the map asks for it.
+
+    The dispatch is a `case` on `${marked} ${plain}`, so the selector has to
+    arrive in one of those lists — `marked` here, since the suite carries no
+    pytest markers. This pins the two halves together: the map entry, and the
+    workflow branch that turns it into `unittest discover -s ci/licence-gate`.
+    """
+    _, paths, _ = ua.classify(["uv.lock"])
+    marked, plain = ua.split_marked(paths)
+    assert "ci/licence-gate" in marked
+    assert "ci/licence-gate" not in plain
+
+    text = (ROOT / ".forgejo" / "workflows" / "public-ci-light.yml").read_text()
+    assert '*" ci/licence-gate "*' in text
 
 
 def test_pytest_configuration_runs_the_root_suite():
