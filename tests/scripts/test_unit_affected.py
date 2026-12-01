@@ -283,6 +283,34 @@ def test_digillm_maps_to_its_real_suite():
     assert unmapped == []
 
 
+def test_self_host_compose_runs_the_ghcr_publish_guard():
+    """#520: infra/self-host/ was unmapped, so `scope` failed closed on the PR.
+
+    `tests/config/test_compose_ghcr_publish.py` is unit-marked and reads
+    `infra/self-host/compose.ghcr.yml`, so tests/config is the lane; the mapping
+    is only honest while that guard exists, hence the file assertion.
+    """
+    guard = ROOT / "tests" / "config" / "test_compose_ghcr_publish.py"
+    assert guard.is_file()
+
+    mode, paths, unmapped = ua.classify(["infra/self-host/compose.ghcr.yml"])
+    assert mode == "affected"
+    assert paths == ["tests/config"]
+    assert unmapped == []
+
+    # The real #520 diff: workflow (docs), compose (tests/config), guard (tests).
+    mode, paths, unmapped = ua.classify(
+        [
+            ".github/workflows/publish-ghcr-images.yml",
+            "infra/self-host/compose.ghcr.yml",
+            "tests/config/test_compose_ghcr_publish.py",
+        ]
+    )
+    assert mode == "affected"
+    assert paths == ["tests/config", "tests"]
+    assert unmapped == []
+
+
 def test_clients_maps_to_no_unit_selectors():
     """DigiWeb TUI changes under clients/ are covered by their own CI (#310)."""
     mode, paths, unmapped = ua.classify(["clients/digichat-tui/src/write.ts"])

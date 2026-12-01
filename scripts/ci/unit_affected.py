@@ -110,6 +110,11 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # The licence gate's inventory names this image by path (images.json).
     ("infra/docker/Dockerfile.digillm", ("ci/licence-gate",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
+    # The self-host pull path: `tests/config/test_compose_ghcr_publish.py` reads
+    # `infra/self-host/compose.ghcr.yml` and holds it against the publish
+    # workflows, so that suite is the lane. Unmapped, the file failed `scope`
+    # closed and a self-host compose change could not run its own guard (#520).
+    ("infra/self-host/", ("tests/config",)),
     # No Python unit suites here: the JS apps and packages are covered by the
     # web lane's own CI, and the stack config is exercised by tests/config on
     # the GitHub full workflow. Mapping them to no selectors keeps a config- or
