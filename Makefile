@@ -1,7 +1,7 @@
 # Digi Ecosystem – common targets (Phase 0+)
 # Use: make build, make test, make test-e2e, make up, make down
 
-.PHONY: build up down test test-unit test-e2e test-baseline doc-check review-gate adr-check vault-check package up-core up-chat up-trace up-edge up-all proxy-validate up-heartbeat up-digichat down-digichat digichat-release-up digichat-release-down digichat-profile-a-up digichat-profile-a-down digichat-profile-a-bundle-up digichat-profile-a-bundle-down digichat-dev digichat-health digichat-config-check stack-local stack-local-stop up-digichat-db down-digichat-db seed-digisearch-local export-edgar-digisearch-dev seed-digisearch-edgar-dev seed-digisearch-edgar-dev-host edgar-digisearch-dev agents-init model-catalog model-catalog-check config-contract config-contract-check clean-imports find-stale commit pr task new-task status batch-candidates parse-error up-observability down-observability answer-integrity-check seed-local seed-local-no-r2
+.PHONY: build up down test test-unit test-e2e test-baseline doc-check lint-imports review-gate adr-check vault-check package up-core up-chat up-trace up-edge up-all proxy-validate up-heartbeat up-digichat down-digichat digichat-release-up digichat-release-down digichat-profile-a-up digichat-profile-a-down digichat-profile-a-bundle-up digichat-profile-a-bundle-down digichat-dev digichat-health digichat-config-check stack-local stack-local-stop up-digichat-db down-digichat-db seed-digisearch-local export-edgar-digisearch-dev seed-digisearch-edgar-dev seed-digisearch-edgar-dev-host edgar-digisearch-dev agents-init model-catalog model-catalog-check config-contract config-contract-check clean-imports find-stale commit pr task new-task status batch-candidates parse-error up-observability down-observability answer-integrity-check seed-local seed-local-no-r2
 build:
 	docker compose build
 
@@ -89,6 +89,17 @@ test-e2e:
 # (.forgejo/workflows/public-ci-light.yml); there is no `docs.yml` workflow.
 doc-check:
 	python3 scripts/check_doc_links.py
+
+# L1 of the licence SPLIT PLAN (r3): the MIT→commercial import contract.
+# lint-imports reads [tool.importlinter] from each package's own pyproject.toml,
+# so it runs once per package dir; the contract tests in tests/contracts shell
+# out to lint-imports themselves and AST-sweep List X symbols in the MIT layers.
+# Also gated in CI (.github/workflows/public-ci.yml, `licence-contract` job);
+# `make test` collects tests/contracts via pytest.ini testpaths.
+lint-imports:
+	cd digigraph && uv run --all-packages --frozen lint-imports
+	cd digivault && uv run --all-packages --frozen lint-imports
+	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest tests/contracts -q
 
 # The `secrets` job in .github/workflows/public-ci.yml, run by hand: the same
 # scanner, the same config, and the same range a pull request is scanned over
