@@ -4,7 +4,7 @@
 # comes from tarballs (digichat-ui and hero-banner live under ui)
 # (scripts/package_r5_image_inputs.py), not from a sibling-tree COPY. The only
 # app tree copied is apps/digichat.
-FROM node:22-alpine AS deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json ./
@@ -21,7 +21,7 @@ RUN if grep -q '"apps/dashboard"' package-lock.json; then \
     fi \
  && npm ci --workspace apps/digichat --include-workspace-root
 
-FROM node:22-alpine AS builder
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # /embed frame-ancestors are set at request time by src/proxy.ts from runtime
@@ -62,7 +62,7 @@ RUN VERSION="${DIGICHAT_VERSION:-$(node -p "require('./apps/digichat/package.jso
  && rm -rf apps/digichat/.next/standalone/node_modules/sharp \
            apps/digichat/.next/standalone/node_modules/@img/sharp-*
 
-FROM node:22-alpine AS runner
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
