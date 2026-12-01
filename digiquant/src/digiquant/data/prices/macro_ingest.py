@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from math import isfinite, isnan
+from math import isfinite
 from pathlib import Path
 from typing import Any, TypedDict
 
@@ -232,6 +232,65 @@ def _utc_datetime(value: Any) -> datetime | None:
     return dt.astimezone(UTC)
 
 
+def _float_column(flat, col, n_rows: int):
+    """One column of ``flat`` as a float64 numpy array; unparseable cells → NaN.
+
+    Vectorized equivalent of reading the column cell-by-cell with
+    ``float(flat.iloc[i][col])`` (which raises → cell skipped): a failed
+    ``float()`` becomes NaN here and is filtered downstream exactly like the
+    loop's ``isnan``/exception skip. ±inf survives, as it did in the loop.
+    """
+    import numpy as np
+
+    data = flat[col]
+    arr = data.to_numpy() if hasattr(data, "to_numpy") else np.asarray(data)
+    if arr.ndim != 1:  # duplicate labels: fall back to the per-cell read
+        arr = np.asarray([flat.iloc[i][col] for i in range(n_rows)], dtype=object)
+    try:
+        return arr.astype("float64", copy=False)
+    except (TypeError, ValueError):
+        out = np.empty(len(arr), dtype="float64")
+        for i, v in enumerate(arr):
+            try:
+                out[i] = float(v)
+            except (TypeError, ValueError):
+                out[i] = np.nan
+        return out
+
+
+def _obs_date_strings(ts_series) -> list[str]:
+    """Per-row ``obs_date`` strings, vectorized when the index is datetimelike.
+
+    Matches the scalar rule ``ts.date().isoformat() if hasattr(ts, "date")
+    else str(ts)[:10]`` exactly (``.dt.date.astype(str)`` is that for
+    Timestamps; anything else takes the per-element fallback).
+    """
+    try:
+        return ts_series.dt.date.astype(str).tolist()
+    except Exception:  # non-datetimelike index → per-element scalar rule
+        return [v.date().isoformat() if hasattr(v, "date") else str(v)[:10] for v in ts_series]
+
+
+def _utc_datetime_column(ts_series) -> list[datetime | None]:
+    """Per-row tz-aware UTC datetimes (``None`` where unparseable), vectorized.
+
+    Naive datetimes are stamped UTC, aware ones converted — the same two
+    branches as :func:`_utc_datetime`, done with ``tz_localize`` /
+    ``tz_convert``. Any failure (non-datetime index, ambiguous localize, …)
+    falls back to the per-element scalar helper so behavior never changes.
+    """
+    try:
+        if ts_series.dt.tz is None:
+            conv = ts_series.dt.tz_localize(UTC)
+        else:
+            conv = ts_series.dt.tz_convert(UTC)
+        out = conv.dt.to_pydatetime()
+        # NaT compares unequal to itself; the scalar path cannot parse it either
+        return [None if v is not None and v != v else v for v in out]
+    except Exception:
+        return [_utc_datetime(v) for v in ts_series]
+
+
 def _yahoo_fx_download(
     yahoo_symbols: list[str],
     *,
@@ -291,36 +350,52 @@ def _yahoo_fx_pandas_to_long(raw, yahoo_symbols: list[str]):
     yfinance returns either a column-multiindexed frame (multi-symbol) or a
     flat OHLCV frame (single-symbol). We use the ``Close`` column only —
     FX series are stored as a single per-day reference value.
+
+    Vectorized: each needed column is extracted once as a numpy array and the
+    long frame is assembled with whole-array ops, instead of one chained
+    ``.iloc[i][col]`` read per cell (~490k per 5m/60d candles run). Output is
+    row-major (timestamp, then ``yahoo_symbols`` order) and byte-identical to
+    the old loop — pinned by ``tests/dq/data/test_macro_ingest_reshape_parity.py``
+    against the recorded pre-refactor implementation. NaN/unparseable closes
+    are dropped; ±inf is kept (the loop kept it too).
     """
+    import numpy as np
     import polars as pl
 
+    empty = pl.DataFrame(
+        schema={"obs_date": pl.String, "yahoo_symbol": pl.String, "close": pl.Float64}
+    )
     flat = raw.reset_index()
     cols = list(flat.columns)
     # Detect multi-symbol layout by tuple-typed column labels.
     is_multi = any(isinstance(c, tuple) for c in cols)
-    records: list[dict[str, Any]] = []
     n_rows = len(flat)
-    for i in range(n_rows):
-        ts = flat.iloc[i, 0]
-        obs_date = ts.date().isoformat() if hasattr(ts, "date") else str(ts)[:10]
-        for sym in yahoo_symbols:
-            col = ("Close", sym) if is_multi else "Close"
-            if col not in cols:
-                continue
-            raw_val = flat.iloc[i][col]
-            try:
-                fval = float(raw_val)
-            except (TypeError, ValueError):
-                continue
-            # float() already coerced the cell; isnan is the NaN test for a float.
-            if isnan(fval):
-                continue
-            records.append({"obs_date": obs_date, "yahoo_symbol": sym, "close": fval})
-    if not records:
-        return pl.DataFrame(
-            schema={"obs_date": pl.String, "yahoo_symbol": pl.String, "close": pl.Float64}
-        )
-    return pl.DataFrame(records)
+    if n_rows == 0:
+        return empty
+    obs_dates = _obs_date_strings(flat.iloc[:, 0])
+    close_cols: list[tuple[str, Any]] = []
+    for sym in yahoo_symbols:
+        col = ("Close", sym) if is_multi else "Close"
+        if col not in cols:
+            continue
+        close_cols.append((sym, _float_column(flat, col, n_rows)))
+    if not close_cols:
+        return empty
+    k = len(close_cols)
+    values = np.empty((n_rows, k), dtype="float64")
+    for j, (_, arr) in enumerate(close_cols):
+        values[:, j] = arr
+    # row-major (row, then symbol-list order), NaN closes dropped, inf kept
+    rows, js = np.nonzero(~np.isnan(values))
+    if rows.size == 0:
+        return empty
+    return pl.DataFrame(
+        {
+            "obs_date": np.asarray(obs_dates, dtype=object)[rows].tolist(),
+            "yahoo_symbol": np.asarray([s for s, _ in close_cols], dtype=object)[js].tolist(),
+            "close": values[rows, js],
+        }
+    )
 
 
 def _yahoo_fx_candles_pandas_to_long(raw, yahoo_symbols: list[str]):
@@ -333,48 +408,73 @@ def _yahoo_fx_candles_pandas_to_long(raw, yahoo_symbols: list[str]):
     arrive that way). The emitted ``ts`` is a Python datetime; the payload
     conversion step is what guarantees the candles handed to callers are
     tz-aware UTC.
+
+    Vectorized like :func:`_yahoo_fx_pandas_to_long` (whole-column numpy
+    extraction + one boolean mask over the (row, symbol) grid) instead of
+    chained ``.iloc[i][col]`` per cell. Output stays row-major (timestamp,
+    then ``yahoo_symbols`` order) and identical to the old loop — pinned by
+    ``tests/dq/data/test_macro_ingest_reshape_parity.py``.
     """
+    import numpy as np
     import polars as pl
 
+    empty = pl.DataFrame(
+        schema={
+            "ts": pl.Datetime("us", "UTC"),
+            "yahoo_symbol": pl.String,
+            "open": pl.Float64,
+            "high": pl.Float64,
+            "low": pl.Float64,
+            "close": pl.Float64,
+        }
+    )
     flat = raw.reset_index()
     cols = list(flat.columns)
     # Detect multi-symbol layout by tuple-typed column labels.
     is_multi = any(isinstance(c, tuple) for c in cols)
-    records: list[dict[str, Any]] = []
     n_rows = len(flat)
-    for i in range(n_rows):
-        ts = _utc_datetime(flat.iloc[i, 0])
-        if ts is None:
-            continue
-        for sym in yahoo_symbols:
-            values: list[float | None] = []
-            for field in ("Open", "High", "Low", "Close"):
-                col = (field, sym) if is_multi else field
-                values.append(_finite_float(flat.iloc[i][col]) if col in cols else None)
-            if any(value is None for value in values):
-                continue
-            records.append(
-                {
-                    "ts": ts,
-                    "yahoo_symbol": sym,
-                    "open": values[0],
-                    "high": values[1],
-                    "low": values[2],
-                    "close": values[3],
-                }
-            )
-    if not records:
-        return pl.DataFrame(
-            schema={
-                "ts": pl.Datetime("us", "UTC"),
-                "yahoo_symbol": pl.String,
-                "open": pl.Float64,
-                "high": pl.Float64,
-                "low": pl.Float64,
-                "close": pl.Float64,
-            }
-        )
-    return pl.DataFrame(records)
+    if n_rows == 0:
+        return empty
+    ts_list = _utc_datetime_column(flat.iloc[:, 0])
+    row_ok = np.fromiter((t is not None for t in ts_list), dtype=bool, count=n_rows)
+    blocks: list[tuple[str, list[Any]]] = []
+    for sym in yahoo_symbols:
+        arrs: list[Any] | None = []
+        for field in ("Open", "High", "Low", "Close"):
+            col = (field, sym) if is_multi else field
+            if col not in cols:
+                arrs = None  # missing field column → every row of this symbol drops
+                break
+            arrs.append(_float_column(flat, col, n_rows))
+        if arrs is not None:
+            blocks.append((sym, arrs))
+    if not blocks:
+        return empty
+    k = len(blocks)
+    values = np.empty((n_rows, k, 4), dtype="float64")
+    for j, (_, arrs) in enumerate(blocks):
+        values[:, j, :] = np.stack(arrs, axis=1)
+    # keep only (row, symbol) cells whose four OHLC values are all finite
+    mask = np.isfinite(values).all(axis=2) & row_ok[:, None]
+    rows, js = np.nonzero(mask)
+    if rows.size == 0:
+        return empty
+    return pl.DataFrame(
+        {
+            "ts": pl.Series(
+                np.asarray(ts_list, dtype=object)[rows].tolist(),
+                dtype=pl.Datetime("us", "UTC"),
+            ),
+            "yahoo_symbol": pl.Series(
+                np.asarray([s for s, _ in blocks], dtype=object)[js].tolist(),
+                dtype=pl.String,
+            ),
+            "open": values[rows, js, 0],
+            "high": values[rows, js, 1],
+            "low": values[rows, js, 2],
+            "close": values[rows, js, 3],
+        }
+    )
 
 
 def yahoo_fx_payload_to_rows(
