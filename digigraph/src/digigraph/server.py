@@ -95,7 +95,7 @@ install_cors(app, service="digigraph")
 # L3: a commercial install declares its implementations in the
 # `digigraph.commercial_hooks` entry-point group — data, not an import — so load
 # them before the first hook below is used.
-hooks.load_entrypoint_hooks()
+hooks.ensure_entrypoint_hooks()
 # L3: the digikey auth middleware is a commercial hook. The MIT default is
 # refuse-closed (only the liveness probes answer), so a build without the
 # commercial package never serves a request it cannot authorize.

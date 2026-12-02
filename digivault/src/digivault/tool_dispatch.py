@@ -37,6 +37,11 @@ from digivault import hooks
 from digivault.models import Note
 from digivault.vault import Vault, VaultError
 
+# L3: the tenant binding and the scope check are commercial hooks, and this
+# module is imported by MCP/CLI paths that never reach digivault.server. The
+# latch makes this a registry check on every later import.
+hooks.ensure_entrypoint_hooks()
+
 #: Refusal marker both digivault seams return. It carries L1's reason
 #: (``art9:<category>:<signal>``) and never the matched value.
 ART9_REFUSED = "art9:refused"

@@ -27,6 +27,12 @@ from typing import Any
 
 from digigraph import hooks
 
+# L3: every MCP tool call verifies its bearer through the commercial
+# `mcp_bearer_verify` hook, so the implementations must be registered before the
+# first call — including when this module is imported without `run_mcp` (a
+# test, an embedder). `ensure_entrypoint_hooks` is the once-only latch.
+hooks.ensure_entrypoint_hooks()
+
 _THREAD_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 # Required digikey scope per MCP tool. Mirrors digigraph_path_scopes for the
@@ -401,9 +407,6 @@ def run_mcp(
 ) -> None:
     """Start the MCP server. Defaults: streamable-http on 127.0.0.1:8766."""
     bind = host or os.environ.get("DIGIGRAPH_MCP_HOST", "127.0.0.1")
-    # L3: the bearer verification is a commercial hook, so this entry point
-    # loads the commercial package's declarations the way the HTTP server does.
-    hooks.load_entrypoint_hooks()
     mcp = get_mcp_server()
     logger.info("Starting digigraph MCP server on %s:%d (transport=%s)", bind, port, transport)
     mcp.settings.host = bind

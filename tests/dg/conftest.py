@@ -6,13 +6,13 @@ import pytest
 
 # L3 of the r3 licence SPLIT PLAN: the hook layer. Each digigraph violation site
 # now calls ``digigraph.hooks``, whose default is no-op or refuse-closed; the
-# implementations still live at their current paths until L4-L8 move them, so
-# this directory registers them from there. Idempotent, and the repo-root
+# implementations arrive through the ``digigraph.commercial_hooks`` entry points
+# the installed distribution declares. Idempotent, and the repo-root
 # ``tests/conftest.py`` registers both packages' hooks for the suites outside
 # this directory (tests/digigraph, tests/integration).
-from tests.commercial_hooks import register_digigraph as _register_digigraph_hooks
+from digigraph import hooks as _hooks
 
-_register_digigraph_hooks()
+_hooks.load_entrypoint_hooks()
 
 
 @pytest.fixture(autouse=True)

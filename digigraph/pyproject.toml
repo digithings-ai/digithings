@@ -31,6 +31,26 @@ dependencies = [
 ]
 
 
+# The MIT side declares the hooks and their refuse-closed defaults in
+# src/digigraph/hooks.py; the proprietary src/digigraph/commercial package fills
+# them in. Registration is an importlib.metadata lookup, not an import, so the
+# licence contract (MIT never imports commercial) sees no edge — see
+# digigraph/hooks.py's ENTRYPOINT_GROUP and tests/contracts/test_licence_imports.py.
+[project.entry-points."digigraph.commercial_hooks"]
+backtest_node = "digigraph.commercial.hooks:backtest_node"
+optimize_node = "digigraph.commercial.hooks:optimize_node"
+strategy_validator_node = "digigraph.commercial.hooks:strategy_validator_node"
+backtest_success = "digigraph.commercial.hooks:backtest_success"
+profiling_questions = "digigraph.commercial.hooks:profiling_questions"
+corpus_map_load = "digigraph.commercial.hooks:corpus_map_load"
+tenant_skill_ids = "digigraph.commercial.hooks:tenant_skill_ids"
+enforce_web_search_license = "digigraph.commercial.hooks:enforce_web_search_license"
+enforce_corpus_license = "digigraph.commercial.hooks:enforce_corpus_license"
+digi_auth_middleware = "digigraph.commercial.hooks:digi_auth_middleware"
+mcp_bearer_verify = "digigraph.commercial.hooks:mcp_bearer_verify"
+register_delegate_tools = "digigraph.commercial.hooks:register_delegate_tools"
+product_graphs_router = "digigraph.commercial.hooks:product_graphs_router"
+
 [project.urls]
 Homepage = "https://digithings.ai"
 Repository = "https://github.com/digithings-ai/digithings"
@@ -81,6 +101,7 @@ name = "mit-never-imports-commercial"
 type = "forbidden"
 source_modules = ["digigraph", "digigraph.**"]
 forbidden_modules = [
+    "digigraph.commercial.**",
     "digigraph.graph.product_graphs",
     "digigraph.vertical_orchestrator.digiquant_hub",
     "digigraph.orchestration.federated_tools",
@@ -108,6 +129,20 @@ ignore_imports = [
     # digigraph/hooks.py (registry + refuse-closed/no-op defaults) instead of
     # importing its commercial target, so these are the pins later leaves still
     # own.
+    #
+    # L3 also introduced digigraph.commercial, the proprietary subpackage. The
+    # contract's sources include it (source_modules covers digigraph.**), so its
+    # commercial→MIT edges — legal by design, MIT never imports commercial — are
+    # pinned here and dropped as L4-L7 move each module into that package. The
+    # digikey pin is permanent: licence and auth enforcement legitimately live in
+    # the commercial package.
+    "digigraph.commercial.* -> digikey",
+    "digigraph.commercial.* -> digigraph.graph.nodes",  # L5 move
+    "digigraph.commercial.* -> digigraph.graph.product_graphs",  # L4 move
+    "digigraph.commercial.* -> digigraph.http_api.license_gate",  # L6 move
+    "digigraph.commercial.* -> digigraph.corpus_routing",  # L6 move
+    "digigraph.commercial.* -> digigraph.trading_profile",  # L4 move
+    "digigraph.commercial.* -> digigraph.orchestration.federated_tools",  # L4 move
     # #1 graph/__init__.py:44 — the product_graphs import now sits inside the L2
     # PEP 562 module __getattr__ (it serves the 8 __all__ names) and is still the
     # package's only edge to that module, so this pin stays exact rather than

@@ -74,6 +74,7 @@ _CORPUS_HEADERS = ("x-digi-corpus-index", "x-digi-vault-prefix")
 _PUBLIC_PATHS = frozenset({"/health", "/healthz"})
 
 _implementations: dict[str, Callable[..., Any]] = {}
+_entrypoints_loaded = False
 
 
 # ── registry ────────────────────────────────────────────────────────────────
@@ -88,8 +89,15 @@ def registered() -> dict[str, Callable[..., Any]]:
 
 
 def unregister_all() -> None:
-    """Drop every registration, returning the interpreter to the MIT defaults."""
+    """Drop every registration, returning the interpreter to the MIT defaults.
+
+    Also clears the once-only load latch, so a later
+    :func:`ensure_entrypoint_hooks` scans again — that is what lets the contract
+    tests observe the unregistered build and then the registered one.
+    """
+    global _entrypoints_loaded
     _implementations.clear()
+    _entrypoints_loaded = False
 
 
 def load_entrypoint_hooks(
@@ -122,6 +130,21 @@ def load_entrypoint_hooks(
     if not loaded:
         logger.debug("no %s entry points found; using MIT hook defaults", group)
     return loaded
+
+
+def ensure_entrypoint_hooks() -> int:
+    """Load the commercial entry points at most once per process.
+
+    The MIT call sites cannot assume an HTTP server did it for them: importing
+    ``workflow``, ``orchestration.builtin`` or an MCP entry point directly has to
+    get real implementations too. Every such site calls this, which is a single
+    registry check after the first call.
+    """
+    global _entrypoints_loaded
+    if _entrypoints_loaded:
+        return 0
+    _entrypoints_loaded = True
+    return load_entrypoint_hooks()
 
 
 def _implementation(name: str) -> Callable[..., Any] | None:
@@ -449,7 +472,9 @@ def product_graphs_router() -> APIRouter:
 
     from fastapi import APIRouter, HTTPException
 
-    router = APIRouter(prefix="/v1")
+    # The tag reproduces the v1 router's, so moving these routes behind the
+    # hook changes no byte of docs/openapi/digigraph.json.
+    router = APIRouter(prefix="/v1", tags=["openai-compatible"])
 
     def _unavailable() -> dict:
         raise HTTPException(status_code=404, detail=COMMERCIAL_ABSENT)

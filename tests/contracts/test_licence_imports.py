@@ -38,7 +38,6 @@ Run::
 from __future__ import annotations
 
 import ast
-import importlib
 import shutil
 import subprocess
 import sys
@@ -429,35 +428,175 @@ def test_registered_hook_is_what_the_call_site_reaches(mit_build: None) -> None:
     assert context._tenant_skills("acme", {}) == ("acme", ["acme/skills/one"])
 
 
-def test_entrypoint_group_registers_the_commercial_hooks(
-    mit_build: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """The documented commercial registration path works without a real commercial package.
+# MEDIUM 2 of the L3 review: the digivault defaults must be as strict as
+# tenant_scope.py, and a refusal must reach the client as 403, not 500.
 
-    A throwaway distribution on ``sys.path`` declares one ``digigraph.commercial_hooks``
-    entry point, which is exactly what ``digigraph.commercial`` will declare in L4;
-    ``load_entrypoint_hooks`` must pick it up and the hook must then dispatch to it.
-    """
+
+def test_mit_build_digivault_requires_the_map_when_managed(
+    mit_build: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """``DIGIVAULT_REQUIRE_TENANT_MAP=1`` with no map is a misconfiguration, not single-tenant."""
+    from digivault import hooks as vault_hooks
+
+    monkeypatch.delenv("DIGI_TENANT_CORPUS_MAP", raising=False)
+    monkeypatch.setenv("DIGIVAULT_REQUIRE_TENANT_MAP", "1")
+    with pytest.raises(vault_hooks.TenantScopeDenied):
+        vault_hooks.enforce_tenant_path_prefix("acme", "vault/acme")
+    with pytest.raises(vault_hooks.TenantScopeDenied):
+        vault_hooks.mapped_tenant_path_prefix("acme")
+
+
+def test_mit_build_digivault_honours_a_raw_map(
+    mit_build: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An explicitly passed map is enforcement this build cannot do — even with no env map."""
+    from digivault import hooks as vault_hooks
+
+    monkeypatch.delenv("DIGI_TENANT_CORPUS_MAP", raising=False)
+    monkeypatch.delenv("DIGIVAULT_REQUIRE_TENANT_MAP", raising=False)
+    raw = '{"acme": {"vaultPathPrefix": "vault/acme"}}'
+    assert vault_hooks.mapped_tenant_path_prefix("acme", raw_map="") is None
+    with pytest.raises(vault_hooks.TenantScopeDenied):
+        vault_hooks.mapped_tenant_path_prefix("acme", raw_map=raw)
+    with pytest.raises(vault_hooks.TenantScopeDenied):
+        vault_hooks.enforce_tenant_path_prefix("acme", "vault/acme", raw_map=raw)
+
+
+def test_digivault_tenant_scope_denied_is_403(
+    mit_build: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The refusal reaches the client as 403 through the app's exception handler."""
+    from fastapi.testclient import TestClient
+
+    from digivault import server
+    from tests.digi_test_jwt import auth_headers
+
+    monkeypatch.setenv("DIGI_TENANT_CORPUS_MAP", '{"acme": {"vaultPathPrefix": "vault/acme"}}')
+    client = TestClient(server.app, raise_server_exceptions=False)
+    response = client.get(
+        "/v1/notes/by-path",
+        params={"vault_path": "vault/other/note.md", "path_prefix": "vault/other"},
+        headers=auth_headers(),
+    )
+    assert response.status_code == 403, response.text
+    assert response.status_code != 500
+
+
+def test_mit_build_digivault_auth_middleware_refuses(mit_build: None) -> None:
+    """digivault's default mounts the same refuse-closed middleware digigraph does."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from digivault import hooks as vault_hooks
+
+    probe = FastAPI()
+
+    @probe.get("/healthz")
+    def _healthz() -> dict[str, bool]:
+        return {"ok": True}
+
+    @probe.get("/v1/notes")
+    def _notes() -> dict[str, bool]:
+        return {"ok": True}
+
+    vault_hooks.digi_auth_middleware(probe)
+    client = TestClient(probe)
+    assert client.get("/healthz").status_code == 200
+    refused = client.get("/v1/notes")
+    assert refused.status_code == 503
+    assert refused.json()["code"] == "commercial_package_not_installed"
+
+
+# MEDIUM 3 of the L3 review: the *real* registration path, end to end. These run
+# against the installed distribution's entry points, which is what a container
+# image boots with — the throwaway-probe test they replace only proved the
+# loader mechanics.
+EXPECTED_DIGIGRAPH_HOOKS = frozenset(
+    {
+        "backtest_node",
+        "optimize_node",
+        "strategy_validator_node",
+        "backtest_success",
+        "profiling_questions",
+        "corpus_map_load",
+        "tenant_skill_ids",
+        "enforce_web_search_license",
+        "enforce_corpus_license",
+        "digi_auth_middleware",
+        "mcp_bearer_verify",
+        "register_delegate_tools",
+        "product_graphs_router",
+    }
+)
+EXPECTED_DIGIVAULT_HOOKS = frozenset(
+    {
+        "enforce_tenant_path_prefix",
+        "mapped_tenant_path_prefix",
+        "mcp_tenant_resolve",
+        "digi_auth_middleware",
+        "scope_grants_required",
+    }
+)
+
+
+def test_real_entrypoints_register_every_digigraph_hook(mit_build: None) -> None:
+    """``digigraph.commercial_hooks`` covers every hook, and enforcement is real."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
     from digigraph import hooks
 
-    (tmp_path / "licence_probe_plugin.py").write_text(
-        "def backtest_success(backtest):\n    return True\n",
-        encoding="utf-8",
+    assert hooks.load_entrypoint_hooks() == len(EXPECTED_DIGIGRAPH_HOOKS)
+    assert set(hooks.registered()) == EXPECTED_DIGIGRAPH_HOOKS
+
+    # enforcement, not just presence: the commercial status vocabulary decides a
+    # real partial backtest is a success, where the MIT default says False
+    assert hooks.backtest_success({"status": "partial"}) is True
+    assert hooks.backtest_success({"status": "error"}) is False
+
+    # and the product-graph routes are real again, not the 404 stand-in
+    probe = FastAPI()
+    probe.include_router(hooks.product_graphs_router())
+    listed = TestClient(probe).get("/v1/product_graphs")
+    assert listed.status_code == 200, listed.text
+    assert listed.json()["graphs"]
+
+
+def test_real_entrypoints_register_every_digivault_hook(mit_build: None) -> None:
+    """``digivault.commercial_hooks`` covers every hook, and enforcement is real."""
+    from digivault import hooks as vault_hooks
+
+    assert vault_hooks.load_entrypoint_hooks() == len(EXPECTED_DIGIVAULT_HOOKS)
+    assert set(vault_hooks.registered()) == EXPECTED_DIGIVAULT_HOOKS
+
+    # the wildcard-aware scope check is the commercial one again
+    assert vault_hooks.scope_grants_required(["digivault:read"], ["digivault:read"]) is True
+    assert vault_hooks.scope_grants_required(["digivault:read"], ["digivault:write"]) is False
+    # and the tenant binding resolves the map instead of refusing
+    raw = '{"acme": {"vaultPathPrefix": "vault/acme"}}'
+    assert vault_hooks.mapped_tenant_path_prefix("acme", raw_map=raw) == "vault/acme"
+    vault_hooks.enforce_tenant_path_prefix("acme", "vault/acme", raw_map=raw)
+
+
+def test_real_entrypoints_verify_mcp_bearer_tokens(mit_build: None) -> None:
+    """The MCP verifier is the real digikey path: a minted token passes, a junk one refuses."""
+    from digigraph import hooks
+    from tests.digi_test_jwt import mint_test_jwt
+
+    hooks.load_entrypoint_hooks()
+    hooks.mcp_bearer_verify(mint_test_jwt(scopes=["digigraph:mcp"]), "digigraph:mcp")
+    with pytest.raises(hooks.McpAuthRefused):
+        hooks.mcp_bearer_verify("not-a-jwt", "digigraph:mcp")
+
+
+def test_runtime_entry_point_loads_are_what_the_servers_do() -> None:
+    """The loaded clients are the entry-point functions, not a test-only stand-in."""
+    from digigraph import hooks as graph_hooks
+    from digivault import hooks as vault_hooks
+
+    graph_hooks.load_entrypoint_hooks()
+    vault_hooks.load_entrypoint_hooks()
+    assert graph_hooks.registered()["backtest_success"].__module__ == "digigraph.commercial.hooks"
+    assert (
+        vault_hooks.registered()["scope_grants_required"].__module__ == "digivault.commercial.hooks"
     )
-    dist_info = tmp_path / "licence_probe_plugin-0.0.0.dist-info"
-    dist_info.mkdir()
-    (dist_info / "METADATA").write_text(
-        "Metadata-Version: 2.1\nName: licence-probe-plugin\nVersion: 0.0.0\n",
-        encoding="utf-8",
-    )
-    (dist_info / "entry_points.txt").write_text(
-        f"[{hooks.ENTRYPOINT_GROUP}]\nbacktest_success = licence_probe_plugin:backtest_success\n",
-        encoding="utf-8",
-    )
-    monkeypatch.syspath_prepend(str(tmp_path))
-    importlib.invalidate_caches()
-    try:
-        assert hooks.load_entrypoint_hooks() >= 1
-        assert hooks.backtest_success({"status": "error"}) is True
-    finally:
-        sys.modules.pop("licence_probe_plugin", None)

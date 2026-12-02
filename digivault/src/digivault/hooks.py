@@ -47,7 +47,11 @@ ENTRYPOINT_GROUP = "digivault.commercial_hooks"
 TENANT_CORPUS_MAP_ENV = "DIGI_TENANT_CORPUS_MAP"
 """The multi-tenant map: unset is single-tenant, set is enforcement this build lacks."""
 
+REQUIRE_TENANT_MAP_ENV = "DIGIVAULT_REQUIRE_TENANT_MAP"
+"""Managed deployments set this to ``1``: no map is then a misconfiguration, not single-tenant."""
+
 _implementations: dict[str, Callable[..., Any]] = {}
+_entrypoints_loaded = False
 
 
 # ── registry ────────────────────────────────────────────────────────────────
@@ -62,8 +66,15 @@ def registered() -> dict[str, Callable[..., Any]]:
 
 
 def unregister_all() -> None:
-    """Drop every registration, returning the interpreter to the MIT defaults."""
+    """Drop every registration, returning the interpreter to the MIT defaults.
+
+    Also clears the once-only load latch, so a later
+    :func:`ensure_entrypoint_hooks` scans again — that is what lets the contract
+    tests observe the unregistered build and then the registered one.
+    """
+    global _entrypoints_loaded
     _implementations.clear()
+    _entrypoints_loaded = False
 
 
 def load_entrypoint_hooks(
@@ -97,6 +108,21 @@ def load_entrypoint_hooks(
     return loaded
 
 
+def ensure_entrypoint_hooks() -> int:
+    """Load the commercial entry points at most once per process.
+
+    The MIT call sites cannot assume an HTTP server did it for them: importing
+    ``tool_dispatch`` or an MCP entry point directly has to get real
+    implementations too. Every such site calls this, which is a single registry
+    check after the first call.
+    """
+    global _entrypoints_loaded
+    if _entrypoints_loaded:
+        return 0
+    _entrypoints_loaded = True
+    return load_entrypoint_hooks()
+
+
 def _implementation(name: str) -> Callable[..., Any] | None:
     return _implementations.get(name)
 
@@ -119,23 +145,38 @@ class McpTenantRefused(Exception):
     """
 
 
-def _tenant_map_configured() -> bool:
-    return bool((os.environ.get(TENANT_CORPUS_MAP_ENV) or "").strip())
+def _tenant_map_configured(raw_map: str | None = None) -> bool:
+    """True when this deployment claims tenant binding, so the default must refuse.
+
+    Mirrors ``tenant_scope._load_tenant_prefix_map``'s "is there a map at all"
+    test: an explicit *raw_map*, a non-empty ``DIGI_TENANT_CORPUS_MAP``, or
+    ``DIGIVAULT_REQUIRE_TENANT_MAP=1`` (a managed deployment where a missing map
+    is a misconfiguration, not single-tenant mode). Missing any of them is the
+    genuine single-tenant case, where the no-op default is today's behaviour.
+    """
+    if (raw_map or "").strip():
+        return True
+    if (os.environ.get(TENANT_CORPUS_MAP_ENV) or "").strip():
+        return True
+    return (os.environ.get(REQUIRE_TENANT_MAP_ENV) or "").strip() == "1"
 
 
 # ── tenant path prefix (commercial tenant_scope) ────────────────────────────
-def enforce_tenant_path_prefix(tenant_slug: str | None, path_prefix: str | None) -> None:
+def enforce_tenant_path_prefix(
+    tenant_slug: str | None, path_prefix: str | None, *, raw_map: str | None = None
+) -> None:
     """Bind *path_prefix* to the caller's tenant, or raise :class:`TenantScopeDenied`.
 
     Default is the no-op single-tenant behaviour — a MIT build has no map, and
-    the commercial seam is itself a no-op when the map is unset — unless the map
-    env var is set: then this build cannot check the binding and refuses.
+    the commercial seam is itself a no-op when the map is unset — unless this
+    deployment claims tenant binding (:func:`_tenant_map_configured`): then this
+    build cannot check the binding and refuses.
     """
     implementation = _implementation("enforce_tenant_path_prefix")
     if implementation is not None:
-        implementation(tenant_slug, path_prefix)
+        implementation(tenant_slug, path_prefix, raw_map=raw_map)
         return
-    if _tenant_map_configured():
+    if _tenant_map_configured(raw_map):
         raise TenantScopeDenied(
             f"{TENANT_CORPUS_MAP_ENV} is set but the commercial package is not installed; "
             "refusing an unverified tenant path prefix"
@@ -152,7 +193,7 @@ def mapped_tenant_path_prefix(tenant_slug: str | None, *, raw_map: str | None = 
     implementation = _implementation("mapped_tenant_path_prefix")
     if implementation is not None:
         return implementation(tenant_slug, raw_map=raw_map)
-    if _tenant_map_configured():
+    if _tenant_map_configured(raw_map):
         raise TenantScopeDenied(
             f"{TENANT_CORPUS_MAP_ENV} is set but the commercial package is not installed; "
             "refusing to resolve a tenant prefix without its map"

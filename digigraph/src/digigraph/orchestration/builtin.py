@@ -305,6 +305,12 @@ def _register_skills() -> None:
     )
 
 
+# L3: register the commercial hook implementations before the tool registry is
+# populated — `register_delegate_tools` is called from `_register_tools` below,
+# and a non-server import of this module (a CLI, a test, a worker) never reaches
+# digigraph.server to do it. `ensure_entrypoint_hooks` is the once-only latch.
+hooks.ensure_entrypoint_hooks()
+
 _register_tools()
 _register_skills()
 load_entrypoint_tools()

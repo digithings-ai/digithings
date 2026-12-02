@@ -245,7 +245,9 @@ def build_router() -> APIRouter:
     moves into ``digigraph.commercial`` (L4) its HTTP surface moves with it and
     the MIT server only ever sees the hook.
     """
-    router = APIRouter(prefix="/v1")
+    # The tag reproduces the v1 router's, so moving these routes behind the
+    # hook changes no byte of docs/openapi/digigraph.json.
+    router = APIRouter(prefix="/v1", tags=["openai-compatible"])
 
     @router.get("/product_graphs")
     def v1_list_product_graphs() -> dict:

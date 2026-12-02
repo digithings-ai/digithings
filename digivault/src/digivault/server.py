@@ -80,7 +80,7 @@ install_cors(app, service="digivault")
 # L3: a commercial install declares its implementations in the
 # `digivault.commercial_hooks` entry-point group — data, not an import — so load
 # them before the first hook below is used.
-hooks.load_entrypoint_hooks()
+hooks.ensure_entrypoint_hooks()
 # L3: the digikey auth middleware is a commercial hook. The MIT default is
 # refuse-closed (only the liveness probe answers), so a build without the
 # commercial package never serves a request it cannot authorize.
@@ -1126,4 +1126,22 @@ register_runtime_handler(TOOL_VAULT_SEARCH_NOTES, _runtime_tool_claimed(TOOL_VAU
 register_runtime_handler(TOOL_VAULT_GET_NOTE, _runtime_tool_claimed(TOOL_VAULT_GET_NOTE))
 
 register_fastapi_error_handlers(app, service="digivault")
+
+
+@app.exception_handler(hooks.TenantScopeDenied)
+async def _tenant_scope_denied_handler(
+    _request: Request, exc: hooks.TenantScopeDenied
+) -> JSONResponse:
+    """A tenant prefix this build cannot verify is refused with 403, never served.
+
+    ``hooks.TenantScopeDenied`` is only raised by the MIT default (a deployment
+    that claims tenant binding — ``DIGI_TENANT_CORPUS_MAP`` or
+    ``DIGIVAULT_REQUIRE_TENANT_MAP=1`` — in a build without the commercial
+    package). The commercial implementation raises ``HTTPException`` itself, so
+    this handler exists so the unregistered build fails *closed with the right
+    status* instead of surfacing a 500.
+    """
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+
 setup_otel_fastapi(app, service_name="digivault", service_version=__version__)

@@ -1,0 +1,21 @@
+digivault.commercial — PROPRIETARY
+
+Copyright (c) 2026 digithings.ai. All rights reserved.
+
+This directory is NOT part of the MIT-licensed digivault distribution. It is the
+segregated commercial subpackage that the r3 licence split (decision X-53) moves
+the tenant-scope and MCP-tenant verification modules into, one leaf at a time;
+the surrounding ``digivault`` package and the repository root ``LICENSE`` are MIT
+and carry the carve-out sentence that excludes this directory.
+
+No licence is granted to use, copy, modify, or distribute this code except under
+a separate written agreement with digithings.ai.
+
+The MIT side reaches this package only through the hooks in
+``digivault/hooks.py`` (see that module's docstring): this package declares the
+implementations as ``digivault.commercial_hooks`` entry points, so no MIT module
+imports anything here. The dependency direction is one-way by design —
+commercial may import MIT, never the reverse.
+
+Third-party components fetched at build or run time carry their own licences and
+are listed in the package NOTICE files.

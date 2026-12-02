@@ -25,6 +25,12 @@ from digigraph.tool_policy import (
 )
 from digigraph.tracing import configure_langgraph_tracing, trace_run
 
+# L3: `_workflow_result_from_state` reads the digiquant backtest-status
+# vocabulary through `hooks.backtest_success`, and this module is imported by
+# CLI and worker paths that never touch digigraph.server. The latch makes this a
+# registry check on every later import.
+hooks.ensure_entrypoint_hooks()
+
 __all__ = [
     "run_digigraph_workflow",
     "run_digigraph_workflow_streaming",

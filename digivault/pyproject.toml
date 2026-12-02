@@ -18,6 +18,18 @@ dependencies = [
 ]
 
 
+# The MIT side declares the hooks and their refuse-closed defaults in
+# src/digivault/hooks.py; the proprietary src/digivault/commercial package fills
+# them in. Registration is an importlib.metadata lookup, not an import, so the
+# licence contract (MIT never imports commercial) sees no edge — see
+# digivault/hooks.py's ENTRYPOINT_GROUP and tests/contracts/test_licence_imports.py.
+[project.entry-points."digivault.commercial_hooks"]
+enforce_tenant_path_prefix = "digivault.commercial.hooks:enforce_tenant_path_prefix"
+mapped_tenant_path_prefix = "digivault.commercial.hooks:mapped_tenant_path_prefix"
+mcp_tenant_resolve = "digivault.commercial.hooks:mcp_tenant_resolve"
+digi_auth_middleware = "digivault.commercial.hooks:digi_auth_middleware"
+scope_grants_required = "digivault.commercial.hooks:scope_grants_required"
+
 [project.urls]
 Homepage = "https://digithings.ai"
 Repository = "https://github.com/digithings-ai/digithings"
@@ -77,6 +89,7 @@ name = "mit-never-imports-commercial"
 type = "forbidden"
 source_modules = ["digivault", "digivault.**"]
 forbidden_modules = [
+    "digivault.commercial.**",
     "digivault.tenant_scope",
     "digivault.mcp_tenant",
     "digiquant",
@@ -96,6 +109,15 @@ ignore_imports = [
     # The three L3 sites are gone: server.py and tool_dispatch.py now call the
     # hooks in digivault/hooks.py (registry + refuse-closed/no-op defaults)
     # instead of importing their commercial target.
+    #
+    # L3 also introduced digivault.commercial, the proprietary subpackage. The
+    # contract's sources include it (source_modules covers digivault.**), so its
+    # commercial→MIT edges — legal by design, MIT never imports commercial — are
+    # pinned here and dropped when L8 moves each module into that package. The
+    # digikey pin is permanent: auth and scope enforcement live there.
+    "digivault.commercial.* -> digikey",
+    "digivault.commercial.* -> digivault.tenant_scope",  # L8 move
+    "digivault.commercial.* -> digivault.mcp_tenant",  # L8 split
     # mcp_tenant.py:104 lazy tenant_scope import — L8 split (verification block moves to commercial/):
     "digivault.mcp_tenant -> digivault.tenant_scope",
     # mcp_tenant.py:64-67 lazy digikey imports — L8 move; the permanent digivault.commercial.* -> digikey ignore takes over there:

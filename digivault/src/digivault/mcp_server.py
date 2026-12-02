@@ -19,6 +19,11 @@ from digivault import hooks
 from digivault.tool_dispatch import register_mcp_tools
 from digivault.vault import Vault, VaultError
 
+# L3: the tenant binding and scope check are commercial hooks, so they must be
+# registered before the first tool call — including when this module is imported
+# without `run_mcp`. `ensure_entrypoint_hooks` is the once-only latch.
+hooks.ensure_entrypoint_hooks()
+
 logger = logging.getLogger(__name__)
 
 mcp = FastMCP("digivault", json_response=True)
@@ -44,10 +49,6 @@ def run_mcp(
 ) -> None:
     """Run the MCP server. Default: streamable HTTP on 127.0.0.1:8769."""
     bind = host or os.environ.get("DIGIVAULT_MCP_HOST", "127.0.0.1")
-    # L3: the tenant binding and scope check are commercial hooks, so this entry
-    # point loads the commercial package's declarations the way the HTTP server
-    # does.
-    hooks.load_entrypoint_hooks()
     mcp.settings.host = bind
     # FastMCP fixes its DNS-rebinding allowlist to loopback at construction; a
     # container bind to all interfaces must also accept the compose service name or every
