@@ -13,7 +13,6 @@ If you're a Claude Code session picking this up fresh, the later sections are th
 git clone https://github.com/digithings-ai/digithings
 cd digithings
 make agents-init         # regenerates .claude/, .cursor/rules, .github/copilot-instructions.md from agents.yml
-make hooks-install       # installs the pre-push guardrails from origin/develop
 gh auth login            # GitHub CLI — required for make pr and issue workflow
 ```
 
@@ -34,16 +33,15 @@ Everything in `.claude/` is committed and auto-loaded at session start. Do **not
 
 `make agents-init` regenerates `.claude/`, `.cursor/rules/digithings.mdc`, and `.github/copilot-instructions.md` from these. CI enforces no drift via `scripts/agents_init.py --check`.
 
-### Guardrails (PreToolUse hooks — enforced by the harness, not bypassable by the model)
+### Guardrails
 
-Configured in `.claude/settings.json`; scripts under `scripts/claude-hooks/`:
-
-- `project-root-guard.sh` — blocks writes outside the project root.
-- `protected-path-guard.sh` — blocks edits to `SECURITY.md`, `.github/workflows/`, `docs/scoring/`, live-trading paths unless on a `task/N-*` branch.
-- `component-router-preflight.sh` — blocks writes that don't belong to the current component.
-- `branch-warn.sh` — warns when the task protocol expects a task branch and you're not on one.
-- `network-host-guard.sh` — blocks network calls to non-allowlisted hosts.
-- `remote-guard.sh` — paired with `scripts/hooks/pre-push.sh`; blocks pushes to non-origin remotes and pushes touching live-trading paths without a `Human-Approved-By:` commit trailer.
+There are none configured in this repository. This section used to document six
+PreToolUse hooks in `scripts/claude-hooks/` and a `.claude/settings.json` that
+wired them up; none of those files is in the tree, so nothing here blocks a
+write, a network call or a push. What exists is the review path below — a fresh
+reviewer, the human gate on live-trading and auth paths
+([quality.md](docs/agents/quality.md#human-gate)), and the projects-path guard,
+which is denied by the harness itself rather than by a script in this repo.
 
 ### Repo-committed agent surface
 
@@ -108,7 +106,8 @@ Every code change must trace to an issue on [Project #1](https://github.com/orgs
 make status                         # list open agent-task issues (or: /task → worktree-task-start skill)
 make task ISSUE=N                   # branches task/N-<slug> in an isolated worktree
 # ... do the work ...
-ruff check . && ruff format .
+ruff check .                        # lint standard; green at develop
+ruff format <changed files>         # your files only — `ruff format .` rewrites ~204 others (#408)
 make test-unit                      # pytest -m unit
 make commit MSG="feat(digiquant): short imperative subject (#N)"
 make pr                             # opens the PR with template pre-filled (requires gh)
@@ -128,7 +127,7 @@ Quality bar is **review** ([CODE_REVIEW_POLICY.md](docs/agents/CODE_REVIEW_POLIC
 
 ## 5. PR review flow
 
-1. **Pre-push**: local `pre-push` hook blocks pushes to non-origin remotes, pushes to `main` without `ALLOW_MAIN_PUSH=1`, and live-trading-path pushes without a `Human-Approved-By:` trailer.
+1. **Before the push**: nothing blocks it. There is no client-side hook in this tree, so a push to `main` or a live-trading path is caught by the server's protection and by review, not by your machine. Check the diff yourself ([quality.md](docs/agents/quality.md)).
 2. **CI on open**: lint, unit tests, optional score job, doc-link check, agents-init drift check.
 3. **Review**: invoke `/review` on your own PR — it fans out into fresh-context lens subagents (correctness, claim accuracy, regression, security, CI/deploy), not a single fixed `pr-reviewer` subagent (there is deliberately no standing one). Prefer Cursor Bugbot (`bugbot run`) when it's available. Then merge when merge-ready ([Merging](docs/agents/source-control.md#merging)).
 4. **CI red?** `/triage <N>` buckets failures by type and proposes minimal fix commands.
@@ -146,7 +145,7 @@ Full list in [AGENTS.md](AGENTS.md). The ones that most often trip new contribut
 - **LiteLLM with caching** — all LLM calls route through the proxy; direct provider SDKs are a violation outside of the proxy itself.
 - **Pydantic v2 structured outputs** — no raw dicts crossing module boundaries.
 - **Loopback binding** for local dev servers; never `0.0.0.0` by default.
-- **Human gates before any live trade** — the live-trading path guard is hard-wired into the pre-push hook.
+- **Human gates before any live trade** — a change under `digiquant/src/digiquant/brokers/`, a live-trading path or `digikey/` auth stops for a human. No hook enforces it; the gate is the reviewer and the owner of that path ([quality.md](docs/agents/quality.md#human-gate)).
 
 ### Before touching a component
 
@@ -186,7 +185,6 @@ make pr                             # open PR with template
 make doc-check                      # validate internal markdown links
 make openapi-digigraph              # regenerate OpenAPI schema
 make agents-init                    # regenerate .claude/, cursor, copilot from agents.yml
-make hooks-install                  # (re)install pre-push hook
 make clean-imports [APPLY=1]        # remove unused imports
 make find-stale                     # find stale branches / artifacts
 ```
@@ -211,6 +209,6 @@ make find-stale                     # find stale branches / artifacts
 - [docs/adr/](docs/adr/) — architecture decision records. 0002 (two-domain plan), 0006 (public dogfood projects), 0009 (frontend umbrella) are the most referenced.
 - [docs/agents/AGENT_WORKFLOW.md](docs/agents/AGENT_WORKFLOW.md) — orchestrated / backlog-driven work.
 - [docs/agents/CODE_REVIEW_POLICY.md](docs/agents/CODE_REVIEW_POLICY.md) — review policy, the sole quality gate.
-- `scripts/claude-hooks/` + `scripts/hooks/pre-push.sh` — the guardrail scripts themselves; read them to understand exactly what's blocked and why.
+- [docs/agents/quality.md](docs/agents/quality.md) — the human gate and the review rules that stand where the removed hook scripts used to.
 
 Questions, or something in here out of date? Fix it in the same PR as whatever made you notice — this file belongs to the contributors who are actively using it.

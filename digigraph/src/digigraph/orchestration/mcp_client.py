@@ -64,7 +64,7 @@ _MAX_MCP_JSON = 16384
 _MAX_TOKEN = 4096
 _AUTH_KINDS = frozenset({"bearer", "oauth"})
 _AUTH_HEADER_RE = re.compile(r"^[A-Za-z][A-Za-z0-9-]{0,40}$")
-# Raw remote tool name carried alongside a listed tool (DIG-284). The offered
+# Raw remote tool name carried alongside a listed tool (REF-284). The offered
 # name `prefixed_tool_name` builds substitutes non-identifier characters and
 # truncates at 64, so it cannot be matched back to the name an operator put in
 # `allowedTools`. Stripped before the record reaches a model provider.
@@ -76,7 +76,7 @@ _PRIVATE_HOST_ALLOWLIST_ENV = "DIGIGRAPH_MCP_PRIVATE_HOST_ALLOWLIST"
 _cache: dict[str, tuple[float, list[dict[str, Any]]]] = {}
 # Servers that could not be listed, with the reason and the moment it happened.
 # A server that cannot be listed is not a server with no tools: to the model
-# the two look identical, so an outage reads as an absence of data (DIG-5187).
+# the two look identical, so an outage reads as an absence of data (REF-5187).
 # Keyed like _cache, with its own short TTL, so a recovered server is dialled
 # again without waiting for the catalog TTL.
 _failures: dict[str, tuple[float, str]] = {}
@@ -89,7 +89,7 @@ _FAILURE_TTL_S = 10.0
 # _list_tools_async, the only place the advertised name exists, so it is always
 # the same snapshot as _cache. Deliberately has no TTL of its own: expiring it
 # while _cache still serves the same offered names would put the call path back
-# on the broken behaviour with nothing to compensate (DIG-507).
+# on the broken behaviour with nothing to compensate (REF-507).
 _raw_names_cache: dict[str, list[str]] = {}
 _pool = ThreadPoolExecutor(max_workers=4, thread_name_prefix="digi-mcp")
 
@@ -482,7 +482,7 @@ def parse_mcp_servers_json(raw: str | None) -> list[dict[str, str]]:
             }
             if clean:
                 row["setup"] = json.dumps(clean, sort_keys=True)
-        # Operator tool allowlists (DIG-284). Carried, not validated: the shape
+        # Operator tool allowlists (REF-284). Carried, not validated: the shape
         # check below is deliberate, because a non-list value must read as
         # absent (deny everything) rather than be coerced into something that
         # looks configured. An explicit [] is carried as "[]" so the empty list
@@ -544,7 +544,7 @@ def _tool_record(
     """One listed tool: the offered name plus the raw name it came from.
 
     Keeping the raw name is the only way an allowlist written in real remote
-    names can be matched at all (DIG-284) — the offered name is lossy. The
+    names can be matched at all (REF-284) — the offered name is lossy. The
     sidecar is stripped in :func:`openai_tools_for_servers`, so what a model
     provider receives is byte-identical to before this key existed.
     """
@@ -578,9 +578,9 @@ def raw_tool_names_for_server(
     Two call shapes share this name because both answer "what did the server
     actually advertise?":
 
-    - ``raw_tool_names_for_server(server)`` — DIG-507 cache lookup of names
+    - ``raw_tool_names_for_server(server)`` — REF-507 cache lookup of names
       captured at list time. ``None`` means no snapshot yet (not "zero tools").
-    - ``raw_tool_names_for_server(server_id, tools)`` — DIG-284 extract from
+    - ``raw_tool_names_for_server(server_id, tools)`` — REF-284 extract from
       listed records' raw-name sidecars. ``prefixed_tool_name`` replaces every
       character outside ``[a-zA-Z0-9_-]`` and cuts the result at 64, so an
       allowlist written in real names needs the real name beside the record.
@@ -917,7 +917,7 @@ def mcp_server_failures(servers: list[dict[str, str]]) -> dict[str, str]:
     A remote MCP server that cannot be listed has no tools to offer, and the
     model cannot tell that apart from a server that has none. This is the
     difference between "there is no data" and "the integration is down", so
-    the caller has to be able to say it out loud (DIG-5187).
+    the caller has to be able to say it out loud (REF-5187).
     """
     out: dict[str, str] = {}
     now = time.monotonic()
@@ -937,7 +937,7 @@ def resolve_remote_tool_name(server_id: str, offered: str, raw_names: list[str])
     ``prefixed_tool_name`` is lossy, so several advertised names can collapse
     onto one offered name -- any two sharing their first 64 safe characters.
     Refusing on ambiguity is deliberate: picking either one would call a tool
-    the model did not ask for (DIG-507).
+    the model did not ask for (REF-507).
     """
     match: str | None = None
     for raw in raw_names:
@@ -962,7 +962,7 @@ def call_prefixed_tool(
     if not server or not server.get("url"):
         return {"error": "unknown_mcp_server", "tool": name}
     # Call the name the server advertised, not the lossy offered name we handed
-    # the model (DIG-507). ``name`` is the whole prefixed name, which is what
+    # the model (REF-507). ``name`` is the whole prefixed name, which is what
     # prefixed_tool_name() rebuilds; ``offered`` is only its prefix-stripped tail.
     raw_names = raw_tool_names_for_server(server)
     if raw_names is None:
@@ -1049,7 +1049,7 @@ async def _list_tools_async(server: dict[str, str]) -> list[dict[str, Any]]:
             listed = await session.list_tools()
     out: list[dict[str, Any]] = []
     # Capture the advertised names before prefixed_tool_name() discards them
-    # (DIG-507). De-duplicated, order preserved, so resolve_remote_tool_name()
+    # (REF-507). De-duplicated, order preserved, so resolve_remote_tool_name()
     # reads ambiguity as ambiguity and not as a repeated entry.
     advertised: list[str] = []
     seen: set[str] = set()
@@ -1057,8 +1057,8 @@ async def _list_tools_async(server: dict[str, str]) -> list[dict[str, Any]]:
         if t.name not in seen:
             seen.add(t.name)
             advertised.append(t.name)
-        # DIG-284: keep the raw name beside the offered one for the allowlist.
-        # DIG-507: also capture advertised names for call-time recovery.
+        # REF-284: keep the raw name beside the offered one for the allowlist.
+        # REF-507: also capture advertised names for call-time recovery.
         out.append(_tool_record(server_id, t.name, t.description, t.inputSchema))
     _raw_names_cache[mcp_list_cache_key(server)] = advertised
     return out

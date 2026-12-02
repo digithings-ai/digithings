@@ -88,7 +88,7 @@ make up
 python -m digibot
 # or: digibot heartbeat
 
-# Schedule status (loads digibot/agents/*.yaml)
+# Schedule status (loads digibot/src/digibot/data/agents/*.yaml)
 digibot schedule status
 
 # Inspect audit log

@@ -28,7 +28,7 @@ record), a Supabase `public` index with per-table RLS, and Workers Analytics Eng
 dashboard reads through `dashboard-api`; `digitrace replay` loads a window from the archive into
 MLflow 3.10+ (with the `genai` extra) for the deep analysis, on the Mac or on a scale-to-zero
 Cloudflare Container. A read-only `digitrace.mcp_server` MCP server is in scope and is owned by
-DIG-5141; it is not built yet.
+REF-5141; it is not built yet.
 
 **This supersedes the earlier zero-dependency principle.** The line "zero dependencies beyond
 FastAPI and Pydantic" and the claim that digitrace needs no database, no background worker and no
@@ -42,7 +42,7 @@ stays at zero by construction.
 
 **Current state:** LangSmith wrapper (optional, being cut), `/v1/status` endpoint returning public
 metadata, `/health` and `/healthz` liveness endpoints. The Cloudflare-native pipeline is being
-built (DIG-2656 to DIG-2663) and is not yet in production.
+built (REF-2656 to REF-2663) and is not yet in production.
 
 **12-month roadmap:**
 - Roll the digibase `install_metrics` helper out to every service so each exposes a `/metrics` endpoint with consistent labels

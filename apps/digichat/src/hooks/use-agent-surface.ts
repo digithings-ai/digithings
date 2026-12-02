@@ -4,11 +4,18 @@ import { useEffect, useState } from "react";
 import type { AgentSurface } from "@digithings-ai/ui/chat/stock";
 import { p } from "@/lib/base-path";
 import { resolveEmbedHost } from "@/lib/embed-gate";
+import { TRIAL_TOKEN_HEADER } from "@/lib/trial-token-header";
+
+const TRIAL_AGENT_REFRESH = "digichat:trial-agent-surface-refresh";
+
+export function refreshTrialAgentSurface(trialId: string): void {
+  window.dispatchEvent(new CustomEvent(TRIAL_AGENT_REFRESH, { detail: trialId }));
+}
 
 /** Which chat's agent to read: the embed tenant, or the `/t/{id}` trial. */
 export type AgentSurfaceSource =
   | { kind: "embed"; token?: string | null; host?: string | null }
-  | { kind: "trial"; trialId: string };
+  | { kind: "trial"; trialId: string; token?: string };
 
 /** The fields of a route body the toolbar may render, and nothing else. */
 export function parseAgentSurface(json: unknown): AgentSurface | null {
@@ -24,6 +31,8 @@ export function parseAgentSurface(json: unknown): AgentSurface | null {
         kind: tool.kind,
         label: tool.label,
         ...(text(tool.detail) ? { detail: tool.detail } : {}),
+        ...(text(tool.description) ? { description: tool.description } : {}),
+        ...(text(tool.functionName) ? { functionName: tool.functionName } : {}),
       })),
     mcp: body.mcp
       .filter((server) => text(server?.label))
@@ -31,6 +40,13 @@ export function parseAgentSurface(json: unknown): AgentSurface | null {
         label: server.label,
         ...(text(server.host) ? { host: server.host } : {}),
         tools: Array.isArray(server.tools) ? server.tools.filter(text) : [],
+        ...(text(server.description) ? { description: server.description } : {}),
+        ...(Array.isArray(server.functions) ? {
+          functions: server.functions.flatMap((fn: { name?: unknown; description?: unknown } | null) => text(fn?.name) ? [{
+            name: fn.name,
+            ...(text(fn.description) ? { description: fn.description } : {}),
+          }] : []),
+        } : {}),
       })),
   };
 }
@@ -43,10 +59,21 @@ export function parseAgentSurface(json: unknown): AgentSurface | null {
  */
 export function useAgentSurface(source: AgentSurfaceSource | null): AgentSurface | null {
   const [surface, setSurface] = useState<AgentSurface | null>(null);
+  const [revision, setRevision] = useState(0);
   const kind = source?.kind ?? null;
   const token = source?.kind === "embed" ? (source.token ?? "") : "";
   const host = source?.kind === "embed" ? (source.host ?? "") : "";
   const trialId = source?.kind === "trial" ? source.trialId : "";
+  const trialToken = source?.kind === "trial" ? (source.token ?? "") : "";
+
+  useEffect(() => {
+    if (!trialId) return;
+    const refresh = (event: Event) => {
+      if (event instanceof CustomEvent && event.detail === trialId) setRevision((value) => value + 1);
+    };
+    window.addEventListener(TRIAL_AGENT_REFRESH, refresh);
+    return () => window.removeEventListener(TRIAL_AGENT_REFRESH, refresh);
+  }, [trialId]);
 
   useEffect(() => {
     if (!kind) return;
@@ -55,6 +82,7 @@ export function useAgentSurface(source: AgentSurfaceSource | null): AgentSurface
     let url = p("/api/agent-surface");
     if (kind === "trial") {
       url += `?trialId=${encodeURIComponent(trialId)}`;
+      if (trialToken) headers[TRIAL_TOKEN_HEADER] = trialToken;
     } else {
       headers["X-Embed-Host"] = resolveEmbedHost(host || undefined);
       if (token) headers["X-Embed-Token"] = token;
@@ -70,7 +98,7 @@ export function useAgentSurface(source: AgentSurfaceSource | null): AgentSurface
     return () => {
       cancelled = true;
     };
-  }, [kind, token, host, trialId]);
+  }, [kind, token, host, trialId, trialToken, revision]);
 
   return surface;
 }

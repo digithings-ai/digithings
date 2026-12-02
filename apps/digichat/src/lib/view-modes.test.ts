@@ -27,7 +27,7 @@ describe("view-modes", () => {
   it("keeps the id contract aligned with the shared palette", () => {
     // The app owns the ids, the shared package owns the wording. Both must
     // name the same levels: when they drift, a row can find no label and
-    // render a blank description (DIG-4665).
+    // render a blank description (REF-4665).
     expect(VIEW_MODES).toEqual([...VIEW_CODES]);
     for (const mode of VIEW_MODES) {
       expect(VIEW_LABELS[mode].trim()).not.toBe("");

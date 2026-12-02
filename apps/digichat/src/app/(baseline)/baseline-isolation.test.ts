@@ -16,10 +16,11 @@ describe("baseline preview isolation", () => {
     expect(layout).not.toMatch(/import ["'].*globals\.css["']/);
     expect(layout).not.toMatch(/themeInitScript/);
     expect(layout).not.toMatch(/accent-digichat/);
-    // The catalog renders the first-party `digichat` skin, whose theme reads
-    // `--font-geist-mono`; only that font variable is borrowed from the app
-    // shell — never its `data-theme` wiring.
-    expect(layout).toMatch(/variable:\s*"--font-geist-mono"/);
+    // The catalog renders the first-party `digichat` skin, so it takes the one
+    // mono face from the shared loader — never the app shell's `data-theme`
+    // wiring, and no face of its own.
+    expect(layout).toMatch(/fontVariables/);
+    expect(layout).not.toMatch(/next\/font/);
     expect(layout).not.toMatch(/data-theme/);
     // The shared theme bridge is the only package import allowed here —
     // it carries the stock shadcn tokens both entry sheets used to duplicate.
@@ -51,7 +52,7 @@ describe("baseline preview isolation", () => {
       "../../../../../packages/ui/src/styles/digichat-app-theme.css",
     );
     expect(bridge).toMatch(/--background:\s*oklch\(1 0 0\)/);
-    expect(bridge).toMatch(/--font-sans:\s*var\(--font-sans-face,\s*"Inter"\)/);
+    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"OpenMono"\)/);
   });
 
   it("mounts ThreadSkinView for the official assistant-ui templates", () => {

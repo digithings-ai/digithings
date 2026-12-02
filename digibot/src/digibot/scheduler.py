@@ -15,6 +15,7 @@ import os
 from collections.abc import Callable, Mapping
 from datetime import datetime, timedelta, timezone
 from enum import Enum
+from importlib import resources
 from pathlib import Path
 from typing import Protocol
 
@@ -127,11 +128,17 @@ class JsonStateStore:
 
 
 def default_agents_dir() -> Path:
-    """Resolve agents directory from env or packaged default."""
+    """Resolve the agents directory from env or the packaged default.
+
+    The default travels inside the wheel (``digibot/data/agents/``). It used to be
+    ``Path(__file__).parents[2] / "agents"``, which is the repository directory in a
+    checkout and nothing at all once installed — an installed digibot then started with
+    no agents and raised ``agents_dir_missing``. ``DIGIBOT_AGENTS_DIR`` still overrides.
+    """
     env = (os.environ.get("DIGIBOT_AGENTS_DIR") or "").strip()
     if env:
         return Path(env)
-    return Path(__file__).resolve().parents[2] / "agents"
+    return Path(resources.files("digibot").joinpath("data", "agents"))
 
 
 def default_state_path() -> Path:

@@ -617,7 +617,7 @@ def test_open_d1_store_canonical_wins_over_legacy_values(monkeypatch: pytest.Mon
     monkeypatch.setenv("D1_ACCOUNT_ID", "legacy-d1-acct")
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "canonical-tok")
     monkeypatch.setenv("VECTORIZE_API_TOKEN", "legacy-vectorize-tok")
-    monkeypatch.setenv("D1_API_TOKEN", "legacy-d1-tok")
+    monkeypatch.setenv("D1_API_TOKEN", "legacy-d1-tok")  # gitleaks:allow: fake D1 token
     monkeypatch.setenv("D1_DATABASE_MAP", '{"clients/digithings": "db-1"}')
 
     captured: dict[str, str] = {}
@@ -2283,7 +2283,7 @@ def test_orchestrator_invoke_search_notes_omitted_prefix_still_searches(
     assert resp.data["hits"]
 
 
-# ── no tenant from the unsigned header (DIG-3585, #2303) ─────────────────────
+# ── no tenant from the unsigned header (REF-3585, #2303) ─────────────────────
 # DigiAuthMiddleware used to fill an empty tenant claim from X-Digi-Tenant /
 # X-Digichat-Tenant, so any token without a tenant claim could name a tenant
 # and pass enforce_tenant_path_prefix. The header is no longer read: such a

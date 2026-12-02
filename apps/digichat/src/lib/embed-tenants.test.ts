@@ -107,6 +107,22 @@ describe("parseEmbedTenants", () => {
     });
   });
 
+  it("ignores a retired fonts key on a registry row (digithings#370)", () => {
+    const base = {
+      "tenantc.example.com": {
+        slug: "tenantc",
+        backend: { type: "digigraph" },
+        gateMode: "ungated",
+        theme: "dark",
+        fonts: { heading: "cabin", body: "mulish" },
+        token: "tenantc-secret",
+      },
+    };
+    const t = parseEmbedTenants(JSON.stringify(base)).get("tenantc.example.com");
+    expect(t?.slug).toBe("tenantc");
+    expect(t).not.toHaveProperty("fonts");
+  });
+
   it("returns an empty registry for unset or blank env", () => {
     expect(parseEmbedTenants(undefined).size).toBe(0);
     expect(parseEmbedTenants("  ").size).toBe(0);
@@ -188,7 +204,7 @@ describe("parseEmbedTenants", () => {
     });
   });
 
-  it("keeps an MCP tool allowlist on an operator server row (DIG-284)", () => {
+  it("keeps an MCP tool allowlist on an operator server row (REF-284)", () => {
     const reg = parseEmbedTenants(
       JSON.stringify({
         "tenantb.example.com": {
@@ -1422,7 +1438,7 @@ describe("isPlanTierSatisfied", () => {
   });
 });
 
-describe("lockSessionControls (DIG-1210)", () => {
+describe("lockSessionControls (REF-1210)", () => {
   const entry = (lock: unknown) => ({
     "example.com": {
       slug: "example",

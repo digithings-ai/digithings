@@ -6,7 +6,6 @@
  */
 
 import { parseTenantLocales, type TenantLocales } from "@/lib/tenant-locales";
-import { TenantFontsSchema } from "@/lib/tenant-fonts";
 import { TenantColorsSchema } from "@/lib/tenant-colors";
 import { z } from "zod";
 import { MAX_MCP_TOOL_ENTRIES, MAX_MCP_TOOL_NAME_LENGTH } from "./mcp-servers";
@@ -188,16 +187,49 @@ export const AccentSchema = z.object({
   foreground: z.string().regex(HEX_COLOR, "must be #rrggbb"),
 });
 
+export type DigichatEdition = "oss" | "default";
+
+/**
+ * Which edition this parse uses. An explicit value wins. Otherwise the server
+ * reads `DIGICHAT_EDITION` and a browser bundle reads
+ * `NEXT_PUBLIC_DIGICHAT_EDITION` — client modules import this file, and Next
+ * only inlines the public name. Both unset means the default edition.
+ */
+export function editionFromEnv(env: {
+  DIGICHAT_EDITION?: string;
+  NEXT_PUBLIC_DIGICHAT_EDITION?: string;
+  [key: string]: string | undefined;
+}): DigichatEdition | undefined {
+  if (env.DIGICHAT_EDITION === undefined && env.NEXT_PUBLIC_DIGICHAT_EDITION === undefined) {
+    return undefined;
+  }
+  const value = env.DIGICHAT_EDITION ?? env.NEXT_PUBLIC_DIGICHAT_EDITION;
+  return value === "oss" ? "oss" : "default";
+}
+
+/** Set by `parseDigichatConfig` for the duration of one synchronous parse. */
+let editionOverride: DigichatEdition | undefined;
+
+/** True for the oss image. Client and server both come through `editionFromEnv`. */
+export function isOssEdition(): boolean {
+  const edition = editionOverride ?? editionFromEnv(process.env);
+  return edition === "oss";
+}
+
 /**
  * Boot animation for the chat surface. `banner` (the default) is the digichat
  * hero banner's LOADING pass — the same cover the digithings.ai site shell
  * shows — and every boot-lab variant can be named instead
  * (`packages/ui/src/components/chat/boot-lab.tsx` is the runtime source of
  * truth for the list). `classic` keeps the pre-banner welcome loader. The
- * embed's `?boot=` parameter still overrides this per URL.
+ * embed's `?boot=` parameter still overrides this per URL. `none` is the
+ * configured off value. The oss image rejects it at parse time. The enum
+ * always lists it, so one module serves both editions.
  */
-export const BootLoadingSchema = z.enum([
+
+const BOOT_LOADING_VALUES = [
   "banner",
+  "brand",
   "classic",
   "terminal",
   "waking",
@@ -211,7 +243,10 @@ export const BootLoadingSchema = z.enum([
   "tooltask",
   "toolreason",
   "toolfull",
-]);
+  "none",
+] as const;
+
+export const BootLoadingSchema = z.enum(BOOT_LOADING_VALUES);
 export type BootLoading = z.infer<typeof BootLoadingSchema>;
 
 export const LauncherSchema = z
@@ -236,6 +271,12 @@ export const ChromeSchema = z
   .object({
     mode: ChromeModeSchema.default("embed"),
     theme: ThemeSchema.default("light"),
+    /**
+     * When true, `chrome.theme` overrides the visitor's OS color scheme on
+     * first load (when no `dt-theme` is stored). Omitted/false follows the OS
+     * even when `chrome.themes` restricts the available picks.
+     */
+    fixedDefaultMode: z.boolean().optional(),
     /**
      * Named palette. Omitted means the digichat skin palette. A user's
      * `dt-palette` choice still wins in the browser.
@@ -270,6 +311,12 @@ export const ChromeSchema = z
     skin: ThreadSkinInputSchema.default(DEFAULT_THREAD_SKIN),
     launcher: LauncherSchema.optional(),
     title: z.string().optional(),
+    contactEmail: z.string().email().optional(),
+    favicon: z.string().regex(/^\/icons\/[a-z0-9][a-z0-9._-]*\.(?:svg|ico|png)$/i).optional(),
+    themes: z.array(z.string().refine((value) => {
+      const match = /^(.*)-(light|dark)$/.exec(value);
+      return !!match && (match[1] === "default" || isPaletteId(match[1]));
+    }, "unknown theme")).min(1).optional(),
     /**
      * Name shown in the composer toolbar for the running backend. Omitted
      * keeps the house label; an empty string hides the badge (white-label
@@ -309,10 +356,15 @@ export const ChromeSchema = z
     /** Chat languages and their copy (src/lib/tenant-locales.ts). */
     locales: TenantLocalesSchema.optional(),
     accent: AccentSchema.optional(),
-    /** Heading and body faces, font variables only (src/lib/tenant-fonts.ts). */
-    fonts: TenantFontsSchema.optional(),
     /** Light and dark colour sets, validated hex only (src/lib/tenant-colors.ts). */
     colors: TenantColorsSchema.optional(),
+    /**
+     * RETIRED (digithings#370): tenant heading/body face livery. OpenMono is
+     * the one face on every surface, so this key no longer changes anything.
+     * Still accepted — and ignored — so an existing deploy YAML keeps loading;
+     * drop it from the config at the next edit.
+     */
+    fonts: z.unknown().optional(),
     attribution: z.boolean().optional(),
     /** Curated reply-language default (see languages.ts). */
     defaultLanguage: z
@@ -325,14 +377,28 @@ export const ChromeSchema = z
   .superRefine((chrome, ctx) => {
     const result = resolveTenantChatSlug(chrome);
     if (!result.ok) ctx.addIssue({ code: "custom", message: result.detail, path: ["pathPrefix"] });
+    // `none` is rejected when DIGICHAT_EDITION=oss. Other loading values stay.
+    if (isOssEdition() && chrome.loading === "none") {
+      ctx.addIssue({
+        code: "custom",
+        message: "loading mode 'none' is not permitted when DIGICHAT_EDITION=oss",
+        path: ["loading"],
+      });
+    }
   })
   .transform((chrome) => {
-    if (chrome.pathPrefix === undefined) return chrome;
+    const next = { ...chrome };
+    // RETIRED (digithings#370): accepted above so an old YAML loads, dropped
+    // here so nothing downstream can read a face that no longer exists.
+    delete next.fonts;
+    // The oss image keeps attribution on. A false or omitted value is ignored.
+    if (isOssEdition()) next.attribution = true;
+    if (next.pathPrefix === undefined) return next;
     // TODO(P-exit): fold the legacy full path onto the slug.
     const result = resolveTenantChatSlug(chrome);
-    const next = { ...chrome, slug: result.ok ? result.slug : chrome.slug };
-    delete next.pathPrefix;
-    return next;
+    const folded = { ...next, slug: result.ok ? result.slug : chrome.slug };
+    delete folded.pathPrefix;
+    return folded;
   });
 
 /**
@@ -386,6 +452,8 @@ export const FeaturesSchema = z.preprocess(
        * `models.allowPicker` in new configs.
        */
       modelPicker: z.boolean().default(false),
+      artifacts: z.boolean().optional(),
+      localCompaction: z.boolean().optional(),
       branchPicker: z.boolean().default(true),
       pageContext: PageContextModeSchema.default("visible"),
       /**
@@ -501,14 +569,14 @@ export const ModelsSchema = z
 
 /**
  * The model offer both the deployment config and the embed tenant registry
- * describe (DIG-4589). The deployment config always carries `available`
+ * describe (REF-4589). The deployment config always carries `available`
  * (`ModelsSchema` defaults it to `[]`); the registry leaves it optional, so
  * the shared shape keeps it optional and the allowlist treats a missing list
  * as "no restriction" — the same as an empty one.
  *
  * Every field is optional on purpose: this is the shape ONE artefact takes
  * wherever it comes from — a deployment entry, a registry row, or the merged
- * host deployment the request path reads (DIG-4589). The deployment's parsed
+ * host deployment the request path reads (REF-4589). The deployment's parsed
  * models assign to it (`available` becomes optional, the defaulted
  * `windowSeconds` becomes optional), so one helper serves all three.
  */
@@ -758,7 +826,7 @@ export const ToolsSchema = z
   .strict();
 
 /**
- * One entry in an operator MCP tool allowlist (DIG-284). Remote tool names are
+ * One entry in an operator MCP tool allowlist (REF-284). Remote tool names are
  * matched exactly, so the only thing worth validating is that the entry is a
  * short, non-empty, single-line string: `MAX_MCP_TOOL_NAME_LENGTH` is the width
  * digigraph's `prefixed_tool_name` can carry without ambiguity. Whitespace and
@@ -825,7 +893,7 @@ export const McpServerSchema = z
      */
     authScheme: z.enum(["static", "jwt"]).optional(),
     /**
-     * Operator tool allowlist for this server row (DIG-284). Remote tool names,
+     * Operator tool allowlist for this server row (REF-284). Remote tool names,
      * matched exactly by digigraph — no globs, no patterns. Omit it to deny
      * every tool on this server; an empty list means the same thing. Bound by
      * `MAX_MCP_TOOL_ENTRIES` / `MAX_MCP_TOOL_NAME_LENGTH`, imported from
@@ -834,7 +902,7 @@ export const McpServerSchema = z
      */
     allowedTools: z.array(MCP_TOOL_NAME_SCHEMA).max(MAX_MCP_TOOL_ENTRIES).optional(),
     /**
-     * The subset of `allowedTools` whose tools mutate remote state (DIG-284),
+     * The subset of `allowedTools` whose tools mutate remote state (REF-284),
      * so the chat can flag them before a call. Same bounds and the same
      * operator-only rule as `allowedTools`.
      *
@@ -1285,7 +1353,7 @@ export function disclosureIsLocked(mode: DisclosureMode): boolean {
  * if listed, else first available entry.
  *
  * The offer may come from the deployment config or from the embed tenant
- * registry (DIG-4589) — one artefact decides it, so the caller passes the
+ * registry (REF-4589) — one artefact decides it, so the caller passes the
  * merged offer and this function stays the only place that reads it.
  */
 export function allowlistModelId(
@@ -1685,7 +1753,7 @@ function hasTokenRef(row: Record<string, unknown>): boolean {
  * registry tenant with a token gets (`embedTenantToDeployment`). Without this
  * the schema default (`anonymous`) applied, and only the first-party check in
  * `resolveAnonymousDeploymentChat` stood between such a row and a tokenless
- * chat turn (DIG-3585). An explicit `auth:` always wins, so the house row's
+ * chat turn (REF-3585). An explicit `auth:` always wins, so the house row's
  * `auth: anonymous` is unchanged. The top-level `deployment` is not touched:
  * its token is for third-party embeds of the root chat.
  *
@@ -1706,17 +1774,30 @@ export function defaultTokenTenantAuth(input: unknown): unknown {
   return changed ? { ...input, hosts } : input;
 }
 
+export type DigichatParseOptions = {
+  openRouterConfigured?: boolean;
+  /** Forces the edition for this parse. Unset reads the process env. */
+  edition?: DigichatEdition;
+};
+
 /** Parse + validate unknown JSON/YAML object. Throws on failure (fail closed). */
 export function parseDigichatConfig(
   input: unknown,
   ctx = "digichat config",
-  opts?: { openRouterConfigured?: boolean },
+  opts?: DigichatParseOptions,
 ): DigichatConfig {
   // The `schema_version` gate runs first, fail-closed on an unknown version,
   // and brings an older known one forward before the schema sees the document.
-  const result = DigichatConfigSchema.safeParse(
-    defaultTokenTenantAuth(migrateDocumentSchemaVersion(input, ctx)),
-  );
+  const previous = editionOverride;
+  if (opts?.edition !== undefined) editionOverride = opts.edition;
+  let result: ReturnType<typeof DigichatConfigSchema.safeParse>;
+  try {
+    result = DigichatConfigSchema.safeParse(
+      defaultTokenTenantAuth(migrateDocumentSchemaVersion(input, ctx)),
+    );
+  } finally {
+    editionOverride = previous;
+  }
   if (!result.success) {
     const detail = result.error.issues
       .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)

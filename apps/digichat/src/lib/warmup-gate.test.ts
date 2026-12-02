@@ -8,7 +8,7 @@ import { warmFetch } from "@/lib/warmup-gate";
  * `Retry-After`, and the browser has to repeat the send. The list of bodies
  * that count as transient is load-bearing and used to be unpinned: losing the
  * `upstream_unavailable` token silently took the retry away, and the cold case
- * then ended at the visitor as a failed turn (DIG-4424).
+ * then ended at the visitor as a failed turn (REF-4424).
  */
 
 function jsonResponse(body: unknown, status = 200): Response {

@@ -19,12 +19,13 @@ describe("devkit route isolation", () => {
     expect(layout).not.toMatch(/<Providers/);
     // Shares the baseline assistant-ui template sheet, never app chrome.
     expect(layout).toMatch(/\(baseline\)\/baseline\.css/);
-    expect(layout).toMatch(/variable:\s*"--font-geist-mono"/);
+    expect(layout).toMatch(/fontVariables/);
+    expect(layout).not.toMatch(/next\/font/);
     // Kit-native rebuild: layout pulls the devkit-scoped controls sheet,
     // which imports the token bridge + kit sheets (order pinned there).
     expect(layout).toMatch(/devkit-controls\.css/);
     const css = read("devkit-controls.css");
-    expect(css).toMatch(/@digithings-ai\/design\/tokens\.css/);
+    expect(css).toMatch(/@digithings-ai\/ui\/design\/tokens\.css/);
     expect(css).toMatch(/styles\/web-theme\.css/);
     expect(css).toMatch(/styles\/controls-core\.css/);
     expect(css).toMatch(/styles\/controls-overlay\.css/);

@@ -1,5 +1,5 @@
 /**
- * DIG-2848: the devkit header mark is the universal digichat hero banner, in
+ * REF-2848: the devkit header mark is the universal digichat hero banner, in
  * the compact cell encoding, so it is small enough for the top-left corner and
  * still runs the definition's own scramble LOADING and LIVE animation.
  */

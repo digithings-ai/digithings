@@ -1,4 +1,4 @@
-"""Leaf 7 (DIG-1080): a URL ingest is refused before the staged ``page.md`` write.
+"""Leaf 7 (REF-1080): a URL ingest is refused before the staged ``page.md`` write.
 
 Spec §5.3, acceptance test 2: "URL ingest refused before the temp `page.md`
 write". Leaf 6 screens inside `index_chunks` and so protects everything

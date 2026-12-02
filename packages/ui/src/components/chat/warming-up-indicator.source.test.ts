@@ -21,7 +21,7 @@ describe("warming-up indicator", () => {
     for (const rel of ["gallery-thread/thread.aui.tsx", "skins/base/thread.tsx"]) {
       const thread = read(rel);
       expect(thread).toMatch(/connectionStatusText/);
-      // DIG-4459: no client-side default line for any connection state.
+      // REF-4459: no client-side default line for any connection state.
       expect(thread).not.toMatch(/Warming up…/);
       expect(thread).not.toMatch(/Connecting…|"Connecting"|\?\? "Connecting"/);
     }

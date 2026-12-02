@@ -2,11 +2,44 @@
 
 from __future__ import annotations
 
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as _package_version
 from pathlib import Path
 
 import typer
 
+from digisearch.core.models import MAX_TOP_K
+
 app = typer.Typer(help="digisearch – RAG, document search for Digi ecosystem")
+
+
+def _digisearch_version() -> str:
+    try:
+        return _package_version("digisearch")
+    except PackageNotFoundError:
+        from digisearch import __version__
+
+        return __version__
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        typer.echo(f"digisearch {_digisearch_version()}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main_options(
+    version: bool = typer.Option(
+        False,
+        "--version",
+        "-V",
+        callback=_version_callback,
+        is_eager=True,
+        help="Show package version and exit.",
+    ),
+) -> None:
+    return
 
 
 def _ingest_paths(paths: list[Path], index: str, chunker_name: str | None) -> int:
@@ -134,12 +167,12 @@ def query(
     index: str = typer.Option("default", "--index", "-i"),
     text: str = typer.Option(..., "--text", "-t"),
     mode: str = typer.Option("hybrid", "--mode", "-m"),
-    top_k: int = typer.Option(10, "--top-k", "-k"),
+    top_k: int = typer.Option(10, "--top-k", "-k", min=1, max=MAX_TOP_K),
 ) -> None:
     """Run a search query."""
     from digisearch.core.models import Query
     from digisearch.embedding.factory import normalize_query_mode
-    from digisearch.search._stub import query_index
+    from digisearch.search import query_index, response_indexes_are_empty
 
     try:
         mode = normalize_query_mode(mode)
@@ -148,6 +181,15 @@ def query(
         raise typer.Exit(code=2) from exc
     q = Query(text=text, top_k=top_k, mode=mode)
     response = query_index(q, index_name=index)
+    if not response.results:
+        if response_indexes_are_empty(response) is True:
+            typer.echo(
+                f"No results for {text!r} in index {index!r} (index is empty or unknown).",
+                err=True,
+            )
+        else:
+            typer.echo(f"No results for {text!r} in index {index!r}.", err=True)
+        return
     for i, r in enumerate(response.results, 1):
         typer.echo(f"[{i}] score={r.score:.2f} {r.chunk.content[:200]}...")
 

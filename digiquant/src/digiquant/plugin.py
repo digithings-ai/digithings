@@ -1,4 +1,4 @@
-"""digiquant plugin surface (repo-split 1.2, DIG-3691).
+"""digiquant plugin surface (repo-split 1.2, REF-3691).
 
 Contract between the public ``digiquant`` core (R0, staying open) and the
 private ``digiquant-strategies`` distribution (R1, proprietary strategies +

@@ -13,7 +13,7 @@
  * The base path prefix, normalised: no trailing slash, so `p("/api/x")` is
  * "/chat/api/x" and never "/chat//api/x". next.config.ts compares the two
  * base-path names after the same normalisation, so the server and the client
- * always agree on the value (DIG-5121).
+ * always agree on the value (REF-5121).
  */
 export const BASE_PATH = (process.env.NEXT_PUBLIC_DIGICHAT_BASE_PATH ?? "").trim().replace(/\/+$/, "");
 

@@ -52,10 +52,10 @@ The Polars-to-pandas boundary in `nautilus_runner.py` is a deliberate, documente
 
 - **Why exact.** A *minor* bump inside the old `>=1.190,<2` range moved the Python-visible return type of `PortfolioAnalyzer.realized_pnls()` between 1.228.0 and 1.230.0. Our honesty envelope reads that value, so a ranged pin meant "silently moves" rather than "compatible". This is a deliberate, recorded exception to the root `AGENTS.md` rule that runtime deps stay unbounded — the root rule's own escape hatch applies (a known incompatibility, with the reason commented next to the pin).
 - **One lock: the repo-root `uv.lock`.** It is the single authoritative lock for the whole uv workspace; `digiquant` is a `[tool.uv.workspace]` member. **No module ships its own `uv.lock`.** `digiquant/uv.lock` was deleted under ADR-0033 — it was inert (68 packages against the root lock's 297), referenced by nothing, and last touched at the April 2026 baseline; uv resolves the workspace root and never opened it. If you find a module-level `uv.lock`, it is dead weight that reads as a pin but pins nothing — delete it and say so in an ADR.
-- **Why the lock, not just the pin, is the shipping control (DIG-2303).** `digiquant/Dockerfile` copies the repo-root `uv.lock` plus the workspace root metadata and the four member trees it installs (`digibase`, `digikey`, `digifetch`, `digiquant`), then runs `uv export --frozen --package digiquant --extra nautilus --extra mcp --no-dev` and installs the rendered requirements with `uv pip install --system -r` (hash-verified). The export reads the lock without touching the network (`--offline` clean, byte-identical across runs), so rebuilds of an unchanged commit resolve the identical package set — the same set CI installs. The `==1.230.0` pin in `pyproject.toml` remains the engine-version control; the lock is now what makes the whole image reproducible. **Scope:** the service image only (`docker-compose.yml` → `digiquant/Dockerfile`). `Dockerfile.mcp` (Workers, `[research,mcp]`, no nautilus extra) and `Dockerfile.sandbox` (research image, own requirements file) are separate images with their own install paths; `infra/docker/Dockerfile.digiquant-runner` already installed `--frozen` from the root lock. Nothing in the repository publishes this image — `publish-service-images.yml` was removed in `f54af7052` — so there is no `:latest` or `:v0.1.0` tag being overwritten; the live consequence of that removal is that `infra/self-host/compose.ghcr.yml:34-36` pulls a tag nobody publishes.
+- **Why the lock, not just the pin, is the shipping control (REF-2303).** `digiquant/Dockerfile` copies the repo-root `uv.lock` plus the workspace root metadata and the four member trees it installs (`digibase`, `digikey`, `digifetch`, `digiquant`), then runs `uv export --frozen --package digiquant --extra nautilus --extra mcp --no-dev` and installs the rendered requirements with `uv pip install --system -r` (hash-verified). The export reads the lock without touching the network (`--offline` clean, byte-identical across runs), so rebuilds of an unchanged commit resolve the identical package set — the same set CI installs. The `==1.230.0` pin in `pyproject.toml` remains the engine-version control; the lock is now what makes the whole image reproducible. **Scope:** the service image only (`docker-compose.yml` → `digiquant/Dockerfile`). `Dockerfile.mcp` (Workers, `[research,mcp]`, no nautilus extra) and `Dockerfile.sandbox` (research image, own requirements file) are separate images with their own install paths; `infra/docker/Dockerfile.digiquant-runner` already installed `--frozen` from the root lock. Nothing in the repository publishes this image — `publish-service-images.yml` was removed in `f54af7052` — so there is no `:latest` or `:v0.1.0` tag being overwritten; the live consequence of that removal is that `infra/self-host/compose.ghcr.yml:34-36` pulls a tag nobody publishes.
 - **CI is frozen to the root lock.** 35 of the 40 `uv sync` invocations across 29 workflow files use `--frozen`. `test-digiquant.yml` syncs without the nautilus extra on purpose (Linux SIGABRT, #42); `test-nautilus.yml` is the mirror lane that does include it. Both run from the repo root. Editing a manifest without re-locking desyncs the lock and breaks every `--frozen` lane.
 - **Known gap.** A local venv that was not re-synced still runs whatever it installed. Local == CI only after `uv sync --frozen --package digiquant --extra nautilus`.
-- **Bumping is deliberate, with a checklist** — change the pin, `uv lock` at the repo root, read the diff (more than the `nautilus-trader` specifier line means stop), verify `uv lock --check` from the root and from inside `digiquant/`, update the version named here and in `AGENTS.md`, run the DIG-937 analyzer-shape matrix, and amend or supersede ADR-0033.
+- **Bumping is deliberate, with a checklist** — change the pin, `uv lock` at the repo root, read the diff (more than the `nautilus-trader` specifier line means stop), verify `uv lock --check` from the root and from inside `digiquant/`, update the version named here and in `AGENTS.md`, run the REF-937 analyzer-shape matrix, and amend or supersede ADR-0033.
 
 The 2.x series introduced an async-first API surface with breaking changes to `BacktestEngine.run()` and the Actor registration model; the exact pin is also what keeps us off it.
 
@@ -161,7 +161,16 @@ All three adapters (`IBAdapterStub`, `AlpacaAdapterStub`, `QuantConnectAdapterSt
 
 ## 3. API Surface
 
-REST endpoints, MCP hosting (scope `digiquant:backtest`, Worker-native `DigiQuantMcpAgent`), the CLI, and market-data reads are in [API surface](docs/architecture/api-surface.md). The public hostname stays in that file so it is not counted twice.
+REST endpoints, MCP hosting (scope `digiquant:backtest`, Worker-native `DigiQuantMcpAgent`), the CLI, and market-data reads.
+
+Two Python MCP tools serve daily equity technicals:
+
+| Tool | Source | Seal dependency |
+|---|---|---|
+| `digiquant_get_price_technicals` | sealed R2 generation + live overlap after the seal | required; flags `stale` |
+| `digiquant_get_live_daily_bars` | live `fetch_batch` (yfinance) only, a list of at most 25 tickers, `lookback_days` ≤ 500, `compute_indicators` columns (default `sma_*`, `rsi_*`, `macd*`) | none; never reads R2/Supabase, writes no store or disk cache (yfinance tz/cookie caches served from memory for the calling thread via `yfinance_memory_cache`; other callers keep the SQLite caches), 900 s in-process TTL |
+
+Live bars can be ~15 minutes delayed and can differ from the sealed history (vendor revisions); per-ticker failures come back as a per-ticker `error`.
 
 ## 4. Data Model
 
@@ -178,13 +187,13 @@ Defined in `models.py`. Returned by `run_backtest()`, the pipeline's backtest no
 | `end_time` | `str` | ISO 8601 UTC, derived from last bar `ts_init` |
 | `total_pnl` | `float` | `final_balance - 1_000_000.0` (hardcoded starting capital) |
 | `total_return_pct` | `float` | `total_pnl / 1_000_000.0 * 100` |
-| `sharpe_ratio` | `float | None` | Annualised from the account-report **balance path**, never from the analyzer (DIG-462) |
+| `sharpe_ratio` | `float | None` | Annualised from the account-report **balance path**, never from the analyzer (REF-462) |
 | `max_drawdown_pct` | `float | None` | Negative percent (e.g. `-15` is −15%), from the same balance path |
 | `num_trades` | `int` | Closed round trips: one per position that realized a PnL. A position still open at the end of the run does not count. It is *not* the `generate_order_fills_report()` row count — the fill report still reaches the tearsheet as `fills_report` |
 | `per_symbol_pnl` | `dict[str, float]` | Populated for multi-symbol runs; empty for single-symbol |
 | `missing` | `list[str]` | Names that could not be produced — the machine-readable form of the "missing metrics" clause in `message`. Empty when `status` is `ok` |
 | `honest_rate` | `HonestRateBlock \| None` | Win rate with its denominator and interval. `None` when no realized-PnL series was extracted — never a fabricated zero, and never reconstructed from `num_trades` (which carries the same closed round-trip count but no numerator) |
-| `honest_rate_by_symbol` | `dict[str, HonestRateBlock]` | Per-symbol `honest_rate` blocks for multi-symbol backtests. Declared on the model by DIG-845 (L3); populated by DIG-847 (#5298), so it is `{}` until that leaf lands |
+| `honest_rate_by_symbol` | `dict[str, HonestRateBlock]` | Per-symbol `honest_rate` blocks for multi-symbol backtests. Declared on the model by REF-845 (L3); populated by REF-847 (#5298), so it is `{}` until that leaf lands |
 | `status` | `str` | `ok` | `partial` | `error` |
 | `message` | `str` | Optional detail |
 
@@ -208,12 +217,12 @@ without confirming the key exists**: `get_performance_stats_pnls()` has no
 `Max Drawdown %` key, and the missing key used to fall through to a wrong
 fallback silently.
 
-### Result provenance (DIG-945, decision)
+### Result provenance (REF-945, decision)
 
 Every published `models.BacktestResult` (the Nautilus path above) carries its
 own build inside the artifact — a resolved engine stamp plus the lock it was
 resolved from — rather than asserting the build in CI. Decided 2026-10-14;
-DIG-427 (balance-path Sharpe/drawdown fix) is merged and verified, so the
+REF-427 (balance-path Sharpe/drawdown fix) is merged and verified, so the
 sequencing hold that delayed this stamp is lifted.
 
 Contract (`EngineProvenance`, owned next to the model in `models.py`):
@@ -224,7 +233,7 @@ Contract (`EngineProvenance`, owned next to the model in `models.py`):
 | `resolved_version` | `str \| None` | `importlib.metadata.version("nautilus-trader")` in the producing process; `None` when the extra is absent |
 | `pin` | `str` | specifier text from the `nautilus` extra in `digiquant/pyproject.toml` (currently `nautilus_trader==1.230.0`, ADR-0033) — read off the manifest, not retyped |
 | `lock` | `{file, sha256_12}` | `uv.lock` at the repo root (the one lock, ADR-0033) + first 12 hex of its bytes at generation time |
-| `arithmetic` | literal `"balance_path"` | the `_balance_path_metrics` source (DIG-462/DIG-427): Sharpe, drawdown and total return derive from one balance path |
+| `arithmetic` | literal `"balance_path"` | the `_balance_path_metrics` source (REF-462/REF-427): Sharpe, drawdown and total return derive from one balance path |
 | `returns_series_verified` | `bool` | the `_verified_returns_series` outcome for this run |
 
 Rules:
@@ -236,7 +245,7 @@ Rules:
 - `resolved_version=None` (e.g. the Workers MCP image, which ships no
   `nautilus` extra) is fail-closed: `status` is `partial`,
   `engine_provenance` joins `missing`, and the tearsheet renders the block as
-  "engine unresolved — not citable". Same shape as the DIG-427 missing-list
+  "engine unresolved — not citable". Same shape as the REF-427 missing-list
   guard: withhold, never fabricate.
 - One builder owns all rendering — `engine_provenance_note(provenance)` next
   to the model. `generate_tearsheets.py` appends its output to
@@ -247,7 +256,7 @@ Rules:
   the same name is a decision-sequence result (no Nautilus engine inside), so
   it carries no engine field — stamping a Nautilus version there would be
   false attribution.
-- DIG-428's envelope is the same object: `honest_rate` is the stats half,
+- REF-428's envelope is the same object: `honest_rate` is the stats half,
   `provenance` is the build half. One block, one owner, built once — never a
   one-off field in `generate_tearsheets.py` alongside a separate field on the
   model.
@@ -328,7 +337,7 @@ The `TypedDict` passed through the internal LangGraph pipeline:
 
 ## 5. Internal Architecture
 
-The LangGraph pipeline, the strategy registry, the SDCA engine, and the market-data clients are in [Internal architecture](docs/architecture/internal-architecture.md).
+The LangGraph pipeline, the strategy registry, the SDCA engine, and the market-data clients.
 
 ## 6. Security Analysis
 
@@ -402,7 +411,7 @@ Strategy registrations are ephemeral — they exist only in the process memory o
 
 The in-process backtest job table (`_backtest_jobs`) has a documented 5-minute TTL but no active cleanup task. Jobs accumulate until the process restarts.
 
-The digiquant strategy store (#1064; see [§ digiquant Data Layer](docs/architecture/data-layer.md#digiquant-data-layer--strategy-store--shared-data-1064)) now provides the durable substrate for per-strategy config, fitted calibration, trades, tearsheets, and live signals. Wiring `service_run_backtest` / the Slapper recompute job to persist canonical run records there (strategy git sha, params hash, data fingerprint) is the remaining step toward reproducible `run_id`s — tracked by #1067/#1068.
+The digiquant strategy store (#1064) now provides the durable substrate for per-strategy config, fitted calibration, trades, tearsheets, and live signals. Wiring `service_run_backtest` / the Slapper recompute job to persist canonical run records there (strategy git sha, params hash, data fingerprint) is the remaining step toward reproducible `run_id`s — tracked by #1067/#1068.
 
 ---
 
@@ -640,7 +649,7 @@ Each `BacktestResult` has a `run_id` but no persistent store. The audit JSONL is
 
 ### Gloomberb Market-Data Integration (#3927, implemented in #4069; coverage expanded in #4110)
 
-Scoping spec: `2026-09-12-digifetch-scoping-design.md`. The original 13 `digifetch_*` tools (12 over Gloomberb Cloud `api.gloom.sh`, including ungated news; 3 session-gated; one Yahoo-backed earnings calendar) landed in #4069. #4110 phase 1 added 7 more read tools on the same envelope/attribution semantics: `digifetch_econ_calendar`, `digifetch_econ_series`, `digifetch_yield_curve`, `digifetch_cds` (`days` 1–90 validated client-side), session-gated `digifetch_research_search`, `digifetch_congress_trades`, and `digifetch_transcripts` (**requires Gloomberb Pro** — the free-session `Pro plan required` body is a typed `pro_required`). `digifetch_congress_trades` was among them but is now **refused on every surface** (DIG-1057; 5 U.S.C. 13107(c)(1)(B) forbids obtaining or using a House/Senate disclosure report for a commercial purpose other than news-and-communications-media dissemination). It is a deny-list entry in `digiquant.tool_refusals`, not a deletion — its client, normalizer and models stay in-tree so the route can be restored if Counsel clears it. Its upstream is **live**, not dead: probed 2026-10-05, `GET https://api.gloom.sh/cloud/congress/house?limit=3` → HTTP 200, `source: "house-clerk"`, `filingCount: 407`, `filingsParsed: 20`. Earlier notes in this document claiming a Mistral OCR spend-cap HTTP 500 for this route were wrong and are corrected above. **#4110 phase 2** added the remaining 7: `digifetch_statements`, `digifetch_ticker_tweets`, `digifetch_tweet_search`, `digifetch_venues`, `digifetch_screener` (Pro-only; the 200 `PRO_REQUIRED` envelope and the 402 text body share the typed `pro_required` error), `digifetch_13f_funds`, and `digifetch_13f_holdings` (`cik` zero-padded to 10 digits; live-probed against the real API, with the 13F `holders` route still answering upstream 400 for every period format probed). **#4110 phase 3** closed the plugin-only panes that had a real endpoint with 6 more: `digifetch_shiller` (valuation), `digifetch_proxy_statements` and `digifetch_risk_reports` (executives / risk factors; anonymous `/public/*` open reads), `digifetch_filing_events`, `digifetch_short_interest` (session-gated), and `digifetch_equity_diagnostic` (POST AI review; pending-or-report). **#4110 phase 5** added the entitlement layer (`pro_required` vs `auth_required`, the per-tool `entitlement` declaration on MCP + manifest, and the preview marker) — see Entitlements above. **#4110 phase 4a** shipped the two residual endpoints: `digifetch_transcripts` gained its `transcript_id` detail mode (`GET /cloud/transcripts/{id}`) and the new session-gated `digifetch_saved_searches` covers `GET /cloud/search/saved` (probed 2026-09-16; the saved-searches route is session-gated, not Pro, and the transcript detail shape stays probe-pending until a Pro-account probe). **#4813** added the venue-direct `digifetch_prediction_markets` (Polymarket + Kalshi catalog). **#4837** (130-function coverage) took the family to 89 tools: calculators + compositions, portfolio-math compositions, the options-scenario composer, 15 probe-backed session-gated Cloud reads, 5 venue-direct ToS readers, and 13 inert session-gated workspace/broker tools (read-only posture, execute disabled) — see §5. It remains an **enrichment** read path for agents, digichat, and a future same-origin dashboard market-data page — plus external deep links with "Sourced from Gloomberb" attribution. It is explicitly **not** a pipeline data-source replacement (15-minute free-tier delay, rate limits, 5Y history caps).
+Scoping spec: `2026-09-12-digifetch-scoping-design.md`. The original 13 `digifetch_*` tools (12 over Gloomberb Cloud `api.gloom.sh`, including ungated news; 3 session-gated; one Yahoo-backed earnings calendar) landed in #4069. #4110 phase 1 added 7 more read tools on the same envelope/attribution semantics: `digifetch_econ_calendar`, `digifetch_econ_series`, `digifetch_yield_curve`, `digifetch_cds` (`days` 1–90 validated client-side), session-gated `digifetch_research_search`, `digifetch_congress_trades`, and `digifetch_transcripts` (**requires Gloomberb Pro** — the free-session `Pro plan required` body is a typed `pro_required`). `digifetch_congress_trades` was among them but is now **refused on every surface** (REF-1057; 5 U.S.C. 13107(c)(1)(B) forbids obtaining or using a House/Senate disclosure report for a commercial purpose other than news-and-communications-media dissemination). It is a deny-list entry in `digiquant.tool_refusals`, not a deletion — its client, normalizer and models stay in-tree so the route can be restored if Counsel clears it. Its upstream is **live**, not dead: probed 2026-10-05, `GET https://api.gloom.sh/cloud/congress/house?limit=3` → HTTP 200, `source: "house-clerk"`, `filingCount: 407`, `filingsParsed: 20`. Earlier notes in this document claiming a Mistral OCR spend-cap HTTP 500 for this route were wrong and are corrected above. **#4110 phase 2** added the remaining 7: `digifetch_statements`, `digifetch_ticker_tweets`, `digifetch_tweet_search`, `digifetch_venues`, `digifetch_screener` (Pro-only; the 200 `PRO_REQUIRED` envelope and the 402 text body share the typed `pro_required` error), `digifetch_13f_funds`, and `digifetch_13f_holdings` (`cik` zero-padded to 10 digits; live-probed against the real API, with the 13F `holders` route still answering upstream 400 for every period format probed). **#4110 phase 3** closed the plugin-only panes that had a real endpoint with 6 more: `digifetch_shiller` (valuation), `digifetch_proxy_statements` and `digifetch_risk_reports` (executives / risk factors; anonymous `/public/*` open reads), `digifetch_filing_events`, `digifetch_short_interest` (session-gated), and `digifetch_equity_diagnostic` (POST AI review; pending-or-report). **#4110 phase 5** added the entitlement layer (`pro_required` vs `auth_required`, the per-tool `entitlement` declaration on MCP + manifest, and the preview marker) — see Entitlements above. **#4110 phase 4a** shipped the two residual endpoints: `digifetch_transcripts` gained its `transcript_id` detail mode (`GET /cloud/transcripts/{id}`) and the new session-gated `digifetch_saved_searches` covers `GET /cloud/search/saved` (probed 2026-09-16; the saved-searches route is session-gated, not Pro, and the transcript detail shape stays probe-pending until a Pro-account probe). **#4813** added the venue-direct `digifetch_prediction_markets` (Polymarket + Kalshi catalog). **#4837** (130-function coverage) took the family to 89 tools: calculators + compositions, portfolio-math compositions, the options-scenario composer, 15 probe-backed session-gated Cloud reads, 5 venue-direct ToS readers, and 13 inert session-gated workspace/broker tools (read-only posture, execute disabled) — see §5. It remains an **enrichment** read path for agents, digichat, and a future same-origin dashboard market-data page — plus external deep links with "Sourced from Gloomberb" attribution. It is explicitly **not** a pipeline data-source replacement (15-minute free-tier delay, rate limits, 5Y history caps).
 
 Phase 1 (the `data/gloomberb/` data layer + unit tests, `digifetch`/`httpx` declared) and Phase 2 (MCP registration + orchestrator manifest + attribution) landed in #4069; #4110 phases 1–3 (macro/credit/search/transcript; statements/tweets/venues/screener/13F; valuation/executives/risk/filing-events/short-interest/equity-diagnostic) merged via #4112/#4119/#4126 (entitlement layer #4135), and the remaining surface (plugin-only panes, digiquant surface integration) stays open in that issue. #4097 wired the **`/v1/orchestrator_invoke` dispatch branch** for the family: a `digifetch_*` name declared in `DIGIFETCH_DISPATCH` routes through the same shared `build_digifetch_tool_dispatcher()` the pipeline agents use, so hub callers get the §7 attribution envelope under `data`. Gated names are accepted rather than filtered (the endpoint never 400s a declared tool): a gated call without `GLOOMBERB_SESSION_COOKIE` returns the typed `auth_required` envelope (`pro_required` once a free session is supplied for the Pro-only tools), reported as `ok: false` with the typed message at `error` and the full envelope preserved under `data`. The coinbase/BGeometrics/CoinMetrics fetch tools remain manifest-only (no dispatch branch). Remaining open items from #4069: the **human gate** (new external service dependency `api.gloom.sh` — the implementation PR may not self-merge per `agents.yml` `human_gates`), the `bunx gloomberb api list --json` diff, the `1wk`/`ALL` truncation (widened by #4100's explicit `startDate`/`endDate` window; `rangeKey=ALL` alone still returns the ~29-bar default), container-egress verification including `Origin`/User-Agent, and the ToS/volume review (spec §12 item 5).
 
@@ -717,19 +726,19 @@ All HTTP request bodies are typed with Pydantic v2 models using `ConfigDict(extr
 
 ## research + portfolio Sub-graphs (ADR-0009 + ADR-0015 + ADR-0020)
 
-Research and portfolio sub-graphs, evidence bundles, and the lineage ledger are in [Research and portfolio](docs/architecture/research-portfolio.md).
+Research and portfolio sub-graphs, evidence bundles, and the lineage ledger.
 
 ## digiquant Data Layer — Strategy Store + Shared Data (#1064)
 
-The strategy store and shared market-data tables are in [Data layer](docs/architecture/data-layer.md).
+The strategy store and shared market-data tables.
 
 ## digisearch Integration (#199)
 
-How digiquant calls digisearch is in [digisearch integration](docs/architecture/digisearch-integration.md).
+How digiquant calls digisearch.
 
 ## Run health telemetry — `run_diagnostics` (#1736)
 
-Per-attempt run diagnostics are in [Run health](docs/architecture/run-health.md).
+Per-attempt run diagnostics (`run_diagnostics`).
 
 ## Stage contracts (ADR-0030)
 
@@ -747,19 +756,19 @@ Plan: `docs/plans/adr-0030/README.md`. Decision: ADR-0030.
 
 ## execution contracts
 
-Broker adapters, the credential vault, and the execution router are in [Execution contracts](docs/architecture/execution-contracts.md).
+Broker adapters, the credential vault, and the execution router.
 
 ## Notifications (email v0)
 
-Email notification v0 is in [Notifications](docs/architecture/notifications.md).
+Email notification v0.
 
 ## Billing (T2)
 
-Billing v0 is in [Billing](docs/architecture/billing.md).
+Billing v0.
 
 ## Overlay runs
 
-Overlay runs are in [Overlay runs](docs/architecture/overlay-runs.md).
+Overlay runs.
 
 
 ### Explicit shared D1 persistence (#58)

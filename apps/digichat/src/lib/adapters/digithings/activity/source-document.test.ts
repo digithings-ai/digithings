@@ -98,7 +98,7 @@ describe("ragToolDisplayName", () => {
   });
 });
 
-describe("source document handle (DIG-4591)", () => {
+describe("source document handle (REF-4591)", () => {
   it("carries an opaque handle token for the document", () => {
     const doc = mapRawSourceToDocument({
       doc_id: "609e63ae-2671-47ad-bf5a-779ff7d8b757",

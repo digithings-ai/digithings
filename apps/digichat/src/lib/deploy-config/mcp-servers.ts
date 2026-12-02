@@ -178,14 +178,14 @@ export type McpServerForward = {
    */
   setup?: Record<string, string>;
   /**
-   * Operator tool allowlist for this server row (DIG-284). Remote tool names,
+   * Operator tool allowlist for this server row (REF-284). Remote tool names,
    * exact match, no globs. Absent means deny-by-default upstream: zero tools
    * are offered, which is the same as an empty list. Operator-only — the
    * session overlay can never set this.
    */
   allowedTools?: string[];
   /**
-   * Subset of `allowedTools` whose tools mutate remote state (DIG-284).
+   * Subset of `allowedTools` whose tools mutate remote state (REF-284).
    * Operator-only, same rules as `allowedTools`.
    */
   mutatingTools?: string[];
@@ -196,7 +196,7 @@ export type McpSessionOverlayItem = {
   url?: string;
   auth?: string;
   token?: string;
-  // Deliberately no `allowedTools` / `mutatingTools` (DIG-284), extending the
+  // Deliberately no `allowedTools` / `mutatingTools` (REF-284), extending the
   // `authHeader` invariant pinned by the #3841 test in mcp-servers.test.ts.
   // These are operator-only: a visitor attaching a session connector gets zero
   // tools, and a session overlay can never widen an operator row's allowlist.
@@ -224,9 +224,9 @@ export type McpUpstreamServer = {
    * digigraph; the model never sees or supplies them.
    */
   setup?: Record<string, string>;
-  /** Operator-only — session overlay can never set this (DIG-284). */
+  /** Operator-only — session overlay can never set this (REF-284). */
   allowedTools?: string[];
-  /** Operator-only — session overlay can never set this (DIG-284). */
+  /** Operator-only — session overlay can never set this (REF-284). */
   mutatingTools?: string[];
 };
 
@@ -241,7 +241,7 @@ const MAX_TOKEN = 4_096;
  * These live here, next to the header guard that has to honour them, and
  * `schema.ts` imports them so the zod bound and the projection bound can never
  * drift apart — if they could, "config parses but the whole upstream header is
- * silently dropped" is exactly the invisibility DIG-284 exists to remove.
+ * silently dropped" is exactly the invisibility REF-284 exists to remove.
  *
  * 64 characters matches digigraph's `prefixed_tool_name` truncation width, so a
  * name that fits here is one digigraph can prefix unambiguously; the longest name
@@ -277,7 +277,7 @@ export const MAX_MCP_TOOL_NAME_LENGTH = 64;
  * partial allowlist would quietly deny tools the operator asked for while still
  * looking configured, and "drop everything" is the fail-closed answer. Dropped
  * is not the same as empty-on-the-wire — callers omit the key, and once
- * DIG-284 leaf 284.1 lands digigraph treats an absent allowlist as zero tools.
+ * REF-284 leaf 284.1 lands digigraph treats an absent allowlist as zero tools.
  * Until then digigraph ignores these keys entirely (see ARCHITECTURE.md), so
  * this is the wire contract, not an enforced gate.
  */

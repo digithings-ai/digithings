@@ -4,7 +4,7 @@
 # comes from tarballs (digichat-ui and hero-banner live under ui)
 # (scripts/package_r5_image_inputs.py), not from a sibling-tree COPY. The only
 # app tree copied is apps/digichat.
-FROM node:22-alpine AS deps
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS deps
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 COPY package.json package-lock.json ./
@@ -12,6 +12,7 @@ COPY apps/digichat/package.json apps/digichat/
 COPY image-packages/digichat/manifests/ui/package.json packages/ui/package.json
 COPY image-packages/digichat/manifests/catalog/package.json packages/catalog/package.json
 COPY image-packages/digichat/manifests/perf-math/package.json packages/perf-math/package.json
+COPY image-packages/digichat/manifests/digifonts/package.json packages/digifonts/package.json
 COPY image-packages/digichat/manifests/dashboard/package.json /tmp/dashboard-package.json
 # R0's lockfile has no dashboard workspace, so installing the copied manifest
 # there would make npm ci refuse an out-of-sync tree. Keep it for the monorepo
@@ -21,7 +22,7 @@ RUN if grep -q '"apps/dashboard"' package-lock.json; then \
     fi \
  && npm ci --workspace apps/digichat --include-workspace-root
 
-FROM node:22-alpine AS builder
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
 WORKDIR /app
 ENV NEXT_TELEMETRY_DISABLED=1
 # /embed frame-ancestors are set at request time by src/proxy.ts from runtime
@@ -35,18 +36,35 @@ COPY image-packages/digichat/npm/ /tmp/digi-npm/
 # packages/ui, so no gallery COPY is needed anymore (#3717 closed).
 RUN tar -xzf /tmp/digi-npm/digithings-ai-ui-*.tgz -C packages/ui --strip-components=1 \
  && tar -xzf /tmp/digi-npm/digithings-ai-catalog-*.tgz -C packages/catalog --strip-components=1 \
- && tar -xzf /tmp/digi-npm/digithings-ai-perf-math-*.tgz -C packages/perf-math --strip-components=1
+ && tar -xzf /tmp/digi-npm/digithings-ai-perf-math-*.tgz -C packages/perf-math --strip-components=1 \
+ && tar -xzf /tmp/digi-npm/digithings-ai-digifonts-*.tgz -C packages/digifonts --strip-components=1
 COPY apps/digichat ./apps/digichat
 COPY tsconfig.base.json ./tsconfig.base.json
 # BYOK provider pins are imported from the repo-root config (#5020).
 COPY config/byok-providers.json ./config/byok-providers.json
+# Empty unless the official image build passes --build-arg DIGICHAT_EDITION=oss.
+# Both names are set before `npm run build` so the server and the client
+# bundle (which Next inlines from the public name) agree.
+ARG DIGICHAT_EDITION=""
+ENV DIGICHAT_EDITION=$DIGICHAT_EDITION
+ENV NEXT_PUBLIC_DIGICHAT_EDITION=$DIGICHAT_EDITION
 # Same bake as infra/docker/Dockerfile.digichat-cloudflare: health version matches package.json.
+# sharp is an optionalDependency of next, not a dependency of this app, so the
+# standalone trace carries it whatever apps/digichat/package.json says. Nothing
+# here loads the image optimiser (next.config.ts sets images.unoptimized and
+# tests/scripts/test_no_next_image.py keeps next/image out of compiled source),
+# and the prebuilt @img/sharp-libvips-* binaries bundle imagequant under
+# GPL-3.0-or-later (digithings#96, #244), so the module is deleted from the
+# standalone tree here — in the builder, before the runner COPY — because a
+# delete in the runner stage would still leave the binaries in a shipped layer.
 ARG DIGICHAT_VERSION
 RUN VERSION="${DIGICHAT_VERSION:-$(node -p "require('./apps/digichat/package.json').version")}" \
  && printf '%s' "$VERSION" > /tmp/digichat-version \
- && DIGICHAT_VERSION="$VERSION" npm run build --workspace apps/digichat
+ && DIGICHAT_VERSION="$VERSION" npm run build --workspace apps/digichat \
+ && rm -rf apps/digichat/.next/standalone/node_modules/sharp \
+           apps/digichat/.next/standalone/node_modules/@img/sharp-*
 
-FROM node:22-alpine AS runner
+FROM node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -65,6 +83,8 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/digichat/drizzle ./apps/digi
 # Operator deploy YAML examples (DIGICHAT_CONFIG_PATH=/app/config/examples/skins/<id>.yaml)
 COPY --from=builder --chown=nextjs:nodejs /app/apps/digichat/config /app/config
 COPY --from=builder /tmp/digichat-version /etc/digichat-version
+ARG DIGICHAT_EDITION=""
+ENV DIGICHAT_EDITION=$DIGICHAT_EDITION
 ARG DIGICHAT_VERSION
 ENV DIGICHAT_VERSION=$DIGICHAT_VERSION
 # OCI image annotations: make the image self-describing so an immutable digest

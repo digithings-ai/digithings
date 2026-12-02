@@ -151,7 +151,7 @@ deployment:
     expect(cfg.hosts?.["customer.example"]?.chrome.skin).toBe("base");
   });
 
-  it("hydrates a registry tenant with a token as auth: session, the house as anonymous (DIG-3585)", () => {
+  it("hydrates a registry tenant with a token as auth: session, the house as anonymous (REF-3585)", () => {
     const cfg = loadDigichatConfig({
       fileContents: null,
       env: {
@@ -724,7 +724,7 @@ describe("embed tenant round-trip", () => {
     expect(back.llmAccess).toBe("operator");
   });
 
-  it("carries the MCP tool allowlist into the deployment server row (DIG-284)", () => {
+  it("carries the MCP tool allowlist into the deployment server row (REF-284)", () => {
     const dep = embedTenantToDeployment({
       slug: "tenantb",
       token: "t",
@@ -950,7 +950,7 @@ describe("compat web_search default-on (#3871)", () => {
   });
 });
 
-describe("tenants merge: one source for the session lock and the model allowlist (DIG-4589)", () => {
+describe("tenants merge: one source for the session lock and the model allowlist (REF-4589)", () => {
   const tenantb_HOST = "tenantb.example.com";
 
   function tenantbYaml(gate: string[] = []): string {
@@ -1317,7 +1317,7 @@ describe("getDigichatConfig memo", () => {
   });
 });
 
-describe("YAML token tenants default to auth: session (DIG-3585)", () => {
+describe("YAML token tenants default to auth: session (REF-3585)", () => {
   function hostRow(lines: string[], host = "tenant.example"): string {
     return [
       "version: 1",
@@ -1511,7 +1511,7 @@ describe("config/digithings.yaml: the shipped house document (one-config S1)", (
     expect(actual).not.toBeNull();
     expect(expected).not.toBeNull();
 
-    // DIG-5715: the shipped document pins the house tool-call cap at 20; the
+    // REF-5715: the shipped document pins the house tool-call cap at 20; the
     // live KV snapshot still carries the operator's old 5. Everything else —
     // guardrails included — must stay identical, so a drift in the shipped
     // document reads as a failure here, not as a silent change.

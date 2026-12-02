@@ -15,7 +15,7 @@ run is not a passing check, so it is never reported as one, and
 Nothing here invents an endpoint. Checks that could not be sourced from the
 repository arrive with ``url=None`` and skip with a reason.
 
-The transport is part of the verdict (DIG-4991). A probe answers on the URL it
+The transport is part of the verdict (REF-4991). A probe answers on the URL it
 was given: a redirect is a failure and is never followed, because following one
 would report a verdict about an address the catalogue never named. The opener
 carries an empty proxy map, so a proxy in the environment cannot reroute the
@@ -68,7 +68,7 @@ class Result:
     def __post_init__(self) -> None:
         # A Result is a report, not a probe: its ``url`` is only ever printed
         # or serialised. Keep the redacted form on the object so no caller has
-        # to remember to redact it (DIG-4991).
+        # to remember to redact it (REF-4991).
         object.__setattr__(self, "url", redact_userinfo(self.url))
 
     def to_dict(self) -> dict[str, Any]:
@@ -133,7 +133,7 @@ class RedirectRefused(Exception):
     ``_assert_loopback_url`` checks where the URL points; it cannot check
     where a server sends the request next. A followed redirect would report a
     verdict about an address the catalogue never named, so a 3xx is a failure
-    (DIG-4991).
+    (REF-4991).
     """
 
 
@@ -150,7 +150,7 @@ def _build_opener() -> urllib.request.OpenerDirector:
     ``ProxyHandler({})`` empties the proxy map. The default handler reads
     ``http_proxy``/``all_proxy`` when it is built, and a developer's proxy
     must not reroute a loopback probe: the gate would then report a verdict
-    about whatever the proxy answered (DIG-4991).
+    about whatever the proxy answered (REF-4991).
     """
     return urllib.request.build_opener(urllib.request.ProxyHandler({}), _RefuseRedirects())
 
@@ -180,7 +180,7 @@ def _request(
     except urllib.error.HTTPError as exc:
         # Only the statuses that actually redirect are refused as redirects;
         # a 304 Not Modified is a normal response, not a redirect, and must
-        # reach the status check below (DIG-4991).
+        # reach the status check below (REF-4991).
         if exc.code in (301, 302, 303, 307, 308):
             exc.close()
             raise RedirectRefused(
@@ -197,7 +197,7 @@ def _redact_exception(exc: BaseException, url: str) -> str:
     quotes the netloc it refused, and that netloc is where the userinfo sits,
     so the exception can carry the credential the URL was carrying -- on a
     ``requires`` row, which is exempt from the loopback rule, this is reachable
-    from configuration (DIG-4991). The raw userinfo is replaced wherever the
+    from configuration (REF-4991). The raw userinfo is replaced wherever the
     message repeats it.
     """
     text = f"{type(exc).__name__}: {exc}"
@@ -345,7 +345,7 @@ def run_check(
         # account for. It is a failure and not a skip, because a skip reads as
         # "not verified" while this is "the configuration is wrong" -- and a
         # skip would let the gate report a check it never ran as a pass
-        # (DIG-4911).
+        # (REF-4911).
         return Result(check.name, FAILED, str(exc), None, 0)
     except Exception as exc:
         # A row that cannot be resolved at all is a broken row, and a broken

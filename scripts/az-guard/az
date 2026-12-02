@@ -4,7 +4,7 @@
 Why this file exists
 --------------------
 The Azure access register (path in `REGISTER_RELPATH` below, owned by Security on
-DIG-1674) lists zero authorised subscriptions. The register itself is private and is not
+REF-1674) lists zero authorised subscriptions. The register itself is private and is not
 shipped in the published tree. Until now the rule was enforced
 by nothing but agent memory, and that memory failed once already, on a SEV1. This shim is
 the enforcement point: it sits on PATH ahead of the real `az`, and it refuses.

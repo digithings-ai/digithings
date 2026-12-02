@@ -1,9 +1,9 @@
 /**
- * D9 recorded-frame capture: the digiquant TUI (DIG-2698).
+ * D9 recorded-frame capture: the digiquant TUI (REF-2698).
  *
  * The shipped exporter. ADR D7: each TUI exports recorded frames with OpenTUI
  * `captureCharFrame()` — the same capture the app-key tests read — and the
- * dashboard renders them as text in Geist Mono. No live socket, no CSP change.
+ * dashboard renders them as text in OpenMono. No live socket, no CSP change.
  *
  * The harness is the test renderer because it is the only renderer in the repo
  * that paints to a fixed-size grid without a terminal device. The recorded

@@ -2,10 +2,9 @@
 
 `knowledge/data-policy.md` is Counsel's client-facing data and data protection
 policy. It is not source code and must not be published under this repository's
-MIT licence — Counsel version-controls it as a Paperclip issue document on DIG-1502
-instead.
+MIT licence — Counsel version-controls it as an issue-tracker document instead.
 
-Until DIG-1522 the directory was merely *untracked*, not ignored, and that is a
+Until REF-1522 the directory was merely *untracked*, not ignored, and that is a
 different thing. `dt-snapshot`'s capture step stages the whole working tree with
 `git read-tree HEAD` into a temporary index followed by `git add -A`, and
 `git add -A` stages every path that is not ignored. Five
@@ -25,7 +24,7 @@ the text is edited. Git never descends into an excluded directory, so a
 `.gitignore` inside `knowledge/` could not shadow the rule even if one existed;
 what the last test guards is the rule being *moved* out of the repo root.
 
-DIG-1522.
+REF-1522.
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ TRACKED = (
     "AGENTS.md",
     "docs/agents/CODE_REVIEW_POLICY.md",
     "digiquant/supabase/migrations/engine/118_knowledge_notes_vault_namespace.sql",
-    "scripts/seed_knowledge_vault.py",
+    "tests/scripts/test_gitignore_knowledge_policy.py",
     # The `/projects/*` allowlist exception must survive an edit next to it.
     "projects/README.md",
 )
@@ -138,8 +137,8 @@ def test_no_tracked_source_is_shadowed() -> None:
 def test_the_rule_is_anchored_to_the_repo_root() -> None:
     """The leading slash is load-bearing, so assert it rather than trust it.
 
-    An unanchored rule would also swallow `docs/knowledge/`, the vault directory
-    `scripts/seed_knowledge_vault.py` writes to — the same failure ADR-0006
+    An unanchored rule would also swallow `docs/knowledge/`, a real vault
+    directory name — the same failure ADR-0006
     records for an unanchored `projects/` rule.
     """
     hits = _check_ignore(NOT_IGNORED_BY_NAME)

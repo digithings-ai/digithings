@@ -33,6 +33,13 @@ describe("agent surface menu rows", () => {
     expect(agentSurfaceMcpRows(WEBSITE)).toEqual([]);
   });
 
+  it("renders a built-in without a description as a single plain row with no placeholder", () => {
+    const rows = agentSurfaceToolRows(WEBSITE);
+    expect(rows.map(({ label, plain, detail, expanded }) => ({ label, plain, detail, expanded }))).toEqual([
+      { label: "azure_ai_search", plain: true, detail: undefined, expanded: undefined },
+    ]);
+  });
+
   it("lists an Everything trial's tools, then each MCP server with its tool tree", () => {
     expect(shape(agentSurfaceToolRows(EVERYTHING))).toEqual([
       { label: "web_search", value: "datatap.stream" },
@@ -64,6 +71,20 @@ describe("agent surface menu rows", () => {
 });
 
 describe("parseAgentSurface", () => {
+  it("projects only the display fields of discovered MCP functions", () => {
+    const surface = parseAgentSurface({
+      tools: [],
+      mcp: [{
+        label: "datatap", tools: [],
+        functions: [{ name: "List.Items", description: "List items", inputSchema: { type: "object" } }],
+      }],
+    });
+    expect(surface?.mcp).toEqual([{
+      label: "datatap", tools: [],
+      functions: [{ name: "List.Items", description: "List items" }],
+    }]);
+  });
+
   it("keeps the rendered fields of a route body", () => {
     expect(parseAgentSurface(EVERYTHING)).toEqual(EVERYTHING);
   });

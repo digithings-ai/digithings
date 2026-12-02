@@ -27,7 +27,7 @@ BannerDensity = Literal["retract", "full"]
 
 REWRITE_TIMEOUT_PRESETS: tuple[float, ...] = (15.0, 30.0, 60.0)
 _TIMEOUT_OFF = frozenset({"", "off", "disabled", "none", "null", "0", "0.0"})
-# Read from config/digivoice-rewrite-models.json (#5029) via digivoice.catalog, so
+# Read from the packaged data/digivoice-rewrite-models.json (#5029) via digivoice.catalog, so
 # this id is not a string literal here.
 LOCAL_REWRITE_MODEL_FILE = default_rewrite_model().filename
 

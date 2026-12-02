@@ -16,7 +16,7 @@ describe("DotMatrix accessible name", () => {
     expect(html).toContain('aria-label="newChat"');
   });
 
-  // DIG-4669: the label used to live twice — once as the aria-label and once
+  // REF-4669: the label used to live twice — once as the aria-label and once
   // in an sr-only span inside the img role. The role makes its children
   // presentational, so the second copy was never announced and only gave the
   // next maintainer a second place to change the name.

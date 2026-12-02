@@ -1,0 +1,135 @@
+/* ==========================================================================
+   @digithings-ai/ui — tearsheet-document TOKENS (DigiWeb print direction)
+
+   The ONE file that owns every visual value of the tearsheet-document
+   grammar (.td-*): colors, fonts, the spacing scale, the type scale and the
+   A4 page geometry. Component CSS (tearsheet-document.css) and component
+   code NEVER hardcode a visual value — they consume these custom
+   properties, so a future token direction swaps this file whole and the
+   document re-skins without touching a single component.
+
+   DIRECTION — DigiWeb print variant, Chris-approved 2026-11-23
+   (digiweb/oc-refresh-20261123/direction.md §2c boundary + §2d print
+   variant; source sheet: digiquant/mock-update-20261123/tokens-print.css,
+   whose reference render is tearsheet-pure.png/.pdf on real paper data):
+   pure white ground, surfaces step DOWN from white, hairlines pinned solid,
+   all-mono Geist Mono pt scale at weight 400, A4 182×273mm pages on a
+   12/14mm pad, no motion tokens, NO accent — ink only. `--accent` pins to
+   ink so legacy references stay safe.
+
+   up / down / warn are DATA colours: a signed return, a drawdown, a loss,
+   a caution state. Page chrome — headers, rules, table frames, footers, and
+   categorical text (BUY/SELL sides, long/short pills) — prints in ink.
+   #B55E2A is NOT a token here and never was.
+
+   NAME MISMATCHES vs tokens-print.css, resolved HERE only (component code
+   and the family sheets keep consuming their own names):
+   - tokens-print.css declares --font-stack-mono; the family sheets consume
+     --font-mono → aliased. Print is all-mono (§2d: sans is banished), so
+     --font-sans maps onto the same mono stack.
+   - tokens-print.css carries a --type-* pt scale (--type-title/kpi/body/
+     table/meta + --tracking-meta); this grammar consumes --td-fs-* → each
+     --td-fs-* aliases its --type-* source. The family sheet shares ONE size
+     across table cells and body copy (--td-fs-body), so that alias lands on
+     --type-table (6.9pt): 8.5pt body would overflow the 5-page A4 family.
+   - tokens-print.css --section-step / --page-width / --page-height /
+     --page-pad-y / --page-pad-x / --grid-gap are carried under their own
+     names; the --td-* geometry aliases point at them. The page pad is applied
+     as `@page { margin: 12mm 14mm }` (tearsheet-document.css) rather than
+     padding on the page element — identical content box, and it is the route
+     headless Chrome --print-to-pdf actually honours.
+   - .td-section consumes --td-s4 as its step; the mock's 6mm --section-step
+     is carried as --td-s5 for parity but the packed 5-page family keeps its
+     verified 2.6mm step (page-fit requirement beats the 1-page mock's
+     generous rhythm; see the render evidence in the lane folder).
+   - §2c has one rule that is not a token: a fill's BUY/SELL side is
+     categorical, not a signed value, yet the component marks that cell
+     with the money classes. The override at the foot of this file keeps it
+     ink — the only place this seam needs a selector, and it is scoped to
+     the trade log alone.
+
+   The semantic aliases (--bg, --ink, --hair, --font-mono …) exist because
+   the adopted finance-tearsheet primitives (KpiStrip, TradeLogTable, the
+   pure-SVG charts) consume the same names; scoping them on .td-doc lets a
+   document pin its own print palette without fighting the app's tokens.
+   ========================================================================== */
+
+.td-doc {
+  /* ---- grounds (tokens-print.css) ---- */
+  --bg: #ffffff;            /* pure white — the print twin of the pure-light ground */
+  --surface: #f5f5f7;       /* tile: one step down from the ground */
+  --surface-2: #ededf0;     /* nested tile */
+
+  /* ---- hairlines — rgba(0,0,0,.10)/.18 over white, pinned solid ---- */
+  --hair: #e6e6e6;
+  --hair-2: #d2d2d2;
+
+  /* ---- ink ladder ---- */
+  --ink: #14181b;
+  --ink-soft: #5c636a;
+  --ink-mute: #666c73;
+
+  /* ---- data colours (§2c: signed values and state only, never chrome) ---- */
+  --accent: #14181b;        /* NO accent: ink stands in for any legacy --accent use */
+  --up: #0c7c51;            /* signed gain — money only */
+  --down: #b2452e;          /* signed loss — money only */
+  --warn: #8f6220;          /* caution — state only */
+
+  /* ---- categorical series strokes (greyscale ladder for chart legends) ---- */
+  --td-series-1: #14181b;
+  --td-series-2: #4a4f54;
+  --td-series-3: #7c828a;
+  --td-series-4: #b4b9bf;
+
+  /* ---- type: all-mono, weight 400; size carries hierarchy ---- */
+  --font-stack-mono: "OpenMono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-mono: var(--font-stack-mono);
+  --font-sans: var(--font-stack-mono);   /* no sans on paper (§2d) */
+  --font-display: var(--font-mono);
+
+  --type-title: 17pt;      /* page/strategy title, weight 400 */
+  --type-kpi: 12pt;        /* KPI values, tabular-nums */
+  --type-body: 8.5pt;      /* body copy */
+  --type-table: 6.9pt;     /* trade log / matrix rows, tabular-nums */
+  --type-meta: 6.2pt;      /* micro-caps labels, uppercase */
+  --tracking-meta: .10em;
+
+  /* ---- type scale consumed by this grammar ---- */
+  --td-fs-micro: var(--type-meta);   /* running header / footer */
+  --td-fs-label: var(--type-meta);   /* section + panel labels */
+  --td-fs-body: var(--type-table);   /* table cells — family shares one size with body copy */
+  --td-fs-value: var(--type-kpi);    /* KPI values */
+  --td-fs-title: var(--type-title);  /* page titles */
+  --td-lh-tight: 1.05;
+  --td-track-wide: var(--tracking-meta);
+
+  /* ---- spacing scale (mm: print-native; family composition, verified fit) ---- */
+  --td-s1: 0.8mm;
+  --td-s2: 1.4mm;
+  --td-s3: 2.2mm;
+  --td-s4: 2.6mm;           /* .td-section step — see the mismatch note above */
+  --td-s5: var(--section-step, 6mm);
+
+  /* ---- geometry — A4, the verified 17-Nov page furniture ---- */
+  --page-width: 182mm;      /* 210 - 2*14 */
+  --page-height: 273mm;     /* 297 - 2*12 */
+  --page-pad-y: 12mm;
+  --page-pad-x: 14mm;
+  --section-step: 6mm;
+  --grid-gap: 1px;          /* hairline grids: gap-px over the line colour */
+
+  --td-page-w: var(--page-width);
+  --td-page-h: var(--page-height);
+
+  /* motion — none on paper; no tokens on purpose (§2d) */
+}
+
+/* §2c, the one non-token rule: a fill's BUY/SELL side is categorical
+   (component marks it with the money classes), so the trade log only prints
+   its sides in ink. Signed values — returns, drawdowns, deltas — keep the
+   data colours. Unlayered on purpose: it must beat the layered .is-pos/.is-neg
+   rules in finance-tearsheet.css. */
+.td-doc table[aria-label="Trade log"] .is-pos,
+.td-doc table[aria-label="Trade log"] .is-neg {
+  color: var(--ink);
+}

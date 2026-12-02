@@ -381,7 +381,7 @@ def test_rolling_equity_accepts_polars_series() -> None:
 
 
 # Criterion 13 — the chart path and the model path count the same series the same way
-# (DIG-428, L6 of DIG-474). The anti-drift locks below compare the chart entry points
+# (REF-428, L6 of REF-474). The anti-drift locks below compare the chart entry points
 # against digiquant.stats.normalize_series directly; they must never be weakened.
 
 #: One value of each junk kind the honest denominator must drop: null, NaN, ±inf — plus a
@@ -487,7 +487,7 @@ def test_to_pandas_series_is_never_routed_through_to_pandas() -> None:
     assert count_winning_trades(series) == 2
 
 
-# --- DIG-937: the same locks, on input the engine actually emits ----------------
+# --- REF-937: the same locks, on input the engine actually emits ----------------
 #
 # The locks above compare the chart path against normalize_series on fabricated
 # series. Both functions being blind to a shape cannot fail a lock between them,

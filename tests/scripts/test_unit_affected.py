@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -101,6 +102,99 @@ def test_root_makefile_maps_to_tests_scripts():
     assert unmapped == []
 
 
+def test_root_gitignore_maps_to_tests_scripts():
+    """test_gitignore_knowledge_policy.py asserts .gitignore, so it is not docs-only."""
+    mode, paths, unmapped = ua.classify([".gitignore"])
+    assert mode == "affected"
+    assert paths == ["tests/scripts"]
+    assert unmapped == []
+
+
+def test_root_ruff_config_needs_lint_not_unit():
+    """ruff.toml is read by the lint job, which runs on every PR, and by no pytest suite.
+
+    Unmapped it fails `scope` closed, so a ruff-config-only change could not open a
+    pull request at all (#281).
+    """
+    mode, paths, unmapped = ua.classify(["ruff.toml"])
+    assert mode == "docs"
+    assert paths == []
+    assert unmapped == []
+
+
+def test_root_packaging_config_runs_the_root_suite():
+    """A dependency or source-table change breaks imports first (#411).
+
+    The root suite is what the full workflow's `unit` job runs, so the light lane
+    runs the same thing rather than skipping unit entirely.
+    """
+    mode, paths, unmapped = ua.classify(["pyproject.toml"])
+    assert mode == "affected"
+    assert paths == ["tests"]
+    assert unmapped == []
+
+
+def test_root_lock_maps_to_the_suites_that_parse_it():
+    """A lock-only change must run every reader of the root lock.
+
+    `tests/baseline` guards that it is the only lock, and two `tests/scripts`
+    tests parse its packages and pins, so the baseline suite alone would let a
+    broken pin through. `ci/licence-gate/test_product_gate.py` hashes `uv.lock`
+    against the inventory's `candidate_sha`/`lock_sha256`, so a lock-only change
+    must run that suite as well: without it 50fd176aaa changed the lock without
+    rebinding, and the gate exits 2 on every branch — a non-verdict that masks
+    any real package finding.
+    """
+    mode, paths, unmapped = ua.classify(["uv.lock"])
+    assert mode == "affected"
+    assert paths == ["tests/baseline", "tests/scripts", "ci/licence-gate"]
+    assert unmapped == []
+
+
+def test_a_lock_only_change_reaches_the_licence_gate_unittest_branch():
+    """The workflow runs `ci/licence-gate` as unittest only when the map asks for it.
+
+    The dispatch is a `case` on `${marked} ${plain}`, so the selector has to
+    arrive in one of those lists — `marked` here, since the suite carries no
+    pytest markers. This pins the two halves together: the map entry, and the
+    workflow branch that turns it into `unittest discover -s ci/licence-gate`.
+    """
+    _, paths, _ = ua.classify(["uv.lock"])
+    marked, plain = ua.split_marked(paths)
+    assert "ci/licence-gate" in marked
+    assert "ci/licence-gate" not in plain
+
+    text = (ROOT / ".forgejo" / "workflows" / "public-ci-light.yml").read_text()
+    assert '*" ci/licence-gate "*' in text
+
+
+def test_pytest_configuration_runs_the_root_suite():
+    """pytest.ini and the root conftest change collection for the whole root tree."""
+    for path in ("pytest.ini", "conftest.py"):
+        mode, paths, unmapped = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests"], path
+        assert unmapped == [], path
+
+
+def test_agent_manifest_and_sources_run_the_agents_suite():
+    """tests/agents/test_agents_init_profiles.py reads the real agents.yml (#411)."""
+    for path in ("agents.yml", "agents/sources/organisation.md"):
+        mode, paths, unmapped = ua.classify([path])
+        assert mode == "affected", path
+        assert paths == ["tests/agents"], path
+        assert unmapped == [], path
+
+
+def test_generated_agent_surfaces_and_codeowners_need_no_unit():
+    """`make agents-init` output and the ownership file are read by no pytest suite."""
+    for path in (".claude/skills/review/SKILL.md", ".cursor/rules/digithings.mdc", "CODEOWNERS"):
+        mode, paths, unmapped = ua.classify([path])
+        assert mode == "docs", path
+        assert paths == [], path
+        assert unmapped == [], path
+
+
 def test_digidev_tests_carry_no_unit_markers_and_are_split_out():
     """digidev/tests has no @pytest.mark.unit, so `-m unit` selects nothing (exit 5).
 
@@ -160,6 +254,20 @@ def test_digivoice_config_runs_its_consumer_suite_with_code():
     assert paths == ["tests/dvo", "digidev/tests"]
 
 
+def test_openspec_specs_are_docs_for_unit():
+    """Spec prose has no Python suite; #332: it failed closed and skipped the whole light job."""
+    mode, paths, unmapped = ua.classify(
+        ["openspec/specs/digikey/api/spec.md", "openspec/changes/add-route/specs/x/spec.md"]
+    )
+    assert mode == "docs"
+    assert paths == []
+    assert unmapped == []
+
+    # The trailing slash is the map's contract: a lookalike prefix stays fail-closed.
+    mode, paths, unmapped = ua.classify(["openspecish/notes.md"])
+    assert (mode, paths, unmapped) == ("unmapped", [], ["openspecish/notes.md"])
+
+
 def test_other_unmapped_paths_stay_fail_closed():
     mode, paths, unmapped = ua.classify(["mystery/widget.ts"])
     assert mode == "unmapped"
@@ -172,6 +280,34 @@ def test_digillm_maps_to_its_real_suite():
     mode, paths, unmapped = ua.classify(["digillm/src/digillm/llm.py"])
     assert mode == "affected"
     assert paths == ["digillm/tests"]
+    assert unmapped == []
+
+
+def test_self_host_compose_runs_the_ghcr_publish_guard():
+    """#520: infra/self-host/ was unmapped, so `scope` failed closed on the PR.
+
+    `tests/config/test_compose_ghcr_publish.py` is unit-marked and reads
+    `infra/self-host/compose.ghcr.yml`, so tests/config is the lane; the mapping
+    is only honest while that guard exists, hence the file assertion.
+    """
+    guard = ROOT / "tests" / "config" / "test_compose_ghcr_publish.py"
+    assert guard.is_file()
+
+    mode, paths, unmapped = ua.classify(["infra/self-host/compose.ghcr.yml"])
+    assert mode == "affected"
+    assert paths == ["tests/config"]
+    assert unmapped == []
+
+    # The real #520 diff: workflow (docs), compose (tests/config), guard (tests).
+    mode, paths, unmapped = ua.classify(
+        [
+            ".github/workflows/publish-ghcr-images.yml",
+            "infra/self-host/compose.ghcr.yml",
+            "tests/config/test_compose_ghcr_publish.py",
+        ]
+    )
+    assert mode == "affected"
+    assert paths == ["tests/config", "tests"]
     assert unmapped == []
 
 
@@ -188,3 +324,76 @@ def test_clients_maps_to_no_unit_selectors():
     assert mode == "affected"
     assert paths == ["tests/db"]
     assert unmapped == []
+
+
+# --- merge pushes skip `lint` (2026-11-24) ---------------------------------
+#
+# The `scope` job marks a push of a merge commit so the `lint` job can skip it:
+# the pull request already linted that tree. The discriminator has to be the
+# commit's parent count, because the message is not a fact — a squash or rebase
+# merge of a branch whose tip says "Merge pull request …" has one parent and
+# must still be linted.
+
+MERGE_PUSH_PROBE = "git rev-parse --verify -q HEAD^2 >/dev/null"
+
+
+def _git(cwd: Path, *args: str) -> str:
+    return subprocess.run(
+        ["git", *args], cwd=cwd, check=True, capture_output=True, text=True
+    ).stdout
+
+
+def _has_second_parent(cwd: Path) -> bool:
+    return subprocess.run(
+        ["sh", "-c", MERGE_PUSH_PROBE], cwd=cwd, capture_output=True
+    ).returncode == 0
+
+
+def test_the_light_workflow_skips_lint_on_a_merge_push():
+    text = (ROOT / ".forgejo" / "workflows" / "public-ci-light.yml").read_text()
+    # The probe the scope job runs, and the output it sets, are the ones tested below.
+    assert MERGE_PUSH_PROBE in text
+    assert "merge_push: ${{ steps.scope.outputs.merge_push }}" in text
+    lint = text.split("\n  lint:", 1)[1].split("\n  unit-affected:", 1)[0]
+    assert "needs.scope.outputs.merge_push != 'true'" in lint
+    # The protected context is the aggregate, so `gate` must still name `lint`:
+    # a job left out of `gate` is a job whose failure cannot block a merge.
+    gate = text.split("\n  gate:", 1)[1]
+    assert "lint:${{ needs.lint.result }}" in gate
+    assert "success|skipped)" in gate
+
+
+def test_a_merge_commit_has_two_parents(tmp_path):
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "ci@example.test")
+    _git(repo, "config", "user.name", "ci")
+    (repo / "a.txt").write_text("1\n")
+    _git(repo, "add", "a.txt")
+    _git(repo, "commit", "-qm", "base")
+    _git(repo, "checkout", "-q", "-b", "side")
+    (repo / "b.txt").write_text("2\n")
+    _git(repo, "add", "b.txt")
+    _git(repo, "commit", "-qm", "side")
+    _git(repo, "checkout", "-q", "main")
+    _git(repo, "merge", "-q", "--no-ff", "-m", "Merge branch 'side'", "side")
+
+    assert _has_second_parent(repo)
+
+
+def test_a_single_parent_commit_is_not_a_merge_even_with_a_merge_message(tmp_path):
+    """A squash merge has one parent, and its message can still open 'Merge pull request'."""
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    _git(repo, "init", "-q", "-b", "main")
+    _git(repo, "config", "user.email", "ci@example.test")
+    _git(repo, "config", "user.name", "ci")
+    (repo / "a.txt").write_text("1\n")
+    _git(repo, "add", "a.txt")
+    _git(repo, "commit", "-qm", "base")
+    (repo / "b.txt").write_text("2\n")
+    _git(repo, "add", "b.txt")
+    _git(repo, "commit", "-qm", "Merge pull request 'x: local change' (#1) from change/x into develop")
+
+    assert not _has_second_parent(repo)

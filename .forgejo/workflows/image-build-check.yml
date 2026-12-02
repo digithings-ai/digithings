@@ -1,0 +1,235 @@
+# Image build check — build-only, no push (Forgejo develop + PRs).
+#
+# Rationale, runner facts and the amd64 gap: docs/agents/PUBLIC_CI_SPLIT.md,
+# "Image build check". Contract: docs/agents/CI_CONVENTIONS.md.
+#
+# Why this file exists: before it, nothing in either workflow parsed a
+# Dockerfile, so a missing COPY source or a renamed package reached a release
+# tag before anyone noticed. This check builds the affected images to prove the
+# Dockerfile and its build context still assemble.
+#
+# Why kaniko and not `docker build`: the runner launches each job in a container
+# with `docker_host: "-"` (no docker socket) and `privileged: false` (no
+# CAP_SYS_ADMIN), so `docker build` has no daemon to talk to, there is no
+# buildx plugin, and buildah/podman abort on `unshare(CLONE_NEWUSER): Operation
+# not permitted`. The kaniko executor needs only `chroot` (CAP_SYS_CHROOT is in
+# the default set), so it runs in the same unprivileged job container.
+#
+# arm64 only: the runner is an aarch64 Lima VM with no qemu binfmt, so a
+# linux/amd64 build cannot run here at all. amd64 is covered by the GHCR publish
+# workflow on GitHub (.github/workflows/publish-ghcr-images.yml, buildx + QEMU).
+#
+# Nothing here pushes, logs in, or reads a secret: `--no-push` and an empty
+# docker config. This is deliberately NOT part of the protected `Public CI /
+# gate` aggregate in public-ci-light.yml, which this file does not touch.
+name: Image build check
+
+on:
+  pull_request:
+    paths:
+      - digivault/Dockerfile
+      - digivault/Dockerfile.mcp
+      - digikey/Dockerfile
+      - digibot/Dockerfile
+      - digitrace/Dockerfile
+      - digiquant/Dockerfile
+      - digiquant/Dockerfile.mcp
+      - digigraph/Dockerfile
+      - digisearch/Dockerfile
+      # Shared build inputs: every service image uv-pip-installs packages out of
+      # this workspace, so a workspace layout or lockfile change invalidates all
+      # of them.
+      - pyproject.toml
+      - uv.lock
+      - "**/pyproject.toml"
+      - .forgejo/workflows/image-build-check.yml
+      - scripts/ci/image_build_check.py
+  push:
+    branches: [develop]
+    paths:
+      # Same list as the pull_request filter above, written out rather than
+      # aliased: this repository only runs Forgejo, and a parser that dropped a
+      # YAML alias would leave the develop trigger unfiltered, which is the one
+      # failure mode that would queue nine builds on every push.
+      # tests/config/test_image_build_check.py fails if the two lists differ.
+      - digivault/Dockerfile
+      - digivault/Dockerfile.mcp
+      - digikey/Dockerfile
+      - digibot/Dockerfile
+      - digitrace/Dockerfile
+      - digiquant/Dockerfile
+      - digiquant/Dockerfile.mcp
+      - digigraph/Dockerfile
+      - digisearch/Dockerfile
+      - pyproject.toml
+      - uv.lock
+      - "**/pyproject.toml"
+      - .forgejo/workflows/image-build-check.yml
+      - scripts/ci/image_build_check.py
+  workflow_dispatch:
+    inputs:
+      include_heavy:
+        description: "Also build the opt-in heavy images (digisearch, digiquant service)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: image-build-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Cheap and first: a Dockerfile whose COPY sources are missing cannot build,
+  # and this finds it in seconds instead of after two image pulls.
+  dockerfile-static:
+    name: dockerfile-static
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Parse every contract Dockerfile
+        run: python3 scripts/ci/image_build_check.py static
+
+  # Which of the matrix images this change set affects. The workflow-level
+  # `paths:` filter decides whether the workflow runs; this decides which legs
+  # do work, so a one-Dockerfile PR builds one image and not nine.
+  affected:
+    name: affected
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      images: ${{ steps.matrix.outputs.images }}
+      count: ${{ steps.matrix.outputs.count }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: matrix
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+          BEFORE: ${{ github.event.before }}
+          INCLUDE_HEAVY: ${{ inputs.include_heavy }}
+        run: |
+          set -euo pipefail
+          heavy=""
+          if [ "${INCLUDE_HEAVY}" = "true" ]; then heavy="--include-heavy"; fi
+
+          base=""
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            # A failed base fetch is not fatal: it only costs precision below.
+            git fetch --no-tags --quiet origin "${BASE_REF}" || true
+            base="origin/${BASE_REF}"
+          elif [ "${EVENT_NAME}" != "workflow_dispatch" ]; then
+            base="${BEFORE}"
+          fi
+
+          merge_base=""
+          if [ -n "${base}" ]; then
+            merge_base="$(git merge-base "${base}" HEAD 2>/dev/null || true)"
+          fi
+
+          # No usable base (a new branch's all-zero `before`, a force-push, no
+          # history at all) means build everything. The failure mode to avoid is
+          # the other one: guessing a narrow base under-selects and lets a broken
+          # Dockerfile through with a green check, so this errors wide.
+          if [ -z "${merge_base}" ]; then
+            echo "no usable base (base='${base}'); building every image" >&2
+            python3 scripts/ci/image_build_check.py matrix --all ${heavy} --github-output
+            exit 0
+          fi
+
+          git diff --name-only --no-renames "${merge_base}" HEAD > /tmp/changed.txt
+          echo "changed files: $(wc -l < /tmp/changed.txt)"
+          python3 scripts/ci/image_build_check.py matrix --changed /tmp/changed.txt ${heavy} --github-output
+
+  build:
+    name: build ${{ matrix.image }}
+    needs: affected
+    if: needs.affected.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Static so every leg is introspectable in the UI and a leg that is not
+      # affected skips in seconds; which legs build is decided by `affected`.
+      matrix:
+        include:
+          - image: digivault-mcp
+            dockerfile: digivault/Dockerfile.mcp
+          - image: digivault
+            dockerfile: digivault/Dockerfile
+          - image: digikey
+            dockerfile: digikey/Dockerfile
+          - image: digibot
+            dockerfile: digibot/Dockerfile
+          - image: digitrace
+            dockerfile: digitrace/Dockerfile
+          - image: digiquant-mcp
+            dockerfile: digiquant/Dockerfile.mcp
+          - image: digigraph
+            dockerfile: digigraph/Dockerfile
+          - image: digisearch
+            dockerfile: digisearch/Dockerfile
+          - image: digiquant
+            dockerfile: digiquant/Dockerfile
+    steps:
+      - name: Affected by this change?
+        id: affected
+        env:
+          AFFECTED: ${{ needs.affected.outputs.images }}
+        run: |
+          case ",${AFFECTED}," in
+            *",${{ matrix.image }},"*) echo "selected=true" >> "${GITHUB_OUTPUT}" ;;
+            *) echo "selected=false" >> "${GITHUB_OUTPUT}" ;;
+          esac
+      - uses: actions/checkout@v4
+        if: steps.affected.outputs.selected == 'true'
+      # The job container has apt and network but no docker daemon and no
+      # buildx, so the executor binary is fetched straight out of its image with
+      # skopeo (pure userspace, no unshare) and unpacked from the layer.
+      - name: Fetch the kaniko executor
+        if: steps.affected.outputs.selected == 'true'
+        env:
+          # kaniko v1.23.2 manifest list, pinned by digest: skopeo rejects a
+          # `tag@digest` source ("both a tag and digest"), and a bare tag would
+          # let the builder change under a green build.
+          KANIKO_IMAGE: gcr.io/kaniko-project/executor@sha256:9e69fd4330ec887829c780f5126dd80edc663df6def362cd22e79bcdf00ac53f
+        run: |
+          set -euo pipefail
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update -qq
+          apt-get install -y -qq skopeo
+          skopeo copy --override-arch=arm64 --override-os=linux --quiet \
+            "docker://${KANIKO_IMAGE}" dir:/tmp/kaniko-image
+          mkdir -p /tmp/kaniko-extract
+          for blob in /tmp/kaniko-image/*; do
+            tar -xf "${blob}" -C /tmp/kaniko-extract 2>/dev/null || true
+          done
+          install -m 0755 /tmp/kaniko-extract/kaniko/executor /usr/local/bin/executor
+          executor version
+      - name: Build ${{ matrix.image }} (arm64, no push)
+        if: steps.affected.outputs.selected == 'true'
+        env:
+          IMAGE: ${{ matrix.image }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          set -euo pipefail
+          # Empty auth config: every base image is public, and an empty config is
+          # what makes "no registry credentials in CI" true by construction.
+          mkdir -p /tmp/kaniko-docker-config
+          echo '{"auths":{}}' > /tmp/kaniko-docker-config/config.json
+          export DOCKER_CONFIG=/tmp/kaniko-docker-config
+          executor \
+            --context="dir://${GITHUB_WORKSPACE:-$PWD}" \
+            --dockerfile="${DOCKERFILE}" \
+            --destination="image-build-check/${IMAGE}:ci" \
+            --no-push \
+            --force \
+            --digest-file=/tmp/digest.txt
+          echo "built ${IMAGE} from ${DOCKERFILE}: $(cat /tmp/digest.txt)"
+      - name: Not affected
+        if: steps.affected.outputs.selected != 'true'
+        run: echo "${{ matrix.image }} (${{ matrix.dockerfile }}) did not change; skipped."

@@ -37,7 +37,7 @@ from digisearch.client import (
     declare_art9_surface,
     require_art9_clear,
 )
-from digisearch.core.models import Query
+from digisearch.core.models import MAX_TOP_K, Query
 from digisearch.indexes.backends.backend_errors import CorpusNotSeededError
 from digisearch.indexes.backends.vectorize import MAX_TOP_K as _VECTORIZE_MAX_TOP_K
 from digisearch.logging import configure_logging
@@ -180,11 +180,11 @@ install_cors(app, service="digisearch")
 # Art. 9 admission floor, added BEFORE DigiAuthMiddleware on purpose: Starlette runs the
 # most recently added middleware outermost, so digikey auth rejects an unscoped caller
 # before the admission screen reads its body. Registered last it would read and screen
-# request bodies for callers the auth layer was going to turn away anyway (DIG-1083).
+# request bodies for callers the auth layer was going to turn away anyway (REF-1083).
 install_art9_admission(app, app_name="digisearch", service="digisearch")
 app.add_middleware(DigiAuthMiddleware, service="digisearch", path_scopes=_digisearch_path_scopes)
 
-# Art. 9 transcript screening (DIG-1176). One route, mounted on the existing app.
+# Art. 9 transcript screening (REF-1176). One route, mounted on the existing app.
 # The route is authenticated by default: _digisearch_path_scopes falls through to
 # digisearch:query for an unknown path, so no digikey change is needed and no
 # public-path exemption is added. The digisearch middleware mount is leaf 10's.
@@ -206,7 +206,7 @@ _RATE_LIMITS: dict[str, tuple[int, int]] = {
     # § Interfaces websets statics (creation is a DoS surface); the
     # parameterized webset routes follow the same two-tier mechanism (D17).
     "/v1/websets": (10, 60),
-    # Art. 9 transcript screening (DIG-1176). The caller is digichat screening
+    # Art. 9 transcript screening (REF-1176). The caller is digichat screening
     # each conversation turn before it is stored, so the budget is per-transcript.
     "/internal/art9/screen": (120, 60),
 }
@@ -418,7 +418,7 @@ class QueryRequest(BaseModel):
 
     text: str = Field(..., min_length=1, description="Search query text")
     index_name: str = Field(default="default", description="Index/collection name")
-    top_k: int = Field(default=10, ge=1, le=100)
+    top_k: int = Field(default=10, ge=1, le=MAX_TOP_K)
     mode: str = Field(
         default="hybrid",
         description=(
@@ -551,7 +551,7 @@ class ResearchTurnRequest(BaseModel):
 
     user_message: str = Field(..., min_length=1, description="User question or search intent")
     index_name: str = Field(default="default", description="Index/collection name")
-    top_k: int = Field(default=10, ge=1, le=100)
+    top_k: int = Field(default=10, ge=1, le=MAX_TOP_K)
     mode: str = Field(
         default="hybrid",
         description=(
@@ -817,7 +817,7 @@ def run_query(req: QueryRequest) -> QueryResponse:
 @app.post("/query", response_model=QueryResponse)
 def api_query(req: QueryRequest, request: Request) -> QueryResponse:
     """Search documents. Use format=table to get response.formatted as markdown table."""
-    # A tenant-scoped index answers only its own verified tenant (DIG-3585).
+    # A tenant-scoped index answers only its own verified tenant (REF-3585).
     enforce_request_indexes(request, req.index_name)
     try:
         return run_query(req)
@@ -1237,7 +1237,7 @@ def api_orchestrator_invoke(
     """Execute one digisearch orchestrator tool by name (hub dispatch).
 
     Every corpus tool checks its resolved index against the caller's verified
-    tenant before it runs (DIG-3585): this is the path digigraph uses for a
+    tenant before it runs (REF-3585): this is the path digigraph uses for a
     tenant chat, so the tenant's own JWT is what opens its indexes.
     """
     tool = (req.tool or "").strip()
@@ -1765,7 +1765,7 @@ class IngestUrlRequest(BaseModel):
 def api_ingest(req: IngestRequest, request: Request) -> IngestResponse:
     """Ingest a document via :func:`digisearch.pipeline.ingest.ingest_source`."""
     # A tenant-scoped index takes writes only from its own verified tenant,
-    # exactly as /query serves reads (DIG-3585): a house or other-tenant
+    # exactly as /query serves reads (REF-3585): a house or other-tenant
     # caller cannot write into a tenant's corpus. Checked before any fetch.
     enforce_request_indexes(request, req.index_name)
     try:
@@ -2101,9 +2101,10 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
     The target watch is resolved by matching the NESTED event envelope's
     ``data.monitorId`` against stored ``Watch.exa_monitor_id`` values — the
     minimal derivation that needs no new store API; tenanta-scoped watches
-    never match (§5). Signature verification happens before any translation or
-    persistence, and the resolved watch must be ``backend="exa"`` (a mismatch
-    is a misconfiguration: 409 ``watch_backend_mismatch``, nothing persisted).
+    never match (§5). Signature verification happens before the lookup result
+    is returned (DS-04) and before any translation or persistence, and the
+    resolved watch must be ``backend="exa"`` (a mismatch is a misconfiguration:
+    409 ``watch_backend_mismatch``, nothing persisted).
 
     Non-terminal deliveries are acked 200 ``{"acknowledged": true}`` without
     persisting. That set is defined by exclusion in the adapter: ``running``,
@@ -2128,7 +2129,7 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
         return _monitor_error(
             request, 422, "exa_payload_invalid", "EXA webhook payload must be a JSON object."
         )
-    # Art. 9 (spec DIG-912 §5.4, acceptance test 7). Two floors miss this route on
+    # Art. 9 (spec REF-912 §5.4, acceptance test 7). Two floors miss this route on
     # purpose-and-consequence: `_digisearch_path_scopes` returns None for it, so the
     # digikey layer treats it as public, and it sits outside every declared ingest
     # prefix, so `check_route("digisearch", ...)` allows it and leaf 3's admission
@@ -2157,13 +2158,32 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
         return _monitor_error(request, 422, exc.code, str(exc))
 
     store = get_monitor_store()
+    candidates = [
+        candidate
+        for candidate in store.list_watches()
+        if candidate.workspace_id != tenanta_WORKSPACE_ID
+    ]
+    presented = request.headers.get("exa-signature") or ""
+    # DS-04: authenticate before resolving the named watch. Checking the
+    # signature against the eligible watches' secrets first means an
+    # unauthenticated delivery gets 401 whether or not the monitor id exists,
+    # so the route cannot be used to enumerate linked watches.
+    secrets: dict[str, str] = {}
+    for candidate in candidates:
+        try:
+            secret = store.get_delivery_secret(candidate.watch_id)
+        except MonitorStoreError:
+            continue
+        if secret:
+            secrets[candidate.watch_id] = secret
+    if not any(
+        verify_exa_signature(header=presented, body=raw_body, secret=secret)
+        for secret in secrets.values()
+    ):
+        return _monitor_error(request, 401, "exa_bad_signature", "Invalid EXA webhook signature.")
+
     watch = next(
-        (
-            candidate
-            for candidate in store.list_watches()
-            if candidate.exa_monitor_id == exa_monitor_id
-            and candidate.workspace_id != tenanta_WORKSPACE_ID
-        ),
+        (candidate for candidate in candidates if candidate.exa_monitor_id == exa_monitor_id),
         None,
     )
     if watch is None:
@@ -2173,12 +2193,12 @@ async def api_exa_webhook(request: Request) -> dict[str, Any] | JSONResponse:
             "watch_not_found",
             f"No watch is linked to EXA monitor {exa_monitor_id!r}.",
         )
-    try:
-        secret = store.get_delivery_secret(watch.watch_id)
-    except MonitorStoreError as exc:
-        return _store_error(request, exc)
-    presented = request.headers.get("exa-signature") or ""
-    if not secret or not verify_exa_signature(header=presented, body=raw_body, secret=secret):
+    # The delivery must be signed with the target watch's own secret: a valid
+    # signature for a different watch must not authorise cross-watch replay.
+    target_secret = secrets.get(watch.watch_id, "")
+    if not target_secret or not verify_exa_signature(
+        header=presented, body=raw_body, secret=target_secret
+    ):
         return _monitor_error(request, 401, "exa_bad_signature", "Invalid EXA webhook signature.")
     if watch.backend != "exa":
         return _monitor_error(

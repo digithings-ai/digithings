@@ -29,7 +29,9 @@ Recipes: [`BRANCHING.md`](../../BRANCHING.md#cutting-a-release).
 ## Deployments
 
 Neither site is built or deployed from this repository. Each is owned by the split repo that
-produces its static export, and `.github/workflows/` here holds `public-ci.yml` only. The full
+produces its static export, and CI here is the two-workflow split in
+[PUBLIC_CI_SPLIT.md](PUBLIC_CI_SPLIT.md): `.github/workflows/public-ci.yml` full on GitHub,
+`.forgejo/workflows/public-ci-light.yml` light on Forgejo. The full
 repository split is in [`docs/REPO_MAP.md`](../REPO_MAP.md).
 
 - **digithings.ai** — built by R4 `digithings-ai/digithings-web` (`scripts/build-digithings.sh`

@@ -10,9 +10,9 @@ sources:
     resource: repo://digivoice/src/digivoice/paths.py
   - id: openwiki-source-digivoice-cli
     resource: repo://digivoice/src/digivoice/cli.py
-generated: { by: "DIG-3433", at: "2026-10-14T05:10:00.000Z" }
+generated: { by: "REF-3433", at: "2026-10-14T05:10:00.000Z" }
 verified:
-  - by: DIG-3433
+  - by: REF-3433
     at: 2026-10-14T05:10:00.000Z
 ---
 

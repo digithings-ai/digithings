@@ -1,5 +1,5 @@
 /**
- * Writes a recorded digiquant TUI frame (D9, DIG-2698).
+ * Writes a recorded digiquant TUI frame (D9, REF-2698).
  *
  * Usage:
  *   bun src/export-frame.ts                       # records /brief
@@ -36,7 +36,7 @@ const USAGE = `Usage:
   bun src/export-frame.ts --help
 
 Records the main desk pane of the digiquant TUI as JSON, beside the client
-(D9, DIG-2698). The capture reads the desk through the fixture API, so the frame
+(D9, REF-2698). The capture reads the desk through the fixture API, so the frame
 is reproducible and carries no live book.
 `;
 

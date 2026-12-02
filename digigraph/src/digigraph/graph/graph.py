@@ -112,7 +112,7 @@ def _bounded_conn_string(conn_string: str) -> str:
 
 
 def _apply_sqlite_retention(saver: object) -> object | None:
-    """Prune and VACUUM a freshly opened file checkpointer (DIG-2896).
+    """Prune and VACUUM a freshly opened file checkpointer (REF-2896).
 
     Runs while the process is starting, so it must never be able to take the process
     down: every failure is logged and swallowed, and the file is left as it is. Losing

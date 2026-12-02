@@ -89,7 +89,7 @@ function readEmbedUrlAuth(): { token?: string; host?: string } {
  * The flag is the embed's own counter and nothing else: it is what the tenant
  * page's tenanta:unlocked message sets, and the server grants no relief for
  * it — a client-asserted unlock header was deleted from the chat route
- * (DIG-4525), so the gate's relief comes only from the server's own verdicts.
+ * (REF-4525), so the gate's relief comes only from the server's own verdicts.
  */
 export function isEmbedTrialUnlockedAtSend(
   resolvedHost: string,
@@ -249,7 +249,7 @@ type UseEmbedDigiChatOptions = {
    */
   getPlanProof?: () => string | null | undefined;
   /**
-   * Send-time accessor for the host-scoped trial proof (DIG-4523). The proof is
+   * Send-time accessor for the host-scoped trial proof (REF-4523). The proof is
    * signed by the server and forwarded in X-Embed-Trial-Proof; the chat route
    * re-verifies it. Read at send time (same freeze reason as getPlanProof) so
    * a proof that arrives after mount still reaches the header.
@@ -425,7 +425,7 @@ export function useEmbedDigiChat({
           // not an entitlement. The gate's relief now comes only from the
           // server's own verdicts — the tenant's quota service, a server-signed
           // trial proof, an allowlisted monitor — never from the caller
-          // (DIG-4525).
+          // (REF-4525).
           const chatToken = chatAccessTokenAtSend(resolvedHost);
           if (chatToken) {
             headers["X-Embed-Chat-Token"] = chatToken;
@@ -438,7 +438,7 @@ export function useEmbedDigiChat({
           if (proof) {
             headers["X-Embed-Plan-Proof"] = proof;
           }
-          // Host-scoped trial proof (DIG-4523): forwarded on every request
+          // Host-scoped trial proof (REF-4523): forwarded on every request
           // when one is held, and re-verified by the chat route — the client
           // never decides whether a proof is valid. Read at send time so a
           // proof that arrives after mount still reaches the header.

@@ -1,6 +1,6 @@
-"""Art. 9 screening on the remote embedding path (DIG-1085, Leaf 11).
+"""Art. 9 screening on the remote embedding path (REF-1085, Leaf 11).
 
-DIG-1141 (Leaf C) owns the *record* on this path: that a remote embedding call
+REF-1141 (Leaf C) owns the *record* on this path: that a remote embedding call
 emits exactly one record, that the record never carries the texts, that the
 deployed image excludes the extra entirely. That is all still true and is pinned
 in ``test_egress_embedding_record.py``. This file owns the other half, which did
@@ -35,7 +35,7 @@ from digillm import egress_record as egress_record_mod
 # Measured against digibase's patterns at develop, not from memory:
 # "nhs number 485 777 3456" -> refuse ("health",) art9:health:nhs_number.
 # ("my nhs number is 485 777 3456" is ALLOWED -- intervening words defeat the
-# pattern. That recall gap belongs to the DIG-1071 leaf, whose file this leaf may
+# pattern. That recall gap belongs to the REF-1071 leaf, whose file this leaf may
 # not edit; it is not this leaf's to compensate for by loosening an assertion.)
 # CI runs this lane as ``pytest tests/ds/ -m unit`` / ``pytest digillm/tests
 # -m unit``. Without a module-level marker pytest DESELECTS every test in

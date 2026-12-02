@@ -18,6 +18,12 @@ workflows (`project-route-issues.yml`, `project-status.yml`, `agent-claude*.yml`
 `agent-ci-failure-triage.yml`) were deleted on 2026-10-01 in #4919, so their rows
 are gone from the tables below.
 
+**Not every table below describes automation in this repository.** Only two
+workflows are tracked here (`.github/workflows/public-ci.yml` and
+`.forgejo/workflows/public-ci-light.yml`); the Workflow health section says so
+in full, and the tables that follow it are read as the description of the
+housekeeping these pages are about, not as a list of files in this checkout.
+
 ## Task-board hygiene
 
 | Coverage | Workflow | Cadence | What it does |
@@ -26,7 +32,7 @@ are gone from the tables below.
 | Stale issues (>90d no activity) | `pipeline-maintenance.yml` — `stale-issues` job | weekly Mon 08:00 UTC | Adds `stale` label + a reminder comment. Not auto-closed. Blocked issues use a 7d threshold |
 | Stale PRs (>14d no activity) | `pipeline-maintenance.yml` — `stale-prs` job | weekly Mon 08:00 UTC | Posts an escalation comment on task/cursor/claude/module branches |
 | Label coverage drift | `pipeline-maintenance.yml` — `label-coverage` job | weekly Mon 08:00 UTC | One tracker issue listing every open issue missing `priority:*` or `component:*` |
-| Project-field coverage | the `coverage` job in `ci-pr-hygiene.yml` | daily 06:00 UTC + on PR (CF clock held off since 2026-10-14, DIG-4364) | Runs `scripts/check_project_fields_coverage.py`: every agent-task issue in the TSV with a real phase and a valid model |
+| Project-field coverage | the `coverage` job in `ci-pr-hygiene.yml` | daily 06:00 UTC + on PR (CF clock held off since 2026-10-14, REF-4364) | Runs `scripts/check_project_fields_coverage.py`: every agent-task issue in the TSV with a real phase and a valid model |
 | Agent backlog snapshot | `agent-backlog-snapshot.yml` | weekly Mon 06:13 UTC (digithings-cron) | Regenerates `docs/agent-backlog/generated-snapshot.md` |
 
 ## Documentation hygiene
@@ -43,21 +49,35 @@ are gone from the tables below.
 
 | Coverage | Workflow | Cadence | What it does |
 |---|---|---|---|
-| Python dependency CVEs | `pipeline-maintenance.yml` — `dependency-audit` job + `security-pip-audit.yml` | weekly + on PR (audit workflow disabled 2026-10-14, DIG-4364) | Runs `pip-audit`, files one batched tracker issue (`security:finding`, dispatched at the cursor tier) |
-| npm dependency CVEs | `security-npm-audit.yml` (dispatched weekly by the cron Worker) + `ci.yml` — `npm-audit` lane | weekly Mon 06:37 UTC + on PR (audit workflow disabled 2026-10-14, DIG-4364) | Runs `npm audit` on the root `apps/*` + `packages/*` workspace closure, blocks HIGH/CRITICAL, surfaces lower severities (accepted advisories in `npm-audit-ignore.txt`) |
+| Python dependency CVEs | `pipeline-maintenance.yml` — `dependency-audit` job + `security-pip-audit.yml` | weekly + on PR (audit workflow disabled 2026-10-14, REF-4364) | Runs `pip-audit`, files one batched tracker issue (`security:finding`, dispatched at the cursor tier) |
+| npm dependency CVEs | `security-npm-audit.yml` (dispatched weekly by the cron Worker) + `ci.yml` — `npm-audit` lane | weekly Mon 06:37 UTC + on PR (audit workflow disabled 2026-10-14, REF-4364) | Runs `npm audit` on the root `apps/*` + `packages/*` workspace closure, blocks HIGH/CRITICAL, surfaces lower severities (accepted advisories in `npm-audit-ignore.txt`) |
 | Secret leaks | `security-gitleaks.yml` | on push / PR | Scans for hard-coded secrets, fails CI if any found |
-| Protected-path edits | `scripts/claude-hooks/protected-path-guard.sh` | PreToolUse hook | Blocks `.github/workflows/`, `SECURITY.md`, `docs/scoring/`, `config/litellm.yaml`, `projects/` edits outside properly-named branches — in both the current checkout and the primary tree when the session is rooted in a linked worktree |
-| Live-trading path edits | `scripts/hooks/pre-push.sh` | pre-push | Requires `Human-Approved-By:` trailer on commits touching live-trading paths |
+| Protected-path edits | none in this repo | — | `.github/workflows/`, `SECURITY.md`, `docs/scoring/`, `config/litellm.yaml` and `projects/` were guarded by a `scripts/claude-hooks/protected-path-guard.sh` that is not in the tree. Review is the guard; `projects/` is additionally denied by the harness's projects-path guard |
+| Live-trading path edits | none in this repo | — | Where the tracked `scripts/hooks/pre-push` is installed (opt-in, `python3 scripts/install_hooks.py install`), it refuses any push that changes a live-trading path without a `Human-Approved-By:` trailer, and the human gate in [quality.md](quality.md#human-gate) still applies |
 
 ## Workflow health
 
-| Coverage | Workflow | Cadence | What it does |
-|---|---|---|---|
-| Scheduled-workflow credential expiry | `token-canary.yml` (dispatched daily by the cron Worker) | daily 06:41 UTC | Runs `scripts/check_workflow_tokens.py`: validates `DIGITHINGS_PROJECT_TOKEN` (`GET /user`) and `GH_DISPATCH_TOKEN` (read-only Actions-permissions probe) without spend; files one `priority:high` tracker on failure. `CLAUDE_CODE_OAUTH_TOKEN` / `CURSOR_API_KEY` are presence-checked only — neither has a quota-free introspection endpoint (#3522) |
-| Environment gate drift | `secret-staleness-check.yml` (dispatched monthly by the cron Worker) | monthly, 1st 06:17 UTC | Runs `scripts/secret_staleness_check.py --gates-only`. It does exactly one thing: re-read the live environment protection rules against `.github/environments.json` and fail if `cron` has been given a reviewer or a wait timer, which would queue 32 scheduled pipelines instead of running them (#2541). Secret ageing is **not** automated (Paperclip DIG-477, option D): the Actions secrets endpoints need a token with the `repo` scope and a workflow's `GITHUB_TOKEN` never has one, so the run no longer attempts that read at all rather than reporting three levels NOT CHECKED and opening no tracker. Age them by hand from an operator's shell on the Mac via `make secrets-staleness`, where `gh auth` already carries `repo` and `admin:org`. That hand run touches the tracker only if it read something: a run that reads nothing exits 2 and leaves an open tracker alone, because the note it would close it with blames CI, which is no longer the caller. Last measured by hand, 2026-10-04: 16 of 33 names past 90 days, held in `docs/ops/SECRETS_INVENTORY.md` |
-| Scheduled-workflow failure digest | `pipeline-maintenance.yml` — `workflow-health` job | weekly Mon 08:00 UTC | Aggregates failed scheduled runs from the past 7 days, one tracker issue (dedup by title) |
-| digiquant pipeline trackers | `pipeline-digiquant-{prices,onchain,tearsheets}.yml` — tracker update on failure | per-run | Maintains one persistent tracker issue per pipeline (dedup by body marker, paginated) instead of a new issue each failure |
-| Stale branches | `pipeline-maintenance.yml` — `stale-branches` job | weekly | Identifies branches merged into develop >14d ago, files a cleanup issue |
+This repository runs two workflows, and the rest of this page's cron-dispatched
+automation is not here:
+
+| Workflow | Trigger | What it does |
+|---|---|---|
+| `.github/workflows/public-ci.yml` | `push` to `main`, `pull_request` into `main`, `workflow_dispatch` | The heavy suite: lint, secrets scan (full history on a push, PR range on a pull request), full unit tests, `no-chroma`, TUI and licence checks, and the aggregate `gate` |
+| `.forgejo/workflows/public-ci-light.yml` | `pull_request`, `push` to `develop` on the local forge, `workflow_dispatch` | The develop gate: scope, lint, path-mapped `unit-affected` (fail-closed), and the protected `gate` name |
+
+The split and the job-by-job map live in [PUBLIC_CI_SPLIT.md](PUBLIC_CI_SPLIT.md)
+and in each workflow's header.
+
+**Not in this repository:** the cron-dispatched housekeeping this section used to
+index — `token-canary.yml` (credential expiry), `secret-staleness-check.yml`
+(environment gate drift), `pipeline-maintenance.yml` (failure digest, stale
+branches) and `pipeline-digiquant-*.yml` (pipeline trackers). Their scripts
+(`scripts/check_workflow_tokens.py`, `scripts/secret_staleness_check.py`) and
+their inputs (`.github/environments.json`, `docs/ops/SECRETS_INVENTORY.md`) are
+absent too, and there is no `make secrets-staleness` target. Two of those checks
+read data a public workflow cannot reach at all: the Actions secrets endpoints
+need a `repo` token, and an organization's environment rules need `admin:org` —
+a workflow's `GITHUB_TOKEN` never carries either.
 
 ## Continuous improvement
 
@@ -71,28 +91,28 @@ are gone from the tables below.
 
 | Coverage | Workflow | Cadence | What it does |
 |---|---|---|---|
-| Agent PR finalizer | `agent-pr-finalizer.yml` | daily 07:11 UTC (digithings-cron; held off since 2026-10-14, DIG-4364) + manual | Backstop for agent PRs; triage, fix dispatch, automerge when eligible |
+| Agent PR finalizer | `agent-pr-finalizer.yml` | daily 07:11 UTC (digithings-cron; held off since 2026-10-14, REF-4364) + manual | Backstop for agent PRs; triage, fix dispatch, automerge when eligible |
 | PR quality gate | **removed** | — | A `/simplify` + `/review` checkbox gate on `task/*` merges existed as `pr-quality-gate.yml` from #131 (`abc7e541`) until #378 (`5abc4f41`) replaced it with the finish-task skill. Nothing enforces it in CI today. Listed rather than deleted so the gap is visible instead of assumed-covered. |
 | PR issue linkage | removed 2026-08 per `docs/adr/0024-drop-pr-linkage-enforcement.md` (was `check-linkage` in `ci-pr-hygiene.yml`) | — | Convention only: `task/<N>-slug` branch or `Fixes #N` in PR body; nothing enforces it |
 
-## Paperclip board (host-resident clocks)
+## Internal board (host-resident clocks)
 
-Everything above runs in GitHub Actions, which cannot see the Paperclip
-board at all: Paperclip is loopback-only and private
-(`server.bind: loopback`, 127.0.0.1:3100), so no off-host clock can read its
+Everything above runs in GitHub Actions, which cannot see the internal work
+board at all: the board is loopback-only and private
+(`server.bind: loopback`, 127.0.0.1:<port>), so no off-host clock can read its
 routines API. Its automation is a family of launchd jobs on the operator's Mac
-(`~/paperclip-workspace/kit/bin/dt-*`, `StartInterval`, logs under
-`~/.config/digithings/`). Until DIG-1220 this index had no row for that board at
+(`bin/dt-*` in the operator's internal automation kit, `StartInterval`, logs
+under `~/.config/digithings/`). Until recently this index had no row for that board at
 all, which is the same class of gap the index exists to make visible.
 
 | Coverage | Clock | Cadence | What it does |
 |---|---|---|---|
-| Paperclip routines on a `schedule` trigger that never fire | `dt-routine-watch` (kit: `~/paperclip-workspace/kit/bin/dt-routine-watch`) | launchd, every 300 s | Reads each watched trigger's own `nextRunAt`; once past the boundary plus grace it asks **another system** whether the firing is visible — the routine's run history and the trigger's `lastFiredAt` / `lastResult`. No run and no `lastFiredAt` files an issue. Watches every active, enabled, non-archived schedule trigger (21 of 29 as of 2026-10-06), derived from the board rather than hardcoded, so a routine created tomorrow is watched tomorrow. Also files on its own silence (`self-gap`) and on its own lookup failing (`api-gap`). Runbook: paperclip-routine-watch.md |
-| Paperclip board agent routine runs | **none** | — | A routine that *does* fire writes a run row and creates an execution issue, so its activity is visible on the board; what nothing watched was the firing that never happened. Listed so the remaining half of the gap is visible instead of assumed covered |
+| Board routines on a `schedule` trigger that never fire | `dt-routine-watch` (script: `bin/dt-routine-watch` in that kit) | launchd, every 300 s | Reads each watched trigger's own `nextRunAt`; once past the boundary plus grace it asks **another system** whether the firing is visible — the routine's run history and the trigger's `lastFiredAt` / `lastResult`. No run and no `lastFiredAt` files an issue. Watches every active, enabled, non-archived schedule trigger (21 of 29 as of 2026-10-06), derived from the board rather than hardcoded, so a routine created tomorrow is watched tomorrow. Also files on its own silence (`self-gap`) and on its own lookup failing (`api-gap`). Runbook: the routine-watch runbook on the internal board |
+| Board agent routine runs | **none** | — | A routine that *does* fire writes a run row and creates an execution issue, so its activity is visible on the board; what nothing watched was the firing that never happened. Listed so the remaining half of the gap is visible instead of assumed covered |
 
 Two known limits are accepted on the board (2026-10-06) and documented in the
 runbook rather than papered over: pages are unauthenticated and land as
-`local-board` (Paperclip mints no durable credential for a daemon; each issue
+`local-board` (the board mints no durable credential for a daemon; each issue
 names the agent that installed it), and a powered-off host cannot report its own
 silence — sleep is covered by `self-gap`, power-off is not observable at all.
 

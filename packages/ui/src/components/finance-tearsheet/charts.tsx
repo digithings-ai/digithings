@@ -49,15 +49,49 @@ function resolveChartPad(widthPx: number, compact: boolean): ChartPad {
   };
 }
 
+/**
+ * Left-gutter reserve for end-anchored y-axis ticks. The .ts-axis label is
+ * monospace at 11px, so one glyph is a fixed advance in viewBox units:
+ * measured in Chrome on the tearsheet-document print render, "$104.50K"
+ * (8 glyphs) spans 52.94u → 6.6175u/glyph. The label's right edge is pinned
+ * 8u left of pad.left (see the grid/axis push below), so a gutter of 40-49u
+ * cannot hold an 8-glyph tick and the static print render slices the leading
+ * "$1" off it. Reserve gap + widest measured label + 4u breathing margin,
+ * and never narrow a gutter that already fits.
+ */
+const TS_AXIS_ADVANCE_U = 6.6175;
+const TS_AXIS_GAP_U = 8;
+const TS_AXIS_MARGIN_U = 4;
+
+function padForAxisLabels(pad: ChartPad, labels: string[]): ChartPad {
+  let longest = 0;
+  for (const l of labels) if (l.length > longest) longest = l.length;
+  if (longest === 0) return pad;
+  const need = Math.ceil(TS_AXIS_GAP_U + longest * TS_AXIS_ADVANCE_U + TS_AXIS_MARGIN_U);
+  return need > pad.left ? { ...pad, left: need } : pad;
+}
+
 /** Match viewBox width to container aspect so fill-mode scaling stays uniform. */
 function useChartLayout(
   wrapRef: RefObject<HTMLDivElement | null>,
   vbH: number,
   compact: boolean,
+  /**
+   * Static (no-JS) render layout, as [boxWidthPx, boxHeightPx]. A live mount
+   * measures the box in useLayoutEffect, but a JS-free print render
+   * (renderToStaticMarkup → headless --print-to-pdf) never runs that effect,
+   * so the initial SSR state must already carry the box's true aspect —
+   * otherwise preserveAspectRatio="none" squeezes glyphs horizontally to
+   * boxWidth/1000. Seeds vbW and the pad with exactly what the live
+   * measurement would produce for that box; live mounting overrides both.
+   */
+  staticBox?: [number, number],
 ): { vbW: number; pad: ChartPad } {
   const [layout, setLayout] = useState<{ vbW: number; pad: ChartPad }>(() => ({
-    vbW: W,
-    pad: compact ? PAD_COMPACT : PAD,
+    vbW: staticBox
+      ? Math.max(280, Math.round((staticBox[0] / staticBox[1]) * vbH))
+      : W,
+    pad: staticBox ? resolveChartPad(staticBox[0], compact) : compact ? PAD_COMPACT : PAD,
   }));
 
   useLayoutEffect(() => {
@@ -917,6 +951,14 @@ export interface TimeSeriesProps {
   references?: ChartReferences;
   /** Explicit y-domain [lo, hi] (data units). Omit ⇒ derived from the data. */
   domain?: [number, number];
+  /**
+   * Static (no-JS) render layout, [boxWidthPx, boxHeightPx] — seeds the SSR
+   * viewBox/pad so a JS-free print render (renderToStaticMarkup → headless
+   * --print-to-pdf) keeps uniform glyph scaling. Live mounting re-measures
+   * the real box and ignores this. Pair it with a container whose CSS box
+   * matches (see tearsheet-document.css .td-chart).
+   */
+  staticBox?: [number, number];
   /** Accessible name for the chart (role="img" has none without it) — should
    *  summarize the series, e.g. "Equity curve, percent return, linear scale,
    *  Jan 2023 to Feb 2025". */
@@ -1351,18 +1393,14 @@ function TimeSeriesBody({
   interactive = true,
   references,
   domain,
+  staticBox,
   ariaLabel,
 }: TimeSeriesProps & { points: TearsheetSeriesPoint[]; height: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<ChartHoverTip | null>(null);
-  const { vbW, pad } = useChartLayout(wrapRef, height, false);
+  const { vbW, pad: basePad } = useChartLayout(wrapRef, height, false, staticBox);
   const points = sliceByView(allPoints, view, fullSpan);
-  const control = viewHandlers(view, onView, pad, vbW, resetView);
   const scale = makeScale(scaleKind);
-  const plotW = vbW - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
-  const plotTop = pad.top;
-  const plotBottom = pad.top + plotH;
 
   const values = points.map((p) => p.v);
   const auto = dataDomain(values, scale, {
@@ -1372,10 +1410,6 @@ function TimeSeriesBody({
   const lo = domain ? scale.f(domain[0]) : auto.lo;
   const hi = domain ? scale.f(domain[1]) : auto.hi;
 
-  const n = points.length;
-  const xAt = (i: number) => pad.left + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
-  const yAt = (val: number) => pad.top + plotH - ((scale.f(val) - lo) / (hi - lo)) * plotH;
-
   const realLo = scale.inv(lo), realHi = scale.inv(hi);
   const ticks =
     scaleKind === "log"
@@ -1383,6 +1417,19 @@ function TimeSeriesBody({
       : scaleKind === "symlog"
         ? decadeTicks("symlog", realLo, realHi)
         : niceLinearTicks(realLo, realHi, 4);
+
+  // Ticks do not depend on the pad, so reserve the measured label gutter only
+  // once the tick strings are known (see padForAxisLabels).
+  const pad = padForAxisLabels(basePad, ticks.map(fmt));
+  const control = viewHandlers(view, onView, pad, vbW, resetView);
+  const plotW = vbW - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const plotTop = pad.top;
+  const plotBottom = pad.top + plotH;
+
+  const n = points.length;
+  const xAt = (i: number) => pad.left + (n === 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+  const yAt = (val: number) => pad.top + plotH - ((scale.f(val) - lo) / (hi - lo)) * plotH;
 
   const gridEls: ReactNode[] = [];
   ticks.forEach((tv, i) => {
@@ -1988,6 +2035,12 @@ export interface MultiTimeSeriesProps {
   references?: ChartReferences;
   /** Explicit y-domain [lo, hi] (data units). Omit ⇒ derived from the data. */
   domain?: [number, number];
+  /**
+   * Static (no-JS) render layout, [boxWidthPx, boxHeightPx] — seeds the SSR
+   * viewBox/pad so a JS-free print render keeps uniform glyph scaling.
+   * Live mounting re-measures the real box and ignores this.
+   */
+  staticBox?: [number, number];
   ariaLabel: string;
 }
 
@@ -2063,22 +2116,18 @@ function MultiTimeSeriesBody({
   interactive = true,
   references,
   domain,
+  staticBox,
   ariaLabel,
 }: MultiTimeSeriesProps & { height: number }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<ChartHoverTip | null>(null);
-  const { vbW, pad } = useChartLayout(wrapRef, height, false);
+  const { vbW, pad: basePad } = useChartLayout(wrapRef, height, false, staticBox);
   const clipId = `ts-overlay-clip-${useId().replace(/:/g, "")}`;
   const sliced = series.map((s) => ({
     ...s,
     points: sliceByView(s.points, view, fullSpan),
   }));
-  const control = viewHandlers(view, onView, pad, vbW, resetView);
   const scale = makeScale(scaleKind);
-  const plotW = vbW - pad.left - pad.right;
-  const plotH = height - pad.top - pad.bottom;
-  const plotTop = pad.top;
-  const plotBottom = pad.top + plotH;
 
   const dates = unionDates(sliced);
   const maps = sliced.map((s) => new Map(s.points.map((p) => [p.t, p.v])));
@@ -2094,9 +2143,6 @@ function MultiTimeSeriesBody({
     if (!domain) return auto;
     return { lo: scale.f(domain[0]), hi: scale.f(domain[1]) };
   })();
-  const n = dates.length;
-  const xAt = (i: number) => pad.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
-  const yAt = (val: number) => pad.top + plotH - ((scale.f(val) - lo) / (hi - lo)) * plotH;
 
   const realLo = scale.inv(lo);
   const realHi = scale.inv(hi);
@@ -2106,6 +2152,19 @@ function MultiTimeSeriesBody({
       : scaleKind === "symlog"
         ? decadeTicks("symlog", realLo, realHi)
         : niceLinearTicks(realLo, realHi, 4);
+
+  // Ticks do not depend on the pad, so reserve the measured label gutter only
+  // once the tick strings are known (see padForAxisLabels).
+  const pad = padForAxisLabels(basePad, ticks.map(fmt));
+  const control = viewHandlers(view, onView, pad, vbW, resetView);
+  const plotW = vbW - pad.left - pad.right;
+  const plotH = height - pad.top - pad.bottom;
+  const plotTop = pad.top;
+  const plotBottom = pad.top + plotH;
+
+  const n = dates.length;
+  const xAt = (i: number) => pad.left + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
+  const yAt = (val: number) => pad.top + plotH - ((scale.f(val) - lo) / (hi - lo)) * plotH;
 
   const gridEls: ReactNode[] = [];
   ticks.forEach((tv, i) => {

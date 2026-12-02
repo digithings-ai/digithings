@@ -1,7 +1,7 @@
 /**
  * Session-scoped artifact links.
  *
- * Decision on DIG-2638: a download link is bound to the chat session that made
+ * Decision on REF-2638: a download link is bound to the chat session that made
  * it. It dies the moment the session is lost, the page reloads, or the session
  * ends. There is deliberately **no fixed time-to-live** - a TTL would keep
  * serving a link after the session that owns it is gone.
@@ -45,7 +45,7 @@ function newToken(): string {
  *
  * Pass `clientKey` (anything stable for one browser tab or client, e.g. the
  * caller's owner subject) and a *new* session id retires that client's previous
- * session. That is the reload rule from the decision on DIG-2638: the links the
+ * session. That is the reload rule from the decision on REF-2638: the links the
  * pre-reload session minted stop validating at once.
  */
 export function registerSession(sessionId: string, clientKey?: string): string {

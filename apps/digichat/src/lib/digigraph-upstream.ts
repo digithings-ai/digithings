@@ -21,7 +21,7 @@ export class DigigraphUpstreamAuthError extends Error {
  * two need different answers — a rejected token is a configuration problem an
  * operator must fix, a cold digikey is a dependency that a retry clears — and
  * a cold digikey used to be reported as "check DIGIKEY_BFF_TOKEN", which sent
- * the diagnosis to the wrong subsystem (DIG-4424).
+ * the diagnosis to the wrong subsystem (REF-4424).
  */
 export class DigigraphUpstreamUnavailableError extends Error {
   constructor(message: string) {
@@ -162,7 +162,7 @@ export async function resolveDigigraphUpstreamAuth(
       // digikey runs in a sleep-on-idle container: after idle the first
       // exchange hits a waking container and every attempt fails until the
       // retry budget is spent. That is not a credential problem, so this
-      // message must not blame DIGIKEY_BFF_TOKEN (DIG-4424).
+      // message must not blame DIGIKEY_BFF_TOKEN (REF-4424).
       const last = outcome.status ? ` (last answer: ${outcome.status})` : "";
       throw new DigigraphUpstreamUnavailableError(
         `digikey did not answer the bff_session exchange — it is cold or unreachable${last}. This is not a DIGIKEY_BFF_TOKEN problem; retry in a few seconds.`

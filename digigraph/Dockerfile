@@ -2,10 +2,21 @@
 # Build from repo root: docker compose build digigraph (context: .)
 # See digigraph/ARCHITECTURE.md and root SECURITY.md. Bind to 127.0.0.1 in production.
 
+# Node comes from the official image, not apt: on the current Debian base
+# `apt install npm` drags in node-gyp -> python3 -> media-types, whose dpkg
+# conffile prompt and python3 post-install hook fail in a rootless kaniko build
+# (no stdin, `Image build check`). The ECharts step only needs node + npm.
+FROM node:22-bookworm-slim AS node
+
 FROM python:3.12-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl nodejs npm \
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version
 
 WORKDIR /app
 
@@ -52,6 +63,8 @@ COPY digigraph/src ./digigraph/src
 # no silent fallback); a mount missing model_modes.yaml does NOT crash, because that
 # loader degrades to an empty config and the ladder falls through to
 # `fallback_model` from model-policy.json. Supply all three regardless.
+# The wheel also carries its own copies (digigraph/config/, #364) so a pip-install
+# imports at all; those are the LAST resort and never override anything below.
 COPY config/byok-providers.json ./config/byok-providers.json
 COPY config/model-policy.json ./config/model-policy.json
 # ECharts → SVG (optional): install JS deps for render_svg path; safe to fail if lockfile missing

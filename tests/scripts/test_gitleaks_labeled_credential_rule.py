@@ -1,4 +1,4 @@
-"""Unit tests for the DIG-1723 labeled-credential rules in .gitleaks.toml.
+"""Unit tests for the REF-1723 labeled-credential rules in .gitleaks.toml.
 
 Why these tests exist
 --------------------
@@ -77,7 +77,7 @@ def _matches(rule: dict, text: str) -> bool:
     return re.search(rule["regex"], text) is not None
 
 
-# True shapes: all four escaped the default ruleset in DIG-1723. The first is
+# True shapes: all four escaped the default ruleset in REF-1723. The first is
 # the real shape, reproduced with a generated value.
 TRUE_SHAPES: dict[str, str] = {
     "json_header_colon_pair": '{"type":"http","headers":{"X-API-Key":"%s:%s"}}'

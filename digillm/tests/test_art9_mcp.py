@@ -1,4 +1,4 @@
-"""Art. 9 admission on the digillm MCP surface (spec DIG-912 §5.4, acceptance test 8).
+"""Art. 9 admission on the digillm MCP surface (spec REF-912 §5.4, acceptance test 8).
 
 `DIGI_MCP_REQUIRE_AUTH` appears in exactly one place repo-wide, so the digillm
 streamable-HTTP MCP server (:8768) is unauthenticated by default. Spec §5.4 says

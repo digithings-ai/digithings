@@ -17,14 +17,29 @@ import {
 import type { RailRow } from "./rail";
 
 /** Closed set of load failures. Reasons never include parser text or body bytes. */
-export type ManifestFailCategory = "unreachable" | "timeout" | "invalid_response" | "no_desks";
+export type ManifestFailCategory =
+  | "unreachable"
+  | "timeout"
+  | "invalid_response"
+  | "server_error"
+  | "no_desks";
 
 export const MANIFEST_FAIL_REASON: Record<ManifestFailCategory, string> = {
   unreachable: "The access manifest could not be reached.",
   timeout: "The access manifest timed out.",
   invalid_response: "The access manifest response was invalid.",
+  server_error: "The access manifest failed.",
   no_desks: "The access manifest has no desks.",
 };
+
+/** The same bounded message the panes read from an error envelope. */
+const SERVER_ERROR_BASE = "The access manifest failed";
+
+function errorMessage(body: unknown): string {
+  if (!body || typeof body !== "object") return "";
+  const message = (body as { error?: { message?: unknown } }).error?.message;
+  return typeof message === "string" ? message.slice(0, 80) : "";
+}
 
 const DEFAULT_TIMEOUT_MS = 5_000;
 
@@ -73,6 +88,22 @@ export async function loadManifest(options: LoadManifestOptions): Promise<LoadMa
   try {
     const response = await fetchImpl(`${base}/access/manifest`, { signal: controller.signal });
     if (!response.ok) {
+      // A 5xx is an outage, not a bad response: the rail must say the same
+      // bounded truth as the panes. 4xx and malformed bodies stay "invalid".
+      if (response.status >= 500) {
+        let body: unknown = null;
+        try {
+          body = await response.json();
+        } catch {
+          // No error envelope: the status alone is still the honest label.
+        }
+        const why = errorMessage(body);
+        return {
+          ok: false,
+          category: "server_error",
+          reason: `${SERVER_ERROR_BASE} (${response.status})${why ? `: ${why}` : ""}`,
+        };
+      }
       return fail("invalid_response");
     }
     let raw: unknown;

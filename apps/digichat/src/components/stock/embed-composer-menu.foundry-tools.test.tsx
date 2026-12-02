@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 "use client";
 
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,11 +16,11 @@ import {
 import { toDigichatClientConfig } from "@/lib/deploy-config/client-projection";
 import { expandDigichatDocument } from "@/lib/deploy-config/loader";
 import { parseDigichatConfig } from "@/lib/deploy-config/schema";
-import { expandDigichatDocument } from "@/lib/deploy-config/loader";
 import { toolControlFor } from "@/lib/tool-control";
 
-// The trial's /tools page, rendered from its real Foundry deployment yaml.
-// Nothing here calls a model or the network.
+// The trial's /tools page, rendered from the fixture that carries the trial's
+// bound tool catalog — the per-trial overlay itself is a private client
+// deployment asset. Nothing here calls a model or the network.
 
 /** Every tool the trial's Foundry agent is bound to, in its group order. */
 const AGENT_TOOLS: ReadonlyArray<readonly string[]> = [
@@ -141,20 +141,14 @@ function mountHost() {
 let foundryServerId = "";
 
 function trialClient() {
-  const dir = resolve(__dirname, "../../../config");
-  for (const name of readdirSync(dir)) {
-    if (!name.endsWith(".yaml")) continue;
-    const cfg = parseDigichatConfig(
-      expandDigichatDocument(loadYaml(readFileSync(resolve(dir, name), "utf8"))),
-      name,
-    );
-    const client = toDigichatClientConfig(cfg.deployment!);
-    if (client.backendType === "foundry") {
-      foundryServerId = client.tools.catalog[0]?.id ?? "";
-      return client;
-    }
-  }
-  throw new Error("no foundry deployment");
+  const name = "fixtures/foundry-trial.yaml";
+  const cfg = parseDigichatConfig(
+    expandDigichatDocument(loadYaml(readFileSync(resolve(__dirname, "../../../config", name), "utf8"))),
+    name,
+  );
+  const client = toDigichatClientConfig(cfg.deployment!);
+  foundryServerId = client.tools.catalog[0]?.id ?? "";
+  return client;
 }
 
 /**
@@ -168,15 +162,17 @@ const toolIdPrefix = (): string => {
 };
 const rawToolId = (name: string) => `${toolIdPrefix()}${name}`;
 
-/** The expected page: the service, then each group heading and its tree. */
-function expectedPage(service: string, groups: readonly string[]): string {
-  const lines = [`${`/${service}`.padEnd(40)} On`];
-  AGENT_TOOLS.forEach((names, g) => {
-    lines.push(`  # ${groups[g]}`);
-    names.forEach((name, i) => {
-      const glyph = i === names.length - 1 ? "└─" : "├─";
-      lines.push(`${`  ${glyph} ${rawToolId(name)}`.padEnd(40)} On`);
-    });
+/**
+ * The expected page on an agent surface: the service row with its tool count,
+ * then every backend tool id. There are no group headings and no state, and the
+ * ids are the ones the backend calls — never the deployment's short labels.
+ */
+function expectedPage(service: string, ids: readonly string[]): string {
+  const lines = [`${service.padEnd(40)} ${ids.length} tools`];
+  ids.forEach((id, i) => {
+    const glyph = i === ids.length - 1 ? "└─" : "├─";
+    // No value on a tool row, so the page leaves no padding behind it.
+    lines.push(`  ${glyph} ${id}`);
   });
   return lines.join("\n");
 }
@@ -186,9 +182,9 @@ function expectedPage(service: string, groups: readonly string[]): string {
  *  so the list is the wrapper's parent, not the button's.
  */
 function toolsPage(): string {
-  const menu = document.querySelector("button[id^='dc-menu-']")?.parentElement?.parentElement;
+  const menu = document.querySelector("[id^='dc-menu-']")?.parentElement?.parentElement;
   if (!menu) return "";
-  return Array.from(menu.querySelectorAll<HTMLElement>("[role='presentation'], button[id^='dc-menu-']"))
+  return Array.from(menu.querySelectorAll<HTMLElement>("[role='presentation'], [id^='dc-menu-']"))
     .map((el) => {
       if (el.getAttribute("role") === "presentation") return `  # ${el.textContent ?? ""}`;
       if (!el.id.startsWith("dc-menu-")) return null;
@@ -208,7 +204,7 @@ describe("Foundry trial /tools", () => {
     document.body.replaceChildren();
   });
 
-  it("lists every agent tool under its service, on and locked", async () => {
+  it("lists every agent tool under its service, read-only", async () => {
     const client = trialClient();
     const toolControl = toolControlFor({
       backendType: client.backendType,
@@ -216,11 +212,28 @@ describe("Foundry trial /tools", () => {
       lockSessionControls: client.gate.lockSessionControls,
     });
     expect(toolControl).toBe("agent");
+
+    const service = client.tools.catalog[0]!;
+    const tools = service.tools ?? [];
+    // The catalog keeps the deployment's grouping and short labels, and the
+    // projection prefixes each id with the server id the backend calls.
+    const groups = [...new Set(tools.map((tool) => tool.group ?? ""))];
+    expect(groups).toHaveLength(AGENT_TOOLS.length);
+    expect(tools.map((tool) => tool.label)).toEqual(AGENT_TOOLS.flat());
+    expect(tools.map((tool) => tool.id)).toEqual(AGENT_TOOLS.flat().map(rawToolId));
+
+    // The page draws the backend's own surface (5e6cd7dff16), so the backend
+    // reports these ids as one server's tool list.
     const api = prefs({
       toolControl,
       // A stored "off" must not show: the agent's tools are always on.
       extraToolOn: () => false,
       catalogTools: client.tools.catalog,
+      agentSurface: {
+        agent: service.id,
+        tools: [],
+        mcp: [{ label: service.id, host: "example.invalid", tools: tools.map((tool) => tool.id) }],
+      },
     });
     render(
       <EmbedChatPrefsProvider value={api}>
@@ -228,31 +241,18 @@ describe("Foundry trial /tools", () => {
       </EmbedChatPrefsProvider>,
     );
 
-    const service = client.tools.catalog[0]!;
-    const tools = service.tools ?? [];
-    const groups = [...new Set(tools.map((tool) => tool.group ?? ""))];
-    expect(groups).toHaveLength(AGENT_TOOLS.length);
-    expect(tools.map((tool) => tool.label)).toEqual(AGENT_TOOLS.flat());
-    // The rendered row is the backend id, not the deployment's short label.
-    expect(tools.map((tool) => tool.id)).toEqual(AGENT_TOOLS.flat().map(rawToolId));
-    expect(toolsPage()).toBe(expectedPage(service.id, groups));
-
-    const rows = screen.getAllByRole("menuitemcheckbox");
-    // The service plus its 42 tools, every one checked.
-    expect(rows).toHaveLength(43);
-    expect(rows.every((row) => row.getAttribute("aria-checked") === "true")).toBe(true);
+    expect(toolsPage()).toBe(expectedPage(service.id, tools.map((tool) => tool.id)));
+    // The service row plus its 42 tools, none of them a control.
+    expect(document.querySelectorAll("[id^='dc-menu-']")).toHaveLength(43);
+    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
     expect(document.body.textContent ?? "").not.toMatch(/managed by/i);
 
     const user = userEvent.setup();
-    await user.click(screen.getByRole("menuitemcheckbox", { name: new RegExp(`^/${service.id}`) }));
     await user.click(
-      screen.getByRole("menuitemcheckbox", { name: new RegExp(`^${rawToolId("delete_collector")}`) }),
+      screen.getByRole("menuitem", { name: `${service.id} ${tools.length} tools` }),
     );
+    await user.click(screen.getByRole("menuitem", { name: rawToolId("delete_collector") }));
     expect(api.setExtraTool).not.toHaveBeenCalled();
-    expect(
-      screen
-        .getByRole("menuitemcheckbox", { name: new RegExp(`^${rawToolId("delete_collector")}`) })
-        .getAttribute("aria-checked"),
-    ).toBe("true");
+    expect(api.setDigisearch).not.toHaveBeenCalled();
   });
 });

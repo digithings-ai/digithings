@@ -58,7 +58,53 @@ digivault = "digivault.cli:app"
 # needs --extra/--all-extras) -- so these tools are always present in digivault's own venv
 # regardless of which extras a given `uv sync` invocation requests. Bounds match CLAUDE.md's
 # "Dependency version bounds": tools whose output gates CI are capped to their current major.
-dev = ["pytest>=8,<10", "ruff>=0.16,<0.17"]
+dev = ["pytest>=8,<10", "ruff>=0.16,<0.17", "import-linter>=2,<3"]
+
+# L1 of the licence SPLIT PLAN (r3): the MIT→commercial import contract for
+# digivault (digraph's config lives in digraph/pyproject.toml; each package
+# carries its own contract because the pins are package-specific). Forbidden
+# names what EXISTS at L1 — the current commercial module paths plus the List
+# C packages; digivault.commercial may only be added once it exists (L8).
+# digikey/digiquant are external packages: grimp squashes them to their root
+# module in the graph, so the top-level name covers every digikey.* import;
+# include_external_packages=true puts them in the graph.
+[tool.importlinter]
+root_package = "digivault"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "mit-never-imports-commercial"
+type = "forbidden"
+source_modules = ["digivault", "digivault.**"]
+forbidden_modules = [
+    "digivault.tenant_scope",
+    "digivault.mcp_tenant",
+    "digiquant",
+    "digikey",
+]
+# Every ignore_imports entry must match a real edge in the graph: an unmatched
+# pin is an error, so a pin can never silently go stale or describe a
+# non-violation.
+unmatched_ignore_imports_alerting = "error"
+# as_packages=false so every module (incl. package __init__ files) is an exact
+# source; forbidden paths stay exact at L1 and retarget to
+# digivault.commercial.** in L8.
+as_packages = false
+ignore_imports = [
+    # Pinned known violation sites (applied table r3). Each entry is removed
+    # by the leaf named in its comment, in the same commit as the fix.
+    # #5 server.py:52 imports tenant_scope (calls :381, :456, :817, :831, :1060) — L3 hooks, L8 move:
+    "digivault.server -> digivault.tenant_scope",
+    # server.py:28-29 digikey imports (grimp squashes externals to the root package) — L3 digi_auth_middleware_hook, L8:
+    "digivault.server -> digikey",
+    # #4 tool_dispatch.py:36 imports mcp_tenant — L3 mcp_tenant_resolve_hook, L8 split:
+    "digivault.tool_dispatch -> digivault.mcp_tenant",
+    # mcp_tenant.py:104 lazy tenant_scope import — L8 split (verification block moves to commercial/):
+    "digivault.mcp_tenant -> digivault.tenant_scope",
+    # mcp_tenant.py:64-67 lazy digikey imports — L8 move; the permanent digivault.commercial.* -> digikey ignore takes over there:
+    "digivault.mcp_tenant -> digikey",
+]
+
 
 [tool.setuptools.packages.find]
 where = ["src"]

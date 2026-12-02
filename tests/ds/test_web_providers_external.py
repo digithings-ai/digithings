@@ -431,7 +431,7 @@ def test_web_exa_post_attaches_status_to_http_errors(monkeypatch):
     from digifetch import FetchResult
     from digisearch import web_exa
 
-    # _post posts through the digifetch seam (DIG-912 §5.3). The seam raises on
+    # _post posts through the digifetch seam (REF-912 §5.3). The seam raises on
     # 4xx/5xx via raise_for_status and returns a FetchResult with a text body on
     # success, so an HTTP status has to be simulated by raising
     # httpx.HTTPStatusError — a returned object with .status_code never reaches

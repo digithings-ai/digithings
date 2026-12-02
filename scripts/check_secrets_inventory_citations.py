@@ -7,6 +7,10 @@ Usage:
 The document is read from the working tree. The cited files are read from the
 given tree-ish (default: HEAD). Run it from the repository root.
 
+That document, ``docs/ops/SECRETS_INVENTORY.md``, is **not tracked in this
+repository** — it belongs to the private stack. Run this from a checkout that
+has it; here the script stops on the missing document.
+
 The rule (the same rule the inventory's own gap bullet states):
   * rows = the markdown table rows of the document. A prose line that carries
     a citation and at least one name is checked as well.
@@ -118,6 +122,9 @@ def main():
     root = git("rev-parse", "--show-toplevel").strip()
     tree = sys.argv[1] if len(sys.argv) > 1 else "HEAD"
     doc_path = os.path.join(root, DOC)
+    if not os.path.exists(doc_path):
+        sys.exit(f"{DOC}: not found in {root}. The inventory is not tracked in this "
+                 "repository; run this from a checkout that has it.")
     doc = open(doc_path).read().split("\n")
     files = [p for p in git("ls-files", cwd=root).split("\n") if p]
 

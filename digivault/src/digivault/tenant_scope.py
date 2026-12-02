@@ -49,7 +49,7 @@ least one usable tenant -> prefix mapping raises ``TenantCorpusMapError``,
 which ``enforce_tenant_path_prefix`` turns into a loud ``503`` rather than a
 silent pass-through.
 
-**Residual dependency, closed in DIG-3585.** ``tenant_slug`` is only as
+**Residual dependency, closed in REF-3585.** ``tenant_slug`` is only as
 trustworthy as ``request.state.digi_auth`` makes it. digikey's
 ``DigiAuthMiddleware`` (``service_middleware.py``) used to fill an empty
 ``tenant_slug`` claim from the caller-supplied, unsigned
@@ -74,6 +74,7 @@ from digivault.d1_store import normalize_vault_path
 logger = logging.getLogger(__name__)
 
 _ENV_VAR = "DIGI_TENANT_CORPUS_MAP"
+_REQUIRE_MAP_ENV_VAR = "DIGIVAULT_REQUIRE_TENANT_MAP"
 
 
 class TenantCorpusMapError(RuntimeError):
@@ -92,15 +93,17 @@ def _load_tenant_prefix_map(raw: str | None = None) -> dict[str, str]:
     one tenant must not by itself take down every other tenant's requests, and a
     normalized-empty prefix is never stored (see the empty-normalization guard
     below). But the env var as a whole is a different story: unset (empty
-    string) returns ``{}``, the genuine "tenant binding is off" case; anything
-    *set* that ends up producing zero usable entries — invalid JSON, a
-    non-object top level, or a dict where every single entry was individually
-    dropped — raises ``TenantCorpusMapError`` instead of also returning ``{}``,
+    string) returns ``{}``, the genuine "tenant binding is off" case.
+    Managed deployments require a map. If a configured value produces zero
+    usable entries because it is invalid JSON, has a non-object top level, or
+    has only unusable entries, it raises ``TenantCorpusMapError`` instead of also returning ``{}``,
     so a broken multi-tenant config can never be mistaken for "no multi-tenant
     config was ever requested" (see this module's docstring).
     """
     text = (raw if raw is not None else os.environ.get(_ENV_VAR) or "").strip()
     if not text:
+        if os.environ.get(_REQUIRE_MAP_ENV_VAR) == "1":
+            raise TenantCorpusMapError(f"{_ENV_VAR} is required for this deployment")
         return {}
     try:
         data = json.loads(text)
@@ -149,7 +152,8 @@ def mapped_tenant_path_prefix(tenant_slug: str | None, *, raw_map: str | None = 
     Used to fill an omitted ``path_prefix`` before local-vault / Supabase search so
     a multi-tenant deployment never falls through to an unfiltered corpus read.
 
-    - Map unset → ``None`` (single-tenant; caller keeps omitted-prefix behavior).
+    - Map unset → ``None`` in single-tenant mode, or ``HTTPException(503)``
+      when the deployment requires a map.
     - Map set, tenant known → that tenant's normalized prefix.
     - Map set, tenant unknown / empty → ``HTTPException(403)``.
     - Map set but unusable → ``HTTPException(503)``.

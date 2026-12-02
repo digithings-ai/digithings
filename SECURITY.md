@@ -109,15 +109,15 @@ STRIDE categories: **S**poofing, **T**ampering, **R**epudiation, **I**nformation
 | External unauthenticated attacker | All FastAPI services | T/I — malformed payloads, parser abuse, unbounded bodies | Pydantic v2 models with `extra="forbid"` at every HTTP handler; bounded `httpx` timeouts via `digibase.http_client`; loopback binding keeps the attack surface off the public Internet by default. | No explicit request body-size cap at the ASGI layer; relies on upstream gateway for byte limits. |
 | External unauthenticated attacker | `/healthz`, `/.well-known/jwks.json` | I — fingerprint service versions | Endpoints are deliberately minimal and secret-free; `/v1/status` on digitrace is audited for secret leakage. | Version / stack fingerprinting is possible from response shape; acceptable given public-by-design contract. |
 | Compromised digikey API key holder | Tenant data in digisearch / digiquant | E — widen blast radius beyond issued scopes | Scoped API keys with per-route scope enforcement (`service_middleware`); tenant scope bound at the key layer. | Storage-layer tenant isolation is a roadmap item — today, isolation is key-scope-only (see `digibase/ARCHITECTURE.md`). |
-| Compromised digikey API key holder | Live-trading paths (IB/Alpaca/QuantConnect adapters) | E — submit real orders | Broker adapters raise `NotImplementedError`; any code change touching them requires a `Human-Approved-By:` commit trailer enforced by `scripts/hooks/pre-push.sh`; the live-trading human gate lives in `docs/agents/CODE_REVIEW_POLICY.md`. | No runtime circuit-breaker yet — the gate is source-tree + commit-trailer, not a runtime interlock. |
+| Compromised digikey API key holder | Live-trading paths (IB/Alpaca/QuantConnect adapters) | E — submit real orders | Broker adapters raise `NotImplementedError`; any code change touching them stops for a human under the live-trading gate in `docs/agents/CODE_REVIEW_POLICY.md`; the `Human-Approved-By:` trailer is checked by the tracked `scripts/hooks/pre-push` only where that hook is installed (opt-in, `python3 scripts/install_hooks.py install`); review is the gate everywhere else. | No runtime circuit-breaker yet — the gate is review, not a runtime interlock. |
 | Compromised digikey API key holder | Audit trail | R — deny actions taken | Immutable JSONL audit via `digibase.audit.redact_mapping`; spans carry `workflow_id`, `request_id`, `session_id`. | Audit log is local per-host; no append-only remote sink or signed chain. |
 | Compromised digikey API key holder | Rate-limited endpoints | D — exhaust quota for co-tenants | Per-IP limiter today; key issuance gated by admin scope. | No per-key / per-tenant quotas on orchestration or search paths yet. |
 | Malicious LLM output (prompt injection) | Tool-calls from digigraph agents | E — coerce agent into unintended tool use | Pydantic v2 structured outputs across tool boundaries; MCP tool allowlist in `digigraph/orchestration/registry.py`; debug/thread endpoints off by default; live-trading adapters stubbed. | Prompt-injection from retrieved digisearch documents is not systematically defended — no content-level sanitizer or trust-tier tagging on retrieved context. |
-| Malicious LLM output (prompt injection) | Outbound HTTP from tools | I — data exfiltration via crafted tool args | `digibase.http_client` enforces bounded timeouts; agent-harness PreToolUse hooks (`scripts/claude-hooks/`) block network calls to non-allowlisted hosts during agent development. | No runtime egress allowlist for service-to-service traffic in production paths. |
+| Malicious LLM output (prompt injection) | Outbound HTTP from tools | I — data exfiltration via crafted tool args | `digibase.http_client` enforces bounded timeouts. The agent-harness hooks that used to block network calls to non-allowlisted hosts during agent development (`scripts/claude-hooks/`) are not in this tree. | No runtime egress allowlist for service-to-service traffic in production paths. |
 | Malicious LLM output (prompt injection) | Audit / span payloads | I — smuggle user secrets into observability | `digibase.audit.redact_mapping` strips prompts, JWTs, keys, doc bodies before persistence; `/v1/status` kept secret-free by contract. | Redaction is pattern-based — novel secret formats may pass through until a rule is added. |
-| Insider / developer with repo write access | `SECURITY.md`, `.github/workflows/`, live-trading code | T/E — silently weaken controls | agent-harness PreToolUse hooks (`scripts/claude-hooks/`) block edits to protected paths off a `task-N-*` branch; pre-push hook blocks live-trading pushes without `Human-Approved-By:` trailer; CI PR-linkage workflow rejects orphan commits. | Hooks run in the developer's local environment — a determined insider bypassing the harness still needs to clear PR review and branch protection. |
+| Insider / developer with repo write access | `SECURITY.md`, `.github/workflows/`, live-trading code | T/E — silently weaken controls | protected-path and live-trading edits are caught in review — the `scripts/claude-hooks/` guards are not in this tree, and the `Human-Approved-By:` check in `scripts/hooks/pre-push` runs only where that hook is installed (opt-in); CI PR-linkage workflow rejects orphan commits. | Nothing local enforces this any more — a developer with write access can edit these paths, and the only barrier is review plus branch protection. |
 | Insider / developer with repo write access | Client / pilot material | I — accidental commit of confidential data | `projects/` is gitignored and never pushed to public remotes; `gitleaks` CI on every PR and push with pinned SHA; [seed-payload PII gate](#personal-data-in-tracked-payloads) on every PR diff. | `gitleaks` allowlist entries require discipline — an incorrectly scoped entry could mask a real leak. The PII gate only reads addresses, and only in payloads; names have no reliable shape and stay out of scope. |
-| Insider / developer with repo write access | `main` branch | T — unreviewed merge | `main` pushes require `ALLOW_MAIN_PUSH=1`; branch protection + PR scoring gate (Security ≥ 8, Accuracy ≥ 9). | Relies on GitHub branch protection being correctly configured — audited out-of-band. |
+| Insider / developer with repo write access | `main` branch | T — unreviewed merge | `main` requires a pull request plus the `Every commit reaching main was reviewed` check server-side (zero required approvals); review and the PR scoring gate (Security ≥ 8, Accuracy ≥ 9) are the human layer. | Relies on GitHub branch protection being correctly configured — audited out-of-band. |
 | Compromised dependency (supply-chain) | Any Python component | T/E — malicious transitive package | `pip-audit` workflow on every PR, every `develop`/`main` push, and weekly; fails merge on HIGH/CRITICAL (CVSS ≥ 7); acceptances require a justified `pip-audit-ignore.txt` entry. | MEDIUM/LOW findings are warn-only; `digiquant[nautilus]` is excluded (tracked in #42); `digichat/` Node audit is a sibling follow-up job. |
 | Compromised dependency (supply-chain) | GitHub Actions runners | T — malicious action version | The gitleaks scanner is a checksum-pinned release; third-party actions in `.github/workflows/` are pinned by version. | Not every action in the repo is SHA-pinned — audited on change to any workflow file. |
 | Co-tenant on shared host (research Phase 5) | Another tenant's index / audit / backtest output | I/E — cross-tenant read or privilege escalation | digikey scoped keys enforce tenant scope at the auth layer; audit events are redacted per tenant. | No storage-layer tenant isolation yet; no per-tenant resource quotas; multi-tenant deployment is explicitly a Phase 5 roadmap item. |
@@ -164,36 +164,30 @@ checksum (supply-chain hardening), and the job fails on any finding.
   commit range. Configuration lives at [`.gitleaks.toml`](.gitleaks.toml) and
   extends the default ruleset (AWS, GCP, Azure, GitHub, generic API keys,
   PEM private keys, JWTs).
-- **Local reproduction.** `make secrets-scan` runs the same config against
-  the working tree. Install gitleaks via `brew install gitleaks` or
-  `go install github.com/gitleaks/gitleaks/v8@latest`.
-- **Local pre-push guard.** `make hooks-install` installs
-  `scripts/hooks/pre-push.sh`, which runs the same config over the commits a
-  push would add. When `gitleaks` or `.gitleaks.toml` is unavailable the hook
-  **refuses the push** instead of skipping the scan: the GitHub workflow covers
-  pull requests and pushes to `main` only, so a topic-branch push would
-  otherwise leave unscanned. The installer asks the same question before it replaces the hook:
-  with no `gitleaks` on `PATH` it refuses and leaves the installed hook alone,
-  because `make agents-init` reinstalls this shared hook on every start and a
-  generator must not be what turns a machine that cannot scan into one that
-  cannot push. `PRE_PUSH_SKIP_GITLEAKS=1` skips the scan for one push and prints
-  the refs it did not scan — for synthetic fixtures and machines that cannot
-  install the binary, not for a push you believe is clean.
-- **Secret-list drift.** `make secrets-audit` matches every `secrets.*` read under
-  `.github/` against each level a name can live at — repo secret, repo variable, org
-  secret, environment secret — and reports `dead` (a repo secret nothing reads),
-  `not repo-level` (defined at another level), `unresolved` (defined nowhere, so Actions
-  substitutes an empty string), `repo-over-org` (defined at both, where the repo copy
-  silently wins) and `env-over-repo` (defined at both, where a job that declares that
-  environment reads the environment copy). `--strict` exits non-zero on `dead`;
-  `--strict-unresolved` does the same for `unresolved`. Both refuse to pass when a level
-  could not be read. Passing `--secrets-file` keeps the whole run offline. It is a local
-  check, not a CI gate.
-- **Allowlist policy.** `tests/`, top-level and `docs/**/*.md` markdown, and
+- **Local reproduction.** `make secrets-scan` runs the same scanner and config
+  over the commits your branch adds over `BASE` (default `origin/develop`) —
+  the range the pull-request lane scans, so it finds what that lane would find
+  and not what other branches' old commits carry. Install gitleaks via
+  `brew install gitleaks` or `go install github.com/gitleaks/gitleaks/v8@latest`.
+- **Client-side hook is opt-in.** `scripts/hooks/pre-push` scans the commits a
+  push adds with gitleaks and refuses the push when gitleaks or
+  `.gitleaks.toml` is unavailable or finds a secret (`PRE_PUSH_SKIP_GITLEAKS=1`
+  skips the scan and prints each ref it did not scan). It is installed with
+  `python3 scripts/install_hooks.py install`, never automatically, and a
+  checkout whose `core.hooksPath` points elsewhere must chain it. Where it is
+  not installed a push is not scanned locally and the scan happens when the
+  branch becomes a pull request. Run `make secrets-scan` yourself before
+  pushing a branch you are unsure about; it is the same scanner and config the
+  job uses.
+- **Allowlist policy.** Top-level and `docs/**/*.md` markdown, and
   `scripts/claude-hooks/fixtures/` are allowlisted because they only contain
   placeholder values, fake/ephemeral fixtures, or vendor-published example
-  tokens (e.g. `AKIAIOSFODNN7EXAMPLE`). Example templates are deliberately
-  **not** path-allowlisted: the root `.env.example` stays scanned, and the
+  tokens (e.g. `AKIAIOSFODNN7EXAMPLE`). `tests/` is **not** path-allowlisted
+  (#371): a real key pasted into a test file used to be invisible, so each
+  fixture value now carries an inline `# gitleaks:allow: <reason>` and the
+  values already baked into the initial-release commit are pinned by
+  file:rule:line in [`.gitleaksignore`](.gitleaksignore). Example templates are
+  deliberately **not** path-allowlisted: the root `.env.example` stays scanned, and the
   placeholder values it carries (`replace-with-…`, `your-…-here`, `<…>`) are
   filtered by the value patterns in `.gitleaks.toml`. Adding a new
   allowlist entry requires a comment in `.gitleaks.toml` justifying why the

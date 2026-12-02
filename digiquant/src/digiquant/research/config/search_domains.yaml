@@ -49,8 +49,8 @@ per_segment:
     - marketwatch.com
     - barchart.com
   alt-politician-signals:
-    # DIG-1133: congressional-trades aggregators (capitoltrades, quiverquant)
-    # removed from this segment's scope. Counsel (DIG-1056 §8.1) rates the
+    # REF-1133: congressional-trades aggregators (capitoltrades, quiverquant)
+    # removed from this segment's scope. Counsel (REF-1056 §8.1) rates the
     # segment's use of that material UNSURE-to-LIKELY under 5 U.S.C.
     # 13107(c)(1)(B) — not a clearance — and it was publishing. The segment keeps
     # its legitimate half: Fed / Treasury / regulatory / policy signal.

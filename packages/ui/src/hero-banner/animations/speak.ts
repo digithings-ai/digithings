@@ -3,7 +3,7 @@ import type { Animation, Frame, Layout } from "../types";
 import { levelFrac } from "./equalizer";
 
 /**
- * SPEAK (digivoice, DIG-2922). The EQUALIZER grown into a voice meter. Every
+ * SPEAK (digivoice, REF-2922). The EQUALIZER grown into a voice meter. Every
  * letter column is a level bar; the word always shows in faint ink above the bar.
  * LOADING (mic check): the faint word fades in, then a sweep runs left to right
  * and each column fills to the top, carrying an accent cap that cools to ink.

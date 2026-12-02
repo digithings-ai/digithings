@@ -895,7 +895,7 @@ describe("onTurnCharge — every outgoing turn counts", () => {
   });
 });
 
-describe("useEmbedDigiChat prepareSendMessagesRequest — X-Embed-Trial-Proof (DIG-4523)", () => {
+describe("useEmbedDigiChat prepareSendMessagesRequest — X-Embed-Trial-Proof (REF-4523)", () => {
   it("omits the header when no proof is available", async () => {
     const { headers } = await callPrepareSendMessagesRequest({});
     expect(headers.has("X-Embed-Trial-Proof")).toBe(false);

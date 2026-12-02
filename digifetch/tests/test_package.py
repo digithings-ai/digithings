@@ -6,7 +6,10 @@ package is usable on a machine without a browser installed (CI, the dev venv).
 
 from __future__ import annotations
 
+import os
+import subprocess
 import sys
+import textwrap
 
 import pytest
 
@@ -14,19 +17,36 @@ pytestmark = pytest.mark.unit
 
 
 def test_import_digifetch_does_not_import_playwright() -> None:
-    """Importing the package pulls only the light deps — never playwright."""
-    # Drop any cached import so this is a faithful fresh-import check.
-    for mod in list(sys.modules):
-        if mod == "digifetch" or mod.startswith("digifetch.") or mod.startswith("playwright"):
-            del sys.modules[mod]
+    """Importing the package pulls only the light deps — never playwright.
 
-    import digifetch  # noqa: F401 — importing for its side effect (module load)
+    Measured in a fresh interpreter, and that is a correctness requirement, not
+    a style choice. The previous version deleted ``digifetch`` from
+    ``sys.modules`` and reimported it inside the shared pytest process. That left
+    ``sys.modules["digifetch"]`` holding a *new* ``HttpFetcher`` while every
+    module that had imported it at collection time still held the old one, so any
+    later test that patches the seam (the digisearch Exa suite patches
+    ``HttpFetcher.fetch``) patched a class nothing used and went to the live API
+    instead. Measured: ``pytest digifetch/tests tests/ds`` in this order gave 23
+    failures, all green when the two directories ran separately.
+    """
+    code = textwrap.dedent(
+        """
+        import sys
+        import digifetch  # noqa: F401 — importing for its side effect
 
-    assert not any(m == "playwright" or m.startswith("playwright.") for m in sys.modules), (
-        "import digifetch must not import playwright"
+        leaked = sorted(m for m in sys.modules if m == "playwright" or m.startswith("playwright."))
+        assert not leaked, "import digifetch must not import playwright: " + repr(leaked)
+        assert "digifetch.browser" not in sys.modules
+        """
     )
-    # The browser submodule must also stay unimported until explicitly used.
-    assert "digifetch.browser" not in sys.modules
+    # Forward the parent's import paths so the child resolves the same digifetch
+    # (a worktree src on sys.path), not whatever is editable-installed.
+    env = dict(os.environ)
+    parent_paths = [p for p in sys.path if p]
+    existing = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = os.pathsep.join(parent_paths + ([existing] if existing else []))
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
+    assert result.returncode == 0, result.stderr
 
 
 def test_public_api_exports_present() -> None:

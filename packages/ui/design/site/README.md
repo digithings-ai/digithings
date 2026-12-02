@@ -1,9 +1,7 @@
 # `@digithings-ai/ui/design/site` — shared CSS foundation
 
-`site.css` is imported directly by `apps/digithings-web/app/globals.css`
-and `apps/digiquant-web/app/globals.css` — the live Next.js marketing
-sites (digithings.ai, digiquant.io). It supplies the primitives those apps'
-React components still reach for by class name: `.wrap`, `.brand*`, buttons,
+`site.css` is a marketing-page CSS foundation: primitives a consuming site
+reaches for by class name — `.wrap`, `.brand*`, buttons,
 `.kicker`/`.prompt`, the standalone `.hero-title`, the terminal block
 (`.term*`/`.tl-*`, consumed by `packages/ui/src/components/Terminal.tsx`),
 sections, **ProductFrame**, **BentoGrid**, **TrustStrip**, **reveal-up**,
@@ -13,9 +11,24 @@ sections, **ProductFrame**, **BentoGrid**, **TrustStrip**, **reveal-up**,
 utilitarian aesthetic, light **and** dark, reduced-motion safe. Consumes the
 `[data-theme]` semantic tokens in [`../tokens.css`](../tokens.css).
 
-Nav shell, hero layout, cards, pills/stage, the connected graph, and scroll
-reveal are React components in `@digithings-ai/ui` (`chrome.tsx`, `DigiNav.tsx`
-/`DqNav.tsx`, `graph.tsx`, Framer-Motion `Reveal`) — the vanilla-JS/CSS
+**Nothing in this repository imports it.** The two marketing sites it was written
+for — `apps/digithings-web` and `apps/digiquant-web`, the digithings.ai and
+digiquant.io builds — are not in this repository, and the app that is,
+`apps/digiweb`, imports the `@digithings-ai/ui/styles/*.css` layer instead. Treat
+the sections below as the contract a consuming site builds against, not as a
+surface you can open in this checkout, and confirm an app imports
+`@digithings-ai/ui/design/site/site.css` before relying on a class.
+
+**CSS only.** The vanilla behaviour modules these sections used to import
+(`scroll-trigger.js`, `stat-counter.js`, `code-sample-band.js`, `hero-picker.js`,
+`announcement.js`) are not in this repository either. Each section documents the
+markup and the state classes the CSS expects and leaves the behaviour to the
+consuming app.
+
+Nav shell, hero banners, cards, stages, the connected graph and scroll reveal are
+React components in `@digithings-ai/ui` (`NavShell.tsx`, `hero-banner/`,
+`data-layout/CardRail.tsx`, `stages/NumberedStages.tsx`, `graph.tsx`, and the
+Framer-Motion `Reveal` in `motion/primitives.tsx`) — the vanilla-JS/CSS
 equivalents that used to live here (`theme.js`, `ui.js`, `reveal.js`,
 `terminal.js`, `graph.js`, plus their `.site-nav`/`.hero-grid`/`.card`/
 `.pills`/`.stage`/`.gnode`/`.reveal` selectors) were removed in #1240 once an
@@ -37,10 +50,13 @@ Pages opt in by setting `data-theme="light|dark"` on `<html>` **before paint**
 </head>
 ```
 
-`localStorage('dt-theme')` is the shared key — the digiquant dashboard mirrors it
-on the same origin, so a chosen theme follows the user across surfaces. In the
-Next.js apps this is handled by `ThemeProvider.tsx`/`ThemeToggle` in
-`@digithings-ai/ui`, which reads/writes the same key.
+`localStorage('dt-theme')` is the shared key — other surfaces on the same origin
+mirror it, so a chosen theme follows the user. `@digithings-ai/ui` carries the
+same logic twice: `components/themeInit.ts` exports `themeInitScript`, a
+pre-paint string that does what the snippet above does and more (it also applies
+a `dt-palette` and sets the `theme-color` meta), and `components/ThemeProvider.tsx`
+exports `ThemeProvider` / `ThemeToggle` for React, reading and writing the same
+key.
 
 ## `ProductFrame` (CSS-only, EVOLUTION.md Phase B)
 
@@ -68,9 +84,10 @@ those effects belong to the page background around the frame, never on
 the simulated UI itself (EVOLUTION.md §7, "atmospheric outside, surgical
 inside").
 
-Works unscoped in both `[data-theme="light"]` and `[data-theme="dark"]`. The React
-wrapper now ships in `@digithings-ai/ui` (exported as `ProductFrame`); the CSS classes
-remain usable directly from any JSX/TSX.
+Works unscoped in both `[data-theme="light"]` and `[data-theme="dark"]`.
+`@digithings-ai/ui` exports a component of the same name, but it renders its own
+`pf-*` classes with its own container query — a separate implementation, not a
+wrapper around these. Use the classes below directly from markup.
 
 ## `BentoGrid` (CSS-only, EVOLUTION.md Phase B)
 
@@ -100,7 +117,9 @@ Cursor-style linked feature cells. Mobile-first: single column, 2×2 from
 | `.bento__thumb` | Optional image/thumbnail slot — rounds to `--r-md`, clips overflow. |
 | `.bento__cta` | Arrow-suffix link text (`Learn more →`); the `span[aria-hidden]` arrow translates on `.bento__cell:hover`, matching the kit Button hover idiom. |
 
-Works unscoped in both themes. The React wrapper ships in `@digithings-ai/ui`.
+Works unscoped in both themes. The `BentoGrid` component in `@digithings-ai/ui`
+renders its own `bento-grid`/`bento-cell` classes, so it is a separate
+implementation rather than a wrapper around these.
 
 ## `TrustStrip` (CSS-only, EVOLUTION.md Phase B)
 
@@ -136,9 +155,9 @@ integrations only — no stock/generic or fabricated customer logos.**
 
 Wrap each logo as `<span class="trust-strip__item"><img alt="…"></span>` so the
 base `.trust-strip__item img` sizing (28px) applies; give every logo real `alt`
-text (or `alt=""` when purely decorative). The smoke page demos the layout with
-the four integration **names as text wordmarks** — production drops in the real
-logo assets. Contrast holds in both themes (grayscale marks over `--surface`).
+text (or `alt=""` when purely decorative). The removed smoke page demoed the
+layout with the four integration **names as text wordmarks**; a consuming site
+supplies the real logo assets. Contrast holds in both themes (grayscale marks over `--surface`).
 
 ## `reveal-up` (CSS-only utility, EVOLUTION.md Phase B)
 
@@ -152,16 +171,21 @@ visible class:
 ```
 
 ```js
-// Option A — vanilla pages: packages/ui/design/scroll-trigger.js
-import { initScrollTrigger } from '../scroll-trigger.js';
-initScrollTrigger({ activateSelector: '.reveal-up', activationLineRatio: 0.8 });
-// toggles .active on .reveal-up elements as they cross the scroll line
-
-// Option B — React: packages/ui/src/motion/primitives.tsx's <Reveal>
-// applies its own visibility state via className; pass className="reveal-up"
-// and toggle `is-visible` there instead of `.active`, or wire Reveal to add
-// `.active` for a single shared contract — either satisfies the CSS below.
+// The trigger is the consuming app's. There is no scroll-trigger.js here:
+// add `.active` (or `.is-visible`) when the element crosses the line.
+const io = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    e.target.classList.add('active');
+    io.unobserve(e.target);
+  }
+}, { rootMargin: '0px 0px -20% 0px' });
+document.querySelectorAll('.reveal-up').forEach((el) => io.observe(el));
 ```
+
+In React, `packages/ui/src/motion/primitives.tsx`'s `<Reveal>` animates its own
+opacity/transform through Framer Motion and needs none of this CSS; use one or
+the other, not both on the same element.
 
 | Class | Role |
 |-------|------|
@@ -170,7 +194,7 @@ initScrollTrigger({ activateSelector: '.reveal-up', activationLineRatio: 0.8 });
 
 `prefers-reduced-motion: reduce` shows the element immediately (no transition), consolidated in site.css's shared reduced-motion block.
 
-## `StatCounter` (CSS + `stat-counter.js`, EVOLUTION.md Phase B)
+## `StatCounter` (CSS only, EVOLUTION.md Phase B)
 
 xAI-style scroll-triggered metrics strip. **No-fake-data policy** (EVOLUTION.md
 §10, anti-pattern #2): placeholder demo values must be clearly labeled as such;
@@ -186,8 +210,8 @@ real wiring is just setting `data-target` from real numbers, nothing invented.
 ```
 
 ```js
-import { initStatCounter } from '../stat-counter.js';
-initStatCounter(); // defaults: selector '.stat-counter', 1200ms ease-out-cubic
+// No stat-counter.js in this repository, and the CSS animates nothing: the
+// consuming app counts each .stat-counter__value from 0 to data-target.
 ```
 
 | Class / attribute | Role |
@@ -197,25 +221,28 @@ initStatCounter(); // defaults: selector '.stat-counter', 1200ms ease-out-cubic
 | `.stat-counter__value` | The animated number — `tabular-nums`, Geist Mono. |
 | `.stat-counter__label` | Mono, uppercase, tracked label. |
 
-`stat-counter.js`'s `initStatCounter()` uses `IntersectionObserver` to count
-each `.stat-counter__value` from 0 to `data-target` once, the first time it
-scrolls into view (a one-shot count, distinct from `scroll-trigger.js`'s
-continuous `--scroll` progress model — different job, separate module).
-`prefers-reduced-motion: reduce` (or no `IntersectionObserver` support) shows
-the final value immediately, no animation loop.
+The behaviour contract the CSS assumes: count each `.stat-counter__value` once,
+the first time it scrolls into view, from 0 to `data-target`; honour
+`data-prefix` / `data-suffix` / `data-decimals` while counting;
+`prefers-reduced-motion: reduce` (or no `IntersectionObserver` support) shows the
+final value immediately with no animation loop. The React implementation in this
+repository is `packages/ui/src/components/metrics/StatCounter.tsx` (exported as
+`StatCounter`): it takes items as props and renders the `stat-counter` root plus
+its own `sc-stat` children, so it shows the count-up behaviour without consuming
+the `data-target` markup below.
 
 ## `ChangelogBand` (CSS-only + data shape, EVOLUTION.md Phase B)
 
 Cursor-style dated release rows. Mobile: stacked. Desktop (`min-width: 640px`):
 fixed date column + title row. CSS-only — rendering the data shape into
-markup is left to the consumer (vanilla template string or React `.map()`),
-same division of responsibility as TrustStrip.
+markup is left to the consumer (template string or React `.map()`), same
+division of responsibility as TrustStrip.
 
-**Data shape** (`{ date, version?, title, href, tag? }[]`) — see
-[`../changelog-example.json`](../changelog-example.json) for a worked
-example and [`../releases.json`](../releases.json) for the live tagged
-digichat / digiskills feed the marketing `/changelog` pages consume.
-The vanilla smoke page that used to render this band was removed.
+**Data shape** (`{ date, version?, title, href, tag? }[]`) — the rows below
+show the markup it produces, and [`../releases.json`](../releases.json) is the
+tagged digichat / digiskills feed a consuming site's `/changelog` page can
+read. The vanilla smoke page that used to render this band, and the
+`changelog-example.json` beside it, were removed with the vanilla demos.
 This primitive doesn't fetch or own data, only the markup/CSS contract.
 
 ```html
@@ -240,7 +267,7 @@ This primitive doesn't fetch or own data, only the markup/CSS contract.
 | `.changelog-row__tag` | Optional hairline tag (`release`, `fix`, etc.) — zero radius, not a pill. |
 | `.changelog-band__footer` | "View all releases →" link pattern. |
 
-## `CodeSampleBand` (CSS + `code-sample-band.js`, EVOLUTION.md Phase B)
+## `CodeSampleBand` (CSS only, EVOLUTION.md Phase B)
 
 xAI/Cursor-style tabbed SDK snippets (`curl` / Python / TypeScript) with
 copy-to-clipboard. Always dark, reusing the terminal block's `--term-*`
@@ -268,8 +295,7 @@ alongside it) — a tablist owns only `role="tab"` children, so a non-tab button
 inside it is an ARIA structure violation.
 
 ```js
-import { initCodeSampleBand } from '../code-sample-band.js';
-initCodeSampleBand(); // wires every .code-sample-band on the page
+// No code-sample-band.js in this repository. The app wires the tabs and copy.
 ```
 
 | Class | Role |
@@ -281,10 +307,12 @@ initCodeSampleBand(); // wires every .code-sample-band on the page
 | `.code-sample-band__copy` | Copies the active panel's `textContent` via `navigator.clipboard`; `.is-ok` after a successful copy (2s, matches `.tl-ok`'s `--up` color). |
 | `.code-sample-band__panel` | `role="tabpanel"` `<pre><code>` block; Geist Mono, wraps long lines. |
 
-`code-sample-band.js`'s `initCodeSampleBand()` wires click + keyboard
+The behaviour contract the CSS assumes: click + keyboard
 (`ArrowLeft`/`ArrowRight`/`Home`/`End`, roving `tabindex`) on every
-`[role="tab"]` inside the matched root, and toggles the matching
-`[role="tabpanel"]`'s `hidden` attribute — no network calls, pure DOM.
+`[role="tab"]` inside the root, toggling the matching `[role="tabpanel"]`'s
+`hidden` attribute and `aria-selected`; the copy button writes the active
+panel's `textContent` to the clipboard and sets `.is-ok` for ~2s. No network
+calls, pure DOM.
 
 ## `CapabilityCard` (CSS-only, EVOLUTION.md Phase B)
 
@@ -314,7 +342,8 @@ inside a `.bento__cell`.
 | `.capability-card__title` / `.capability-card__body` | Heading + body copy. |
 | `.capability-card__cta` | `Explore →` arrow link; the `span[aria-hidden]` arrow translates on card hover, matching the kit Button/`.bento__cta`. |
 
-Works unscoped in both themes. The React wrapper ships in `@digithings-ai/ui`.
+Works unscoped in both themes. No React wrapper exists in this repository —
+the `.capability-grid`/`.capability-card` classes are the whole contract.
 
 ## `HorizontalScrollBand` (CSS-only, EVOLUTION.md Phase E)
 
@@ -342,7 +371,7 @@ without a horizontal gesture.
 | `.h-scroll__track` | Focusable (`tabindex="0"`) flex scroll container — `scroll-snap-type: x mandatory`, hidden scrollbar, `:focus-visible` ring. Under `prefers-reduced-motion: reduce` it becomes a vertical column with no snap. |
 | `.h-scroll__card` | Snap child — fixed `262px` (Cursor changelog card width), flat `--surface` panel. Full-width when stacked under reduced motion. |
 
-CSS-only, both themes. The React wrapper ships in `@digithings-ai/ui`.
+CSS-only, both themes, and no React wrapper exists in this repository.
 Content wiring (real changelog/testimonial data) is out of scope here — this
 primitive owns only the scroll/snap/masking contract, same division as
 TrustStrip and ChangelogBand.
@@ -354,7 +383,8 @@ placed directly above the footer: one literal headline, one primary kit
 `Button` (React), and an optional mono secondary link. Compose with `.reveal-up` (above) for a
 scroll-in enter; reduced motion is already honored by the shared block. Copy
 tone follows [`COPY_GUIDE.md`](../COPY_GUIDE.md)
-(literal verbs, no hype). Landing-page wiring is [#1227](#1227) — this primitive owns only the markup/CSS contract.
+(literal verbs, no hype). This primitive owns only the markup/CSS contract; no
+page in this repository renders it.
 
 ```html
 <section class="closing-cta reveal-up">
@@ -394,7 +424,8 @@ tone follows [`COPY_GUIDE.md`](../COPY_GUIDE.md)
 | `.closing-cta__actions` | Wrapping, centered row of the primary action + optional secondary. |
 | `.closing-cta__secondary` | Mono arrow-suffix link; hover tints `--ink` and nudges the arrow. |
 
-CSS-only, both themes. The React wrapper ships in `@digithings-ai/ui`.
+CSS-only, both themes. No React wrapper exists in this repository — a consuming
+site renders its own copy variants around these classes.
 
 ## `FaqAccordion` (CSS-only, EVOLUTION.md Phase E)
 
@@ -427,7 +458,8 @@ is native (`Tab` to the summary, `Enter`/`Space` to toggle).
 | `.faq__q` | The `<summary>` — flex row (label + chevron), default marker removed, `:focus-visible` ring. Rotating CSS chevron via `::after`. |
 | `.faq__a` | Answer body, `max-width: 60ch`, muted. |
 
-CSS-only, both themes. The React wrapper ships in `@digithings-ai/ui`.
+CSS-only, both themes. No React wrapper exists in this repository — native
+`<details>` does the work.
 
 ## `PricingMatrix` (CSS-only, EVOLUTION.md Phase E)
 
@@ -471,9 +503,11 @@ tiers: **Self-hosted (MIT)** · **Managed (future)** · **Enterprise (contact)**
 | `.pricing__features` | Check-bulleted list — `✓` in `--up` via `::before`. |
 | `.pricing-table` | Optional comparison grid; `.is-yes` (`--up`) / `.is-no` (`--ink-mute`) cells; first column left-aligned, tier columns centered. |
 
-CSS-only, both themes. The React wrapper ships in `@digithings-ai/ui`.
+CSS-only, both themes. The `PricingMatrix` component in `@digithings-ai/ui` is a
+separate implementation with its own classes (`.pm-*`, Tailwind), not a wrapper
+around these.
 
-## `HeroFeaturePicker` (CSS + `hero-picker.js`, EVOLUTION.md Phase E)
+## `HeroFeaturePicker` (CSS only, EVOLUTION.md Phase E)
 
 Graphite-style **icon-tab row** below the hero that swaps which `ProductFrame`
 (#1202) preview shows — e.g. dashboard / Strategies / Pipeline on digiquant.io.
@@ -506,8 +540,7 @@ icon-only (`~53×53px`, Graphite reference) — give each an `aria-label`.
 ```
 
 ```js
-import { initHeroPicker } from '../hero-picker.js';
-initHeroPicker(); // wires every .hero-picker on the page
+// No hero-picker.js in this repository. The app wires the tab swap.
 ```
 
 | Class | Role |
@@ -517,28 +550,27 @@ initHeroPicker(); // wires every .hero-picker on the page
 | `.hero-picker__tab` | `role="tab"` icon button, `53×53px`; `[aria-selected="true"]` tints `--accent`; `:focus-visible` ring. Icon-only → needs `aria-label`. |
 | `.hero-picker__panels` / `.hero-picker__panel` | `role="tabpanel"` regions; inactive ones carry the `hidden` attribute. Each wraps a `.product-frame`. |
 
-`hero-picker.js`'s `initHeroPicker()` wires click + keyboard (`ArrowLeft`/`ArrowRight`/
+The behaviour contract the CSS assumes: click + keyboard (`ArrowLeft`/`ArrowRight`/
 `Home`/`End`, roving `tabindex`) on every `[role="tab"]`, toggling the matching
-`[role="tabpanel"]`'s `hidden` — the same tab model as `code-sample-band.js`. It
-normalizes the initial state from the `aria-selected` tab without stealing focus
-on load. No network calls, pure DOM. `prefers-reduced-motion` needs no special
-handling — the swap is an instant `hidden` toggle, not an animation.
+`[role="tabpanel"]`'s `hidden` and `aria-selected` — the same tab model as
+`CodeSampleBand`. The initial state is read from the `aria-selected` tab without
+stealing focus on load. No network calls, pure DOM. `prefers-reduced-motion`
+needs no special handling — the swap is an instant `hidden` toggle, not an
+animation.
 
-CSS-only styling, both themes. The React wrapper ships in `@digithings-ai/ui`.
+CSS-only styling, both themes, and no React wrapper exists in this repository.
 
-## `AnnouncementBar` (CSS + `announcement.js`, EVOLUTION.md Phase E)
+## `AnnouncementBar` (CSS only, EVOLUTION.md Phase E)
 
-Graphite-style **48px full-width notice above the nav**, **content-gated**.
-`announcement.js` renders it only when handed enabled content, so the bar is
-**off by default** — an empty config, `{ enabled: false }`, or missing `text`
-renders nothing. When `href` is set the whole bar is the link (stretched-link
-overlay); the optional dismiss button persists a per-`id` dismissal in
-`localStorage`. No slide-in animation, so `prefers-reduced-motion` needs no
-special handling. `href` is scheme-guarded (relative / `#` / `http(s)` / `mailto`
-only) and all text is escaped before insertion.
+Graphite-style **48px full-width notice above the nav**, **content-gated**. The
+CSS renders nothing on its own: a consuming app decides whether a bar exists at
+all, so it is **off by default** — no content, no bar. When `href` is present the
+whole bar is the link (stretched-link overlay); an optional dismiss button
+persists a per-`id` dismissal. No slide-in animation, so `prefers-reduced-motion`
+needs no special handling.
 
-**Content shape** (`announcement.json` or inline; see
-[`../announcement-example.json`](../announcement-example.json)):
+**Content shape** (`announcement.json` or inline — the JSON below is the whole
+shape; the old `announcement-example.json` was removed with the vanilla demos):
 
 ```json
 { "enabled": true, "id": "2026-07-launch", "text": "…", "href": "/blog/launch", "linkLabel": "Read more" }
@@ -549,17 +581,16 @@ only) and all text is escaped before insertion.
 ```
 
 ```js
-import { initAnnouncement } from '../announcement.js';
-// inline config, or fetch('/announcement.json').then(r => r.json())
-initAnnouncement({ selector: '#announcement', data: cfg });
+// No announcement.js in this repository. A consuming app owns the render:
+// gate on content, build the markup below, persist the dismissal by `id`,
+// and scheme-guard `href` (relative / `#` / `http(s)` / `mailto`) plus escape
+// every text slot before insertion.
 ```
 
-**Enable procedure (per site):** add `announcement.json` with `enabled: true` and
-`text` (and optionally `href`/`linkLabel`/`id`), then call `initAnnouncement`
-with it. To disable, set `enabled: false` or remove the content — nothing
-renders. **Shipped default is disabled** (no content wired), so neither
-digithings.ai nor digiquant.io shows a bar until content is added. Bump `id` to
-re-show the bar after users have dismissed a previous one.
+**Enable procedure (per site):** the app supplies content with `enabled: true`
+and `text` (and optionally `href`/`linkLabel`/`id`) and renders the bar; to
+disable, render nothing. Nothing in this repository renders one today. Bump `id`
+to re-show the bar after users have dismissed a previous one.
 
 | Class | Role |
 |-------|------|
@@ -569,7 +600,8 @@ re-show the bar after users have dismissed a previous one.
 | `.announcement__link` | The link (`--accent`, arrow-suffix); its `::after` stretches over the bar. |
 | `.announcement__dismiss` | Optional close button — sits above the overlay (`z-index`), persists dismissal by `id`. |
 
-CSS + `announcement.js`, both themes. The React wrapper ships in `@digithings-ai/ui`.
+CSS only, both themes. `AnnouncementBar` in `@digithings-ai/ui` is a separate
+React bar that renders its own `annc-*` classes, not these.
 
 ## `CaseStudyCard` (CSS-only, EVOLUTION.md Phase E · P3)
 
@@ -605,5 +637,5 @@ no card renders until a real quote exists. **Production requires real attributio
 | `.case-study__logo` | Optional 24px grayscale logo (real assets only, with `alt`). |
 | `.case-study--example` | Adds an "EXAMPLE" watermark — demos/docs only, never production. |
 
-CSS-only, both themes. The React wrapper ships in `@digithings-ai/ui`.
+CSS-only, both themes, and no React wrapper exists in this repository.
 **P3** — defer content until real quotes or OSS adopter stories exist.

@@ -62,7 +62,7 @@ function chevron(trigger: Element): HTMLElement {
   const glyph = matrix!.querySelector<SVGElement>('[data-slot="dot-matrix-grid"]');
   expect(glyph?.tagName.toLowerCase()).toBe("svg");
   expect(glyph?.parentElement).toBe(matrix);
-  // Decorative (DIG-4669): the trigger is named by its visible text, so the
+  // Decorative (REF-4669): the trigger is named by its visible text, so the
   // caret carries no name and adds nothing to the trigger's name.
   expect(matrix?.getAttribute("aria-hidden")).toBe("true");
   expect(matrix?.hasAttribute("role")).toBe(false);

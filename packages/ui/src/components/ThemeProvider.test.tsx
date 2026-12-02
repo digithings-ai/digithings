@@ -2,7 +2,13 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyDocumentTheme } from "../theme/apply-theme";
-import { ThemeProvider, ThemeToggle, useTheme } from "./ThemeProvider";
+import {
+  ThemeProvider,
+  ThemeToggle,
+  useExternalThemeHandler,
+  useTheme,
+  type ExternalThemeChangeSource,
+} from "./ThemeProvider";
 
 type MediaStub = {
   matches: boolean;
@@ -276,5 +282,82 @@ describe("ThemeProvider", () => {
     fireEvent.click(screen.getByRole("button", { name: "nope" }));
     expect(screen.getByTestId("pal").textContent).toBe("default");
     expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
+  });
+
+  it("routes storage and OS events through onExternalThemeChange when provided", () => {
+    document.documentElement.setAttribute("data-theme", "light");
+    document.documentElement.setAttribute("data-palette", "datatap");
+    const sources: ExternalThemeChangeSource[] = [];
+    const onExternal = vi.fn((source: ExternalThemeChangeSource) => {
+      sources.push(source);
+      // Enforce a light-only datatap policy regardless of storage or OS.
+      applyDocumentTheme("light", "datatap", document, { persist: false });
+    });
+    render(
+      <ThemeProvider onExternalThemeChange={onExternal}>
+        <Probe />
+      </ThemeProvider>,
+    );
+    localStorage.setItem("dt-theme", "dark");
+    localStorage.setItem("dt-palette", "dracula");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "dt-palette" }));
+    });
+    expect(sources).toEqual(["storage"]);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(screen.getByTestId("theme").textContent).toBe("light");
+    expect(screen.getByTestId("pal").textContent).toBe("datatap");
+
+    localStorage.clear();
+    act(() => {
+      media.dispatch(false);
+    });
+    expect(sources).toEqual(["storage", "os"]);
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+  });
+
+  it("allows a mounted descendant to own storage and OS updates via useExternalThemeHandler", () => {
+    document.documentElement.setAttribute("data-theme", "light");
+    document.documentElement.setAttribute("data-palette", "datatap");
+    const sources: ExternalThemeChangeSource[] = [];
+    function PolicyOwner() {
+      useExternalThemeHandler((source) => {
+        sources.push(source);
+        applyDocumentTheme("light", "datatap", document, { persist: false });
+      });
+      return null;
+    }
+    const { rerender } = render(
+      <ThemeProvider>
+        <PolicyOwner />
+        <Probe />
+      </ThemeProvider>,
+    );
+    localStorage.setItem("dt-palette", "nord");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "dt-palette" }));
+    });
+    act(() => {
+      media.dispatch(false);
+    });
+    expect(sources).toEqual(["storage", "os"]);
+    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-theme")).toBe("light");
+
+    // Once the policy owner unmounts, default ThemeProvider behaviour resumes.
+    rerender(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+    localStorage.setItem("dt-theme", "dark");
+    localStorage.setItem("dt-palette", "nord");
+    act(() => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "dt-palette" }));
+    });
+    expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("nord");
   });
 });

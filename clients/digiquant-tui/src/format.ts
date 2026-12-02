@@ -1,7 +1,7 @@
 import { calendarDay, todayYmd, tradingSessionsSince } from "./pages/trading-calendar";
 
 /**
- * One formatter for every desk read, terminal and website alike (DIG-2806).
+ * One formatter for every desk read, terminal and website alike (REF-2806).
  * The official API sends raw floats (`123.50887821352958`); the field name says
  * what the number is, so the field name picks the rounding:
  *   *_pct  percent, already ×100 by dashboard-api. 2 dp and a `%`.
@@ -155,7 +155,7 @@ export function toneOf(text: string): Tone {
   return null;
 }
 
-/** Age policy shared with the FX desk (DIG-183): trading sessions behind the data date. */
+/** Age policy shared with the FX desk (REF-183): trading sessions behind the data date. */
 const SESSION_WARN = 2;
 const SESSION_STALE = 3;
 
@@ -199,6 +199,48 @@ export function asOfStatus(
   const state = sessions >= staleAt ? "stale" : sessions >= warnAt ? "warn" : "fresh";
   const age = ageText(sessions);
   return { label: `${dates} · ${age}${state === "fresh" ? "" : ` · ${state}`}`, age, state };
+}
+
+const YEAR_DATE = /\b\d{4}-(\d{2}-\d{2})\b/g;
+
+/**
+ * A pane footer that fits `width` cells without losing the age.
+ *
+ * The full label is 33 characters; a 26-column pane has 22 cells after its
+ * border and padding. Wrapping put `current session` on a clipped second row,
+ * so the date is shortened to month-day first, then the `as of` prefix and the
+ * separators, then the age words. A partial date is never painted: every
+ * candidate uses whole dates, and the last resort drops whole segments from
+ * the front and keeps the age at the tail.
+ */
+export function fitAsOfLabel(label: string, width: number): string {
+  const room = Math.max(0, Math.floor(width));
+  if (label.length <= room) return label;
+
+  const short = label.replace(YEAR_DATE, "$1");
+  const bare = short.replace(/^as of /, "").replace(/\bdata /g, "");
+  const tight = bare.replace(/ · /g, "·");
+  const compactAge = tight
+    .replace("current session", "current")
+    .replace(/\b(\d+) trading days? old\b/, "$1d old");
+  const candidates = [
+    short,
+    bare,
+    tight,
+    compactAge,
+    short.replace(/ · /g, "·"),
+  ];
+  for (const candidate of candidates) {
+    if (candidate.length <= room) return candidate;
+  }
+
+  const pieces = compactAge.split("·");
+  for (let start = 1; start < pieces.length; start++) {
+    const tail = pieces.slice(start).join("·");
+    if (tail.length <= room) return start === 1 ? tail : `…${tail}`;
+  }
+  const last = pieces[pieces.length - 1] ?? "";
+  return last.length <= room ? last : last.slice(-room);
 }
 
 /**

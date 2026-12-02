@@ -26,7 +26,7 @@ function read(file: string): string {
  * The view-level wording has one home: `@digithings-ai/ui/digichat-ui`. A private
  * copy of it inside the app is exactly what let the #6034 rename
  * (compact/detailed -> quiet/verbose) leave the composer menu's `/view` page
- * without a description (DIG-4665).
+ * without a description (REF-4665).
  *
  * The rule is held here, once, for the whole app: no app module holds the
  * wording, no app module declares a view label map of its own, and no app

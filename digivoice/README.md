@@ -1,6 +1,6 @@
 # digivoice
 
-Local speech tools for digithings. Mac-first command line for dictation (whisper.cpp), speech (Piper), and an append-only session history. Any terminal can call it. Sample Hammerspoon hotkeys live under [`hammerspoon/`](hammerspoon/) — not inside the Python package core.
+Local speech tools for digithings. Mac-first command line for dictation (whisper.cpp), speech (Piper), and an append-only session history. Any terminal can call it. Sample Hammerspoon hotkeys live under [`src/digivoice/data/hammerspoon/`](src/digivoice/data/hammerspoon/) — not inside the Python package core.
 
 Speech stays on the machine. digivoice does not call a cloud STT or TTS service, and it does not depend on Super Whisper. OpenCode's `@renjfk/opencode-voice` plugin is optional convenience only.
 
@@ -18,7 +18,7 @@ uv tool install --editable ./digivoice && export PATH="$HOME/.local/bin:$PATH" &
 
 `uv tool install --editable` puts `digivoice` on `PATH` from this checkout (`~/.local/bin`), which is required because the Hammerspoon adapter is copied from that tree. `digivoice install --auto` is the existing non-interactive install: bun, OpenTUI, whisper-cli, Piper, sox, `ggml-base.en.bin`, the Lessac voice, and the Hammerspoon adapter, then `hs.reload()` so the hotkeys are live. On an arm64 Mac it installs the native arm64 Piper build and a same-arch `libespeak-ng.1.dylib` beside that binary. A missing same-arch library is `brew install espeak-ng`. It also places a same-arch `libpiper_phonemize.1.dylib` beside that binary, copying it out of the Piper archive when the archive contains it and otherwise from the Mach-O arm64 `macos-arm64` member of the piper-jni jar. That jar also contains an x86_64 file of the same name, which is not copied. The espeak library beside piper is that same arm64 member, which exports `espeak_TextToPhonemesWithTerminator`. Homebrew espeak-ng is not copied over it. It does not download a rewrite model, and it does not call a cloud STT or TTS service.
 
-Once a GitHub release tag exists, the same auto install uses that tag. `<tag>` is the release tag, not a moving branch. The package name is `digivoice` (`digivoice/pyproject.toml`). The repository root is the workspace, so the git URL names `subdirectory=digivoice`. The `digivoice` binary lands in `~/.local/bin`:
+**There is no `digivoice` release tag yet, so the tagged-git form is not installable today** — the editable install above is the supported path until one exists. Cutting that tag publishes a wheel built exactly like the one the test suite now verifies, so the command below is what a tag would enable. `<tag>` is a release tag, not a moving branch. The package name is `digivoice` (`digivoice/pyproject.toml`). The repository root is the workspace, so the git URL names `subdirectory=digivoice`. The `digivoice` binary lands in `~/.local/bin`:
 
 ```bash
 uv tool install --from "git+https://github.com/digithings-ai/digithings.git@<tag>#subdirectory=digivoice" digivoice && digivoice install --auto
@@ -54,6 +54,8 @@ Runtime data stays under Application Support on macOS. Linux uses the XDG data h
 | Default model file | `.../models/ggml-base.en.bin` | same filename under the Linux models directory |
 
 `DIGIVOICE_DATA_DIR`, when set, replaces the data directory on every platform. Models are `models/` inside it, recordings are `recordings/`, and history is `history.jsonl`.
+
+The rewrite-model catalog (`digivoice-rewrite-models.json` — the model ids, filenames and downloads the Post-process pane offers) ships inside the package, so an installed `digivoice` reads it without a checkout. `DIGI_CONFIG_PATH`, when set, replaces the *directory* it is read from, and the file must be there: `DIGI_CONFIG_PATH=~/my-config digivoice setup --print` reads `~/my-config/digivoice-rewrite-models.json`. The same variable points the other repository tools at `config/`; a bad value fails loudly at import rather than silently shipping an empty catalog, so unset it unless you meant it.
 
 Put `ggml-base.en.bin` in the models directory (a symlink to a whisper.cpp checkout is enough). Piper voice files (`.onnx` plus the matching `.onnx.json`) can live there too, or set:
 
@@ -192,7 +194,7 @@ digivoice settings set banner_animations false    # still grid frame instead of 
 digivoice settings set banner_pinned true         # keep the icon up (default false, retracts when idle)
 ```
 
-Read per take — no Hammerspoon reload needed for settings. See [`hammerspoon/README.md`](hammerspoon/README.md).
+Read per take — no Hammerspoon reload needed for settings. See [`src/digivoice/data/hammerspoon/README.md`](src/digivoice/data/hammerspoon/README.md).
 
 ### Interrupt safety
 
@@ -200,7 +202,7 @@ Stopping a toggle capture (Right Option again / stop-file / SIGINT) **keeps the 
 
 ### Hotkeys (sample)
 
-See [`hammerspoon/README.md`](hammerspoon/README.md):
+See [`src/digivoice/data/hammerspoon/README.md`](src/digivoice/data/hammerspoon/README.md):
 
 - **Right Option** → dict toggle (stop-file) with a status banner for the whole capture
 - **Esc** → cancel the active take (discard; no paste, no history)

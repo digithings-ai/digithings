@@ -1,4 +1,4 @@
-"""Binds tenant-scoped indexes to the caller's verified tenant (DIG-3585).
+"""Binds tenant-scoped indexes to the caller's verified tenant (REF-3585).
 
 ``digisearch:query`` proves only that a caller may search at all; the scope
 carries no tenant. Without this module ``index_name`` is whatever the request

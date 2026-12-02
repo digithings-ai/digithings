@@ -4,7 +4,7 @@ Canonical for **digithings**, **client_repo**, and any other digithings-ai repo.
 
 ## Review requests go to the Code Reviewer, never to a substitute
 
-A code review request is not a question for the chain. It is a gate issue for the Code Reviewer on the leaf, plus a merge-gate fact. If the Code Reviewer is unavailable, the EM holds the review on the leaf and the requester waits. A review request is **never** re-addressed to a substitute reviewer, and nobody above the Code Reviewer — not the EM, not the CTO, not the CEO — answers a "review PR X" card. (DIG-2408)
+A code review request is not a question for the chain. It is a gate issue for the Code Reviewer on the leaf, plus a merge-gate fact. If the Code Reviewer is unavailable, the EM holds the review on the leaf and the requester waits. A review request is **never** re-addressed to a substitute reviewer, and nobody above the Code Reviewer — not the EM, not the CTO, not the CEO — answers a "review PR X" card. (REF-2408)
 
 ## Default: in-session review
 
@@ -33,7 +33,7 @@ session: <harness>/<session-or-thread-id>
 ```
 
 Examples: `session: t3-code/da975bab-…`, `session: claude-code/<session-id>`.
-Missing the footer does not block merge. No Paperclip independence gate; no
+Missing the footer does not block merge. No board-side independence gate; no
 `<!-- digithings-review -->` merge key.
 
 ## Blocking verdicts
@@ -104,7 +104,7 @@ or `POST` a new one.
 Do **not** hand-author the summary marker, and do not add fields to it. A
 hand-written marker with an extra field would not match, and the tool would
 `POST` a duplicate summary comment. A new field — `verdict=` included — has to be
-added upstream in that `SKILL.md`, not here (DIG-2281). The skill also never
+added upstream in that `SKILL.md`, not here (REF-2281). The skill also never
 submits a review, so a tool review on its own leaves no verdict the gate can see:
 either post a `verdict=` marker in a comment of its own (see
 the review body) or submit a

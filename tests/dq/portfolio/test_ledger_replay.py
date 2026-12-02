@@ -1,4 +1,4 @@
-"""DIG-2816: the write-side ledger replay and its fail-closed contract.
+"""REF-2816: the write-side ledger replay and its fail-closed contract.
 
 ``positions.weight_pct`` is a drift-carrying ACTUAL written by several independent
 writers. ``position_events`` is the ledger of INTENDED targets, and the maintainer's
@@ -185,7 +185,7 @@ class TestReconcileBook:
 
     def test_a_book_holding_an_exited_ticker_is_a_conflict_in_both_modes(self) -> None:
         """Anchor mode is NOT an escape hatch. Persisting a book that still holds a
-        name the ledger EXITed is the DIG-2816 defect itself, so the raise is on by
+        name the ledger EXITed is the REF-2816 defect itself, so the raise is on by
         default (``strict=True``) whichever mode rewrites weights."""
         for mode in ("anchor", "strict"):
             rows = [{"ticker": "XLV", "weight_pct": 10.0}]

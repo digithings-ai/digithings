@@ -55,7 +55,7 @@ export const MessageError: FC<Partial<SkinErrorParsers>> = ({
 
   const rawDetail = raw && raw.trim() !== title ? raw : undefined;
 
-  // DIG-4459: the boxed, red-tinted notice shared with tool errors and status
+  // REF-4459: the boxed, red-tinted notice shared with tool errors and status
   // lines, on assistant-ui's ErrorPrimitive.Root.
   return (
     <MessagePrimitive.Error>

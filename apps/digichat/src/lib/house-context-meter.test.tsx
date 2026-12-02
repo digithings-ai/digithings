@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { readdirSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { load as loadYaml } from "js-yaml";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -195,22 +195,22 @@ describe("house host context meter", () => {
     expect(screen.getByRole("img", { name: "Context 0 / 1.0m tokens" })).toBeTruthy();
   });
 
-  it("renders no meter for tenantb when the flag is off, even with a known window", () => {
-    const tenantbRaw = readFileSync(resolve(__dirname, "../../config/examples/tenantb-embed.yaml"), "utf8");
-    const tenantb = materializeDigichatConfig(loadYaml(tenantbRaw), "tenantb-embed.yaml").hosts![
-      "tenantb.example.com"
-    ]!;
-    expect(tenantb.gate.showContextMeter).toBeUndefined();
-    expect(tenantb.features.modelPicker).toBe(true);
-    const tenantbClient = clientConfigFromEmbedTenant(
-      toEmbedClientConfig(deploymentToEmbedTenant(tenantb)),
+  it("renders no meter for a locked tenant when the flag is off, even with a known window", () => {
+    const configDir = resolve(__dirname, "../../config");
+    const lockedRaw = readFileSync(resolve(configDir, "fixtures/locked-tenant.yaml"), "utf8");
+    const locked = materializeDigichatConfig(loadYaml(lockedRaw), "fixtures/locked-tenant.yaml")
+      .hosts!["locked.test"]!;
+    expect(locked.gate.showContextMeter).toBeUndefined();
+    expect(locked.features.modelPicker).toBe(true);
+    const lockedClient = clientConfigFromEmbedTenant(
+      toEmbedClientConfig(deploymentToEmbedTenant(locked)),
     );
     const model = sessionModelSeed({
-      available: tenantbClient.models.available,
-      defaultModel: tenantbClient.models.default,
+      available: lockedClient.models.available,
+      defaultModel: lockedClient.models.default,
     });
     expect(model).toBe(FLASH);
-    const enabled = contextMeterEnabled(tenantb.gate.showContextMeter, tenantb.slug);
+    const enabled = contextMeterEnabled(locked.gate.showContextMeter, locked.slug);
     expect(enabled).toBe(false);
     const { container } = footer({
       showContextMeter: enabled,
@@ -247,10 +247,10 @@ describe("house host context meter", () => {
 
   it("keeps the foundry trial off the meter", () => {
     const configDir = resolve(__dirname, "../../config");
-    const trialName = readdirSync(configDir).find((entry) => entry.endsWith("-trial-foundry.yaml"));
-    if (!trialName) throw new Error("foundry trial config is missing");
-    const trialRaw = readFileSync(resolve(configDir, trialName), "utf8");
-    const trial = materializeDigichatConfig(loadYaml(trialRaw), trialName).deployment!;
+    const trial = materializeDigichatConfig(
+      loadYaml(readFileSync(resolve(configDir, "fixtures/foundry-trial.yaml"), "utf8")),
+      "fixtures/foundry-trial.yaml",
+    ).deployment!;
     expect(trial.gate.showContextMeter).toBeUndefined();
     const trialClient = clientConfigFromEmbedTenant(
       toEmbedClientConfig(deploymentToEmbedTenant(trial)),

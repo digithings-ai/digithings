@@ -637,9 +637,11 @@
   color: var(--ink);
 }
 
-/* The branding line takes the same tone as an unlit context cell. */
+/* 11px secondary ink. A faded mix of --ink-mute falls under 4.5:1 on both
+   canvases; --ink-soft is the pair that stays readable on --bg, --surface
+   and --term-bg in each theme. */
 .aui-skin-credit {
-  color: color-mix(in oklab, var(--ink-mute) 22%, transparent);
+  color: var(--ink-soft);
 }
 
 :is(.aui-theme-stage, [data-thread-skin="digichat"]) .aui-composer-toolbar-inner {
@@ -1338,7 +1340,7 @@
 :is(.aui-theme-stage, [data-thread-skin="digichat"]) .aui-message-error-root {
   align-items: flex-start;
   gap: var(--dc-gap-2);
-  /* DIG-4459: boxed and red-tinted like other chat products; the shared
+  /* REF-4459: boxed and red-tinted like other chat products; the shared
      .aui-chat-notice rules below carry the box. */
   color: var(--ink-soft);
   font-family: var(--font-mono);
@@ -1478,6 +1480,12 @@
   background: color-mix(in oklab, var(--ink) 9%, var(--bg));
   color: var(--ink);
   outline: none;
+}
+
+:is(.aui-theme-stage, [data-thread-skin="digichat"]) .dc-composer-menu [data-slot="composer-menu-row"]:focus-visible,
+:is(html:has(.aui-theme-stage), html:has([data-thread-skin="digichat"])) .dc-composer-menu [data-slot="composer-menu-row"]:focus-visible {
+  outline: 2px solid var(--accent, var(--ink));
+  outline-offset: -2px;
 }
 
 /* Selected row: a 3x3 cube diamond, the same grid motif as the context
@@ -1843,7 +1851,7 @@
   line-height: var(--density-leading-tight, 1.4);
   letter-spacing: var(--density-tracking-mono, 0.01em);
   color: var(--ink-soft);
-  /* DIG-4459: arguments are never cut; long ones scroll inside an 18rem
+  /* REF-4459: arguments are never cut; long ones scroll inside an 18rem
      area (no expand button). */
   overflow: auto;
   overscroll-behavior: contain;
@@ -2462,7 +2470,7 @@ html:has(.aui-theme-stage) :focus-visible {
   opacity: 0;
 }
 
-/* ── Chat notices (DIG-4459) ──────────────────────────────────────────────
+/* ── Chat notices (REF-4459) ──────────────────────────────────────────────
    One box for what the backend says outside the answer: the failed turn
    (ErrorPrimitive.Root), a failed tool call (under its arguments) and a
    status line. Error is red-tinted, status neutral; both mono like the

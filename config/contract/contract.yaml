@@ -1191,7 +1191,7 @@ env:
   wrangler_values:
     digithings-cron: '0'
 - name: DT_BASE_URL
-  description: Variant base URL (S1 identity, DIG-2759). Rendered by
+  description: Variant base URL (S1 identity, REF-2759). Rendered by
     scripts/render_config_contract.py into wrangler [vars] (hosted value)
     and the root .env.example.
   secret: false
@@ -1218,7 +1218,7 @@ env:
     compose_literal: []
 - name: DT_TARGET
   description: Variant selector for UIs (selfhost|hosted, S1 identity,
-    DIG-2759). Rendered by scripts/render_config_contract.py into wrangler
+    REF-2759). Rendered by scripts/render_config_contract.py into wrangler
     [vars] (hosted value) and the root .env.example.
   secret: false
   sources:
@@ -1232,7 +1232,7 @@ env:
     - .env.example
     compose_literal: []
 - name: DT_VARIANT
-  description: Variant identity (selfhost|hosted, S1 identity, DIG-2759).
+  description: Variant identity (selfhost|hosted, S1 identity, REF-2759).
     Code branches on it (S3 container shim). Rendered by
     scripts/render_config_contract.py into wrangler [vars] (hosted value)
     and the root .env.example.
@@ -1678,7 +1678,7 @@ secrets:
   required: false
   note: >-
     Per-conversation ingest grant the zammad-mcp container presents to
-    POST /api/artifact-ingest (DIG-2785). Names one conversation and
+    POST /api/artifact-ingest (REF-2785). Names one conversation and
     authorises one write; artifacts-repo re-checks ownership. Not an
     object-store key and not a database credential.
 - name: DIGICHAT_EMBED_TENANTS
@@ -1719,7 +1719,7 @@ bindings:
   name: BACKFILL_LEDGER
   class_name: BackfillLedger
   source: apps/digithings-cron/wrangler.toml
-# DIG-4384 cron-tick claim ledger: one instance, each tick claims its own slot.
+# REF-4384 cron-tick claim ledger: one instance, each tick claims its own slot.
 - worker: digithings-cron
   type: durable_object
   name: START_COUNTER
@@ -1735,12 +1735,18 @@ bindings:
   name: FXDESK_RUNNER
   service: fxdesk-runner
   source: apps/digithings-cron/wrangler.toml
-# DIG-4487: ten slots (t1702u), so a deploy can start the new instance while
+# REF-4487: ten slots (t1702u), so a deploy can start the new instance while
 # the previous id's instance drains. Mirrors apps/digichat-cloudflare/wrangler.toml.
+# `image` (both containers): R5 stack#124 (f424b58d) pins each image by digest
+# (registry.cloudflare.com/<account>/<name>@sha256:...) with no image_build_context,
+# so wrangler builds nothing. The images are built in this repo (R5 scripts/zammad_mcp
+# staged in for digichat) - docs/DEPLOYMENT.md "Building and pinning the Container
+# images". The digest itself is not mirrored here: it moves on every bump, and
+# R5 docs/ops/digichat-image-build.md owns bumps and rollback.
 - worker: digithings-digichat
   type: container
   class_name: DigiChatContainer
-  image: ../../infra/docker/Dockerfile.digichat-cloudflare
+  image: registry-digest-pin
   max_instances: 10
   instance_type: null
   source: apps/digichat-cloudflare/wrangler.toml
@@ -1756,7 +1762,7 @@ bindings:
 - worker: digithings-stack
   type: container
   class_name: DigiStackContainer
-  image: ../../infra/docker/Dockerfile.digithings-stack-cloudflare
+  image: registry-digest-pin
   max_instances: 10
   instance_type: standard-2
   source: apps/digithings-stack-cloudflare/wrangler.toml
@@ -1765,7 +1771,7 @@ bindings:
   name: STACK
   class_name: DigiStackContainer
   source: apps/digithings-stack-cloudflare/wrangler.toml
-# DIG-2913 (#6466): the Worker-native market-data MCP that replaced the container
+# REF-2913 (#6466): the Worker-native market-data MCP that replaced the container
 # route. Its row was missing, so check_contract.py reported this binding as
 # unmapped and tests/config/test_config_contract.py went red on develop.
 - worker: digithings-stack
@@ -1786,7 +1792,7 @@ bindings:
   name: MARKET_DATA
   bucket_name: digithings-archive
   source: apps/digithings-stack-cloudflare/wrangler.toml
-# DIG-2657 / ADR-0036: the OTLP/HTTP ingest path. The receiver writes the queue,
+# REF-2657 / ADR-0036: the OTLP/HTTP ingest path. The receiver writes the queue,
 # the consumer writes the archive, the index and the aggregates.
 - worker: digitrace-ingest
   type: r2_bucket
@@ -1823,8 +1829,8 @@ bindings:
   name: FXDESK_CONTAINER
   class_name: FxDeskRunnerContainer
   source: apps/fxdesk-runner/wrangler.toml
-# client_repo data API (DIG-2895, moved from the retired digidata-api Worker in
-# DIG-2887 S2). The D1 database id is a PLACEHOLDER (no remote database yet); the
+# client_repo data API (REF-2895, moved from the retired digidata-api Worker in
+# REF-2887 S2). The D1 database id is a PLACEHOLDER (no remote database yet); the
 # binding exists so the parity contract can see the name. A remote database_id
 # is a cutover step and needs the maintainer's approval.
 - worker: fxdesk-runner
@@ -1838,7 +1844,7 @@ bindings:
   type: kv_namespace
   name: CORPUS_INDEX_KV
   source: apps/corpus-index/wrangler.toml
-# DIG-3759 tenant config. Recorded by binding NAME only, never the namespace
+# REF-3759 tenant config. Recorded by binding NAME only, never the namespace
 # id: the id is a Cloudflare account resource, not a surface name, and the
 # parity gate records names and kinds only. Namespace-id pinning, if wanted
 # later, belongs in the deploy gate, not the parity baseline.

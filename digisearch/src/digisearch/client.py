@@ -13,7 +13,7 @@ from digisearch.core.config import DigiSearchConfig
 from digisearch.core.models import Document, Query, Result
 
 # --------------------------------------------------------------------------
-# Art. 9 surface registry (DIG-1083 leaf 10; spec DIG-912 §5.4, tests 7 and 8)
+# Art. 9 surface registry (REF-1083 leaf 10; spec REF-912 §5.4, tests 7 and 8)
 #
 # ``digibase.art9`` keys its floor by HTTP path, so a path-keyed registry is
 # structurally unable to see a surface that has no path: the streamable-HTTP MCP

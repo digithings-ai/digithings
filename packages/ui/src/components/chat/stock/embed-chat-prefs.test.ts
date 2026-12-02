@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  countAgentSurface,
   extraOffFromCatalog,
   createDefaultEmbedChatPrefs,
   chromePrefsFromDeploy,
@@ -145,5 +146,20 @@ describe("resetChromePrefsFromDeploy", () => {
     withEnv(false, null, () => {
       expect(resetChromePrefsFromDeploy({ density: "compact" }).density).toBe("compact");
     });
+  });
+});
+
+describe("agent toolbar tool count", () => {
+  const tools = ["web_search", "azure_ai_search"].map((kind) => ({ kind, label: kind }));
+
+  it("counts two tools on Chat-Only", () => {
+    expect(countAgentSurface({ tools, mcp: [] })).toEqual({ tools: 2, servers: 0 });
+  });
+
+  it("counts an Everything MCP with no allowlist as one tool, even after discovery", () => {
+    expect(countAgentSurface({
+      tools,
+      mcp: [{ label: "DataTap MCP", tools: [], functions: [{ name: "search_content" }, { name: "list_connections" }] }],
+    })).toEqual({ tools: 3, servers: 1 });
   });
 });

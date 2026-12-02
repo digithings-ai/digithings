@@ -19,7 +19,9 @@ The reproducibility cases have to run the real backend twice; they use
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -35,6 +37,31 @@ from r0_export import inventory as inv
 from r0_export import wheels as w
 
 pytestmark = pytest.mark.unit
+
+
+def _real_build_blocker() -> str | None:
+    """Why the cases that shell out to the real backend cannot run, if they cannot.
+
+    Three cases feed the real toolchain: ``uv build --offline
+    --no-build-isolation --python sys.executable`` and one ``uv export``. Build
+    isolation is off, so the backend must already be importable by *this*
+    interpreter — an environment whose ``sys.executable`` has no
+    ``setuptools`` makes all three fail as ``build_failed``, which is a missing
+    tool rather than a defect in the module they exercise.
+    """
+    if shutil.which("uv") is None:
+        return "uv is not on PATH; the reproducible-build cases shell out to it"
+    if importlib.util.find_spec("setuptools") is None:
+        return "setuptools is not importable here; --no-build-isolation needs the backend installed"
+    return None
+
+
+_real_build_blocker_reason = _real_build_blocker()
+
+requires_the_real_backend = pytest.mark.skipif(
+    _real_build_blocker_reason is not None,
+    reason=_real_build_blocker_reason or "the real build backend is unavailable",
+)
 
 EXPECTED_CODES = frozenset(
     {
@@ -311,6 +338,7 @@ def test_two_builds_are_byte_identical(tmp_path: Path) -> None:
         assert kwargs["env"]["SOURCE_DATE_EPOCH"] == "1700000000"
 
 
+@requires_the_real_backend
 def test_a_clock_stamping_build_is_non_reproducible(tmp_path: Path) -> None:
     files = {
         "packages/stamped/pyproject.toml": PYPROJECT.replace(b'"demo"', b'"stamped"'),
@@ -588,6 +616,7 @@ def nine_member_workspace() -> tuple[dict[str, bytes], list[SimpleNamespace]]:
     return files, members
 
 
+@requires_the_real_backend
 def test_builds_the_declared_nine_members(tmp_path: Path) -> None:
     """Nine tiny packages, two real builds each, byte identical across runs.
 
@@ -683,6 +712,7 @@ def test_workspace_declares_the_nine_wheel_members() -> None:
     }
 
 
+@requires_the_real_backend
 def test_exports_the_real_workspace_lock(tmp_path: Path) -> None:
     """One real package, the real frozen lock, no editable or URL line."""
     record = w.export_requirements(

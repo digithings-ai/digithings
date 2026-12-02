@@ -3,7 +3,7 @@
 Self-host stack contract: **services, ports, env, secrets, bindings** in one
 source of truth, plus the generators and the acceptance check built on it.
 
-Created by [DIG-2769](../../issues). Adding a wrangler var, a binding or a
+Created for REF-2769. Adding a wrangler var, a binding or a
 compose interpolation without a contract entry is now a **CI failure**.
 
 ## Files
@@ -52,10 +52,12 @@ not evidence.
 ## What the contract does not check
 
 `wrangler.toml` does **not** declare secrets; Cloudflare holds them out of
-band. The `secrets:` section is transcribed from the documented per-worker
-checklists (`docs/ops/SECRETS_INVENTORY.md` and each `wrangler.toml` header)
-and is **not** machine-verified. Anything the check covers, it covers
-mechanically; anything it does not, it says so rather than implying coverage.
+band. The `secrets:` section is transcribed by hand and is **not**
+machine-verified. Neither the per-worker `wrangler.toml` files it was taken from
+nor the secret inventory (`docs/ops/SECRETS_INVENTORY.md`) are tracked in this
+repository, so nothing in that section can be re-derived from this checkout.
+Anything the check covers, it covers mechanically; anything it does not, it says
+so rather than implying coverage.
 
 ## Regenerating
 
@@ -71,7 +73,7 @@ reproduce. Instead `generated/env.example` is the contract-derived skeleton and
 the checker proves every **live** assignment in the hand-curated file maps to
 the contract — a stronger property than regenerating it.
 
-## S1 additions (DIG-2759): variant identity + inventory
+## S1 additions (REF-2759): variant identity + inventory
 
 - `variants.yaml` — variant identity (`DT_VARIANT` / `DT_TARGET` /
   `DT_BASE_URL`) plus verified hosted routes. Nothing else defines these:

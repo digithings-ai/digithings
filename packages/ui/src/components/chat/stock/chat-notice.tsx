@@ -9,7 +9,7 @@ import { stockRadius, useStockShape } from "./stock-shape";
 
 /**
  * One boxed notice for everything the backend tells the reader outside the
- * answer itself (DIG-4459 chat transparency): a failed turn, a failed tool
+ * answer itself (REF-4459 chat transparency): a failed turn, a failed tool
  * call, a status line. Error notices are red-tinted, status notices are
  * neutral. The message error banner puts these props on assistant-ui's
  * ErrorPrimitive.Root; tool errors and status lines use a plain div.

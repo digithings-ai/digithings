@@ -1,7 +1,7 @@
 """Tests for the reusable licence gate module (licence_gate.py).
 
 Each regression is tagged with the review finding or probe it locks down
-(release-qa-policy-review-20261115.md, H1-H5 / M1-M5 / L1-L6, probes E7-E20).
+(the independent policy review of 2026-11-15, H1-H5 / M1-M5 / L1-L6, probes E7-E20).
 
 The module is product-ready: no absolute paths, no import-time file I/O.
 SPDX data is injected as dicts (or paths) and its version is asserted.
@@ -1348,6 +1348,120 @@ class ClosureNoticeTests(unittest.TestCase):
         self.assertEqual(len(row_findings), 1)
         self.assertEqual(row_findings[0]["name"], "a")
         self.assertEqual(report["images"]["x"]["release_acceptance"]["reason"], "notice-evidence")
+
+
+class ScopedNameKeyTests(unittest.TestCase):
+    """Scoped npm packages were impossible to record before #96.
+
+    ``@img/sharp-libvips-linux-x64@1.3.4`` carries two ``@``, so the old
+    ``key.count("@") == 1`` rule rejected every scoped package as malformed. That is a
+    parsing bug, not a licence judgement: splitting on the last ``@`` makes the name
+    ``@img/sharp-libvips-linux-x64`` and the version ``1.3.4``.
+    """
+
+    def _record(self) -> dict:
+        return {
+            "ecosystem": "npm",
+            "class": "not-shipped",
+            "tier_if_shipped": "C",
+            "artifact_sha256": "a" * 64,
+            "necessity_record": "ci/licence-gate/evidence/sharp.md",
+            "notice_id": None,
+            "rationale": "optional dependency of next; not installed in the shipped image",
+        }
+
+    def test_scoped_name_is_accepted(self) -> None:
+        table = lg._tier_table(
+            {"@img/sharp-libvips-linux-x64@1.3.4": self._record()},
+            "not_shipped",
+            "not-shipped",
+            frozenset(),
+            frozenset(),
+        )
+        self.assertEqual(list(table), ["@img/sharp-libvips-linux-x64@1.3.4"])
+
+    def test_unscoped_name_still_parses(self) -> None:
+        table = lg._tier_table(
+            {"sharp@0.35.5": self._record()},
+            "not_shipped",
+            "not-shipped",
+            frozenset(),
+            frozenset(),
+        )
+        self.assertEqual(list(table), ["sharp@0.35.5"])
+
+    def test_key_without_version_is_still_rejected(self) -> None:
+        for key in ("sharp", "@img/sharp-libvips-linux-x64", "@img/@1.3.4"):
+            with self.assertRaises(lg.GateInputError):
+                lg._tier_table(
+                    {key: self._record()}, "not_shipped", "not-shipped", frozenset(), frozenset()
+                )
+
+
+class ShippedNoticeTests(unittest.TestCase):
+    """shipped_notice_findings: each evidenced closure row must appear verbatim in the shipped NOTICE (#135)."""
+
+    ROW = {
+        "name": "certifi",
+        "version": "2026.10.23",
+        "notice_entry": {
+            "kind": "attribution-license",
+            "artifact_sha256": "a" * 64,
+            "text_sha256": "b" * 64,
+        },
+    }
+    UNEVIDENCED = {"name": "bcrypt", "version": "5.0.0", "notice_entry": None}
+
+    def _contract(self, rows=None, notice_path="digisearch/NOTICE") -> dict:
+        contract = {"closure": [self.ROW] if rows is None else rows}
+        if notice_path is not None:
+            contract["notice_path"] = notice_path
+        return contract
+
+    def _line(self, row=None) -> str:
+        return lg.notice_evidence_line(row or self.ROW)
+
+    def test_pass_when_every_evidenced_line_is_present(self) -> None:
+        notice = f"header\n  {self._line()}  \nfooter\n"
+        self.assertEqual(lg.shipped_notice_findings(self._contract(), notice), [])
+
+    def test_unevidenced_rows_owe_nothing_without_notice_path(self) -> None:
+        contract = self._contract(rows=[self.UNEVIDENCED], notice_path=None)
+        self.assertEqual(lg.shipped_notice_findings(contract, None), [])
+
+    def test_missing_notice_file_is_a_finding(self) -> None:
+        findings = lg.shipped_notice_findings(self._contract(), None)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["reason"], lg.SHIPPED_NOTICE_REASON)
+        self.assertIn("absent at digisearch/NOTICE", findings[0]["detail"])
+
+    def test_missing_evidence_line_is_a_finding(self) -> None:
+        findings = lg.shipped_notice_findings(self._contract(), "header only\n")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["reason"], lg.SHIPPED_NOTICE_REASON)
+        self.assertEqual((findings[0]["name"], findings[0]["version"]), ("certifi", "2026.10.23"))
+
+    def test_drift_in_artifact_digest_is_a_finding(self) -> None:
+        drifted = dict(self.ROW, notice_entry=dict(self.ROW["notice_entry"], artifact_sha256="c" * 64))
+        findings = lg.shipped_notice_findings(self._contract(), f"{self._line(drifted)}\n")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["reason"], lg.SHIPPED_NOTICE_REASON)
+
+    def test_drift_in_version_is_a_finding(self) -> None:
+        drifted = dict(self.ROW, version="2026.10.22")
+        findings = lg.shipped_notice_findings(self._contract(), f"{self._line(drifted)}\n")
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["version"], "2026.10.23")
+
+    def test_evidenced_rows_without_notice_path_is_a_finding(self) -> None:
+        findings = lg.shipped_notice_findings(self._contract(notice_path=None), None)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["detail"], "evidenced rows but no notice_path declared")
+
+    def test_absent_text_digest_renders_as_dash(self) -> None:
+        verified = dict(self.ROW, notice_entry={"kind": "verified-absence", "artifact_sha256": "d" * 64})
+        self.assertTrue(self._line(verified).endswith("| text_sha256=-"))
+        self.assertEqual(lg.shipped_notice_findings(self._contract(rows=[verified]), f"{self._line(verified)}\n"), [])
 
 
 if __name__ == "__main__":

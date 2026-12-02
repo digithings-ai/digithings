@@ -79,11 +79,18 @@ NPM_PACKAGES = (
     # build failed with
     # "Module not found: Can't resolve '@digithings-ai/perf-math/live-performance-kpis'".
     "@digithings-ai/perf-math",
+    # packages/ui declares this as a workspace dependency and loads the faces
+    # from it (design/fonts.ts: next/font/local reads
+    # ../../digifonts/fonts/openmono/woff2, and it ships digimono.css). The
+    # files are read at build time, so the tree must be in the context npm ci
+    # links or `next build` fails resolving the local font path.
+    "@digithings-ai/digifonts",
 )
 NPM_MANIFESTS = {
     "ui": REPO / "packages" / "ui" / "package.json",
     "catalog": REPO / "packages" / "catalog" / "package.json",
     "perf-math": REPO / "packages" / "perf-math" / "package.json",
+    "digifonts": REPO / "packages" / "digifonts" / "package.json",
     "dashboard": REPO / "apps" / "dashboard" / "package.json",
 }
 #: The scope name recorded on a provenance that covers only the npm inputs.
@@ -793,6 +800,18 @@ def _write_npm() -> None:
             )
 
 
+def npm_tarball_prefix(name: str) -> str:
+    """The basename prefix ``npm pack`` gives a workspace tarball.
+
+    ``npm pack`` names a scoped package's tarball ``<scope>-<name>-<version>.tgz``,
+    so ``@digithings-ai/ui`` packs to ``digithings-ai-ui-0.1.0.tgz``. The
+    digichat Dockerfile unpacks each tarball by that prefix, and
+    ``config/r5-digichat-npm-inputs.json`` pins it; this is the one place the
+    mapping is computed, so the pin and the Dockerfile cannot disagree.
+    """
+    return f"{name.removeprefix('@').replace('/', '-')}-"
+
+
 def npm_input_paths() -> dict[str, Path]:
     """The npm subset of :func:`input_paths` — the inputs the digichat image installs.
 
@@ -1009,7 +1028,7 @@ def main(argv: list[str] | None = None) -> int:
     _write_runner_project(runner_wheels, runner_req)
     _write_payload()
     _write_npm()
-    # Last, so the record describes the artifacts on disk. DIG-4423: this is what
+    # Last, so the record describes the artifacts on disk. REF-4423: this is what
     # lets the deploy lane refuse a stale image-packages/ instead of trusting that
     # the directory merely exists.
     _write_provenance(tenant_seeds_dir=tenant_seeds)

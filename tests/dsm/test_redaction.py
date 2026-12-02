@@ -15,10 +15,10 @@ def test_redacts_email() -> None:
 
 def test_redacts_api_key_prefixes() -> None:
     r = PiiRedactor()
-    assert r.redact_text("key=sk-abc123def456789") == "key=[REDACTED_KEY]"
-    assert r.redact_text("key=sk_abc123def456789") == "key=[REDACTED_KEY]"
+    assert r.redact_text("key=sk-abc123def456789") == "key=[REDACTED_KEY]"  # gitleaks:allow: fake key the redactor is meant to catch
+    assert r.redact_text("key=sk_abc123def456789") == "key=[REDACTED_KEY]"  # gitleaks:allow: fake key the redactor is meant to catch
     assert r.redact_text("key=dgk_live_deadbeef1234567") == "key=[REDACTED_KEY]"
-    assert r.redact_text("key=dgk_test_cafebabe1234567") == "key=[REDACTED_KEY]"
+    assert r.redact_text("key=dgk_test_cafebabe1234567") == "key=[REDACTED_KEY]"  # gitleaks:allow: fake key the redactor is meant to catch
     assert r.redact_text("key=lsv2_test_fake_key_value") == "key=[REDACTED_KEY]"
 
 
@@ -63,7 +63,7 @@ def test_mixed_payload() -> None:
             {"role": "user", "content": "email me at jane@doe.com"},
             {"role": "assistant", "content": "sure, call +1-415-555-0199"},
         ],
-        "meta": {"key": "sk-abcdefghij1234567", "safe": "hello"},
+        "meta": {"key": "sk-abcdefghij1234567", "safe": "hello"},  # gitleaks:allow: fake key the redactor is meant to catch
         "count": 3,
     }
     out = r.redact(payload)
@@ -117,7 +117,7 @@ def test_sensitive_key_names_are_redacted_whole() -> None:
     r = PiiRedactor()
     out = r.redact(
         {
-            "api_key": "sk-abcdefghij1234567",
+            "api_key": "sk-abcdefghij1234567",  # gitleaks:allow: fake key the redactor is meant to catch
             "openai_api_key": "opaque",
             "openaiApiKey": "camel",
             "authorization": "Bearer abc",

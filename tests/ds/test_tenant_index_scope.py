@@ -1,4 +1,4 @@
-"""Tenant-scoped indexes answer only their own verified tenant (DIG-3585).
+"""Tenant-scoped indexes answer only their own verified tenant (REF-3585).
 
 The map below has the shape the stack composes into the container's
 ``DIGI_TENANT_CORPUS_MAP``: the house tenant owns the public docs corpus, a

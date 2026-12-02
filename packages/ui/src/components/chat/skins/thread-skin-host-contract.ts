@@ -29,14 +29,16 @@ export interface SkinHostContract {
   /**
    * Font variables the grammar references (else the declaration is invalid).
    *
-   * DIG-2375 moved the `next/font` call out of the layout into the surface's one
+   * REF-2375 moved the `next/font` call out of the layout into the surface's one
    * font config, so the host now has two files to satisfy: the config that
-   * loads the face, and the layout that applies `fontVariables` to `<html>`.
+   * provides the face, and the layout that applies `fontVariables` to `<html>`.
+   * Since digithings#370 the host config re-exports `@digithings-ai/ui/design/fonts`
+   * rather than calling `next/font` itself.
    */
   fontVariables: {
     /** Face variable the host font config sets. */
     variable: "--font-mono-face";
-    /** The single file allowed to call `next/font` for this host. */
+    /** The host's font config; it re-exports the shared loader, never a face of its own. */
     hostFontConfig: string;
     /** Layout that applies `fontVariables` from that config. */
     hostLayout: string;

@@ -1,6 +1,6 @@
 # Free-model benchmark, 12 Oct 2026
 
-- Issue: DIG-3067
+- Issue: REF-3067
 - Author: OpenCode Go consultant
 - Date: 12 Oct 2026
 
@@ -185,7 +185,7 @@ The brief asks for the concurrency test to be exercised through the VPN
 rotation. **VPN rotation is disabled on this host**, measured, not assumed:
 
 ```
-$ python3 ~/paperclip-workspace/kit/tools/vpn-rotate status
+$ python3 <kit>/tools/vpn-rotate status   # host-local script, path omitted
 server: none
 public IP: 205.147.30.12 (IT)
 disabled: yes
@@ -212,7 +212,7 @@ Named against real surfaces in this repository. Paths are relative to the
 | Dashboard research-retrieval deliberation (`dashboard/research_retrieval/planner.py`, `retriever.py`, `evidence_bundle.py`, `direction_decision_context.py`) | `muse-spark-1.3-contributor-free`, `nemotron-3-ultra-free` — both 5/5 on a large file | `mimo-v2.6-flash-free` and `nemotron-3.5-lightning-free` (both stalled on the same file, in different runs) |
 | Digest rendering (`research/notify/digest.py`, `research/dashboard_digest.py`, `research/templates/*.j2`) | `muse-spark-1.3-contributor-free`, `longcat-2.5-preview-free` | `space-bunny-free` (left a required field empty in round 1) |
 | Anything that must sum, count, or reconcile (`total_cents`-shaped work, cost/liquidity registries) | no free model is safe on a single run | all of them — every failure observed here was silent and well-formed |
-| Paperclip consultant briefs: spec sheets, detailed architecture, security, hard legal or tax texts, risky reviews, visual design | none — these go to the Claude bench, Cursor or Grok Bot under the consult caps, per the operating rules | — |
+| Internal consultant briefs: spec sheets, detailed architecture, security, hard legal or tax texts, risky reviews, visual design | none — these go to the Claude bench, Cursor or Grok Bot under the consult caps, per the operating rules | — |
 
 The last row is the load-bearing one. This benchmark measures free models against
 mechanical probes. It does **not** license them for planning, new architecture,

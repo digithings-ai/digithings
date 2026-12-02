@@ -1,5 +1,5 @@
 /**
- * DIG-2865: digichat LIVE is a streaming-token pass on the SCRAMBLE recipe.
+ * REF-2865: digichat LIVE is a streaming-token pass on the SCRAMBLE recipe.
  */
 import { describe, expect, test } from "bun:test";
 

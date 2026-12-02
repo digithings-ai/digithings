@@ -30,7 +30,7 @@ from digiquant.paths import validate_data_paths
 from digiquant.strategies.registry import list_strategies
 
 
-# Repo-split 1.2 (DIG-3691): `digiquant.optimize` is R1. R0 asks the plugin for
+# Repo-split 1.2 (REF-3691): `digiquant.optimize` is R1. R0 asks the plugin for
 # the implementation instead of importing it, so the public package neither
 # names the private module nor fails to import when it is absent.
 def run_optimize(*args, **kwargs):

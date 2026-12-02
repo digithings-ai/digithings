@@ -5,7 +5,7 @@ House is ``apps/digichat/config/defaults.yaml``. The digithings.ai example is an
 ``extends: defaults`` pointer. The client overlay and the Foundry trial leave
 ``gate.showContextMeter`` unset. Model ids on the house surfaces below must be
 rows in ``model-picker-catalog.json``. ``config/litellm.yaml`` is exempt
-(DIG-4982).
+(REF-4982).
 
 Run from the repo root: python scripts/check_digichat_house_defaults.py
 """

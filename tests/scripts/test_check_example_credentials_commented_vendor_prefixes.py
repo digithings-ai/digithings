@@ -1,4 +1,4 @@
-"""DIG-42 leaf B: a vendor key followed by a `# comment` is invisible for every prefix the guard does not know.
+"""REF-42 leaf B: a vendor key followed by a `# comment` is invisible for every prefix the guard does not know.
 
 `scripts/check_example_credentials.py` rejects prose before it scores anything:
 
@@ -16,7 +16,7 @@ key** - the script's own comment says so.
 Every other real vendor key is therefore clean whenever a comment follows it,
 even though the same key is reported the moment the comment is deleted.
 
-Measured on `6f17728c8` (`origin/feat/50-credential-guard-shape`, both DIG-50
+Measured on `6f17728c8` (`origin/feat/50-credential-guard-shape`, both REF-50
 leaves merged) through `main()`, on a tracked `.example` file:
 
     six commented vendor keys, one per missing prefix  ->  exit 0 (all missed)
@@ -25,7 +25,7 @@ leaves merged) through `main()`, on a tracked `.example` file:
 This is not an edge case for this repository. `.env.example` is where a
 developer pastes a real key *and* writes where they got it, and 12 of its 19
 credential-named lines are exactly that shape. It also lands badly with
-[DIG-42](/DIG/issues/DIG-42) leaf A: a green CI job that misses these six
+[REF-42](/DIG/issues/REF-42) leaf A: a green CI job that misses these six
 certifies less than it appears to, which is the failure mode the whole guard
 epic exists to prevent.
 
@@ -41,7 +41,7 @@ The contract pinned here:
     below are copied from the tracked example files and must stay clean.
 
 Kept in its own file so it cannot conflict with the two pinned contracts this
-guard already owns (`test_check_example_credentials.py` for DIG-50 leaf A,
+guard already owns (`test_check_example_credentials.py` for REF-50 leaf A,
 `test_check_example_credentials_vendor_prefixes.py` for leaf B). Implementers
 must not edit those, or this one.
 
@@ -99,7 +99,7 @@ MISSING_PREFIX_KEYS = [
     ("google_aiza", "AIza" + BODY),
     ("aws_akia", "AKIA" + BODY),
     ("huggingface_hf", "hf_" + BODY),
-    ("slack_xoxb", "xoxb-123456789012-1234567890123-" + BODY[:20]),
+    ("slack_xoxb", "xoxb-123456789012-1234567890123-" + BODY[:20]),  # gitleaks:allow: shape-test fixture
     ("sendgrid_sg", "SG." + BODY + "-_x"),
     ("sk_standard_b64_plus", "sk-" + B64_BODY),
     ("sk_standard_b64_slash", "sk-" + B64_BODY.replace("+", "/", 1)),

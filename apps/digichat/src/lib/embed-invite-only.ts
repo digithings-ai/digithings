@@ -6,7 +6,7 @@ import {
 import { gatedTenantClaims } from "@/lib/deploy-config/tenant-chrome";
 
 /**
- * Hosts served only through a private invite link (DIG-1210). Without the
+ * Hosts served only through a private invite link (REF-1210). Without the
  * tenant's valid invite token the embed answers the standard 404, never the
  * generic turn-limited chat.
  *
@@ -84,7 +84,7 @@ export function inviteRequiredButMissing(
 /**
  * True when `host` is invite-only, or `slug` is the tenant of an invite-only
  * host (an alias or a merged registry row must not reopen it). Such a
- * deployment is never served without its own invite token (DIG-3585).
+ * deployment is never served without its own invite token (REF-3585).
  */
 export function isInviteOnlyDeployment(
   host: string | null | undefined,

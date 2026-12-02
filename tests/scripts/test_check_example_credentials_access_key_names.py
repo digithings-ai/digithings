@@ -1,6 +1,6 @@
 """Regression tests for the *name* side of scripts/check_example_credentials.py.
 
-DIG-2266, found while verifying DIG-550. Every earlier leaf in the credential-guard
+REF-2266, found while verifying REF-550. Every earlier leaf in the credential-guard
 epic widened ``CRED_VALUE_PATTERNS`` - the *value* side. The *name* side never got
 an entry for an AWS access key ID, so a real key on the most conventional AWS
 spelling in this repo reported clean before the value was ever looked at:
@@ -11,7 +11,7 @@ spelling in this repo reported clean before the value was ever looked at:
     looks_cred_var('AWS_SECRET_ACCESS_KEY')  True
 
 ``ACCESS_TOKEN`` was in the list; ``ACCESS_KEY`` was not. The value pattern
-``^AKIA[A-Za-z0-9]{16,}`` added by DIG-749 would have reported that key - the name
+``^AKIA[A-Za-z0-9]{16,}`` added by REF-749 would have reported that key - the name
 gate simply ran first and said no. The identical value under ``AWS_ACCESS_TOKEN``
 was reported, which is what proves the value was never the problem.
 
@@ -35,7 +35,7 @@ The contract pinned here:
   * widening the list costs the tracked ``.example`` / ``.template`` corpus nothing.
 
 Kept in its own file rather than added to
-``test_check_example_credentials.py``, which is the pinned contract for DIG-50 and
+``test_check_example_credentials.py``, which is the pinned contract for REF-50 and
 must stay byte-identical to its committed form, and separately from
 ``test_check_example_credentials_vendor_prefixes.py``,
 ``test_check_example_credentials_commented_vendor_prefixes.py`` and

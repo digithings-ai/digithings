@@ -1,4 +1,4 @@
-"""Counsel's DIG-1251 condition 3: the environment denylist is deny-only.
+"""Counsel's REF-1251 condition 3: the environment denylist is deny-only.
 
 Counsel approved the env-denylist shape on four conditions. This file proves
 condition 3 — "a **test** that every ``REFUSED_TOOLS`` entry is still refused

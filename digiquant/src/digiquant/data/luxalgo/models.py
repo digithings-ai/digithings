@@ -224,7 +224,7 @@ class EdgeReportInput(_InputModel):
 # offset, trackers_ticker takes a required ticker plus year/limit. Bounds below
 # mirror the upstream input schemas (limit caps, ticker/text lengths, year
 # range). Dataset membership is NOT upstream's to decide: it is pinned
-# client-side in :data:`LUXALGO_TRACKERS_ALLOWED_DATASETS` (DIG-1479), so a
+# client-side in :data:`LUXALGO_TRACKERS_ALLOWED_DATASETS` (REF-1479), so a
 # newly published dataset is refused until a reviewed code change adds it.
 # Upstream validating membership is not a legal classification. Adding a
 # dataset is a code review with a statute attached, not an upstream event.
@@ -243,7 +243,7 @@ LUXALGO_TRACKERS_ALLOWED_DATASETS: frozenset[str] = frozenset(
         "gov-contracts",  # USAspending, 31 U.S.C. 3512
         # RISK-ACCEPTED 2026-10-06 (business owner: the maintainer). Counsel classified these
         # rows as periodic transaction reports under 5 U.S.C. 13105(l), therefore
-        # "reports" for 13107(c), and advised refusal (DIG-1472, CONFIRMED). The
+        # "reports" for 13107(c), and advised refusal (REF-1472, CONFIRMED). The
         # business owner decided to keep this dataset in service. That is a decision
         # to accept the 13107(c)(2) exposure, not a legal clearance.
         # digifetch_congress_trades stays in REFUSED_TOOLS for the same data class.
@@ -255,7 +255,7 @@ LUXALGO_TRACKERS_ALLOWED_DATASETS: frozenset[str] = frozenset(
 #: The pydantic-facing spelling of the six datasets above. Hand-written rather
 #: than derived — a ``Literal`` cannot be built from a frozenset — so it is a
 #: second place to forget. Drift is caught, not prevented, by
-#: ``test_the_literal_alias_and_the_frozenset_agree`` (corrected in DIG-1519).
+#: ``test_the_literal_alias_and_the_frozenset_agree`` (corrected in REF-1519).
 TrackersDatasetName = Literal[
     "insider-transactions",
     "thirteenf-holdings",

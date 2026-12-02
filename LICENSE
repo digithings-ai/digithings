@@ -1,3 +1,21 @@
+# digithings licensing — per-package split (decision X-53, 1 Dec 2026)
+
+This repository is **not** under a single licence. Each path is licensed as
+follows:
+
+| Paths | Licence | Stated in |
+|---|---|---|
+| `digiquant/`, `packages/contract/` (the shared contract package for the digiquant desk), and any digiquant app under `apps/` | **Commercial** — proprietary, all rights reserved | the `LICENSE` file inside each of those directories |
+| `digigraph/`, `digivault/` | MIT | `digigraph/LICENSE`, `digivault/LICENSE` |
+| everything else in this repository | MIT | this file, full text below |
+
+If a subdirectory carries its own `LICENSE`, that file governs the
+subdirectory and everything under it. `packages/contract` is shared types and
+pure functions for the digiquant desk, so it follows the digiquant commercial
+licence even though it lives under `packages/`.
+
+---
+
 MIT License
 
 Copyright (c) 2026 the digithings authors

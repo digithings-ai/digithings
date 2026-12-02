@@ -1,6 +1,6 @@
-"""Local self-host stack bring-up and health gate (S7, DIG-2775).
+"""Local self-host stack bring-up and health gate (S7, REF-2775).
 
-Plan: the ``plan`` document on DIG-2758, sections 3 and 6.
+Plan: the ``plan`` document on REF-2758, sections 3 and 6.
 
 This package owns exactly one thing: driving the local stack and proving it is
 healthy. It deliberately owns no contract format, no proxy config, no compose

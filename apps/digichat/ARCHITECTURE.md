@@ -281,9 +281,18 @@ endpoint except `GET /api/health` (unauthenticated status probe) and
 - The route resolves upstream auth, builds a `createdigigraphClient`, then either (a) calls `createdigigraphTraceStreamResponse` for the trace path (passes `req.signal` so Stop aborts the digigraph fetch) or (b) calls `streamText` with `smoothStream` for the legacy path.
 - `maxDuration = 120` (Vercel/Next.js edge timeout).
 - **Rate limiting (two layers):** every request hits a shared per-`{tenantSlug}:{ownerUserSub}` sliding-window check (`checkBffRateLimit`, `DIGICHAT_CHAT_RATE_LIMIT_MAX`/`_WINDOW_MS`, default 30/min). Unauthenticated `/embed` requests all resolve to the *same* `ownerUserSub` (`embed:anonymous`, see below), so they'd share one bucket — a per-IP check (`checkEmbedIpRateLimit`, `DIGICHAT_EMBED_IP_RATE_LIMIT_MAX`/`_WINDOW_MS`, default 10/min) runs first for that case, so one visitor can't exhaust the shared quota for everyone (#1251). **Invariant:** the per-IP default must stay below the shared default, or the shared bucket's ceiling binds first and the per-IP layer becomes a no-op (caught in review on the first cut of #1251, which shipped 60 against a shared default of 30 — see the regression test in `embed-ip-rate-limit.test.ts`). The production entrypoint always strips an inbound `x-digichat-peer-ip` and stamps the real socket peer, plus a process stamp, before Next sees the request. Guardrail and premium keys (`clientIpForRateLimit`) read that header only when the stamp matches. An unstamped copy is `unknown`, including when `DIGICHAT_TRUSTED_PROXIES` is set, so a caller rotating the header does not open buckets. When the allowlist is set, a stamped trusted peer may supply `cf-connecting-ip` (preferred; Cloudflare overwrites it) or an XFF chain walked from the right past trusted hops, and every value goes through `parseIp`. A stamped peer outside the allowlist is the key and the visitor headers are ignored. When the allowlist is unset, a stamped socket that is the client is the guardrail key, and a stamped shared ingress (`cf-connecting-ip` names a different address) is `unknown` for guardrails. The embed limiter and the trial quota do not use the socket while the allowlist is unset. They follow develop: the raw trimmed `cf-connecting-ip`, then the raw trimmed first `X-Forwarded-For` hop, else `unknown`. A value that is not an IP stays that key. A header-less request is `unknown` on develop too: the embed limiter collapses those visitors onto `embed_ip:unknown`, and the trial quota skips `unknown` so it does not count them together. Those visitor headers never decide a guardrail or premium budget. Startup logs a warning until `DIGICHAT_TRUSTED_PROXIES` is set to the ingress peer the entrypoint logs on the first request. This repo does not contain that address. Do not use Cloudflare's published edge ranges. This mirrors digigraph's allowlist policy while accounting for Next.js Route Handlers' lack of socket access; rate-limit IPs remain non-identity signals.
-- **Per-tenant trial gate:** a `trial_form` tenant may set `gate.consumeUrl` to an operator-controlled HTTPS endpoint. When `X-Embed-Chat-Token` is present, the BFF sends `{ "token": "..." }` to that endpoint before applying the fallback per-IP turn quota. A 2xx response consumes the turn and any 4xx response denies it (`402 trial_gate`). A 5xx, a timeout or a transport failure is reported as a third verdict, **unavailable**: the visitor is still admitted, so a quota-provider outage does not disable chat, but the entitlement is unverified and is bounded server-side to the trial cap (100 turns per known IP per 24h) instead of being granted outright — an outage used to skip the per-IP budget entirely and hand out unbounded free turns (DIG-4543). The degraded path is logged (`[trial-gate] tenant quota service unavailable…`). The bound needs a resolvable client IP: a request whose IP cannot be resolved (`unknown`) skips the quota and is admitted uncounted, as before. The token is never logged or forwarded to a chat backend. **No client-asserted unlock (DIG-4525):** the route used to raise this IP's cap when the caller sent the client-asserted unlock header, and the browser counter sent it; that header is gone from the route and from the client producer, because a value the browser can set is not an entitlement. Relief comes only from the server's own verdicts — the tenant's quota service, an allowlisted monitor, or the degraded bound above — and a forged header now changes nothing.
-- **Internal monitor identity (DIG-613):** an internal monitor can be exempt from the `trial_form` free-turn cap by presenting `X-Embed-Monitor-Token`, matched against a comma-separated allowlist in `DIGICHAT_MONITOR_TOKENS` (`embed-monitor-token.ts`, constant-time, entries under 32 chars ignored). This exists because an hourly answer-integrity check had no sanctioned path past the per-IP cap: it burned the 3-turn budget in its first hour and then returned `402 trial_gate` on every run, which reads as a client-side closed trial rather than our own gate. The compared value is a server-side secret and is deliberately **not** `X-Embed-Token`, which is a Stripe-style publishable key rendered into the embedding page on purpose (DIG-619) — a bypass keyed on it would be a public bypass. **Scope:** the free-turn cap only. It does not authenticate the caller; the caller must still resolve a tenant context and pass the rate-limit layers. The `requiredPlanTier` proof check runs earlier and is unaffected. The one check it does skip is the tenant's own `gate.consumeUrl` turn accounting, and only for a caller that presents the monitor header *without* an `X-Embed-Chat-Token` (the consume call is gated on that token, `route.ts`). **Fails open:** when the allowlist is unset the gate behaves exactly as before, so a missing deploy secret never becomes a reason to stop serving visitors. The gate itself remains best-effort anti-abuse, not an authorization boundary.
+- **Per-tenant trial gate:** a `trial_form` tenant may set `gate.consumeUrl` to an operator-controlled HTTPS endpoint. When `X-Embed-Chat-Token` is present, the BFF sends `{ "token": "..." }` to that endpoint before applying the fallback per-IP turn quota. A 2xx response consumes the turn and any 4xx response denies it (`402 trial_gate`). A 5xx, a timeout or a transport failure is reported as a third verdict, **unavailable**: the visitor is still admitted, so a quota-provider outage does not disable chat, but the entitlement is unverified and is bounded server-side to the trial cap (100 turns per known IP per 24h) instead of being granted outright — an outage used to skip the per-IP budget entirely and hand out unbounded free turns (REF-4543). The degraded path is logged (`[trial-gate] tenant quota service unavailable…`). The bound needs a resolvable client IP: a request whose IP cannot be resolved (`unknown`) skips the quota and is admitted uncounted, as before. The token is never logged or forwarded to a chat backend. **No client-asserted unlock (REF-4525):** the route used to raise this IP's cap when the caller sent the client-asserted unlock header, and the browser counter sent it; that header is gone from the route and from the client producer, because a value the browser can set is not an entitlement. Relief comes only from the server's own verdicts — the tenant's quota service, an allowlisted monitor, or the degraded bound above — and a forged header now changes nothing.
+- **Internal monitor identity (REF-613):** an internal monitor can be exempt from the `trial_form` free-turn cap by presenting `X-Embed-Monitor-Token`, matched against a comma-separated allowlist in `DIGICHAT_MONITOR_TOKENS` (`embed-monitor-token.ts`, constant-time, entries under 32 chars ignored). This exists because an hourly answer-integrity check had no sanctioned path past the per-IP cap: it burned the 3-turn budget in its first hour and then returned `402 trial_gate` on every run, which reads as a client-side closed trial rather than our own gate. The compared value is a server-side secret and is deliberately **not** `X-Embed-Token`, which is a Stripe-style publishable key rendered into the embedding page on purpose (REF-619) — a bypass keyed on it would be a public bypass. **Scope:** the free-turn cap only. It does not authenticate the caller; the caller must still resolve a tenant context and pass the rate-limit layers. The `requiredPlanTier` proof check runs earlier and is unaffected. The one check it does skip is the tenant's own `gate.consumeUrl` turn accounting, and only for a caller that presents the monitor header *without* an `X-Embed-Chat-Token` (the consume call is gated on that token, `route.ts`). **Fails open:** when the allowlist is unset the gate behaves exactly as before, so a missing deploy secret never becomes a reason to stop serving visitors. The gate itself remains best-effort anti-abuse, not an authorization boundary.
 - **Anonymous `/embed` requests** (`resolveEmbedChatTenant` in `embed-chat-tenant.ts`) resolve to `{ tenantSlug: "embed", ownerUserSub: "embed:anonymous" }` only when **no** `DIGICHAT_EMBED_TENANTS` are configured and `DIGICHAT_LEGACY_EMBED_ENABLED=1` (or deprecated `DIGICHAT_EMBED_ENABLED=1`, or a valid legacy `X-Embed-Token` matching `DIGICHAT_EMBED_TOKEN`). Registered tenants resolve via `DIGICHAT_EMBED_TENANTS` (their own token, or a first-party host **with a first-party browser-attested origin**). A configured tenant registry turns the legacy flag off and refuses unregistered hosts. Otherwise 503. This path never touches `conversations-repo` — no server-side persistence call exists in this route for any caller (persistence, when it happens, is client-initiated via the separate `/api/conversations` endpoints below, which require a real session).
+
+- **Foundry trial continuity**. For a trial POST, the BFF records the Foundry-created
+  conversation ID before sending it to the client. A follow-up may reuse it only
+  for the same deployment, project, trial agent and visitor. Anonymous visitors
+  use an HttpOnly session cookie. Malformed IDs return 400, and unknown or
+  mismatched IDs return 403. The registry is bounded and process-local. If a
+  restart, replica change or eviction removes the binding, start a new chat
+  with `/new` or `/clear`. Trial turns send an explicit reply-language
+  directive to Foundry, including when the visitor switches back to English.
 
 ### Conversations
 
@@ -383,7 +392,7 @@ digiquant payload evolution but also silently ignores malformed results.
 The `litellm_proxy_api_key` is forwarded to digigraph as `X-LiteLLM-Proxy-Key` when
 present, allowing LiteLLM to route models per-tenant.
 
-### Document identity (DIG-4591)
+### Document identity (REF-4591)
 
 A Sources row is a document, and the same document can reach the UI through
 more than one surface (a web URL and a vault path) and more than one tool
@@ -540,7 +549,7 @@ A new JWT is exchanged on **every** chat request. There is no client-side cachin
 the upstream JWT; this is safe but adds one HTTP round-trip latency to every message
 send (see Section 8).
 
-### digikey BFF session exchange: retry schedule and budget (DIG-4588)
+### digikey BFF session exchange: retry schedule and budget (REF-4588)
 
 `exchangeDigikeyBffSession` (`src/lib/digikey-exchange.ts`) retries the
 `bff_session` exchange, because digikey runs in a sleep-on-idle container: the
@@ -606,7 +615,7 @@ is exported and pinned by a test instead of being asserted in a comment.
   on its own, but the two budgets together still exceed it; tightening either
   one is a request-owner decision.
 
-### Cold digikey vs a rejected token (DIG-4424)
+### Cold digikey vs a rejected token (REF-4424)
 
 The exchange returns a **discriminated outcome**, not one `null`:
 
@@ -854,7 +863,7 @@ they name the house backend; the embed surface names its own provider while
 a key is set, and names a foundry tenant's real backend (`Azure AI
 Foundry`) when no key is set.
 
-**The chip follows the label, not the BYOK gate (DIG-4888).** Decision: the
+**The chip follows the label, not the BYOK gate (REF-4888).** Decision: the
 chip appears when the host names a backend, and `showByok` decides only
 whether that chip is a button or a static label. Reason: the toolbar
 derives the chip from `providerLabel` alone
@@ -865,7 +874,7 @@ the chip exists to avoid, in the other direction. The Foundry work
 (#6073) made that surface real: a tenant that cannot switch its backend
 still has a backend worth naming.
 
-**The label field keeps its name (DIG-4888).** Decision: `providerLabel`
+**The label field keeps its name (REF-4888).** Decision: `providerLabel`
 keeps its name while it carries three kinds of value — a provider id, a
 routing id, a display name. Reason: the field is a display string, and a
 rename would change the interface contract between the app and
@@ -873,7 +882,7 @@ rename would change the interface contract between the app and
 than the name suggests, so the doc says so instead of the field being
 renamed.
 
-**The house backend id has one home (DIG-4887).** Decision: the provider menu
+**The house backend id has one home (REF-4887).** Decision: the provider menu
 (`src/components/stock/embed-composer-menu.tsx`) reads the house backend id
 from the same `HOUSE_BACKEND_ID` constant as the chip and the static
 surfaces, and keeps no copy of its own. The menu lists the house backend as
@@ -881,9 +890,9 @@ one provider choice among the own-key ones, and both the row's id and its
 label come from that constant. Reason: the id used to be written inline in
 the menu, so the provider menu and the composer chip each named the house
 backend from a place of their own and could drift apart — the chip would
-name one backend while the menu offered another. DIG-4597 introduced the
+name one backend while the menu offered another. REF-4597 introduced the
 constant and made the surfaces read it, and it left that copy as "the one
-to watch for drift"; DIG-4887 closed it. The value did not change, so the
+to watch for drift"; REF-4887 closed it. The value did not change, so the
 menu still lists the house backend under the same name.
 
 The picker test pins the label the menu renders, so a change of the value
@@ -1155,7 +1164,9 @@ tool / `source-*` / `data-status` parts. Generic MCP tools map the same way
 completed item carries the output as `toolResult`, rendered as JSON in the
 standard tool Result pane with mid-stream completion — display parity with a
 directly-plugged tool, no per-tool UI. `mcp_approval_request` is unmapped by
-design: trial agents auto-approve server-side.
+design: trial agents auto-approve server-side. When Foundry opens a new
+message or tool phase, subsequent text gets a new UI part so the final
+answer follows the tool chain.
 
 **Limits (`limits`).** The canonical gate block. Omit it and every gate is
 off. Paths, the backend matrix, and the digithings.ai, tenantb, and Foundry
@@ -1413,7 +1424,7 @@ re-seeds it, so `/view` lands on the current view mode even when the menu was
 opened on another page. Coming back from a provider form lands on the provider
 row the user opened, not on the connected one.
 
-**View-level wording has one home (DIG-4665).** Decision: the view-level **wording**
+**View-level wording has one home (REF-4665).** Decision: the view-level **wording**
 is owned by `@digithings-ai/ui/digichat-ui` `slash-commands.ts` (`VIEW_LABELS`, exported,
 and re-exported from the package index). The composer menu's `/view` page reads
 that shared map for the wording it prints beside each level, and the shared
@@ -1508,9 +1519,9 @@ than truncated, because a partial allowlist denies tools while still looking con
 are **operator-only** exactly like `authHeader`: they have no counterpart on the session-overlay schema, so a client
 can neither set nor override them, and the overlay merge copies them from the operator row only. The bounds live in
 `mcp-servers.ts` and are imported by `schema.ts` so the zod bound and the header guard cannot disagree — a
-disagreement would silently drop the whole header, which is the failure mode `DIG-284` removes. `.strict()` still
+disagreement would silently drop the whole header, which is the failure mode `REF-284` removes. `.strict()` still
 holds, so a misspelled `allowdTools` fails the parse rather than becoming a no-op allowlist.
-**digigraph does not enforce these keys yet** — see `DIG-284` leaf 284.1. Until that lands they are
+**digigraph does not enforce these keys yet** — see `REF-284` leaf 284.1. Until that lands they are
 accepted by this app, forwarded on the header, and then **silently ignored** in digigraph: `parse_mcp_servers_json`
 rebuilds each row from scratch (`id`/`url` plus auth and `setup` only) and drops unknown keys, and `context.py`
 constructs `McpServerRef` field-by-field, so `extra="forbid"` never sees them. Two consequences worth being explicit
@@ -2135,6 +2146,17 @@ unreadable config is probed as before.
 `features` (attachments/dictation/reasoning/…), `backend`, `tools.catalog`,
 `mcp.servers` (BFF URLs only), `gate`.
 
+A trial agent's display surface can discover MCP function names and descriptions
+from a credential-free Streamable HTTP server. Set
+`DIGICHAT_FOUNDRY_MCP_METADATA_URLS` to the comma-separated exact HTTPS URLs the
+deployment trusts for metadata; the URL must match the agent definition.
+The five-minute agent-surface cache also covers discovery. A discovery
+failure leaves the agent's declared server and allowlist visible. If Foundry
+lists tools through a managed connection during a turn, the server caches
+the names and descriptions from that listing and refreshes the trial menu.
+The trial shell keeps its conversation ID in memory and discards it with
+the transcript on `/new` or `/clear`.
+
 ### Granular chrome / features / models (additive)
 
 Which assistant-ui registry cards exist upstream and whether they are
@@ -2147,7 +2169,12 @@ part-driven vs chrome-driven is indexed in digiweb
 | `chrome.defaultLanguage` | curated codes (`languages.ts`) | Seeds the stock language picker |
 | `chrome.transcript.userAlign` | `right \| left` | Stock web default `right` |
 | `chrome.skin` | `base \| chatgpt \| claude \| grok \| gemini \| perplexity \| react-ink \| expo-react-native \| base-assistant-ui \| webpage-assistant \| product-page-assistant \| digichat` | The 11 assistant-ui catalog template ids plus first-party `digichat`. Overlay: `DIGICHAT_CHROME_SKIN`. Baked YAML: `/app/config/examples/skins/<id>.yaml`. Catalog / third-party default remains `base`. Unset `skin` on digithings.ai / tenantb hosts (and slugs `digithings`, `digithings-ai`, `tenantb`) defaults to `digichat` so production `DIGICHAT_EMBED_TENANTS` without `skin` still mounts DigichatThread. |
-| `models.default` / `models.available` / `models.allowPicker` / `models.catalog` | strings + bool | BFF allowlists `available` on `POST /api/chat` (`X-Digi-Model`). A `preset:<id>` token resolves to the catalog model before that check. Empty `available` = no restriction. The effective list is the merged deployment list: the tenant's curated list when it has one, else the deployment's (DIG-4589). On the embed surface the request's tenant carries that merged list, so the allowlist and the session lock come from one artefact; on the session surface the deployment config decides. `catalog: true` fills `available`, `default`, and `picker` from `config/model-picker-catalog.json` using the newest generation of each family, then the deployment's price cap, presets, and `showFullList`. A Premium group holds models above the standard cap and at or under `premiumCapUsdPerMillion` (catalog default $2.50) — in the picker they stay under their own provider and carry a `premium` flag, with no separate group. Presets and the router skip them. `models.costPerWindow` meters premium picks in USD per rolling window. The trace path records that charge in a `finally` block, including when the visitor disconnects after the answer. digithings.ai sets $0.0125565 per day. A model outside the premium picker group is not metered (known limit). A spent window answers with the Default preset (DeepSeek V4.1 Flash 1017, the house default); the notice names Default, including when `models.default` is a different id. tenantb sets no `costPerWindow` and no token budget (the maintainer, 21 Oct 2026, 22:51 Rome: the invite link is the gate). The #6182 tool-call cap and answer guard stay on tenantb; they are stability guardrails, not token limits. tenantb `models.tenantbPicker` is on for 2.6.6 after the maintainer's sign-off (21 Oct 2026, 19:19 Rome): "Yes, enable the model picker on tenantb for 2.6.6, I sign off on overriding the DIG-4488 lock". The flag stays the off switch. Tool and MCP locks (`lockSessionControls`) are unchanged. digithings.ai and the tenantb embed set the catalog policy (default DeepSeek V4.1 Flash 1017 on the CheaperInference API — the maintainer, 23 Oct 2026; Reasoning GLM 5.3 Flash). The dashboard keeps an explicit three-slug list. Foundry backends publish no house catalog. OpenRouter appears only as the Router preset when `OPENROUTER_API_KEY` is set at load, never as `:free` rows. Connecting BYOK replaces `/models` with that provider’s presets (#3829). |
+| `models.default` / `models.available` / `models.allowPicker` / `models.catalog` | strings + bool | BFF allowlists `available` on `POST /api/chat` (`X-Digi-Model`). A `preset:<id>` token resolves to the catalog model before that check. Empty `available` = no restriction. The effective list is the merged deployment list: the tenant's curated list when it has one, else the deployment's (REF-4589). On the embed surface the request's tenant carries that merged list, so the allowlist and the session lock come from one artefact; on the session surface the deployment config decides. `catalog: true` fills `available`, `default`, and `picker` from `config/model-picker-catalog.json` using the newest generation of each family, then the deployment's price cap, presets, and `showFullList`. A Premium group holds models above the standard cap and at or under `premiumCapUsdPerMillion` (catalog default $2.50) — in the picker they stay under their own provider and carry a `premium` flag, with no separate group. Presets and the router skip them. `models.costPerWindow` meters premium picks in USD per rolling window. The trace path records that charge in a `finally` block, including when the visitor disconnects after the answer. digithings.ai sets $0.0125565 per day. A model outside the premium picker group is not metered (known limit). A spent window answers with the Default preset (DeepSeek V4.1 Flash 1017, the house default); the notice names Default, including when `models.default` is a different id. tenantb sets no `costPerWindow` and no token budget (the maintainer, 21 Oct 2026, 22:51 Rome: the invite link is the gate). The #6182 tool-call cap and answer guard stay on tenantb; they are stability guardrails, not token limits. tenantb `models.tenantbPicker` is on for 2.6.6 after the maintainer's sign-off (21 Oct 2026, 19:19 Rome): "Yes, enable the model picker on tenantb for 2.6.6, I sign off on overriding the REF-4488 lock". The flag stays the off switch. Tool and MCP locks (`lockSessionControls`) are unchanged. digithings.ai and the tenantb embed set the catalog policy (default DeepSeek V4.1 Flash 1017 on the CheaperInference API — the maintainer, 23 Oct 2026; Reasoning GLM 5.3 Flash). The dashboard keeps an explicit three-slug list. Foundry backends publish no house catalog. OpenRouter appears only as the Router preset when `OPENROUTER_API_KEY` is set at load, never as `:free` rows. Connecting BYOK replaces `/models` with that provider’s presets (#3829). |
+| `chrome.contactEmail` | email | Contact shown in the Help pane, which lists the active commands when set. |
+| `chrome.favicon` | local `/icons/…` path | Tab icon for the primary deployment. Omit for the house icons. |
+| `chrome.themes` | list of palette-mode IDs | Limits the theme menu and typed theme selections. Omit for the full palette cycle. |
+| `features.artifacts` | bool | Set false to hide the product chat’s artifact command and panel. Omit for the existing product default. |
+| `features.localCompaction` | bool | On by default for digichat-skin deployments whose backend resends the whole thread (`digigraph`, `openai-completions`, `openai-responses`, `anthropic`, `google-vertex`); `false` opts out. `/compact` shows a "Compacting…" step, then a labelled divider. It posts no summary and triggers no reply. Later requests send only the turns after the divider, and the transcript above it stays on screen, dimmed. The cut is session-local, so a reload resends the full history. Foundry (trials included) and the thread-owning protocols hide the command because their history lives server-side. |
 | `features.attachments` | bool | Default **true** (composer attach). Product / tenant / dashboard YAML set false. |
 | `gate.showLanguageSelector` | bool | Reserved; language chrome is not mounted on the stock baseline |
 | `cli.enabled` | bool (default `false`) | Documents / gates the Ink CLI (see below) |
@@ -2264,7 +2291,7 @@ hosts (`digithings.ai`, `www.digithings.ai`, `tenantb.example.com`) default omit
 `skin` to `digichat` — live wrangler JSON that never set `skin` must not fall
 through to catalog `base`.
 
-**Tenants merge, one source (DIG-4589):** when a host exists in BOTH the
+**Tenants merge, one source (REF-4589):** when a host exists in BOTH the
 deployment config and the `DIGICHAT_EMBED_TENANTS` registry, the loader merges
 them once, so the request path reads one artefact. The merge key is the
 **normalised** host (bare host / origin / host:port) - the same normalisation
@@ -2286,14 +2313,14 @@ not dropped by the merge. `gate.requiredPlanTier` keeps its own rule (#3662).
 The client projection merges nothing: it consumes the already merged artefact
 (`embed.models?.available ?? base.models.available`).
 
-**One artefact per surface (DIG-4589):** on the embed surface the request's
+**One artefact per surface (REF-4589):** on the embed surface the request's
 tenant decides BOTH the session lock and the model allowlist. In production the
 tenant is `deploymentToEmbedTenant(matchHostDeployment(host, config))` - the
 projection of the merged host deployment - so it carries the merged lock and the
 merged model list, and the two can never disagree. The route never reads the
 tenant registry directly. On the authenticated session surface there is no
 tenant: the deployment config alone decides the allowlist (`dep.models`), and
-the lock does not apply there - it is an embed-tenant control (DIG-1210), not
+the lock does not apply there - it is an embed-tenant control (REF-1210), not
 a session gate.
 
 **Client projection:** `toDigichatClientConfig` / `GET /api/deploy/chrome` strip
@@ -2305,7 +2332,7 @@ dashboard popup merge chrome (labels/hotkeys) from that API.
 and points at `/tools`. Force-tool values and model ids are catalog/allowlist-gated on the BFF
 (fail closed).
 
-**Product CSS isolation:** `(digichat)/globals.css` mirrors the `(baseline)` stock sheet (Inter / IBM Plex Mono) plus thin `product-chrome.css` for paywall/BYOK/attribution. `assistant-ui-cli.css`, digichat-ui `session.css`/`cursor.css`, and terminal-loader sheets load only via `chat-shell-cli.css` on `ChatShell` (`persistence: server`).
+**Product CSS isolation:** `(digichat)/globals.css` mirrors the `(baseline)` stock sheet (one mono face, Geist Mono) plus thin `product-chrome.css` for paywall/BYOK/attribution. `assistant-ui-cli.css`, digichat-ui `session.css`/`cursor.css`, and terminal-loader sheets load only via `chat-shell-cli.css` on `ChatShell` (`persistence: server`).
 
 ## 11. Docker & MCP Composition
 

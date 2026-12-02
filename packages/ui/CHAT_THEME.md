@@ -147,7 +147,7 @@ Keep defaults. Prefer a CSS-variable change over a slot override; prefer a
 gallery Thread** — the same `@digithings-ai/ui/chat/thread` subpath the isolated
 `/chatbot` page imports (never the `@digithings-ai/ui` main barrel). CSS is
 `@digithings-ai/ui/styles/chat-digichat.css`. Welcome in `ViewportFooter`, radius 0,
-Geist Mono, both roles left, cube status/action glyphs, no assistant role
+OpenMono, both roles left, cube status/action glyphs, no assistant role
 arrow, hover hints a hairline box with no rotated-square arrow (same as
 `/chatbot`), tools collapsed when settled. Catalog / third-party default remains
 `base`. First-party hosts default unset `skin` to `digichat`. Do not add a

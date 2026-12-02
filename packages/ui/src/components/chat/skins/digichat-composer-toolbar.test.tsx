@@ -396,7 +396,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     expect(row(container)).toBe("digichat-dev / foundry / 1 tool / EN");
   });
 
-  it("counts an MCP it cannot name the tools of as 1 MCP and no tools", () => {
+  it("counts an MCP without an allowlist as one tool and one server", () => {
     const { container } = render(
       <DigichatComposerToolbar
         prefs={foundry({
@@ -404,7 +404,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
         })}
       />,
     );
-    expect(row(container)).toBe("digichat-dev / foundry / 1 tool / 1 MCP / EN");
+    expect(row(container)).toBe("digichat-dev / foundry / 2 tools / 1 MCP / EN");
   });
 
   it("opens the read-only lists from the counts", () => {
@@ -479,4 +479,23 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     );
     expect(screen.getByRole("img", { name: "Context 1.2k / 400.0k tokens" })).toBeTruthy();
   });
+
+  it("updates on each trial reply and hides a stale reading when usage is missing", () => {
+    const prefs = foundry({
+      agentSurface: chatOnly, showContextMeter: true, meterModel: "gpt-5-mini", trialCommands: true,
+    });
+    const report = (inputTokens: number) => ({
+      role: "assistant", metadata: { custom: { usage: { inputTokens } } },
+    });
+    thread.messages = [report(1200)];
+    const ui = render(<DigichatComposerToolbar prefs={prefs} />);
+    expect(screen.getByRole("img", { name: "Context 1.2k / 400.0k tokens" })).toBeTruthy();
+    thread.messages = [report(1200), report(2200)];
+    ui.rerender(<DigichatComposerToolbar prefs={prefs} />);
+    expect(screen.getByRole("img", { name: "Context 2.2k / 400.0k tokens" })).toBeTruthy();
+    thread.messages = [...thread.messages, { role: "assistant" }];
+    ui.rerender(<DigichatComposerToolbar prefs={prefs} />);
+    expect(screen.queryByRole("img", { name: /^Context / })).toBeNull();
+  });
+
 });

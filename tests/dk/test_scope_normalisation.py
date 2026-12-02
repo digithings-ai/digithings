@@ -1,4 +1,4 @@
-"""``requested_scopes`` are normalised before they reach the JWT claim (DIG-5723).
+"""``requested_scopes`` are normalised before they reach the JWT claim (REF-5723).
 
 ``/v1/oauth/token`` assigned the caller's list verbatim, so a padded scope
 (``" mcp:digisearch"``) or a duplicate landed in the space-delimited ``scope``

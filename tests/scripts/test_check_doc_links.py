@@ -146,6 +146,19 @@ def test_collect_still_includes_tracked_component_docs() -> None:
     assert "digigraph/AGENTS.md" in collected
 
 
+def test_collect_covers_module_entry_pages() -> None:
+    """A module's README and ARCHITECTURE are the pages a visitor opens first,
+    so a relative link broken there is the one that matters most. They were
+    outside the scan before #395 — root-name-only and AGENTS.md/DIGI*.md only."""
+
+    mod = _load()
+    collected = {p.relative_to(mod.REPO_ROOT).as_posix() for p in mod._collect_markdown_files()}
+    assert "digiquant/ARCHITECTURE.md" in collected
+    assert "digivoice/README.md" in collected
+    assert "packages/ui/design/site/README.md" in collected
+
+
+
 def test_the_real_repo_scan_is_gitignore_clean() -> None:
     """Whatever git reports, the scan must agree — the two lists are computed
     independently and this is what catches a regression in either."""
@@ -153,3 +166,44 @@ def test_the_real_repo_scan_is_gitignore_clean() -> None:
     mod = _load()
     collected = {p.relative_to(mod.REPO_ROOT).as_posix() for p in mod._collect_markdown_files()}
     assert not (collected & mod._gitignore_paths(collected))
+
+
+def test_inline_code_spans_are_prose_not_links() -> None:
+    """Markdown gives inline code precedence over link syntax, so a target
+    written inside backticks is documentation, not a file to resolve.
+
+    `digivault/ARCHITECTURE.md` documents this checker by writing
+    `[text](path)`, which reported itself as a broken link until the span was
+    stripped. A span opened with two backticks must close on two, not on the
+    first one it meets.
+    """
+
+    mod = _load()
+    text = "Only `[text](missing.md)` links. Also ``a ` b [x](y.md)`` here."
+    assert "[text](missing.md)" not in mod._strip_code(text)
+    assert "missing.md" not in mod._strip_code(text)
+    assert "y.md" not in mod._strip_code(text)
+    assert "links." in mod._strip_code(text)
+
+
+def test_scan_treats_inline_code_as_prose(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """The stripping is only useful if main() applies it: the sample passes and
+    the real link beside it still fails, so the check is neither vacuous nor
+    blind."""
+
+    mod = _load()
+    _git_repo(tmp_path)
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs" / "guide.md").write_text(
+        "Docs are checked as `[text](missing.md)` links.\n\nSee [the guide](gone.md).\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(mod, "REPO_ROOT", tmp_path)
+
+    assert mod.main() == 1
+    err = capsys.readouterr().err
+    assert "missing.md" not in err
+    assert "gone.md" in err
+

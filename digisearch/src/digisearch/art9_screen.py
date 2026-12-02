@@ -1,4 +1,4 @@
-"""Art. 9 screening hop for chat transcripts (DIG-1176 leaf 12b).
+"""Art. 9 screening hop for chat transcripts (REF-1176 leaf 12b).
 
 digichat posts a transcript here before it reaches Postgres. This endpoint is a
 thin adapter over :mod:`digibase.art9`: it bounds the request, calls the

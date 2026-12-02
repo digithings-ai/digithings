@@ -1,0 +1,14 @@
+digivault
+Copyright (c) 2026 the digithings authors
+Licensed under the MIT License — see the repository root LICENSE.
+
+The digivault core library depends on pydantic (MIT) and PyYAML (MIT) and
+bundles no third-party assets of its own (d1_schema.sql is first-party). The
+optional service and supabase extras wrap fastapi, uvicorn, mcp, typer, httpx
+and the supabase client; every one of them is recorded in the repository-wide
+licence inventory.
+
+The authoritative machine-readable record for the whole repository is
+ci/licence-gate/ (policy: POLICY.md, component records: inventory.json,
+attribution records: notices.json); the human entry point is the repository
+root NOTICE.

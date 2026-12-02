@@ -1,10 +1,10 @@
 # Reviewed false positives (2026-10-09, run 37979577270). Format: commit:file:rule:line.
-# 27642e68: throwaway test key in the DIG-1381 local fixture (PR #5308 branch), not a real invite key.
+# 27642e68: throwaway test key in the REF-1381 local fixture (PR #5308 branch), not a real invite key.
 # dea33606: Next.js per-build dev preview-mode keys in a committed .next/dev tree; local-only, no service access.
 dea336062146a8c3893645b28cde2febe581c828:apps/digiquant-app/.next/dev/prerender-manifest.json:generic-api-key:8
 dea336062146a8c3893645b28cde2febe581c828:apps/digiquant-app/.next/dev/prerender-manifest.json:generic-api-key:9
 e3dc6e7f8555229a537dc907cbb8110c252c7891:cloudflare/digithings-stack-cloudflare/src/index.ts:gloomberb-deployer-session-cookie:181
-# 2026-10-10 (DIG-2779): the develop push scan walks every branch (checkout
+# 2026-10-10 (REF-2779): the develop push scan walks every branch (checkout
 # fetch-depth 0 + gitleaks git log --all), so the tenantb release candidate's
 # cherry-picked copies of the #5308 fixture commits fail develop too. Same
 # patterned throwaway test values as 27642e68/28bcbc59, whose fingerprints this merge
@@ -27,3 +27,46 @@ dea336062146a8c3893645b28cde2febe581c828:apps/digiquant-app/.next/dev/server/ser
 
 # 2026-11-21 Bundle L rebase: same libkeyutils licence-prose FP; line moved 2208→1928 after inventoy churn.
 7db68487d842228d5dd9af6a1bb58d58e6e1dc96:ci/licence-gate/notices.json:generic-api-key:1928
+
+# 2026-11-24 (#371): the `^tests/` path allowlist is gone, so the fixture values baked into
+# the initial public-release commit are pinned here instead. All 37 are synthetic (fake digikey
+# keys, a throwaway RSA key, a sample JWT, shape-test strings); each site carries an inline
+# `# gitleaks:allow: <reason>` at HEAD, and these pins cover only that one historical commit.
+# A future commit that adds any of these shapes is reported: the pin is commit-scoped.
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:16
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:85
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:93
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:113
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:126
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:161
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:183
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:213
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:294
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:325
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:348
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/db/test_service_auth.py:generic-api-key:370
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dq/replay/phase4_e2e_fixtures.py:generic-api-key:782
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dq/research/test_supabase_io.py:generic-api-key:385
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dq/research/test_supabase_io.py:generic-api-key:495
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dq/research/test_supabase_io.py:generic-api-key:506
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/ds/test_monitors_exa_adapter.py:generic-api-key:47
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/ds/test_monitors_exa_adapter.py:generic-api-key:376
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/ds/test_vectorize_selection.py:generic-api-key:271
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/ds/test_websets_webhook.py:generic-api-key:76
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsk/test_security.py:private-key:64
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsk/test_security.py:jwt:75
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsm/test_otel_attributes.py:generic-api-key:119
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsm/test_otel_attributes.py:generic-api-key:266
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsm/test_redaction.py:generic-api-key:18
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsm/test_redaction.py:generic-api-key:19
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsm/test_redaction.py:generic-api-key:21
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsm/test_redaction.py:generic-api-key:66
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dsm/test_redaction.py:generic-api-key:120
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/dv/test_server.py:generic-api-key:620
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/scripts/test_check_example_credentials_commented_vendor_prefixes.py:slack-bot-token:102
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/scripts/test_check_example_credentials_shape.py:gitlab-pat:200
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/scripts/test_check_example_credentials_shape.py:generic-api-key:291
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/scripts/test_check_example_credentials_shape.py:github-app-token:293
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/scripts/test_check_example_credentials_shape.py:generic-api-key:493
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/scripts/test_d1_sync.py:generic-api-key:503
+cdbe6bfb33f25da7223c1a704e13696491c4a514:tests/scripts/test_vectorize_sync.py:generic-api-key:405

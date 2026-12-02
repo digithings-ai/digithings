@@ -19,7 +19,7 @@ import {
  * does not exist. Setting them to DIFFERENT values is the same bug with a
  * different spelling: the server serves the app under one prefix and the
  * client prefixes its links with the other. Both are broken builds, not
- * degraded ones, so they fail here instead of at runtime (DIG-5121).
+ * degraded ones, so they fail here instead of at runtime (REF-5121).
  */
 
 /**
@@ -29,6 +29,16 @@ import {
  */
 const normaliseBasePath = (value: string | undefined): string =>
   (value ?? "").trim().replace(/\/+$/, "");
+
+const serverEdition = (process.env.DIGICHAT_EDITION ?? "").trim();
+const clientEdition = (process.env.NEXT_PUBLIC_DIGICHAT_EDITION ?? "").trim();
+if (serverEdition !== clientEdition) {
+  throw new Error(
+    "DIGICHAT_EDITION and NEXT_PUBLIC_DIGICHAT_EDITION must be the same value " +
+      "(both unset = the default image). Client modules import the config schema, " +
+      "and Next only inlines the public name.",
+  );
+}
 
 const serverBasePath = normaliseBasePath(process.env.DIGICHAT_BASE_PATH);
 const clientBasePath = normaliseBasePath(process.env.NEXT_PUBLIC_DIGICHAT_BASE_PATH);
@@ -49,6 +59,15 @@ if (serverBasePath !== clientBasePath) {
 const nextConfig: NextConfig = {
   experimental: { agentUpgrade: "security" },
   output: "standalone",
+  // sharp/libvips is an optional dependency of next, and the prebuilt
+  // `@img/sharp-libvips-*` binaries bundle imagequant (GPL-3.0-or-later,
+  // digithings#96). Nothing in this app uses next/image, so the optimiser must
+  // never be reached: fail closed rather than pull a GPL libvips into a shipped
+  // artifact. `unoptimized` is not enough on its own — npm ci installs next's
+  // optionalDependencies, so the Dockerfile deletes sharp and @img/sharp-* from
+  // the standalone tree before the runner stage copies it (measured in
+  // digithings#244).
+  images: { unoptimized: true },
   // Separate `next dev` lock when previewing a second config (e.g. a baked skin YAML)
   // without stopping the dogfood server on :3005.
   distDir: process.env.DIGICHAT_DIST_DIR || ".next",
@@ -89,7 +108,7 @@ const nextConfig: NextConfig = {
         headers: [...DIGICHAT_APP_SECURITY_HEADERS],
       },
       {
-        // The app root, explicitly (DIG-5121). Next prefixes every custom-route
+        // The app root, explicitly (REF-5121). Next prefixes every custom-route
         // source with the basePath at build time
         // (next/dist/lib/load-custom-routes.js:350), so under basePath=/chat
         // the global rule above becomes "/chat/((?!embed$|embed/).*)" and its

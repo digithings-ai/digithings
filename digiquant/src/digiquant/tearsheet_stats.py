@@ -13,7 +13,7 @@ from digiquant.stats.honesty import REFUSE_FLOOR, format_honest_rate
 #: share its population. Kept as a named string so every surface refuses it in
 #: the same words, and so the refusal is assertable rather than an implied
 #: consequence of a floor. The wording still reads "fill count": since
-#: DIG-1808 ``num_trades`` is closed round trips, and renaming a rendered
+#: REF-1808 ``num_trades`` is closed round trips, and renaming a rendered
 #: refusal string is left to its owner. See the ``wins is not None`` arm.
 MIXED_POPULATION = "REFUSED — counted wins and the fill count are different populations"
 
@@ -77,7 +77,7 @@ def resolve_win_rate(
     n = result.num_trades
     usable = isinstance(rate, (int, float)) and not math.isnan(rate)
     if wins is not None:
-        # A counted k is closed round trips. Since DIG-1808 ``num_trades`` is also
+        # A counted k is closed round trips. Since REF-1808 ``num_trades`` is also
         # closed round trips (one realized PnL per closed position), so the two
         # now name the same population and the mixed-population objection that
         # justified this refusal no longer applies. The arm is nevertheless left

@@ -398,7 +398,7 @@ describe("citationHits", () => {
   });
 });
 
-// The DIG-100 no-invent guard, UI half (leaf 2b).
+// The REF-100 no-invent guard, UI half (leaf 2b).
 //
 // A search outcome is a result. It has a tool name, a query and an outcome,
 // and it should read in the transcript as a first class row among the other

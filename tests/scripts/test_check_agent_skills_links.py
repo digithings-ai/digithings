@@ -111,7 +111,7 @@ def clean_home(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def orphaned_alias_home(tmp_path: Path) -> Path:
-    """The DIG-2284 fingerprint: the slug alias survived, its hashed entry did not."""
+    """The REF-2284 fingerprint: the slug alias survived, its hashed entry did not."""
     home = tmp_path / "skills"
     home.mkdir()
     assert not (home / ALIAS).exists()

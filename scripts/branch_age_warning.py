@@ -1,25 +1,28 @@
 #!/usr/bin/env python3
 """Tell the operator that the branch they are pushing has gone stale.
 
-DIG-1579, implementing prevention step 3 of ``docs/ops/branch-hygiene-policy.md``
-(§ 6, item 3). That section asks for "a non-blocking warning when a branch being
-pushed is older than 10 days, so an agent gets told at push time instead of at
-deletion time". § 6, item 1 measures the same problem from the other end: with
-``delete_branch_on_merge`` off, 288 branches had accumulated by 2026-10-06 and
-the disposal work is what this warning exists to make unnecessary.
+REF-1579, implementing prevention step 3 of the branch-hygiene policy the repo
+used to carry at ``docs/ops/branch-hygiene-policy.md`` — a "non-blocking warning
+when a branch being pushed is older than 10 days, so an agent gets told at push
+time instead of at deletion time". That document is not in this tree any more;
+the convention it described survives in ``BRANCHING.md`` under "Deleting a stale
+branch". The problem it measured from the other end is real: with
+``delete_branch_on_merge`` off, 288 branches had accumulated by 2026-10-06.
 
-This module is the lookup and ``scripts/hooks/pre-push.sh`` is the gate — the
-same split ``scripts/branch_restart_check.py`` already uses for the DIG-1589
-duplicate-work guard. Two properties are not negotiable, so they are stated here
-rather than left to the caller:
+This module is the lookup half of a split whose gate is the tracked
+``scripts/hooks/pre-push``, the same split ``scripts/branch_restart_check.py``
+uses for the REF-1589 duplicate-work guard. The hook calls it on every
+``refs/heads/`` push, so the warning does reach the operator; it also runs
+standalone (``python3 scripts/branch_age_warning.py <branch>``). Two properties
+are not negotiable, so they are stated here rather than left to the caller:
 
-1. **It never blocks.** Every path returns 0, including a traceback. The hook
-   wires this arm to ``|| true`` so a crash in the warning cannot read as a
+1. **It never blocks.** Every path returns 0, including a traceback. A caller
+   that wires this arm to ``|| true`` cannot read a crash in the warning as a
    refusal and strand a push.
 2. **It never touches the network.** Both inputs — the tip's commit time and the
-   unmerged patch count — are read from local git state. A pre-push hook that
-   called the network is a hook operators disable with ``--no-verify``, which
-   would take the live-trading co-sign gate down with it.
+   unmerged patch count — are read from local git state. A hook that called the
+   network is a hook operators disable with ``--no-verify``, which would take
+   every other check in it down as well.
 
 The tier it reports is the policy's own measure: **unmerged patches**, not commit
 count. ``git rev-list --count origin/develop..<branch>`` counts commits whose
@@ -73,7 +76,7 @@ EXCLUDED_BRANCH_PREFIXES = (
     "chore/sync-module-",
 )
 
-POLICY_DOC = "docs/ops/branch-hygiene-policy.md"
+POLICY_DOC = 'BRANCHING.md, "Deleting a stale branch"'
 
 
 @dataclass(frozen=True)
@@ -169,7 +172,7 @@ def warning_lines(
     return [
         f"pre-push: warning - branch '{branch}' last commit is {humanise_age(age_seconds)} old.",
         f"         {tier_text}.",
-        f"         Policy: {POLICY_DOC} (section 3 for tiers, section 6, item 3 for this warning).",
+        f"         Policy: {POLICY_DOC}.",
         "         Non-blocking: the push proceeds. Nothing is refused by this warning.",
     ]
 

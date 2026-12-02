@@ -73,7 +73,7 @@ from digisearch.websets.store import WebsetStore, WebsetStoreError
 pytestmark = pytest.mark.unit
 
 _SECRET = "s3cr3t-current"
-_PREVIOUS_SECRET = "s3cr3t-previous"
+_PREVIOUS_SECRET = "s3cr3t-previous"  # gitleaks:allow: fake previous rotation value
 _ROTATED_SECRET = "s3cr3t-rotated"
 _URL_BAD = "https://bad.example.com/hooks/one"
 _URL_GOOD = "https://good.example.com/hooks/two"

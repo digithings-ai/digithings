@@ -1,14 +1,14 @@
 # ADR-0033 — nautilus_trader is pinned exactly, and the root `uv.lock` is the only lock
 
-**Status:** Accepted (2026-10-08). **Amended by DIG-2303 (2026-10-16):** follow-up 4 below is done — `digiquant/Dockerfile` now installs frozen from the root lock. The pin stays the engine-version control; the lock is now the image-reproducibility control.
+**Status:** Accepted (2026-10-08). **Amended by REF-2303 (2026-10-16):** follow-up 4 below is done — `digiquant/Dockerfile` now installs frozen from the root lock. The pin stays the engine-version control; the lock is now the image-reproducibility control.
 **Date:** 2026-10-08
 **Author:** Architect
-**Raised by:** DIG-938 (Paperclip), itself raised by the duplicate-realized-PnL defect in DIG-920; gates the analyzer-shape matrix in DIG-937.
+**Raised by:** REF-938, itself raised by the duplicate-realized-PnL defect in REF-920; gates the analyzer-shape matrix in REF-937.
 **Supersedes:** nothing. **Amends:** the root `AGENTS.md` rule, under *Context & compaction policy*, that *"runtime dependencies are deliberately left unbounded"* (see Consequences). That rule lives in `AGENTS.md`; `docs/agents/CODE_REVIEW_POLICY.md` carries the review-coverage policy and says nothing about dependency bounds.
 
 ## Context
 
-DIG-938 reported that `nautilus_trader` "resolves to three different versions in one
+REF-938 reported that `nautilus_trader` "resolves to three different versions in one
 repo", and that CI and production both run 1.230.0 while local backtests run 1.228.0.
 Re-reading the tree on `origin/develop` at `8accbb296` found **four** states, not three,
 and corrected two of the issue's premises. The corrected picture is the reason this ADR
@@ -81,14 +81,14 @@ never an intent to honour.
 
 `PortfolioAnalyzer.realized_pnls()` changed its Python-visible return type between
 1.228.0 and 1.230.0. That is the root cause of the duplicate-realized-PnL defect
-(DIG-920) and the thing DIG-937's analyzer-shape matrix must handle. A **minor** bump
+(REF-920) and the thing REF-937's analyzer-shape matrix must handle. A **minor** bump
 inside `>=1.190,<2` moved a return type that our honesty envelope reads. A ranged
 pin therefore does not mean "compatible"; it means "silently moves".
 
 ## Decision
 
 1. **We ship `nautilus_trader==1.230.0`.** The root lock already resolved it, CI is
-   already frozen to it, and DIG-937's measured dedup matrix is measured against its
+   already frozen to it, and REF-937's measured dedup matrix is measured against its
    semantics. Choosing it changes no package version anywhere — see the lock diff below.
 2. **The pin is exact (`==1.230.0`), not ranged.** It is declared in
    `digiquant/pyproject.toml` and carries a comment saying why, pointing here.
@@ -99,8 +99,8 @@ pin therefore does not mean "compatible"; it means "silently moves".
    `digiquant/ARCHITECTURE.md` both name 1.230.0 as the shipped build and name the
    root lock as authoritative.
 
-Per the DIG-938 constraint, this is **pin and re-lock only**. No behaviour change to
-`realized_pnls` lands here — that belongs to DIG-937 and must stay separable so the
+Per the REF-938 constraint, this is **pin and re-lock only**. No behaviour change to
+`realized_pnls` lands here — that belongs to REF-937 and must stay separable so the
 engine bump can be bisected away from the envelope change.
 
 ### The lock diff is one line
@@ -149,7 +149,7 @@ alternative (an engine upgrade) would have dragged an unknown transitive set alo
   range.
 - Bumping nautilus_trader is now a deliberate act with a checklist (below), not an
   incidental resolution. That friction is the point, but it is real.
-- **This does not make DIG-937 optional.** The envelope must handle all supported
+- **This does not make REF-937 optional.** The envelope must handle all supported
   shapes regardless of the pin, because we cannot stop upstream from moving within any
   range we widen later, and because the local venv is still on 1.228.0 until someone
   re-syncs it.
@@ -193,7 +193,7 @@ package in the image is resolved from PyPI **at image build time**:
 
 Closing this needs a lock or a constraints file inside the image build, which is
 a change to how images are built rather than a pin change. It is deliberately
-**not** in this ADR: the DIG-938 constraint is pin and re-lock only, and folding
+**not** in this ADR: the REF-938 constraint is pin and re-lock only, and folding
 an image-build change into the same PR would put two different blast radii in one
 review. Tracked as follow-up 4.
 
@@ -207,13 +207,13 @@ reproduce a CI-only defect class locally until they do.
 
 ### Follow-ups (not in this ADR)
 
-1. **DIG-937** — a CI guard that installs the newest 1.x and runs the analyzer-shape
+1. **REF-937** — a CI guard that installs the newest 1.x and runs the analyzer-shape
    matrix, so the next return-type move is caught before it ships rather than after.
    This is the durable guard; the pin is the mitigation.
 2. **Re-sync local venvs** to 1.230.0.
 3. Consider a repo-level test asserting no module ships a `uv.lock`, so this class of
    stale second-lock cannot reappear silently.
-4. **Make the digiquant image reproducible — DONE by DIG-2303 (2026-10-16).** `digiquant/Dockerfile` copies the root `uv.lock` plus the workspace root metadata and the four member trees it installs, renders `digiquant[nautilus,mcp]` with `uv export --frozen` (no lock update, no network, byte-identical across runs), and installs the rendered requirements hash-verified with `uv pip install --system -r`. Verified: image build green, all 10 sampled pins (incl. `nautilus_trader==1.230.0`, underscore in `pip freeze`) match the export. This took the first option. The `requirements.txt` second-lock option was declined for the drift reason stated here. The `:v<pyproject-version>` option stays moot: nothing publishes it (see *Scope of the fix*).
+4. **Make the digiquant image reproducible — DONE by REF-2303 (2026-10-16).** `digiquant/Dockerfile` copies the root `uv.lock` plus the workspace root metadata and the four member trees it installs, renders `digiquant[nautilus,mcp]` with `uv export --frozen` (no lock update, no network, byte-identical across runs), and installs the rendered requirements hash-verified with `uv pip install --system -r`. Verified: image build green, all 10 sampled pins (incl. `nautilus_trader==1.230.0`, underscore in `pip freeze`) match the export. This took the first option. The `requirements.txt` second-lock option was declined for the drift reason stated here. The `:v<pyproject-version>` option stays moot: nothing publishes it (see *Scope of the fix*).
    Decision record: took the first option (root lock + frozen `--requirement`
    form) as built above. The committed-`requirements.txt` option was declined —
    a second lock reintroduces the drift mode this ADR deleted. The
@@ -239,13 +239,13 @@ reproduce a CI-only defect class locally until they do.
    `nautilus-trader` specifier line, stop and reconsider.
 3. Verify `uv lock --check` from the root and from inside `digiquant/`.
 4. Update the version named in `digiquant/AGENTS.md` and `digiquant/ARCHITECTURE.md`.
-5. Run the DIG-937 analyzer-shape matrix against the new build.
+5. Run the REF-937 analyzer-shape matrix against the new build.
 6. New ADR (or amend this one) recording what changed and why.
 
 ## Links
 
-- Related issues: DIG-938 (this decision), DIG-920 (duplicate realized PnL — root cause),
-  DIG-937 (analyzer-shape matrix — the durable guard)
+- Related issues: REF-938 (this decision), REF-920 (duplicate realized PnL — root cause),
+  REF-937 (analyzer-shape matrix — the durable guard)
 - Repo docs touched: `digiquant/pyproject.toml`, `digiquant/AGENTS.md`,
   `digiquant/ARCHITECTURE.md`, `uv.lock`, deleted `digiquant/uv.lock`
 - Evidence for the four-state table: root `uv.lock` (resolved `1.230.0`, `uv lock --check`),

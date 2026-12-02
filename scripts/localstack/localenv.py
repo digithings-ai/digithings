@@ -7,7 +7,7 @@ and a ``.env`` docker compose can read. The compose services declare
 ``${VAR}``, while the render step only ever writes ``.dev.vars``.
 
 The root ``.env`` is the operator's file. The values they put in it - the ones
-``docs/SELF_HOST.md`` 7.1 documents - survive a ``dt up``; before DIG-4662 the
+``docs/SELF_HOST.md`` 7.1 documents - survive a ``dt up``; before REF-4662 the
 file was rebuilt from the render alone and every one of them was dropped on
 the next bring-up. Three sources meet in it, lowest precedence first:
 
@@ -57,7 +57,7 @@ GENERATE_CWD_ENV = "DT_GENERATE_CWD_CORE_SUPABASE_SERVICE_KEY"
 SUPABASE_WORKDIR_REL = "digiquant/.supabase-local"
 
 #: The compose service's own local default. The contract's digikey DSN names
-#: 127.0.0.1:54329, which on this host is Paperclip's own board database.
+#: 127.0.0.1:54329, which on this host is the internal board's own database.
 LOCAL_DIGIKEY_DATABASE_URL = "sqlite:////data/digikey.db"
 
 #: The digisearch service's own monitor store. The contract renders a
@@ -118,13 +118,13 @@ def local_overrides(env: Mapping[str, str], existing: Mapping[str, str]) -> Dict
     """The values the local stack sets over the rendered ones."""
     port = api_port(env)
     overrides = {
-        # The contract's digikey DSN names 127.0.0.1:54329 - Paperclip's own
-        # board database on this host. The local stack uses the compose
+        # The contract's digikey DSN names 127.0.0.1:54329 - the internal
+        # board's own database on this host. The local stack uses the compose
         # service's own sqlite default instead; digikey creates its own
         # schema in it.
         "DIGIKEY_DATABASE_URL": LOCAL_DIGIKEY_DATABASE_URL,
         # The contract's digisearch monitors DSN names 127.0.0.1:54329 -
-        # Paperclip's own board database on this host - and it is a postgres
+        # the internal board's own database on this host - and it is a postgres
         # DSN the SQLite monitor store cannot open. The local stack uses
         # the digisearch service's own monitor store path instead.
         "DIGISEARCH_MONITORS_DB": LOCAL_DIGISEARCH_MONITORS_DB,

@@ -10,7 +10,7 @@ function read(rel: string): string {
 }
 
 describe("gallery Thread is the product digichat skin", () => {
-  it("keeps a single tool-fallback source (DIG-3449)", () => {
+  it("keeps a single tool-fallback source (REF-3449)", () => {
     expect(existsSync(join(here, "gallery-thread/tool-fallback.aui.tsx"))).toBe(
       false,
     );
@@ -46,7 +46,7 @@ describe("gallery Thread is the product digichat skin", () => {
 
   it("tools stay collapsed unless they require action", () => {
     // Single source: gallery Thread renders the stock ToolFallback, so the
-    // collapse, duration and naming pins live on that file (DIG-3449).
+    // collapse, duration and naming pins live on that file (REF-3449).
     const fallback = read("stock/tool-fallback.aui.tsx");
     expect(fallback).toMatch(/useState\(isRequiresAction\)/);
     expect(fallback).toMatch(/formatToolDuration\(/);

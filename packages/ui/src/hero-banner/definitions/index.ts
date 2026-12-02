@@ -91,7 +91,7 @@ export const DIGICHAT_SCRAMBLE: ScrambleOptions = {
 };
 
 /** packages/ui/src/components/chat/digichat-wordmark.ts for LOADING; LIVE is
- *  the streaming-token pass (DIG-2865). */
+ *  the streaming-token pass (REF-2865). */
 export const DIGICHAT: BannerDefinition = {
   id: "digichat",
   text: "DIGICHAT",
@@ -133,7 +133,7 @@ export const DIGIVOICE_BASELINE: BannerDefinition = {
   seed: 0,
 };
 
-/** DIG-2870. A router: one request fans out to every lane (provider) and the
+/** REF-2870. A router: one request fans out to every lane (provider) and the
  *  reply comes back. Accent: --accent-digillm. */
 export const DIGILLM: BannerDefinition = {
   id: "digillm",
@@ -162,7 +162,7 @@ export const DIGILLM: BannerDefinition = {
   seed: 0x11e1,
 };
 
-/** DIG-2869. A table filling up: records drop in row by row from the bottom,
+/** REF-2869. A table filling up: records drop in row by row from the bottom,
  *  land written (accent) and commit to ink a row at a time. Accent:
  *  --accent-digibase. */
 export const DIGIBASE: BannerDefinition = {
@@ -192,7 +192,7 @@ export const DIGIBASE: BannerDefinition = {
   seed: 0xdb05,
 };
 
-/** DIG-2868. A pin-tumbler lock: a key slides in along the shear line, every
+/** REF-2868. A pin-tumbler lock: a key slides in along the shear line, every
  *  pin drops into line as the tip passes, then the key turns. Accent: --accent-digikey. */
 export const DIGIKEY: BannerDefinition = {
   id: "digikey",
@@ -221,7 +221,7 @@ export const DIGIKEY: BannerDefinition = {
   seed: 0x6e7,
 };
 
-/** DIG-2867. A workflow graph: a run floods along each letter's strokes,
+/** REF-2867. A workflow graph: a run floods along each letter's strokes,
  *  branching at forks, flashes every task it reaches and hops the gap into the
  *  next letter. Accent: --accent-digigraph. */
 export const DIGIGRAPH: BannerDefinition = {
@@ -252,7 +252,7 @@ export const DIGIGRAPH: BannerDefinition = {
   seed: 0xd16a,
 };
 
-/** DIG-2878. A flipbook: pages riffle right to left, each carrying more of the
+/** REF-2878. A flipbook: pages riffle right to left, each carrying more of the
  *  word, and the last, slowest turn lays it down in ink. LIVE turns a page now
  *  and then. Accent: --accent-digibook. */
 export const DIGIBOOK: BannerDefinition = {
@@ -281,7 +281,7 @@ export const DIGIBOOK: BannerDefinition = {
   seed: 0xb00c,
 };
 
-/** DIG-2876. Typed at a prompt, then built: a block cursor types the word (one
+/** REF-2876. Typed at a prompt, then built: a block cursor types the word (one
  *  typo, backspaced), parks and blinks, and a build sweep turns the source to
  *  ink. LIVE edits one glyph now and then, or reruns the build. Accent:
  *  --accent-digidev. */
@@ -311,7 +311,7 @@ export const DIGIDEV: BannerDefinition = {
   seed: 0xde7,
 };
 
-/** DIG-2875. An arcade claw machine picks the word out of a pile: the claw
+/** REF-2875. An arcade claw machine picks the word out of a pile: the claw
  *  travels a faint rail, drops, grips each sunk glyph and lifts it into place
  *  (one seeded grab slips and is retried). LIVE plucks one glyph now and then
  *  and sets it back, or lets it slip. The font carries four blank rows of
@@ -345,7 +345,7 @@ export const DIGIBOT: BannerDefinition = {
   seed: 0xc1a3,
 };
 
-/** DIG-2874. The vault door opens: a combination dial turns right, left, right,
+/** REF-2874. The vault door opens: a combination dial turns right, left, right,
  *  the bolts slide back, the leaves part from the seam and the word inside
  *  lights up. LIVE: a scan line runs down the word, or the bolts relock and
  *  draw back. Accent: --accent-digivault. */
@@ -366,7 +366,7 @@ export const DIGIVAULT: BannerDefinition = {
   seed: 0xdb17,
 };
 
-/** DIG-2873. A search: the word hides in an index of decoy pixels until a scan
+/** REF-2873. A search: the word hides in an index of decoy pixels until a scan
  *  beam finds it. LIVE runs queries over it and highlights the hits.
  *  Accent: --accent-digisearch. */
 export const DIGISEARCH: BannerDefinition = {
@@ -395,7 +395,7 @@ export const DIGISEARCH: BannerDefinition = {
   seed: 0x5ea2c,
 };
 
-/** DIG-2872. A trace waterfall, x is time: each pixel row is a lane of
+/** REF-2872. A trace waterfall, x is time: each pixel row is a lane of
  *  sibling spans that open in a staircase and grow right, the word in ink on
  *  their bars; the bars drain and leave the word. LIVE runs a small trace
  *  (root plus children) now and then. Accent: --accent-digitrace. */
@@ -425,7 +425,7 @@ export const DIGITRACE: BannerDefinition = {
   seed: 0x7ace,
 };
 
-/** DIG-2871. A download, not a drawing: a request pixel runs out of the right
+/** REF-2871. A download, not a drawing: a request pixel runs out of the right
  *  edge, then every lit cell comes back as a packet streamed in from the right
  *  along its row and lands with a glint. LIVE fetches again now and then: a
  *  request on one row, a small burst of packets back. Accent: --accent-digifetch. */
@@ -472,7 +472,7 @@ const SPEAK = {
   floor: 0.08,
 } satisfies SpeakOptions;
 
-/** DIG-2922. digivoice is a voice: the EQUALIZER becomes a voice meter. Each
+/** REF-2922. digivoice is a voice: the EQUALIZER becomes a voice meter. Each
  *  letter column is a level bar, speech comes in syllables and phrases, and
  *  accent peak caps hang over the bars. Accent: --accent-digivoice. */
 export const DIGIVOICE: BannerDefinition = {

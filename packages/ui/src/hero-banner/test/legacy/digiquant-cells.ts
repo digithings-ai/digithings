@@ -1,5 +1,5 @@
 // Generator copied verbatim from apps/digiquant-web/app/_chrome/QuantWordmark.tsx
-// (#4986, cursor/ui-surfaces-d8c5, with #5416 / DIG-2850: glints and blinking
+// (#4986, cursor/ui-surfaces-d8c5, with #5416 / REF-2850: glints and blinking
 // strays in their own up/down tone), kept as the parity reference. Imports inlined.
 type CSSProperties = Record<string, string | number>;
 const columnDelayMs = (col: number) => 250 + col * 16;

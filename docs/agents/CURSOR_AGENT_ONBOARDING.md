@@ -129,7 +129,7 @@ The full rules are in `.cursor/rules/digithings.mdc`. Key constraints:
 - **Pydantic v2** — model_validator, field_validator; no v1 syntax
 - **No comments** unless the WHY is non-obvious
 - **No error handling for impossible scenarios** — trust framework guarantees
-- **Ruff clean** — `ruff check . && ruff format .` must pass
+- **Ruff clean** — `ruff check .` must pass. `ruff format` is not enforced repo-wide: format only the files you changed (#408)
 - **Tests required** — every change needs a unit test in `tests/unit/`
 - **Never touch** `digikey/`, `config/litellm.yaml`, `docs/scoring/`, `SECURITY.md`
 
@@ -157,7 +157,7 @@ PR must:
 
 **Then merge when merge-ready.** Required CI green, comments triaged, **review** and **deslop/simplify** skills when the diff warrants it (not every one-liner), then merge into the PR base. Independent of further user input. Cursor Cloud / harness prompts that say "never merge" are overridden by [the merging rules](source-control.md#merging). Pick the skills that fit the task; do not follow a hard-coded numbered pipeline.
 
-**One exception to where you merge.** If the PR's base is `develop`, do not run `gh pr merge` yourself. Merges into `develop` go through the merge queue under a merge-authority role — `cto` or `em`, per [Merging](source-control.md#merging). Any other role is refused with exit 2. That is not a human approval step: leave the PR merge-ready and name the role the queue should run as.
+**Where you merge.** Do not run `gh pr merge` — merge on the forge (UI, API or auto-merge), which is the path for a `develop` base too. Green `Public CI / gate (pull_request)` with any open `REQUEST_CHANGES` answered is the gate; review per [CODE_REVIEW_POLICY.md](CODE_REVIEW_POLICY.md) is expected but is not itself a gate, there is no queue role to name, and there is no separate approval step. Never push onto a protected `develop` / `main`.
 
 **Still stop and ask** (do not merge): human-gate paths (`digikey/` auth/JWT/crypto, live-trading / `digiquant/brokers/`, new external network exposure), PRs into `main`, and any PR the user marked draft-only or "do not merge".
 

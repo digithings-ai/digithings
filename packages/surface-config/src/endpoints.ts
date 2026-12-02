@@ -1,7 +1,7 @@
 /**
  * Surfaces 1.0 endpoint resolution (ADR D5).
  * Zero dependencies — Bun, Node, and Next server code can import this.
- * DIG-2703 owns CSP / port pinning and cloud MCP host approval.
+ * REF-2703 owns CSP / port pinning and cloud MCP host approval.
  */
 
 export type SurfaceService = "desk" | "chat" | "mcp" | "graph" | "stack";

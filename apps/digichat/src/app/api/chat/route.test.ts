@@ -127,6 +127,11 @@ import {
 } from "@/lib/digigraph-upstream";
 import { createFoundryStreamResponse } from "@/lib/adapters/foundry/stream";
 import { hasFoundryAgent } from "@/lib/adapters/foundry/agent-lookup";
+import {
+  TRIAL_TOKEN_HEADER,
+  setTrialReadinessClientForTests,
+} from "@/lib/trial-gate";
+import { createFixtureReadinessClient } from "@/lib/trial-readiness";
 import { createAiSdkStreamResponse } from "@/lib/adapters/ai-sdk/stream";
 import { createDigigraphTraceStreamResponse } from "@/lib/adapters/digithings/stream";
 import { resetEmbedTrialQuotaForTests } from "@/lib/embed-turn-quota";
@@ -152,7 +157,7 @@ import { resetLimitsStoreForTests } from "@/lib/limits/store";
 /**
  * The retired client-asserted unlock header, assembled from parts.
  *
- * DIG-4525 removes that header from the route, from the client producer and from
+ * REF-4525 removes that header from the route, from the client producer and from
  * the prose, and its DoD is a case-insensitive grep for the header name over
  * apps/digichat returning nothing. The cases below still have to put the exact
  * header on the wire: without it they would assert nothing at all, and they
@@ -308,7 +313,7 @@ describe("POST /api/chat", () => {
       expect(await res.json()).toMatchObject({ error: "embed_disabled" });
     });
 
-    it("needs the install token on a non-embed call to a tokened single install (DIG-3585)", async () => {
+    it("needs the install token on a non-embed call to a tokened single install (REF-3585)", async () => {
       // A single-install client container: a YAML `deployment`, no hosts map.
       // A call without X-Embed-Host and without an /embed Referer used to be
       // served anonymously whatever the install token said.
@@ -396,7 +401,7 @@ describe("POST /api/chat", () => {
 
   it("answers 503 upstream_unavailable with a Retry-After when digikey is cold", async () => {
     // A cold digikey is a retryable dependency, not a credential problem, so
-    // it must not be answered 502 upstream_auth (DIG-4424).
+    // it must not be answered 502 upstream_auth (REF-4424).
     vi.mocked(resolveDigigraphUpstreamAuth).mockRejectedValue(
       new DigigraphUpstreamUnavailableError(
         "digikey did not answer the bff_session exchange — it is cold or unreachable (last answer: 503). This is not a DIGIKEY_BFF_TOKEN problem; retry in a few seconds.",
@@ -421,7 +426,7 @@ describe("POST /api/chat", () => {
   it("does not refuse the retry with 409 run_id_replay after a cold digikey", async () => {
     // The client repeats the send with the same X-Digi-Run-Id when it obeys
     // the Retry-After, so a request that failed before it produced a turn must
-    // not leave the run id behind and turn that retry into a 409 (DIG-4424).
+    // not leave the run id behind and turn that retry into a 409 (REF-4424).
     vi.mocked(resolveDigigraphUpstreamAuth).mockRejectedValue(
       new DigigraphUpstreamUnavailableError(
         "digikey did not answer the bff_session exchange — it is cold or unreachable (last answer: 503). This is not a DIGIKEY_BFF_TOKEN problem; retry in a few seconds.",
@@ -2957,10 +2962,10 @@ describe("POST /api/chat", () => {
     });
 
     it("gives a caller presenting the retired unlock header exactly the same quota outcome as one without it", async () => {
-      // The plan's non-negotiable negative assertion (DIG-4525): a valid
+      // The plan's non-negotiable negative assertion (REF-4525): a valid
       // host+token PLUS the retired header buys no quota relief — identical
       // count, identical limit, the same 402 at the same threshold. Before
-      // DIG-4525 the header raised the cap to the trial budget, so this case
+      // REF-4525 the header raised the cap to the trial budget, so this case
       // failed: the header-carrying visitor was never refused.
       const withoutHeader = await quotaRun();
       const withHeader = await quotaRun({ [RETIRED_UNLOCK_HEADER]: "1" });
@@ -2989,7 +2994,7 @@ describe("POST /api/chat", () => {
       }
     });
 
-    // DIG-613: an internal monitor had no sanctioned way past the free-turn cap,
+    // REF-613: an internal monitor had no sanctioned way past the free-turn cap,
     // so the hourly tenanta answer-integrity check spent the whole 3-turn budget
     // in its first hour and then reported 402 trial_gate on every run after.
     describe("monitor allowlist", () => {
@@ -3018,7 +3023,7 @@ describe("POST /api/chat", () => {
 
       it("still gates a caller holding only the published X-Embed-Token, even with an allowlist configured", async () => {
         // The tenant token is a Stripe-style publishable key rendered into the
-        // embedding page (DIG-619), so a bypass keyed on it would be public and
+        // embedding page (REF-619), so a bypass keyed on it would be public and
         // would hand every visitor an unlimited budget. This pins that.
         process.env.DIGICHAT_MONITOR_TOKENS = MONITOR_SECRET;
         for (let i = 0; i < EMBED_FREE_TURN_LIMIT; i++) {
@@ -3144,7 +3149,7 @@ describe("POST /api/chat", () => {
       expect(body.error).toBe("plan_tier_required");
     });
 
-    it("does not let the DIG-613 monitor identity bypass the plan-tier gate", async () => {
+    it("does not let the REF-613 monitor identity bypass the plan-tier gate", async () => {
       // The monitor bypass is scoped to the trial_form free-turn gate. It must
       // not become a general capability: the plan-tier check runs before it and
       // nothing about it consults the monitor allowlist.
@@ -3269,7 +3274,7 @@ describe("POST /api/chat", () => {
       expect(dashboardCtx.embedConfig.showByok).toBe(true);
     });
   });
-  describe("DIG-4589: one source decides the session lock and the model allowlist", () => {
+  describe("REF-4589: one source decides the session lock and the model allowlist", () => {
     // The embed tenant registry and the deployment config are two sources
     // that can disagree. The loader merges them once, so the route reads the
     // lock and the allowlist from ONE artefact: the request's tenant, which
@@ -3283,7 +3288,7 @@ describe("POST /api/chat", () => {
     // (the tenantb host is one) resolves a catalog list even when the YAML has
     // no `models` block, so "this tenant has no list" has to be said
     // explicitly. `allowPicker: false` is the operator's way of saying it,
-    // and it is the shape Counsel's DIG-4486 ruling gives a locked tenantb
+    // and it is the shape Counsel's REF-4486 ruling gives a locked tenantb
     // tenant: no picker, no hand list, the operator's model only.
     const NO_MODEL_LIST = ["    models:", "      allowPicker: false"];
 
@@ -3526,7 +3531,7 @@ describe("POST /api/chat", () => {
   });
 
   describe.skipIf(!workerGate)(
-    "DIG-3585: the tenantb page's turn is tenantb only through the edge-bound invite cookie",
+    "REF-3585: the tenantb page's turn is tenantb only through the edge-bound invite cookie",
     () => {
       // These drive the real embed tenant resolution with a request shaped the
       // way the digichat Worker hands it to the container: the browser on
@@ -4435,22 +4440,40 @@ describe("POST /api/chat limits", () => {
 
   describe("per-trial Foundry routing (/t/[trialId], DigiChat 2.7.1)", () => {
     const TRIAL_ID = "0123456789abcdef0123456789abcdef";
+    const TRIAL_TOKEN = "trial-access-token";
+
+    function useReadiness(state: Parameters<typeof createFixtureReadinessClient>[0][string]["states"][number]) {
+      setTrialReadinessClientForTests(
+        createFixtureReadinessClient({
+          [TRIAL_ID]: { token: TRIAL_TOKEN, states: [state] },
+          // A second ready trial, for tests that cross conversation ownership.
+          ["0".repeat(32)]: { token: TRIAL_TOKEN, states: [state] },
+        }),
+      );
+    }
 
     beforeEach(() => {
       vi.mocked(createFoundryStreamResponse).mockClear();
       vi.mocked(hasFoundryAgent).mockReset();
       vi.mocked(hasFoundryAgent).mockResolvedValue(true);
       vi.mocked(resolveChatTenantContext).mockResolvedValue(mockAuthCtx);
+      useReadiness("ready");
     });
+
+    afterEach(() => setTrialReadinessClientForTests(null));
 
     function messages() {
       return [{ id: "1", role: "user", parts: [{ type: "text", text: "hi" }] }];
     }
 
-    function chatRequest(body: Record<string, unknown>) {
+    function chatRequest(body: Record<string, unknown>, headers?: Record<string, string>) {
       return new Request("http://localhost/api/chat", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: new Headers({
+          "content-type": "application/json",
+          [TRIAL_TOKEN_HEADER]: TRIAL_TOKEN,
+          ...headers,
+        }),
         body: JSON.stringify(body),
       });
     }
@@ -4503,6 +4526,95 @@ describe("POST /api/chat limits", () => {
       expect(await res.text()).toBe("trial not found");
     });
 
+    describe("readiness gate", () => {
+      beforeEach(() => useTenant({ agentNameTemplate: "trial-{trialId}" }));
+
+      function expectNothingServed() {
+        expect(vi.mocked(hasFoundryAgent)).not.toHaveBeenCalled();
+        expect(vi.mocked(createFoundryStreamResponse)).not.toHaveBeenCalled();
+      }
+
+      it("serves a ready trial", async () => {
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+        expect(res.status).toBe(200);
+        await res.text();
+      });
+
+      describe("with the local demo chat switched on", () => {
+        beforeEach(() => vi.stubEnv("DIGICHAT_DEMO_CHAT", "1"));
+        afterEach(() => vi.unstubAllEnvs());
+
+        it("still refuses a trial request with no token", async () => {
+          const req = new Request("http://localhost/api/chat", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ messages: messages(), trialId: TRIAL_ID }),
+          });
+          const res = await POST(req);
+          expect(res.status).toBe(404);
+          expect(await res.text()).toBe("trial not found");
+          expectNothingServed();
+        });
+
+        it("still refuses a trial that is not ready", async () => {
+          useReadiness("pending_chat");
+          const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+          expect(res.status).toBe(503);
+          expect(await res.json()).toMatchObject({ error: "trial_not_ready" });
+          expectNothingServed();
+        });
+
+        it("never answers a trial id with the canned demo reply", async () => {
+          const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+          expect(res.status).toBe(200);
+          await res.text();
+          expect(vi.mocked(createFoundryStreamResponse)).toHaveBeenCalledTimes(1);
+        });
+      });
+
+      it("refuses a request with no token exactly like an unknown trial", async () => {
+        const req = new Request("http://localhost/api/chat", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ messages: messages(), trialId: TRIAL_ID }),
+        });
+        const res = await POST(req);
+        expect(res.status).toBe(404);
+        expect(await res.text()).toBe("trial not found");
+        expectNothingServed();
+      });
+
+      it("refuses a wrong token exactly like an unknown trial", async () => {
+        const res = await POST(
+          chatRequest({ messages: messages(), trialId: TRIAL_ID }, { [TRIAL_TOKEN_HEADER]: "wrong" }),
+        );
+        expect(res.status).toBe(404);
+        expect(await res.text()).toBe("trial not found");
+        expectNothingServed();
+      });
+
+      it.each([
+        ["pending_resources", 503, "trial_not_ready"],
+        ["pending_chat", 503, "trial_not_ready"],
+        ["unavailable", 503, "trial_unavailable"],
+        ["retry", 503, "trial_unavailable"],
+        ["failed", 410, "trial_closed"],
+        ["expired", 410, "trial_closed"],
+      ] as const)("refuses the %s state as %i %s before any agent lookup", async (state, status, error) => {
+        useReadiness(state);
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+        expect(res.status).toBe(status);
+        expect(await res.json()).toMatchObject({ error });
+        expectNothingServed();
+      });
+
+      it("never echoes the token in a refusal", async () => {
+        useReadiness("unavailable");
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
+        expect(await res.text()).not.toContain(TRIAL_TOKEN);
+      });
+    });
+
     it("b. renders the template into the agent name the Foundry adapter sends", async () => {
       useTenant({ agentNameTemplate: "trial-{trialId}" });
       const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }));
@@ -4515,6 +4627,138 @@ describe("POST /api/chat limits", () => {
         agentName?: string;
       };
       expect(call?.agentName).toBe(expected);
+    });
+
+    it("rejects malformed and unregistered trial conversation IDs before passing them to Foundry", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      for (const [id, status, error] of [
+        ["bad/id", 400, "invalid_conversation_id"],
+        ["conv_unknown", 403, "trial_conversation_forbidden"],
+      ] as const) {
+        const res = await POST(chatRequest({ messages: messages(), trialId: TRIAL_ID }, {
+          "x-external-conversation": id,
+        }));
+        expect(res.status).toBe(status);
+        expect(await res.json()).toMatchObject({ error });
+      }
+      expect(hasFoundryAgent).not.toHaveBeenCalled();
+      expect(createFoundryStreamResponse).not.toHaveBeenCalled();
+    });
+
+    it("continues a Foundry-created conversation only for the same trial and continuation token", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      const conversationId = "conv_owned";
+      vi.mocked(createFoundryStreamResponse).mockImplementationOnce(async (options) => {
+        options.onConversationCreated?.(conversationId);
+        return new Response("foundry", { headers: options.responseHeaders });
+      });
+
+      const trial = { messages: messages(), trialId: TRIAL_ID };
+      const first = await POST(chatRequest(trial));
+      expect(first.status).toBe(200);
+      await first.text();
+      const token = first.headers.get("x-external-conversation-token") ?? "";
+      expect(token).toMatch(/^[A-Za-z0-9_-]{32,128}$/);
+
+      const continuation = {
+        "x-external-conversation": conversationId,
+        "x-external-conversation-token": token,
+      };
+      const next = await POST(chatRequest(trial, continuation));
+      expect(next.status).toBe(200);
+      await next.text();
+      expect(createFoundryStreamResponse).toHaveBeenLastCalledWith(expect.objectContaining({
+        conversationId,
+      }));
+
+      const otherTrial = await POST(chatRequest(
+        { ...trial, trialId: "0".repeat(32) },
+        continuation,
+      ));
+      expect(otherTrial.status).toBe(403);
+
+      const wrongToken = await POST(chatRequest(trial, {
+        ...continuation,
+        "x-external-conversation-token": "A".repeat(32),
+      }));
+      expect(wrongToken.status).toBe(403);
+      expect(createFoundryStreamResponse).toHaveBeenCalledTimes(2);
+    });
+
+    it("lets two concurrent cookieless first turns each continue their own conversation while rejecting foreign IDs", async () => {
+      useTenant({ agentNameTemplate: "trial-{trialId}" });
+      const convA = "conv_tab_a";
+      const convB = "conv_tab_b";
+      let releaseFirst!: () => void;
+      const firstGate = new Promise<void>((r) => {
+        releaseFirst = r;
+      });
+      let entered = 0;
+
+      vi.mocked(createFoundryStreamResponse)
+        .mockImplementationOnce(async (options) => {
+          entered += 1;
+          await firstGate;
+          options.onConversationCreated?.(convA);
+          return new Response("foundry-a", { headers: options.responseHeaders });
+        })
+        .mockImplementationOnce(async (options) => {
+          entered += 1;
+          options.onConversationCreated?.(convB);
+          return new Response("foundry-b", { headers: options.responseHeaders });
+        });
+
+      const trial = { messages: messages(), trialId: TRIAL_ID };
+      const reqA = POST(chatRequest(trial));
+      const reqB = POST(chatRequest(trial));
+      // Wait for both first turns to enter Foundry concurrently before releasing A.
+      while (entered < 2) {
+        await new Promise((r) => setTimeout(r, 1));
+      }
+      releaseFirst();
+      const [resA, resB] = await Promise.all([reqA, reqB]);
+      expect(resA.status).toBe(200);
+      expect(resB.status).toBe(200);
+      await Promise.all([resA.text(), resB.text()]);
+
+      // In a real browser, if a shared cookie were used, the later response's
+      // Set-Cookie overwrites the earlier one. With an independent per-conversation
+      // continuation token header, each tab holds its own credential.
+      const latestCookie =
+        (resB.headers.get("set-cookie") ?? resA.headers.get("set-cookie"))?.split(";")[0];
+      const tokA = resA.headers.get("x-external-conversation-token");
+      const tokB = resB.headers.get("x-external-conversation-token");
+
+      const contA = await POST(chatRequest(trial, {
+        "x-external-conversation": convA,
+        ...(tokA ? { "x-external-conversation-token": tokA } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(contA.status).toBe(200);
+      await contA.text();
+
+      const contB = await POST(chatRequest(trial, {
+        "x-external-conversation": convB,
+        ...(tokB ? { "x-external-conversation-token": tokB } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(contB.status).toBe(200);
+      await contB.text();
+
+      // Cross-tab token mismatch and foreign IDs are still rejected with 403.
+      const crossTab = await POST(chatRequest(trial, {
+        "x-external-conversation": convB,
+        ...(tokA ? { "x-external-conversation-token": tokA } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(crossTab.status).toBe(403);
+
+      const foreign = await POST(chatRequest(trial, {
+        "x-external-conversation": "conv_foreign_id",
+        ...(tokA ? { "x-external-conversation-token": tokA } : {}),
+        ...(latestCookie ? { cookie: latestCookie } : {}),
+      }));
+      expect(foreign.status).toBe(403);
     });
 
     it("c. 404s when Foundry does not know the rendered agent", async () => {

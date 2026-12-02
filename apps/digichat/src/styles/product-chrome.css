@@ -380,7 +380,7 @@ body:has(.dc-embed-shell[data-wide="1"]) {
   color: var(--destructive);
 }
 
-/* Faded red (the maintainer, 21 Oct, DIG-4459): a 4% wash and a 20% hairline; the
+/* Faded red (the maintainer, 21 Oct, REF-4459): a 4% wash and a 20% hairline; the
    text keeps the full destructive colour so it stays WCAG AA. */
 .aui-message-error-root {
   color: var(--destructive);
@@ -403,10 +403,10 @@ body:has(.dc-embed-shell[data-wide="1"]) {
   box-shadow: 0 1px 2px color-mix(in oklch, var(--foreground) 6%, transparent);
 }
 
-/* Terminal look for the first-party product (DIG-2983): the same dress as
+/* Terminal look for the first-party product (REF-2983): the same dress as
    digichat-tui and the digiquant embed. One canvas painted at the product
    root, every surface above it transparent, one hairline colour for every box
-   rule, Geist Mono throughout, and the open chat marked with an arrow instead
+   rule, OpenMono throughout, and the open chat marked with an arrow instead
    of a filled row. Scoped to the stock product root; catalog skins are
    untouched. Only chrome.mode app paints the canvas: /embed (incl. wide,
    transparent embeds) keeps the shell canvas rules above, and the framed

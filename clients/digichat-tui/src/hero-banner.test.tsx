@@ -1,5 +1,5 @@
 /**
- * DIG-2864 acceptance: every banner renders and animates in OpenTUI at 120x30
+ * REF-2864 acceptance: every banner renders and animates in OpenTUI at 120x30
  * and 80x24, from the same definitions the web renderer reads.
  */
 import { testRender } from "@opentui/react/test-utils";
@@ -86,7 +86,7 @@ test("LIVE keeps moving after LOADING; HERO_BANNER_LIVE=0 settles", async () => 
 });
 
 /**
- * DIG-2695: `DIGI_REDUCED_MOTION` is the flag motion.ts documents as drawing
+ * REF-2695: `DIGI_REDUCED_MOTION` is the flag motion.ts documents as drawing
  * EVERY animation at its settled frame. The banner is one of those animations
  * and used to ignore it, so an operator who set the flag still got a moving
  * wordmark. Same spelling as NO_MOTION, same outcome.
@@ -124,7 +124,7 @@ async function colorsAt(
     .join("\n");
 }
 
-describe("digichat LIVE streams tokens in OpenTUI (DIG-2865)", () => {
+describe("digichat LIVE streams tokens in OpenTUI (REF-2865)", () => {
   const def = BANNERS.digichat;
   const state = preparedBanner(def).state as ScrambleState;
   const live = state.options.live;

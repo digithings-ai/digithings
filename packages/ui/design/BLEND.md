@@ -63,7 +63,7 @@ These are a **starting point**, not absolute law. Below is the consistency pass 
 ### Cohesive v0.1 rules (locked · promoted)
 
 1. **Radius:** `0` everywhere in marketing and product chrome. No pills. Device bezels may still simulate hardware.
-2. **Type:** Geist Mono for display, body, and chrome (every surface, no exceptions). Weight 400–500; hierarchy by size/tracking, not bold.
+2. **Type:** digimono (OpenMono v1.001, `packages/digifonts`; Geist Mono until 2 Dec 2026) for display, body, and chrome (every surface, no exceptions). Weight 400–500; hierarchy by size/tracking, not bold.
 3. **Loud control:** one white (paper) filled rectangle per viewport on dark; dark ink label. Sibling docs control uses bracket corners.
 4. **Nav:** few links, ghost/hairline; one filled Login/Install max.
 5. **Kicker:** `// section` mono comment — keep.

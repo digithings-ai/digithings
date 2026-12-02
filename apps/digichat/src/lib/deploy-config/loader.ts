@@ -35,12 +35,14 @@ import { expandExtendsDocument } from "./extends-merge";
 import { DEFAULT_PREMIUM_WINDOW_SECONDS } from "@/lib/premium-budget/budget";
 // js-yaml v4 — default safe schema via load() with no schema override.
 import {
+  editionFromEnv,
   parseDigichatConfig,
   parseWelcomeCopy,
   welcomeBodyLines,
   welcomeTitle,
   type DigichatConfig,
   type DigichatDeployment,
+  type DigichatParseOptions,
 } from "./schema";
 import { BASELINE_EMBED_WELCOME } from "@/lib/baseline-embed";
 import { FIRST_PARTY_EMBED_HOSTS } from "@/lib/embed-first-party";
@@ -109,14 +111,14 @@ export function expandDigichatDocument(input: unknown): unknown {
 export function materializeDigichatConfig(
   input: unknown,
   ctx = "digichat config",
-  opts?: { openRouterConfigured?: boolean },
+  opts?: DigichatParseOptions,
 ): DigichatConfig {
   return parseDigichatConfig(expandDigichatDocument(input), ctx, opts);
 }
 
 function loadDefaultsDocument(
   ctx: string,
-  opts?: { openRouterConfigured?: boolean },
+  opts?: DigichatParseOptions,
 ): DigichatConfig {
   const path = defaultsYamlCandidates().find((candidate) => existsSync(candidate));
   if (!path) {
@@ -185,7 +187,6 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
       ...(cfg.locales ? { locales: cfg.locales } : {}),
       accent: cfg.accent,
       ...(cfg.palette && cfg.palette !== "default" ? { palette: cfg.palette } : {}),
-      ...(cfg.fonts ? { fonts: cfg.fonts } : {}),
       ...(cfg.colors ? { colors: cfg.colors } : {}),
       attribution: cfg.attribution,
       defaultLanguage: cfg.defaultLanguage ?? DEFAULT_LANGUAGE_CODE,
@@ -197,7 +198,7 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
     },
     persistence: "none",
     // A registry tenant with a token is reachable only with that token, so it
-    // is never an anonymous deployment (DIG-3585): `resolveAnonymousDeploymentChat`
+    // is never an anonymous deployment (REF-3585): `resolveAnonymousDeploymentChat`
     // refuses it and the chrome route asks for the token.
     auth: cfg.token?.trim() ? "session" : "anonymous",
     features: {
@@ -307,7 +308,6 @@ export function deploymentToEmbedTenant(dep: DigichatDeployment): EmbedTenantCon
     theme: dep.chrome.theme,
     skin: dep.chrome.skin,
     accent: dep.chrome.accent,
-    ...(dep.chrome.fonts ? { fonts: dep.chrome.fonts } : {}),
     ...(dep.chrome.colors ? { colors: dep.chrome.colors } : {}),
     attribution: dep.chrome.attribution !== false,
     title: dep.chrome.title,
@@ -485,7 +485,7 @@ function unresolveCatalog(dep: DigichatDeployment): DigichatDeployment {
 
 /**
  * Merge one registry tenant onto a deployment so that ONE artefact decides
- * both the session lock and the model allowlist (DIG-4589).
+ * both the session lock and the model allowlist (REF-4589).
  *
  * Rules, each chosen so a merge can never drop a restriction:
  * - `gate.lockSessionControls`: true when EITHER source says true. A lock is
@@ -581,6 +581,7 @@ function mergeEmbedTenantsOverlay(
   config: DigichatConfig | null,
   tenantsRaw: string | undefined,
   openRouter: boolean,
+  edition: DigichatParseOptions["edition"],
 ): DigichatConfig {
   const registry = parseEmbedTenants(tenantsRaw);
   if (registry.size === 0) {
@@ -604,7 +605,7 @@ function mergeEmbedTenantsOverlay(
   // (`https://tenant.example.com`) or with a port has to merge with the
   // registry key for the same host. Without this index one host ended up with
   // two entries and the lookup returned the registry-only duplicate, so the
-  // deployment's own gate and model list were silently dropped (DIG-4589).
+  // deployment's own gate and model list were silently dropped (REF-4589).
   const configKeyByHost = new Map<string, string>();
   for (const key of Object.keys(hosts)) {
     const normalized = normalizeConfigHost(key);
@@ -615,7 +616,7 @@ function mergeEmbedTenantsOverlay(
 
   // Registry is host → config. New hosts hydrate fully. Existing YAML hosts
   // keep chrome, but the session lock and the model allowlist are merged so
-  // one artefact decides both (DIG-4589). `requiredPlanTier` is still copied
+  // one artefact decides both (REF-4589). `requiredPlanTier` is still copied
   // when YAML omitted it so a baked example file cannot drop the live
   // DIGICHAT_EMBED_TENANTS Desk+ gate (#3662).
   for (const [host, cfg] of registry) {
@@ -626,7 +627,7 @@ function mergeEmbedTenantsOverlay(
     if (!existingKey) {
       const dep = embedTenantToDeployment(cfg);
       // A first-party house row keeps its anonymous chat: its token is for
-      // third-party embeds of the house chat, not an invite (DIG-3585).
+      // third-party embeds of the house chat, not an invite (REF-3585).
       hosts[host] = FIRST_PARTY_EMBED_HOSTS.has(normalized)
         ? { ...dep, auth: "anonymous" }
         : dep;
@@ -636,7 +637,7 @@ function mergeEmbedTenantsOverlay(
     hosts[existingKey] = mergeEmbedTenantIntoDeployment(hosts[existingKey], cfg);
     // A YAML row for a non-first-party host that the registry gives a token is
     // a token tenant: it is never anonymous, whatever the YAML row defaulted
-    // to (DIG-3585). A first-party house row keeps the YAML's own `auth`.
+    // to (REF-3585). A first-party house row keeps the YAML's own `auth`.
     if (
       cfg.token?.trim() &&
       !FIRST_PARTY_EMBED_HOSTS.has(normalized) &&
@@ -662,7 +663,7 @@ function mergeEmbedTenantsOverlay(
       hosts,
     },
     "digichat config (tenants merge)",
-    { openRouterConfigured: openRouter },
+    { openRouterConfigured: openRouter, edition },
   );
 }
 
@@ -757,10 +758,12 @@ export function loadDigichatConfig(opts: LoadDigichatConfigOptions = {}): Digich
           ? readFileSync(path, "utf8")
           : null;
 
+  const edition = editionFromEnv(env);
   if (contents != null && contents.trim()) {
     const parsed = expandDigichatDocument(parseYamlOrJson(contents, source));
     fromDocument = parseDigichatConfig(parsed, source, {
       openRouterConfigured: openRouterConfigured(env),
+      edition,
     });
   } else if (contents != null && !contents.trim()) {
     throw new Error(`${source}: empty document`);
@@ -772,13 +775,19 @@ export function loadDigichatConfig(opts: LoadDigichatConfigOptions = {}): Digich
   let merged: DigichatConfig;
   if (tenantsRaw?.trim()) {
     // The registry overlay wins over the document, whichever it came from.
-    merged = mergeEmbedTenantsOverlay(fromDocument, tenantsRaw, openRouterConfigured(env));
+    merged = mergeEmbedTenantsOverlay(
+      fromDocument,
+      tenantsRaw,
+      openRouterConfigured(env),
+      edition,
+    );
   } else if (fromDocument) {
     merged = fromDocument;
   } else {
     // No document and no tenant overlay: house (defaults.yaml).
     merged = loadDefaultsDocument("digichat config (defaults)", {
       openRouterConfigured: openRouterConfigured(env),
+      edition,
     });
   }
 

@@ -8,7 +8,7 @@
    site-chat.css (imported last) keeps framed embeds on the digichat theme. */
 @import "@digithings-ai/ui/design/tokens.css";
 
-/* Product stock CSS — mirrors (baseline)/baseline.css (Inter + registry Thread).
+/* Product stock CSS — mirrors (baseline)/baseline.css (one mono face + registry Thread).
  * Does NOT import assistant-ui-cli, digichat-ui session/cursor, or terminal-loaders.
  * ChatShell loads those via @/styles/chat-shell-cli.css.
  */

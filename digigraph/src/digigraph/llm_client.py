@@ -79,7 +79,7 @@ _set_usage_observer(_usage.record)
 _set_telemetry_observer(_usage.DETAILED_USAGE_OBSERVER)
 
 
-# Chat reasoning policy (DIG-4459): the model ids live in config/model-policy.json;
+# Chat reasoning policy (REF-4459): the model ids live in config/model-policy.json;
 # digillm reads no files, so the policy is registered here, once, at import.
 def _register_reasoning_policy() -> None:
     """Hand ``reasoning_effort`` from ``config/model-policy.json`` to digillm."""

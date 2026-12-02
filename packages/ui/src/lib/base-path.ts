@@ -1,5 +1,5 @@
 /**
- * The base path the digichat app is served under (DIG-5121).
+ * The base path the digichat app is served under (REF-5121).
  *
  * The digichat app is served under `/chat` on digithings.ai. This package is
  * shared with the marketing sites, which are served at the root, so the base

@@ -1,7 +1,7 @@
-# digillm service image — digithings' LiteLLM proxy (DIG-1780).
+# digillm service image — digithings' LiteLLM proxy (REF-1780).
 #
 # LiteLLM stays the routing backbone; digithings ships it ONLY from the pinned
-# PyPI wheel, never the vendor Docker image (ratified red line, DIG-1768/DIG-1780).
+# PyPI wheel, never the vendor Docker image (ratified red line, REF-1768/REF-1780).
 # This image installs litellm[proxy] at the single house version plus the repo's
 # digillm package. It adds no routing or hook features yet: the full DigiLLM
 # service (callbacks, digikey auth, telemetry) is a post-release follow-up.

@@ -1,6 +1,6 @@
 """luxalgo market-trackers-data wave-2 CC0-1.0 dumps → digisearch index (#4849).
 
-The CC0-1.0 grant (classified DIG-1464 against the upstream LICENSE,
+The CC0-1.0 grant (classified REF-1464 against the upstream LICENSE,
 sha256 a2010f343487d3f7618affe54f789f5487602331c0a8d03f49e9a7c547cf0499)
 does **not** clear two of the families ingested here:
 ``short-volume`` carries unresolved upstream FINRA redistribution terms,
@@ -8,7 +8,7 @@ and ``congress-trades`` rows are 5 U.S.C. 13107(c) disclosure reports whose
 commercial use is restricted by 13107(c)(1)(B) — a copyright waiver cannot
 waive that. ``attribution.trackers_data_caveat`` says so on every payload.
 
-DIG-1175 / DIG-959 leaf 15: all five wave-2 feeds below are **refused in
+REF-1175 / REF-959 leaf 15: all five wave-2 feeds below are **refused in
 code** until the client-side Art. 9 facts justify them. These feeds carry
 named politicians' party affiliations and asset holdings — political-opinion
 adjacent by construction — and v1 has no free-text political-opinion
@@ -171,7 +171,7 @@ TRACKER_DATASET_ORDER: tuple[str, ...] = (
     "gov-contracts",
 )
 
-#: Wave-2 datasets refused unconditionally by code (DIG-1175 / DIG-959 leaf
+#: Wave-2 datasets refused unconditionally by code (REF-1175 / REF-959 leaf
 #: 15). Listed explicitly — a dataset added to :data:`TRACKER_DATASET_ORDER`
 #: without being refused here fails the refused-set-equals-order test, so a
 #: new feed arrives refused, never open.
@@ -188,7 +188,7 @@ WAVE2_REFUSED_DATASETS: frozenset[str] = frozenset(
 #: Why the wave-2 feeds are refused. Surfaced verbatim in every refusal
 #: message so an operator reading a log knows this is a policy decision
 #: (Art. 9, no lawful basis), not a bug.
-WAVE2_REFUSAL_BASIS: str = "DIG-959 Art. 9: political-opinion-adjacent feed with no lawful basis"
+WAVE2_REFUSAL_BASIS: str = "REF-959 Art. 9: political-opinion-adjacent feed with no lawful basis"
 
 
 def _assert_wave2_not_refused(dataset_key: str) -> None:
@@ -242,7 +242,7 @@ def fetch_tracker_rows_latest(
     envelopes. Raises :class:`TrackersFetchError` when the body is not a row
     list.
 
-    Always refuses — every wave-2 feed is closed by DIG-1175, so this raises
+    Always refuses — every wave-2 feed is closed by REF-1175, so this raises
     :class:`RefusedDatasetError` as the first statement, before any transport.
     """
     spec = _resolve_spec(dataset)
@@ -655,7 +655,7 @@ def ingest_insider_transactions(
     chunker: Chunker | None = None,
     allowed_hosts: tuple[str, ...] = TRACKERS_ALLOWED_HOSTS,
 ) -> Wave2Result:
-    """Always refuses — the insider-transactions feed is closed (DIG-1175)."""
+    """Always refuses — the insider-transactions feed is closed (REF-1175)."""
     return _dataset_ingest(
         "insider-transactions",
         fetcher,
@@ -672,7 +672,7 @@ def ingest_thirteenf_holdings(
     chunker: Chunker | None = None,
     allowed_hosts: tuple[str, ...] = TRACKERS_ALLOWED_HOSTS,
 ) -> Wave2Result:
-    """Always refuses — the thirteenf-holdings feed is closed (DIG-1175)."""
+    """Always refuses — the thirteenf-holdings feed is closed (REF-1175)."""
     return _dataset_ingest(
         "thirteenf-holdings",
         fetcher,
@@ -689,7 +689,7 @@ def ingest_short_volume(
     chunker: Chunker | None = None,
     allowed_hosts: tuple[str, ...] = TRACKERS_ALLOWED_HOSTS,
 ) -> Wave2Result:
-    """Always refuses — the short-volume feed is closed (DIG-1175)."""
+    """Always refuses — the short-volume feed is closed (REF-1175)."""
     return _dataset_ingest(
         "short-volume",
         fetcher,
@@ -706,7 +706,7 @@ def ingest_lobbying_filings(
     chunker: Chunker | None = None,
     allowed_hosts: tuple[str, ...] = TRACKERS_ALLOWED_HOSTS,
 ) -> Wave2Result:
-    """Always refuses — the lobbying-filings feed is closed (DIG-1175)."""
+    """Always refuses — the lobbying-filings feed is closed (REF-1175)."""
     return _dataset_ingest(
         "lobbying-filings",
         fetcher,
@@ -723,7 +723,7 @@ def ingest_gov_contracts(
     chunker: Chunker | None = None,
     allowed_hosts: tuple[str, ...] = TRACKERS_ALLOWED_HOSTS,
 ) -> Wave2Result:
-    """Always refuses — the gov-contracts feed is closed (DIG-1175)."""
+    """Always refuses — the gov-contracts feed is closed (REF-1175)."""
     return _dataset_ingest(
         "gov-contracts",
         fetcher,

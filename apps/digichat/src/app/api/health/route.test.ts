@@ -122,7 +122,7 @@ describe("GET /api/health", () => {
     }
   });
 
-  // "unreachable" is a bare catch, so before DIG-3076 the cause was discarded
+  // "unreachable" is a bare catch, so before REF-3076 the cause was discarded
   // and the 503 was undiagnosable after the fact. These two cases pin the
   // distinction the run-watch ticket actually needed.
   it("logs which dependency and how it failed when the fetch throws", async () => {

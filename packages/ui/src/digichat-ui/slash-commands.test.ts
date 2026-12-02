@@ -289,7 +289,7 @@ describe("SLASH_COMMANDS", () => {
 
 describe("view-level wording", () => {
   it("gives every live level a wording and no retired level a label", () => {
-    // The shared map is the one home of the wording (DIG-4665): the composer
+    // The shared map is the one home of the wording (REF-4665): the composer
     // menu's /view page and the palette's /view choice options both read it.
     // A level with no wording renders a blank description column; a retired
     // level with one keeps a dead id alive.
@@ -385,6 +385,30 @@ describe("palette frame", () => {
     expect(submenuRows(rows, "eng").rows.map((row) => row.id)).toEqual(["en"]);
     expect(submenuRows(rows, "English")).toEqual({ rows, cursor: 0 });
     expect(submenuRows(rows, "en").rows.map((row) => row.id)).toEqual(["en"]);
+  });
+
+  it("treats a shared alias as a filter and keeps unique exact ids (two-mode themes)", () => {
+    const theme = (palette: string, mode: string) => ({
+      id: `${palette}-${mode}`,
+      token: `${palette} ${mode}`,
+      label: `/${palette}-${mode}`,
+      aliases: [`${palette}-${mode}`, mode, palette],
+    });
+    const rows = [theme("datatap", "light"), theme("datatap", "dark")];
+    // `datatap` names both modes: filter, no preselected exact row.
+    const shared = submenuRows(rows, "datatap");
+    expect(shared.rows.map((row) => row.id)).toEqual(["datatap-light", "datatap-dark"]);
+    expect(shared.cursor).toBe(0);
+    // The default position is flagged so Enter cannot commit it unasked.
+    expect(shared.ambiguous).toBe(true);
+    expect(submenuRows(rows, "datatap-dark").ambiguous).toBeUndefined();
+    expect(submenuRows(rows, "dat").ambiguous).toBeUndefined();
+    // A unique id still keeps the full list and highlights its own row.
+    expect(submenuRows(rows, "datatap-dark")).toEqual({ rows, cursor: 1 });
+    expect(submenuRows(rows, "datatap dark")).toEqual({ rows, cursor: 1 });
+    // A mode shared by two palettes is also a filter.
+    const many = [...rows, theme("default", "light"), theme("default", "dark")];
+    expect(submenuRows(many, "dark").rows.map((row) => row.id)).toEqual(["datatap-dark", "default-dark"]);
   });
 
   it("matches model rows anywhere in the name or full id, case-insensitively, with contains", () => {

@@ -131,16 +131,22 @@ install first — `uv sync --frozen --package digillm` alone collects with 1 err
 uv sync --frozen --all-packages --all-extras   # prerequisite for the suite below
 ```
 
-On macOS arm64 that full sync exits 2: `--all-extras` selects `digisearch[rerank]`,
-which pins `cuda-bindings`, and the lock's `cuda-bindings` release ships manylinux
-and Windows wheels only — there is no `darwin/arm64` wheel to install. The
-supported workaround is the scoped sync, which installs digillm, digifetch, and
-the third-party dependencies of every sibling package the suite imports (the
-sibling sources themselves are already on `pytest.ini`'s `pythonpath`):
+That full sync resolves on Linux and on Apple Silicon macOS 14 or later.
+`digisearch[rerank]` requires `cuda-bindings` only on Linux, but `rerank` and
+`all` still pull `torch`, whose locked release ships no source distribution and
+only a `macosx_14_0_arm64` wheel for macOS. A scoped sync that adds digisearch
+and leaves out those two extras is enough for this suite on any platform, and
+installs no `torch`:
 
 ```bash
-uv sync --frozen --package digillm --package digifetch --all-extras
+uv sync --frozen --package digillm --package digifetch --package digisearch \
+  --all-extras --no-extra rerank --no-extra all
 ```
+
+`--package digisearch` is required. `pytest digillm/tests` reads
+`digillm/pyproject.toml`, not the root `pytest.ini`, so the sibling sources are
+not on its `pythonpath`. Without digisearch installed,
+`test_local_minilm_never_reaches_this_leaf` fails on the import.
 
 ```bash
 # Full suite (offline; every provider call is monkeypatched).
@@ -159,11 +165,15 @@ ruff check digillm/src digillm/tests && ruff format --check digillm/src digillm/
 uv pip install --dry-run -e digillm/
 ```
 
-> CI gate: `.github/workflows/` holds exactly one workflow, `public-ci.yml`, and it does
-> not run `digillm/tests` — it installs with `uv sync --frozen --all-packages
-> --all-extras` then runs `pytest tests -m unit` (repo-root `tests/` only), a named
-> `tests/dq` list, and `digidev/tests`. There is no `test-digillm.yml` and no `ci.yml`.
-> The suite below is green locally; it is not executed by any workflow in this repo.
+> CI gate: this repository carries two workflows — the full `.github/workflows/public-ci.yml`
+> on GitHub and the light `.forgejo/workflows/public-ci-light.yml` on Forgejo
+> ([the split](../docs/agents/PUBLIC_CI_SPLIT.md)). The full suite's `unit` job does not run
+> `digillm/tests`: it installs with `uv sync --frozen --all-packages --all-extras` then runs
+> `pytest tests -m unit` (repo-root `tests/` only), a named `tests/dq` list, `digidev/tests`
+> and `digifetch/tests`. The light `unit-affected` job does run it — `scripts/ci/unit_affected.py`
+> maps `digillm/` to `digillm/tests`, so a PR that touches this component executes the suite
+> below with `-m unit` on Forgejo. There is no `test-digillm.yml` and no `ci.yml`.
+> The suite below is green locally.
 >
 > The suite is mostly `unit`-marked (`pytestmark = pytest.mark.unit` in
 > `test_byok_isolation.py`, `test_digillm.py`, `test_fail_fast.py`,

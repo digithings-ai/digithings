@@ -14,7 +14,7 @@ services that already do it there (``digiquant-mcp`` and the other MCP
 profiles): the container binds every interface, the published port stays on
 the host loopback. The default is 0.0.0.0, and an operator who wants another bind
 writes the variable in the root ``.env`` - compose interpolates it from there
-and it wins over the default (DIG-4797).
+and it wins over the default (REF-4797).
 """
 
 from __future__ import annotations

@@ -10,7 +10,7 @@ const read = (rel: string) => readFileSync(join(here, rel), "utf8");
 /**
  * Single route `/` with `?mode=` (single-route plan, Step 3).
  * Bare `/` renders the product chat; the dev menu is opt-in via `?mode=menu`
- * (DIG-5395: the DIG-5121 cutover put this root on the public digithings.ai/chat).
+ * (REF-5395: the REF-5121 cutover put this root on the public digithings.ai/chat).
  * Old routes stay alive until Step 6 (compat shims = Step 5).
  */
 describe("single route / with ?mode=", () => {

@@ -40,8 +40,9 @@ Live apps import `@digithings-ai/ui/design` tokens and `@digithings-ai/ui` primi
 they do not fork a second look. Phase 3 product-local fights on this branch:
 digichat shadcn `--radius` pinned to 0, dashboard `.glass-card` retired, leftover
 `rounded-*` chrome stripped. Marketing Fraunces heroes are gone (Phase 2).
-Themed `--font-family` follows `--font-sans` (mono); unthemed `:root` Inter
-remains a sans escape hatch.
+Themed `--font-family` follows `--font-sans` (mono); unthemed `:root`
+`--font-stack-sans` is an alias of `--font-stack-mono`, so the mono face is the
+only one any page paints.
 
 The three workspaces are consumed **by package name**, so their on-disk location
 is irrelevant to resolution — every other frontend imports them the same way:
@@ -246,7 +247,7 @@ test jobs).
 
 ### Decision note: the context meter's share arithmetic
 
-The chat context meter (DIG-4459, merged in #5967) shows how much of the
+The chat context meter (REF-4459, merged in #5967) shows how much of the
 model's window the last turn used, split into system, tools and user. The
 provider reports only the prompt total, so the split is an estimate — but it
 must still be a **partition of that total**, never three independent
@@ -310,6 +311,10 @@ rather than a level because reasoning text and tool-result JSON are user data,
 and the levels above decide only *how much* work is disclosed — none of them
 switches the reasoning off while it is still streaming. Display-only: the parts
 are still produced upstream and still reach the model; generation is unchanged.
+
+**Turn completion.** A completed assistant turn settles its work-chain header
+even when the chain is the last message part. A stopped or failed turn shows
+that outcome on a chain without a following answer.
 
 **Spacing.** The chain's vertical rhythm is the `--trace-space-1` … `--trace-space-7` scale
 and the `--trace-*` tokens, declared once on `.digichat-thread, .digichat-launcher` in
@@ -503,7 +508,7 @@ DigiVoice ids in `dt-palette`. The existing light/dark toggle advances one
 stop: default dark, default light, then each palette in dark and then light.
 `/theme` is one entry in the existing slash list and uses that same list.
 The tables are generated from
-`digivoice/hammerspoon/theme_registry.json` by
+`digivoice/src/digivoice/data/hammerspoon/theme_registry.json` by
 `scripts/generate_platform_palettes.py` (`packages/ui/design/palettes.css`,
 `palette-registry.ts`, `themeInit.ts`). `default` leaves `tokens.css` in
 charge. The dashboard keeps its own provider and never writes `dt-palette`.
@@ -634,7 +639,7 @@ has to beat a utility stays unlayered and says so inline (the reference's
 block. Full rule and the pinned test:
 [MIGRATION.md § App family CSS layering](MIGRATION.md).
 
-## Overlay scrollbar pointer contract (DIG-4600)
+## Overlay scrollbar pointer contract (REF-4600)
 
 An overlay scrollbar is a **track** over the content edge and a **thumb** the
 user drags. `pointer-events` is inherited, so a track that declares
@@ -660,7 +665,7 @@ satisfy it and a duplicated block cannot carry a stale value. Full rule and
 the pinned test:
 [MIGRATION.md § Overlay scrollbar pointer contract](MIGRATION.md).
 
-## Scrollbar mode carrier (DIG-4603)
+## Scrollbar mode carrier (REF-4603)
 
 The scrollbar preference has two states, `always` and `auto`, and it is
 written in exactly one place in the repo: `data-scrollbars` on the thread
@@ -705,7 +710,7 @@ hide. Every surface the sheet styles is in the list: the thread viewport, the
 composer menu body, the reasoning pane, the tool group content and the
 palette list.
 
-## DotMatrix — one name per control (DIG-4669)
+## DotMatrix — one name per control (REF-4669)
 
 `DotMatrix` (`packages/ui/src/components/chat/DotMatrix.tsx`, exported as
 `@digithings-ai/ui/chat/dot-matrix`) is the 5x5 dot-matrix status glyph the chat
@@ -771,6 +776,13 @@ control that keeps its name from its glyph),
 `packages/ui/src/components/chat/dot-matrix-aria.test.tsx` (the two modes) and
 `packages/ui/src/components/chat/gallery-thread/work-chain-status.test.tsx`
 (the chain trigger's name).
+
+## Composer menu panes
+
+`@digithings-ai/ui/chat/composer-menu` provides the shared frame, scroll rail,
+heading, option row and suggestion row. Hosts own pane navigation, keyboard
+input and command execution. A host can opt into the header with an explicit
+back control and use checkbox, radio or disclosure semantics on the same row.
 
 ## Chat export
 

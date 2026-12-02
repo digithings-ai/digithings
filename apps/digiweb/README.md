@@ -36,6 +36,24 @@ route/nav inventory is machine-readable in `lib/specimen-inventory.ts` and
 `lib/nav.ts`, and pinned by `lib/*.test.ts`: a page that is not in both fails
 the suite.
 
+## The design library
+
+The design library left this app on 2026-11-24 (Chris, via Orchestrator): the
+documents a design job needs now live beside the tokens, at
+[`packages/ui/design-library/`](../../packages/ui/design-library/), so the system
+that owns the rules owns the pages. Start at its
+[`README.md`](../../packages/ui/design-library/README.md) — it is an index (the
+rule, the read order, the layout) and the only page you need before choosing
+what to open. `taste.md` and the mirrored third-party `DESIGN.md` texts are in
+the private design kit, not in the repo.
+
+It carries the standing rule — **source components, don't build them** — the
+need → source lookup, the library index of reference sources with their
+licences, the workflow, taste, token pointers, motion budget and the review
+checklist. `/library.md` serves the index as markdown for an agent without a
+checkout, the same way every other page has a `.md` twin. It has no HTML page:
+the library is documents, not a specimen.
+
 ## It does not drift
 
 - **Tokens** are read from the generated `designTokens` table, so the

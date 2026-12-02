@@ -17,7 +17,7 @@ Steps:
 5. Implement each unchecked task from `tasks.md` in order. After completing each task, check it off in `tasks.md`.
 6. After all tasks are done:
    - Run `make test-unit` and confirm it passes
-   - Run `ruff check . && ruff format .`
+   - Run `ruff check .` (green at develop) and `ruff format` on the files you changed
    - Ship with review skills when [CODE_REVIEW_POLICY.md](docs/agents/CODE_REVIEW_POLICY.md) needs a hatch
 7. Print a summary of what was implemented and what files changed.
 8. Suggest: "Run `/opsx-archive` once the PR is merged."

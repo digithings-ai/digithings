@@ -100,7 +100,6 @@ import {
 } from "@/lib/embed-trial-messages";
 import { EMBED_TRIAL_TURN_LIMIT } from "@/lib/embed-turn-limits";
 import { buildEmbedAccentStyle } from "@/lib/embed-accent-style";
-import { TENANT_HEADING_FONT_CSS, tenantFontStyle, tenantOverlayFontCss } from "@/lib/tenant-fonts";
 import { useEmbedUiParams } from "@/hooks/use-embed-ui-params";
 import { agentSlotLabel, backendLabel } from "@/lib/provider-label";
 import { useAgentSurface } from "@/hooks/use-agent-surface";
@@ -179,7 +178,7 @@ function resolveAccent(raw: string | null | undefined): Accent {
 }
 
 /**
- * Trial proof channel (DIG-4523).
+ * Trial proof channel (REF-4523).
  *
  * The embedding page hands over a server-signed, host-scoped trial proof over
  * postMessage. The proof is a short-lived bearer: it is held in memory only —
@@ -252,7 +251,7 @@ export function readTrialProofMessage(
  * params itself for everything else.
  *
  * `initialHost` is the `host` the server rendered with. It matters only when
- * the address bar does not carry it: an invite-gated tenant page (DIG-3585) is
+ * the address bar does not carry it: an invite-gated tenant page (REF-3585) is
  * served at a bare `/chat/<slug>`, rewritten at the edge to `/embed?host=…`, so
  * the server saw the host and the client's URL (Next keeps `window.location`
  * as the canonical URL) does not. Without the fallback the client would
@@ -530,8 +529,6 @@ function EmbedPageInner({
   // When a brand hex is active, drop the named `.accent-*` class so the inline
   // style is the sole --accent source (tenanta terracotta regression).
   const brandAccentActive = accentStyle != null;
-  // Tenant faces: font variables only, no rules (src/lib/tenant-fonts.ts).
-  const fontStyle = tenantFontStyle(tenantCfg.fonts);
 
   // ?wide=1 also means "the embedder wants to show its own page background
   // through" (digithings.ai /chat, /chat/<slug> — see ChatEmbedShell). The shell
@@ -547,12 +544,11 @@ function EmbedPageInner({
 
   return (
     <>
-      <style>{(tenantCfg.fonts?.heading ? ACCENT_CSS + TENANT_HEADING_FONT_CSS : ACCENT_CSS) + tenantOverlayFontCss(tenantCfg.fonts)}</style>
+      <style>{ACCENT_CSS}</style>
       {urlColors.wide ? null : <div className="dc-grain" aria-hidden />}
       <div
         className={`${effectiveTheme === "light" ? "light" : "dark"} ${brandAccentActive || effectivePalette !== "default" ? "" : `accent-${accent}`} relative z-10 flex min-h-0 flex-1 flex-col ${urlColors.wide || tenantCfg.skin === "digichat" ? "" : "bg-background"} text-foreground`}
-        style={fontStyle ? { ...accentStyle, ...fontStyle } : accentStyle}
-        data-tenant-heading-font={tenantCfg.fonts?.heading ? "" : undefined}
+        style={accentStyle}
       >
         <EmbedChat
           accent={accent}
@@ -669,6 +665,7 @@ function EmbedChat({
   useStoredScrollAfterMount(setChatPrefs);
   const [composerMenu, setComposerMenu] = useState<null | ComposerMenuKind>(null);
   const [paletteQuery, setPaletteQuery] = useState("");
+  const [paletteFromDraft, setPaletteFromDraft] = useState(false);
   const draftSink = useRef<(text: string) => void>(() => {});
   const [composerDraftBound, setComposerDraftBound] = useState(false);
   const syncPalette = useCallback(
@@ -678,6 +675,7 @@ function EmbedChat({
       filter: string;
     }) => {
       setPaletteQuery(next.filter);
+      setPaletteFromDraft(next.kind !== "closed");
       if (next.menu === "close") setComposerMenu(null);
       else if (next.menu !== "keep" && isStockComposerMenuKind(next.menu)) {
         setComposerMenu(next.menu);
@@ -754,7 +752,7 @@ function EmbedChat({
   planProofRef.current = planProof ?? null;
   const getPlanProof = useCallback(() => planProofRef.current, []);
 
-  // Host-scoped trial proof (DIG-4523): the embedding page hands over a
+  // Host-scoped trial proof (REF-4523): the embedding page hands over a
   // server-signed proof over postMessage. It is a short-lived bearer, so it is
   // held in memory only — never in storage, never in a URL — and read at send
   // time so a proof that arrives after mount still reaches the header.
@@ -1603,6 +1601,7 @@ function EmbedChat({
         allowUserToggle: stockClient.tools.allowUserToggle,
       }),
       paletteQuery,
+      paletteFromDraft,
       setComposerDraft,
       bindComposerDraft,
       composerDraftBound,
@@ -1648,6 +1647,7 @@ function EmbedChat({
       stockClient.tools.allowUserToggle,
       stockClient.models.available,
       paletteQuery,
+      paletteFromDraft,
       setComposerDraft,
       bindComposerDraft,
       composerDraftBound,

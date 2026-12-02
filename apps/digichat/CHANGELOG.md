@@ -1,3 +1,39 @@
+## [2.8.1](https://github.com/digithings-ai/digithings/compare/digichat-v2.8.0...digichat-v2.8.1) (2026-12-02)
+
+Chat text now stays in the order it arrived around tool calls, and a finished
+tool chain stops animating. An embedded chat that fails to boot now fails open
+instead of blocking the page.
+
+### Bug Fixes
+
+* **digichat:** keep chat text in order around tool calls: each tool phase and each new message item gets a fresh text slot, so text that arrives after a tool no longer lands in an earlier block above that tool's row, and the final answer can no longer render above the tool rows
+* **digichat:** settle a finished work chain: the chain animation follows the turn outcome, so a completed trailing chain no longer keeps spinning, while orphaned tools still finalize
+* **digichat:** fail open when an embedded boot fails
+
+### Build
+
+* **digichat:** pack `@digithings-ai/digifonts` into the image inputs; `digifonts` now ships OpenMono as its one mono face
+
+## [2.8.0](https://github.com/digithings-ai/digithings/compare/digichat-v2.7.2...digichat-v2.8.0) (2026-11-26)
+
+Trial chats now wait behind a branded landing screen until the backend agent is
+ready, command and tool pickers are polished across keyboard and touch, Studio
+can export and preview deployable config bundles, and the attribution footer
+meets WCAG AA contrast in both themes.
+
+### Features
+
+* **digichat:** `/t/[trialId]` serves a trial landing page and server-side readiness gate before opening the chat, with bounded polling and an in-place maintenance state when the assistant is unavailable
+* **digichat:** trial UI polish — hover/focus/touch tool descriptions, `/toolbar` and `/scrollbar` command submenus, light-mode default support, and brand loader
+* **digichat:** Studio config bundle export/import and local compose preview/deploy verbs
+* **digichat:** `DIGICHAT_EDITION=oss` build-time edition option locks attribution and refuses `chrome.loading: none` while leaving the default image white-label capable
+
+### Bug Fixes
+
+* **digichat:** keep the attribution line readable against WCAG AA contrast in both dark and light themes
+* **digichat:** show Foundry tool and server names verbatim across the trace and agent surface
+* **digichat:** package `@digithings-ai/perf-math` into the container image inputs and drop optional `sharp` native binaries from the shipped standalone tree
+
 ## [2.7.1](https://github.com/digithings-ai/digithings/compare/digichat-v2.7.0...digichat-v2.7.1) (2026-11-19)
 
 One shared trial container can now serve many trials: the URL names the trial,

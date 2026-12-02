@@ -93,7 +93,7 @@ class TestBacktestResult:
         assert r.honest_rate_by_symbol == {}
 
     def test_num_trades_is_labelled_a_closed_round_trip_count(self) -> None:
-        # DIG-1808: the description has to say what N counts. The old "fill
+        # REF-1808: the description has to say what N counts. The old "fill
         # count" wording is precisely what let a reader read a doubled sample.
         d = BacktestResult.model_fields["num_trades"].description or ""
         assert "Closed round trips" in d

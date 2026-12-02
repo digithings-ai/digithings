@@ -2,6 +2,7 @@ import { embedHostOf, resolveVerifiedEmbedTenant } from "@/lib/embed-chat-tenant
 import { inviteRequiredButMissing } from "@/lib/embed-invite-only";
 import { getDigichatConfig, getPrimaryDeployment } from "@/lib/deploy-config/loader";
 import { isTrialId, renderTrialAgentName } from "@/lib/trial-agent";
+import { readTrialGate } from "@/lib/trial-gate";
 import {
   readAgentSurface,
   type AgentSurfaceTarget,
@@ -38,6 +39,7 @@ function resolveTarget(req: Request): AgentSurfaceTarget | null {
       projectEndpoint: backend.projectEndpoint,
       agentName: renderTrialAgentName(backend.agentNameTemplate, trialId),
       manifestMcpTools: manifestMcpTools(deployment.mcp?.servers),
+      discoverMcp: true,
     };
   }
   const tenant = resolveVerifiedEmbedTenant(req);
@@ -59,6 +61,16 @@ function resolveTarget(req: Request): AgentSurfaceTarget | null {
  * body names the agent, the endpoint or the reason.
  */
 export async function GET(req: Request): Promise<Response> {
+  // A trial's agent surface is gated like its chat: nothing is read until
+  // Apollo reports `ready` for the token on this request. Not-ready and
+  // unavailable are a retryable 503; unknown, bad token and closed are a 404.
+  const trialId = new URL(req.url).searchParams.get("trialId");
+  if (trialId !== null && isTrialId(trialId)) {
+    const gate = await readTrialGate(req, trialId);
+    if (!gate.open) {
+      return status(gate.reason === "not_ready" || gate.reason === "unavailable" ? 503 : 404);
+    }
+  }
   let target: AgentSurfaceTarget | null;
   try {
     target = resolveTarget(req);

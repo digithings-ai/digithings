@@ -1,6 +1,6 @@
 /**
  * A deterministic stand-in for the digichat API, so a recorded frame never
- * depends on a live backend (DIG-2698, ADR D7: recorded frames, not live
+ * depends on a live backend (REF-2698, ADR D7: recorded frames, not live
  * sockets).
  *
  * The exporter points the client at this server through DIGI_CHAT_URL

@@ -12,7 +12,7 @@ digibot is the intended user-facing gateway and runtime layer for the digithings
 
 1. **Heartbeat runner** — a single-shot Python script that pings digigraph and digiquant health endpoints, checks strategy drift via digiquant `GET /check_drift` (requires a digikey bearer), and logs results to the JSONL audit file.
 2. **JSONL audit log** — an append-only structured log; digibot callers use `digibot.audit.audit_log`, which delegates to `digibase.audit.emit_event` (fleet-wide emitter, CHR-151 / #1193).
-3. **Agent scheduler** — cron and continuous scheduling with durable lifecycle state (`start` / `stop` / `pause` / `resume`), YAML schedule definitions under `digibot/agents/`, and `digibot schedule status` for next-run visibility. Event-mode is modeled in the schema but not triggered yet.
+3. **Agent scheduler** — cron and continuous scheduling with durable lifecycle state (`start` / `stop` / `pause` / `resume`), YAML schedule definitions under `digibot/src/digibot/data/agents/`, and `digibot schedule status` for next-run visibility. Event-mode is modeled in the schema but not triggered yet.
 
 A fourth, narrower concern landed with Phase C of digisearch monitors (#4065): the
 `web-watch-tick` agent (continuous, 60s) drives digisearch's scheduled watches by
@@ -48,9 +48,9 @@ Everything else in scope for digibot — a persistent gateway runtime with chann
 | `digibot/cron.py` | Standard 5-field cron parse + next-fire calculation |
 | `digibot/scheduler.py` | Scheduler: lifecycle, persistence, isolated ticks, status rows |
 | `digibot/monitors_tick.py` | `run_due_monitors()` — POSTs digisearch `/v1/monitors/tick` with a digikey service JWT (#4065) |
-| `digibot/agents/*.yaml` | Example schedule-focused agent definitions (includes `web-watch-tick.yaml`) |
+| `digibot/src/digibot/data/agents/*.yaml` | Example schedule-focused agent definitions, shipped in the wheel (includes `web-watch-tick.yaml`) |
 | `digibot/skills/README.md` | Skill contract definition for `run_digigraph_workflow` (Phase 0 contract only, no implementation) |
-| `digibot/docs/HEARTBEAT.md` | Checklist document probed by the heartbeat; documents four check categories and the 7-day unattended run milestone. The runner never parses it — it only logs `heartbeat_checklist_seen` when the file is found |
+| `digibot/src/digibot/data/HEARTBEAT.md` | Checklist document probed by the heartbeat, shipped in the wheel; documents four check categories and the 7-day unattended run milestone. The runner never parses it — it only logs `heartbeat_checklist_seen` when the file is found |
 
 ### Heartbeat runner behaviour
 
@@ -67,7 +67,7 @@ One cycle does the following in sequence:
 
 1. `run_heartbeat()` — HTTP GET to `{DIGIGRAPH_URL}/health` and `{DIGIQUANT_URL}/health` with a 5-second timeout; logs one `heartbeat` audit event with per-service OK/detail fields.
 2. `_check_drift_and_reoptimize()` — HTTP GET to `{DIGIQUANT_URL}/check_drift?strategy_id=<REOPTIMIZE_STRATEGY>`; if `drift_detected` is true in the response body, logs `reoptimize_triggered`, then POSTs to `{DIGIQUANT_URL}/run_optimize`; logs `reoptimize_completed` or `reoptimize_failed`.
-3. `HEARTBEAT.md` presence check — `_heartbeat_checklist_path()` probes three locations in order: `{DIGI_WORKSPACE}/HEARTBEAT.md`, `{DIGI_WORKSPACE}/digibot/docs/HEARTBEAT.md`, and the in-tree `digibot/docs/HEARTBEAT.md` (resolved from the module's own path, which is what the Docker image and a local run hit). If one is found, it logs `heartbeat_checklist_seen` with its path. The file is never parsed.
+3. `HEARTBEAT.md` presence check — `_heartbeat_checklist_path()` probes an operator copy first: `{DIGI_WORKSPACE}/HEARTBEAT.md`, `{DIGI_WORKSPACE}/digibot/src/digibot/data/HEARTBEAT.md`, then `{DIGI_WORKSPACE}/digibot/docs/HEARTBEAT.md` for a pre-#365 checkout. If none exists it uses the copy packaged in the wheel, resolved through `importlib.resources`, which is what an installed image hits. If one is found, it logs `heartbeat_checklist_seen` with its path. The file is never parsed.
 
 Drift checks are **auth-blocked**, not logic-blocked: without a digikey bearer (`digikey_bearer_token()`), the runner logs `drift_check_skipped` and never calls `/check_drift`. With a bearer and sufficient Sharpe history (≥3 observations via backtests), `/check_drift` may return `drift_detected: true` and trigger re-optimization.
 
@@ -98,7 +98,7 @@ unchanged — format migration is out of scope for #1193):
 | `digibot schedule tick` | Process due jobs once (supervisor / test entry) |
 | `AUDIT_LOG_PATH` (JSONL file) | Append-only event log written via `digibase.audit.emit_event` (component wrappers call it) |
 | `AUDIT_SINK_URL` (HTTP POST) | Optional remote audit mirror (NDJSON); best-effort, no auth, no retry |
-| `DIGIBOT_AGENTS_DIR` | Optional override for agent YAML directory (default `digibot/agents`) |
+| `DIGIBOT_AGENTS_DIR` | Optional override for agent YAML directory (default `digibot/src/digibot/data/agents`, packaged in the wheel) |
 | `DIGIBOT_SCHEDULER_STATE` | Optional path for durable scheduler JSON (default `{DIGI_WORKSPACE}/.digibot/scheduler_state.json`) |
 
 digibot has **no HTTP server of its own**. It only calls outbound HTTP (digigraph `/health`, digiquant `/health`, digiquant `/check_drift`, digiquant `/run_optimize`, digisearch `/v1/monitors/tick`, optional `AUDIT_SINK_URL`).
@@ -107,7 +107,7 @@ digibot has **no HTTP server of its own**. It only calls outbound HTTP (digigrap
 
 | Surface | Description |
 |---------|-------------|
-| `digibot/agents/web-watch-tick.yaml` | Continuous schedule definition: `interval_seconds: 60`, `enabled: true` |
+| `digibot/src/digibot/data/agents/web-watch-tick.yaml` | Continuous schedule definition: `interval_seconds: 60`, `enabled: true` |
 | `digibot schedule start web-watch-tick` | Supervisor bootstrap; `start` is idempotent while the agent is RUNNING (re-arms, exit 0) and exits 2 only on a real `SchedulerError` |
 | `digibot schedule tick` | Runs the due `web-watch-tick` agent → `digibot.monitors_tick.run_due_monitors()` |
 | `digibot.monitors_tick.run_due_monitors` | POSTs `{DIGISEARCH_URL}/v1/monitors/tick`; returns `{"runs": n, "failed": m}` |
@@ -192,7 +192,7 @@ When digigraph validates a JWT and emits an audit event, it may pass `key_prefix
 
 ### Agent schedule definition (YAML)
 
-Schedule-focused agent YAML under `digibot/agents/` (or `DIGIBOT_AGENTS_DIR`):
+Schedule-focused agent YAML under `digibot/src/digibot/data/agents/` (or `DIGIBOT_AGENTS_DIR`):
 
 ```yaml
 name: example-cron
@@ -281,7 +281,7 @@ There is no queue, no buffer, and no batching. Each call opens, appends, and clo
 
 ### HEARTBEAT.md-driven checklist
 
-`digibot/docs/HEARTBEAT.md` defines four check categories: service health, portfolio/strategy drift, security, and macro/data. The heartbeat runner does not parse the checklist; `_heartbeat_checklist_path()` probes `{DIGI_WORKSPACE}/HEARTBEAT.md`, `{DIGI_WORKSPACE}/digibot/docs/HEARTBEAT.md`, then the in-tree `digibot/docs/HEARTBEAT.md`, and logs a `heartbeat_checklist_seen` event for the first one found. All actual checklist logic is encoded in Python, not driven from the Markdown file. The file functions as documentation and a human-readable record of intent, not as executable configuration.
+`digibot/src/digibot/data/HEARTBEAT.md` defines four check categories: service health, portfolio/strategy drift, security, and macro/data. The heartbeat runner does not parse the checklist; `_heartbeat_checklist_path()` probes `{DIGI_WORKSPACE}/HEARTBEAT.md`, the operator's copy under the mounted repo, a pre-#365 `digibot/docs/HEARTBEAT.md`, then the copy packaged in the wheel, and logs a `heartbeat_checklist_seen` event for the first one found. All actual checklist logic is encoded in Python, not driven from the Markdown file. The file functions as documentation and a human-readable record of intent, not as executable configuration.
 
 ### ADDM detection (auth-gated, in-process history)
 
@@ -455,10 +455,12 @@ while true; do digibot schedule tick; sleep 60; done
 
 Scheduler state persists on the `digibot_state:/state` named volume
 (`DIGIBOT_SCHEDULER_STATE=/state/scheduler_state.json`) because the workspace
-mount itself is read-only, and `DIGIBOT_AGENTS_DIR=/workspace/digibot/agents`
-points the scheduler at the mounted YAML definitions (the image ships no
-`agents/` directory). The monitor store side is digisearch's
-`digisearch_monitors` volume — see `digisearch/ARCHITECTURE.md` §10.
+mount itself is read-only, and the scheduler is pointed at the mounted YAML
+definitions with `DIGIBOT_AGENTS_DIR=/workspace/digibot/src/digibot/data/agents`.
+The image carries the same definitions as package data (`digibot/data/agents/`,
+#365); compose prefers the mounted copy so an operator edit takes effect
+without a rebuild. The monitor store side is digisearch's `digisearch_monitors`
+volume — see `digisearch/ARCHITECTURE.md` §10.
 
 ### Environment variables
 
@@ -471,7 +473,7 @@ points the scheduler at the mounted YAML definitions (the image ships no
 | `DIGI_WORKSPACE` | `.` | Directory searched for `HEARTBEAT.md` |
 | `REOPTIMIZE_STRATEGY` | `mean_reversion_tech` | Strategy ID passed to `/check_drift` and `/run_optimize` |
 | `DIGIQUANT_DATA_DIR` | (unset) | Required by `/run_optimize`; skips re-optimization if missing |
-| `DIGIBOT_AGENTS_DIR` | `digibot/agents` | Directory of agent schedule YAML files |
+| `DIGIBOT_AGENTS_DIR` | `digibot/src/digibot/data/agents` | Directory of agent schedule YAML files |
 | `DIGIBOT_SCHEDULER_STATE` | `{DIGI_WORKSPACE}/.digibot/scheduler_state.json` | Durable scheduler lifecycle / next-run state |
 | `DIGISEARCH_URL` | `http://127.0.0.1:8002` | digisearch base URL for the monitor tick (`run_due_monitors`; compose sets `http://digisearch:8002`) |
 | `DIGIBOT_DIGIKEY_API_KEY` | (unset) | Machine API key exchanged for the tick's digikey service JWT; missing ⇒ `ServiceAuthError` surfaces as the agent's `last_error` |

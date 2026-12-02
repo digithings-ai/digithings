@@ -13,9 +13,9 @@ function read(path: string): string {
 }
 
 /**
- * Catalog skins keep Inter / IBM Plex on product globals (see product-isolation).
- * `chrome.skin: digichat` loads Geist Mono as `--font-geist-mono` and consumes
- * package `chat-digichat.css` — not the 1.5 CLI session sheets.
+ * Every catalog skin paints the one face, digimono = OpenMono (Chris, 14 Oct; face swapped 2 Dec), from the
+ * shared bridge — and `chrome.skin: digichat` consumes package
+ * `chat-digichat.css`, not the 1.5 CLI session sheets.
  */
 describe("product chrome vs 1.5 utilitarian-terminal", () => {
   const css = read(globalsPath);
@@ -26,19 +26,18 @@ describe("product chrome vs 1.5 utilitarian-terminal", () => {
   it("keeps stock shadcn radius/type on product globals, not CLI ink/paper", () => {
     expect(css).toContain("@digithings-ai/ui/styles/digichat-app-theme.css");
     expect(bridge).toMatch(/--radius:\s*0\.625rem/);
-    expect(bridge).toMatch(/--font-sans:\s*var\(--font-sans-face,\s*"Inter"\)/);
+    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"OpenMono"\)/);
     expect(css).not.toMatch(
       /--font-sans:\s*var\(--font-geist-mono\),\s*ui-monospace,\s*monospace/,
     );
     expect(css).not.toMatch(/--primary:\s*var\(--ink\)/);
   });
 
-  it("does not put Geist Mono on the document body", () => {
+  it("loads no face except the one mono loader", () => {
     const layout = read(layoutPath);
-    expect(layout).not.toMatch(/<body[^>]*font-mono/);
-    expect(layout).toMatch(/inter\.className/);
-    expect(layout).toMatch(/geistMono\.variable/);
-    expect(layout).not.toMatch(/geistMono\.className/);
+    expect(layout).toMatch(/fontVariables/);
+    expect(layout).not.toMatch(/next\/font/);
+    expect(layout).not.toMatch(/\.variable\b/);
   });
 
   it("does not fill the embed BYOK CTA with module accent", () => {

@@ -1,4 +1,4 @@
-"""Pin the develop merge rule after DCO sign-off was dropped (DIG-3845).
+"""Pin the develop merge rule after DCO sign-off was dropped (REF-3845).
 
 the maintainer dropped DCO on 15 Oct 2026. CONTRIBUTING must say sign-off is not
 required, and the retired GitHub Actions workflow must stay deleted and

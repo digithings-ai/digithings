@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# local-ci deploy job (DIG-3697).
+# local-ci deploy job (REF-3697).
 #
 # Checks a signed release tag, then runs `wrangler deploy --dry-run`.
 # Live deploy is not implemented. --live is refused. No environment

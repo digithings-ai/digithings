@@ -469,7 +469,7 @@ def test_upsert_price_technicals_round_trip() -> None:
         assert col in stored
 
 
-# ─── write egress: no representation body (DIG-1835) ───────────────────────
+# ─── write egress: no representation body (REF-1835) ───────────────────────
 #
 # Supabase bills egress on the response bytes a write sends back. postgrest-py
 # defaults `returning=ReturnMethod.representation`, so every chunk we POST is
@@ -477,7 +477,7 @@ def test_upsert_price_technicals_round_trip() -> None:
 # that body — they count their own input batch — so `returning="minimal"`
 # removes the write egress without changing what lands in the table.
 #
-# On the 2026-10-06 measurement (DIG-1811) `fx_intraday_observations` took 4,901
+# On the 2026-10-06 measurement (REF-1811) `fx_intraday_observations` took 4,901
 # POST upserts/day at 500 rows/chunk: ~2.4M rows echoed back per day, against a
 # 270,358-row table that the writer only ever reads for its own row count.
 

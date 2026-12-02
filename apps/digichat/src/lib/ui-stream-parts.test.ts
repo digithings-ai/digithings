@@ -451,7 +451,7 @@ describe("writeStandardActivity", () => {
     ).toEqual(["digisearch", "digivault_get_note"]);
   });
 
-  it("joins a tenant digisearch tool's rag_sources result onto its call row (DIG-3269)", () => {
+  it("joins a tenant digisearch tool's rag_sources result onto its call row (REF-3269)", () => {
     for (const tool of ["digisearch_zammad_tickets", "digisearch_tenantb_help"]) {
       const spans = [
         ...mapDigigraphTraceToSpans(
@@ -728,7 +728,7 @@ describe("writeStandardActivity sources (tenantb digisearch + digivault_get_note
   });
 });
 
-describe("writeStandardActivity source identity (DIG-4591)", () => {
+describe("writeStandardActivity source identity (REF-4591)", () => {
   it("writes two documents that only share a title", () => {
     // The source gave no usable path for either document, so the path is the
     // title — the shape in which the two documents used to collapse.

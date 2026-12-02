@@ -2,7 +2,7 @@
 
 Status: draft for review by One · Owner: QA (W3/W5) · 29 Oct 2026
 Applies to: digithings promotion PRs from the local Forgejo (digiforge) into GitHub `develop`
-Related: dev-flow upgrade plan (W1, W3, W4, W5, W7), `MERGE_QUEUE.md`, `BRANCH_PROTECTION.md` and `scripts/local-ci/README.md` — all three live in R5 `digithings-ai/digithings-stack`; this repository (R0) carries `public-ci.yml` only.
+Related: dev-flow upgrade plan (W1, W3, W4, W5, W7), `MERGE_QUEUE.md`, `BRANCH_PROTECTION.md` and `scripts/local-ci/README.md` — all three live in R5 `digithings-ai/digithings-stack`; this repository (R0) carries the full `.github/workflows/public-ci.yml` and the light `.forgejo/workflows/public-ci-light.yml` ([the split](../agents/PUBLIC_CI_SPLIT.md)).
 
 ## 1. Scope and model
 
@@ -18,8 +18,8 @@ Definitions:
 | batch | The ordered set of changes that one promotion PR carries. |
 | commit in the batch | Every non-merge commit in `origin/develop..<promotion head>` on GitHub. |
 | head | The commit SHA a verdict, a CI run or a smoke run was made against. |
-| platform | One of `claude`, `cursor`, `grokbot` or `paperclip`. Attribution is by platform only (the maintainer, 29 Oct 2026). |
-| session | One run of an agent on a platform: a chat, a cloud-agent run or a Paperclip run. Each session has a stable id. |
+| platform | One of `claude`, `cursor`, `grokbot` or another registered agent platform. Attribution is by platform only (the maintainer, 29 Oct 2026). |
+| session | One run of an agent on a platform: a chat, a cloud-agent run or a board run. Each session has a stable id. |
 | verdict | `approve` or `changes-requested`, recorded against exactly one commit SHA, by one reviewer session. |
 
 Ownership: each change is owned by its author's platform, taken from the `Source-Platform:` trailer (W7). On GitHub, the promotion PR is owned by the platform whose agent pushes it. The PR carries that platform's `src:<platform>` label and lists every platform in the batch. **The `reviewed:*` labels (`reviewed:owner`, `reviewed:agent` and the rest) are retired.** The gate never reads them, and adding one changes nothing.
@@ -52,7 +52,7 @@ The batch as a whole must also pass. The promotion head has never been tested as
 
 ### G3. No open change requests and no unresolved review threads
 
-1. No change in the batch, and not the promotion PR itself, has a standing change request. A change request stands until one of these happens: the same reviewer session (or the same seat or session identity, under `review_pass_filter.outstanding_change_requests`) posts `approve` on a later head; the review is dismissed; or, for a request that names no session, a later verdict that names one clears it. The merge queue already uses these rules.
+1. No change in the batch, and not the promotion PR itself, has a standing change request. A change request stands until one of these happens: the same reviewer session (or the same seat or session identity, under `review_pass_filter.outstanding_change_requests`) posts `approve` on a later head; the review is dismissed; or, for a request that names no session, a later verdict that names one clears it.
 2. Every review thread on every change and on the promotion PR is resolved, or answered by the author after the thread's last reviewer comment. These are the rules `review_applied.evaluate` uses today.
 3. On GitHub, the promotion head has a **completed automated reviewer run** (Bugbot, while it is configured on the repository) whose head is the promotion head, with no unresolved findings. This rule exists because of #6616 (§5.2).
 
@@ -97,7 +97,7 @@ The format is one canonical JSON record per verdict, as plan P1-7 asks. The lega
   "schema": "digithings.verdict/v1",
   "repo": "digithings-ai/digithings",
   "change": "forgejo:digithings#123",
-  "work_item": "DIG-1234",
+  "work_item": "REF-1234",
   "head": "<40-hex sha>",
   "range": ["<sha>", "<sha>"],
   "verdict": "approve",
@@ -149,7 +149,7 @@ local-ci (batch head): <status url>
 
 | # | work item | change | commits (oldest → newest) | author platform | verdict | reviewer platform/session | local-ci | Docker smoke | Human Gate |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | DIG-1234 | forgejo:digithings#123 | `abc123…` `def456…` | claude | approve @def456… <forgejo verdict url> `sha256:…` | cursor / s-9f2… | ✅ <url> | ✅ <run id> | no |
+| 1 | REF-1234 | forgejo:digithings#123 | `abc123…` `def456…` | claude | approve @def456… <forgejo verdict url> `sha256:…` | cursor / s-9f2… | ✅ <url> | ✅ <run id> | no |
 
 ## Manifest
 

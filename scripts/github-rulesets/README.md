@@ -1,14 +1,21 @@
-# GitHub rulesets (source of truth)
+# GitHub rulesets
 
-Branch-protection rulesets for `digithings-ai/digithings`. Apply them to the
-GitHub repo to enforce the branch taxonomy defined in `BRANCHING.md`.
+Branch-protection rulesets for `digithings-ai/digithings`. They are desired
+state only: applying one is a GitHub change reserved for the repository owner.
 
 **Desired state, not live state.** `"enforcement": "active"` in a file says
 nothing about the live repo. None of these four is applied there: the rulesets
 applied on the repo are not these (`module-branch-protection` was retired with
 the `module/*` branches), and they are maintained outside this directory because
-their payloads name live ids and are applied by the repository owner. The name
-taxonomy is enforced client-side by `scripts/hooks/pre-push.sh`.
+their payloads name live ids and are applied by the repository owner. Nothing
+server-side enforces the name taxonomy today. The client-side half is the tracked
+hook `scripts/hooks/pre-push`, installed with
+`python3 scripts/install_hooks.py install`, which refuses a name outside
+`config/branch-taxonomy.json` — along with the destinations, protected branches,
+live-trading edits and secrets the untracked hook it replaces used to guard —
+where it is the hook git actually runs. Review is the enforcement everywhere else,
+so treat a push whose name breaks `BRANCHING.md` as a review finding, not as
+something a rule will stop.
 
 That is a statement about rulesets, not about protection. `main` and `develop`
 also carry **classic branch protection**, which the rulesets API cannot see —
@@ -20,10 +27,13 @@ is unprotected, query the classic endpoint too:
 gh api repos/digithings-ai/digithings/branches/main/protection
 ```
 
-Keep `01-branch-naming.json`'s regex equal to the hook's `branch_regex` **except
-for the `main` and `develop` arms**, which the JSON omits on purpose because
-`conditions.ref_name.exclude` carves those refs out before the pattern runs.
-Those two arms are the only difference; anything else diverging is a bug.
+**`01-branch-naming.json` is generated.** Do not edit it by hand:
+`config/branch-taxonomy.json` is the source of truth, and this file is its
+`python3 scripts/branch_taxonomy.py render-ruleset` output. It leaves the
+`main` and `develop` arms out of the regex on purpose, because
+`conditions.ref_name.exclude` carves those refs out before the pattern runs; they
+are the only names the pattern lacks that the taxonomy admits. Anything else
+diverging is a bug, and `python3 scripts/branch_taxonomy.py verify` fails on it.
 
 **Before applying `01-branch-naming.json`, audit the refs it would reject:**
 
@@ -69,7 +79,7 @@ done
 
 | File | Purpose |
 |------|---------|
-| `01-branch-naming.json` | Regex enforcement of the BRANCHING.md taxonomy on all branches except `main` and `develop` (those two are excluded since they're exact-match, not pattern-based). |
+| `01-branch-naming.json` | Generated from `config/branch-taxonomy.json`: regex enforcement of the taxonomy on all branches except `main` and `develop` (those two are excluded since they're exact-match, not pattern-based). |
 | `02-protect-main.json` | `main`: block delete, block force-push, require linear history — the last of which contradicts the live merge-based history; see the caveat above. |
 | `03-protect-develop.json` | `develop`: block delete, block force-push. |
 | `04-protect-releases.json` | `release/v*`: block delete, block force-push. |

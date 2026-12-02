@@ -10,7 +10,7 @@ import { DigichatThread } from "./DigichatThread";
 import { BaseThread } from "./skins/base/thread";
 
 /**
- * DIG-4459: the pre-response loading row is the animation alone unless the
+ * REF-4459: the pre-response loading row is the animation alone unless the
  * server sent a status message, and the "Working" block only appears once
  * the agent produced output. Mock stream only — nothing leaves the test.
  */

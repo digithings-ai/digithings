@@ -1,4 +1,4 @@
-"""Synthetic seed data for the self-host reference stack (DIG-2774, plan section 5).
+"""Synthetic seed data for the self-host reference stack (REF-2774, plan section 5).
 
 Every value produced by this package is synthetic. No client data is read,
 copied or derived, and no write ever leaves the local machine: the target

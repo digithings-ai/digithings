@@ -9,10 +9,10 @@ make readiness          # repo-health panel for housekeeping shifts (advisory, n
 make task ISSUE=N       # isolated worktree for a backlog task, cut from a current base
 make doc-check          # internal markdown links
 make review-gate        # digidev gate over the staged diff (.digidev/gate.py)
-ruff check . && ruff format .
+ruff check .            # lint standard; green at develop
+ruff format <paths>     # format only what you changed — `ruff format .` rewrites ~204 untouched files (#408)
 make stack-local        # the backend, host-native, no Docker
 make agents-init        # regenerate the agent surface from agents/sources/
-make hooks-install      # install the pre-push branch-name hook
 ```
 
 ## Services and ports

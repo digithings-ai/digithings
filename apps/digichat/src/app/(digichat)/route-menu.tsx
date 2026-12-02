@@ -2,7 +2,7 @@
  * Root menu (single-route plan, menu-root fork).
  *
  * Dev-only surface picker: it renders only for `?mode=menu`, never for bare `/`
- * (that is the product chat since DIG-5395).
+ * (that is the product chat since REF-5395).
  * Command-palette-style pick list, DigiWeb-aligned kit tokens.
  * Plain server links, zero client JS.
  */
@@ -11,7 +11,7 @@ import { p } from "@/lib/base-path";
 export function RouteMenu() {
   // These are plain <a> links, not Next's <Link>, so they carry no basePath:
   // prefix them by hand or the menu jumps to the apex site when the app is
-  // served under /chat (DIG-5121).
+  // served under /chat (REF-5121).
   const root = p("/").replace(/\/+$/, "") || "/";
   const rows = [
     {

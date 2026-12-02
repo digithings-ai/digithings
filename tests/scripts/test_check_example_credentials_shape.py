@@ -1,4 +1,4 @@
-"""DIG-759: structural non-credentials the length floor reports as credentials.
+"""REF-759: structural non-credentials the length floor reports as credentials.
 
 ``CRED_MIN_VALUE_LEN = 12`` with the ``CRED_MIN_ENTROPY_LEN = 17`` waiver admits
 any opaque value of 12 or more characters under a credential-named variable, and
@@ -54,7 +54,7 @@ and none a real key.
 Kept in its own file, alongside the three frozen ones rather than inside them:
 ``test_check_example_credentials.py``, ``..._short_values.py`` and
 ``..._vendor_prefixes.py`` are byte-pinned contracts of earlier leaves, and
-``..._commented_vendor_prefixes.py`` is DIG-749's red test.
+``..._commented_vendor_prefixes.py`` is REF-749's red test.
 """
 
 from __future__ import annotations
@@ -197,7 +197,7 @@ FROZEN_TRUE_PROBES = [
     "sk-ant-api03-A1b2C3d4E5f6G7h8I9j0K1l2",
     "ghp_proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",
     "gho_proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",
-    "glpat-proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",
+    "glpat-proj-9Xk2Lm4Q7rTz1Bv6Nc8Wd0Yh3Js5Ae1Ug",  # gitleaks:allow: shape-test fixture
 ]
 
 # ---------------------------------------------------------------------------
@@ -224,7 +224,7 @@ REPEATED_SYMBOL_FENCES = [
 ]
 
 # ---------------------------------------------------------------------------
-# The measured block from DIG-759, value by value, so the claim in the module
+# The measured block from REF-759, value by value, so the claim in the module
 # docstring can be checked instead of believed. Six of the twenty-one stop being
 # reported; fifteen are written arguments, not oversights.
 # ---------------------------------------------------------------------------
@@ -288,9 +288,9 @@ LOCATOR_CARRYING_A_CREDENTIAL = [
     "jdbc:postgresql://app:Xk8pQ2vN6zLw2026@db.prod:5432/app",
     "https://admin:Q7xR2vN9mK4pL6tB@crm.force.com",
     # a query parameter
-    "https://api.x.ai/v1/chat/completions?api_key=sk-proj-AbCdEf123456GhIjKlMnOpQr",
+    "https://api.x.ai/v1/chat/completions?api_key=sk-proj-AbCdEf123456GhIjKlMnOpQr",  # gitleaks:allow: shape-test fixture
     # userinfo in a git remote
-    "git+https://ghs_16C7e42F292c6912E7710c838347Ae178B4a@github.com/acme/app.git",
+    "git+https://ghs_16C7e42F292c6912E7710c838347Ae178B4a@github.com/acme/app.git",  # gitleaks:allow: shape-test fixture
     # the path
     "https://hooks.slack.com/services/T00000/B11111/abcDEF123456ghiJKL789",
 ]
@@ -367,7 +367,7 @@ def test_shape_exclusion_refuses_a_trailing_comment(value: str) -> None:
     A value carrying an inline ``# comment`` never reaches the entropy score, so the
     vendor prefix loop is the only gate that can catch it. If any pattern here
     matched a shape probe plus a trailing comment, this change would introduce the
-    exact defect DIG-50 leaf B fixed, and would break DIG-749's red test when it
+    exact defect REF-50 leaf B fixed, and would break REF-749's red test when it
     lands. Asserted against ``is_non_secret_shape`` rather than ``looks_cred_val``
     so the guarantee is the shape list's own, not a side effect of ordering.
 
@@ -490,7 +490,7 @@ def test_measured_example_password_is_deliberately_reported(value: str) -> None:
 # probe holding it, and nothing else.
 # ---------------------------------------------------------------------------
 WEAK_STEMS_HELD_BY_A_FROZEN_PROBE = {
-    "secret": "my_secret_passphrase_2024_ok",
+    "secret": "my_secret_passphrase_2024_ok",  # gitleaks:allow: shape-test fixture
     "passphrase": "my_secret_passphrase_2024_ok",
     "correct": "correct-horse-9-Battery-S7",
     "horse": "correct-horse-9-Battery-S7",

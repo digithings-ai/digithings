@@ -10,7 +10,7 @@ from digiquant.stats.relative import BenchmarkPoint
 
 _SEAM_SOURCE = "legacy_nav_history"
 
-#: DIG-2801 fixture: level jumps between rows that day returns do not carry.
+#: REF-2801 fixture: level jumps between rows that day returns do not carry.
 SEAM_NAV: list[NavPoint] = [
     NavPoint(date="2026-09-01", nav=100, day_return_pct=None, source=_SEAM_SOURCE),
     NavPoint(date="2026-09-02", nav=104.93, day_return_pct=0.004, source=_SEAM_SOURCE),

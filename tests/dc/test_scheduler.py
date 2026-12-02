@@ -224,7 +224,11 @@ def test_cli_schedule_status(tmp_path: Path, capsys: pytest.CaptureFixture[str])
 
 @pytest.mark.unit
 def test_load_packaged_example_agents() -> None:
-    root = Path(__file__).resolve().parents[2] / "digibot" / "agents"
+    """The examples ship inside the package, so the default resolver finds them (#365)."""
+    from digibot.scheduler import default_agents_dir
+
+    root = default_agents_dir()
+    assert root.is_relative_to(Path(__file__).resolve().parents[2] / "digibot" / "src"), root
     agents = load_agent_definitions(root)
     names = {a.name for a in agents}
     assert "example-cron" in names

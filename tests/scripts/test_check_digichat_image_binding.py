@@ -1,6 +1,6 @@
-"""Unit tests for scripts/check_digichat_image_binding.py (DIG-1242).
+"""Unit tests for scripts/check_digichat_image_binding.py (REF-1242).
 
-DIG-1242 found prod running ``digichat:v2.3.2`` with no machine-readable link
+REF-1242 found prod running ``digichat:v2.3.2`` with no machine-readable link
 from the pushed image back to the commit that built it: the git tag
 ``digichat-v2.3.2`` did resolve to a commit, but the ACR image carried no OCI
 annotation, and the ACR tag ladder carried hand-pushed debug tags
@@ -16,7 +16,7 @@ so every branch is testable without a registry, a daemon, or network.
 The branches that matter are the ones that would otherwise be a silent pass:
 
 * an image with **no** revision annotation must fail, not skip. Before
-  DIG-1242 every released image looked exactly like this, so "no annotation"
+  REF-1242 every released image looked exactly like this, so "no annotation"
   cannot mean "fine".
 * a tag whose version does not match ``package.json`` must fail, because that
   is the drift the deleted publish workflow used to refuse.
@@ -38,7 +38,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 _SCRIPT = REPO_ROOT / "scripts" / "check_digichat_image_binding.py"
 _DOCKERFILE = REPO_ROOT / "apps" / "digichat" / "Dockerfile"
 
-# The commit DIG-1242 verified as the target of the digichat-v2.3.2 tag.
+# The commit REF-1242 verified as the target of the digichat-v2.3.2 tag.
 V232_COMMIT = "14639ac0ca9947beeb62d6b1971ebd69e3554be1"
 # A real released image digest from the ACR ledger (prod, 2026-09-21).
 V232_DIGEST = "sha256:c5708729fea26c0689057beda8d83a0da9f4ad6c59752871bded2c108a9f1e39"
@@ -106,7 +106,7 @@ def test_digest_is_carried_through(mod: Any) -> None:
 
 
 def test_missing_revision_annotation_fails(mod: Any) -> None:
-    """Every pre-DIG-1242 image looks like this; it must not read as fine."""
+    """Every pre-REF-1242 image looks like this; it must not read as fine."""
     result = mod.check(_facts(image_revision=None))
     assert result.ok is False
     assert any("org.opencontainers.image.revision" in p for p in result.problems)

@@ -67,7 +67,54 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("config/contract/generated/compose.env", ("tests/scripts",)),
     # Root Makefile: its test targets are guarded by tests/scripts (#280).
     ("Makefile", ("tests/scripts",)),
+    # tests/scripts/test_gitignore_knowledge_policy.py asserts .gitignore's
+    # confidential-data and scratch rules, so an edit there is not docs-only.
+    (".gitignore", ("tests/scripts",)),
+    # Root files that a tests/scripts suite reads directly: the credential
+    # placeholders in `.env.example`, the gitleaks rules, and the plugin the
+    # projects-path guard test loads by path (#214 edits them, so a docs-only
+    # fast path would be wrong).
+    (".env.example", ("tests/scripts",)),
+    (".gitleaks.toml", ("tests/scripts",)),
+    (".opencode/plugins/projects-path-guard.js", ("tests/scripts",)),
+    # Root ruff config: read by the `lint` job, which runs on every pull request,
+    # and by no pytest suite. Unmapped it fails `scope` closed, so a config-only
+    # change could not open a pull request at all (#281).
+    ("ruff.toml", ()),
+    # Root packaging and workspace config. No suite asserts it, but a dependency
+    # or source-table change breaks imports first, so the light lane runs the
+    # same root suite the full workflow's `unit` job runs (#411).
+    ("pyproject.toml", ("tests",)),
+    # Four readers of the root lock: `tests/baseline` guards that it is the only
+    # one, two `tests/scripts` tests parse its packages and pins
+    # (`test_digisearch_published_extras.py`, `test_r0_export_toolchain.py`), and
+    # `ci/licence-gate/test_product_gate.py` hashes the lock against the
+    # inventory's two binding fields. A pin change must run them, so
+    # `tests/baseline` alone is too narrow (#411). Without the licence gate a
+    # lock-only edit drifts that binding silently: 50fd176aaa changed the lock
+    # and did not rebind, so the gate exits 2 on every branch until it is fixed.
+    ("uv.lock", ("tests/baseline", "tests/scripts", "ci/licence-gate")),
+    # Collection config and the root conftest (which loads the paid-LLM guard)
+    # apply to the whole root tree, so changing either runs the root suite (#411).
+    ("pytest.ini", ("tests",)),
+    ("conftest.py", ("tests",)),
+    # The agent surface: `tests/agents/test_agents_init_profiles.py` reads the real
+    # `agents.yml`, and `agents/sources/` is what the generator emits from (#411).
+    ("agents.yml", ("tests/agents",)),
+    ("agents/", ("tests/agents",)),
+    # Generated agent surfaces (`make agents-init`) and the ownership file: no
+    # pytest suite reads them, so a change here needs lint, not unit (#411).
+    (".claude/", ()),
+    (".cursor/", ()),
+    ("CODEOWNERS", ()),
+    # The licence gate's inventory names this image by path (images.json).
+    ("infra/docker/Dockerfile.digillm", ("ci/licence-gate",)),
     ("ci/licence-gate/", ("ci/licence-gate",)),
+    # The self-host pull path: `tests/config/test_compose_ghcr_publish.py` reads
+    # `infra/self-host/compose.ghcr.yml` and holds it against the publish
+    # workflows, so that suite is the lane. Unmapped, the file failed `scope`
+    # closed and a self-host compose change could not run its own guard (#520).
+    ("infra/self-host/", ("tests/config",)),
     # No Python unit suites here: the JS apps and packages are covered by the
     # web lane's own CI, and the stack config is exercised by tests/config on
     # the GitHub full workflow. Mapping them to no selectors keeps a config- or
@@ -78,6 +125,17 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("clients/", ()),
     ("docker-compose.yml", ()),
     ("package-lock.json", ()),
+    # Root files no Python or JS suite reads; the same rule as above — mapped to
+    # no selectors so a rename-only change to them does not fail closed (#214),
+    # while any path absent from this map still does.
+    (".dockerignore", ()),
+    (".gitleaksignore", ()),
+    (".prettierignore", ()),
+    (".sctl.yml", ()),
+    (".vscode/launch.json", ()),
+    (".vulture_whitelist.py", ()),
+    ("eslint.base.mjs", ()),
+    ("tsconfig.base.json", ()),
 )
 
 # Paths that never require unit-affected (lint/scope only on light CI).
@@ -87,6 +145,7 @@ DOCS_PREFIXES: tuple[str, ...] = (
     ".github/",
     ".forgejo/",
     "openwiki/",
+    "openspec/",
 )
 
 DOCS_ROOT_NAMES: frozenset[str] = frozenset(

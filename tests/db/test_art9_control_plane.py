@@ -1,7 +1,7 @@
 """Art. 9 control-plane registry: declared, non-ingestion prefixes and routes.
 
-Leaf 12a of DIG-1174 (plan leaf L12a on DIG-959, `plan` document §1.2 and §8 on
-DIG-1065). The registry itself landed in leaf L0 (DIG-1070) as
+Leaf 12a of REF-1174 (plan leaf L12a on REF-959, `plan` document §1.2 and §8 on
+REF-1065). The registry itself landed in leaf L0 (REF-1070) as
 `INGEST_PREFIXES`/`INGEST_ROUTES`; this leaf adds the second, explicitly
 declared registry that lets `POST /internal/art9/screen` be registered **on
 purpose** instead of quietly.
@@ -40,7 +40,7 @@ and asserts the diff is clean again: the test is demonstrably able to fail, so
 its green is evidence.
 
 **What this file does not own.** The two-way diff over digisearch's *live* app
-is leaf 4a (DIG-1074), and the route `/internal/art9/screen` itself is leaf 12b.
+is leaf 4a (REF-1074), and the route `/internal/art9/screen` itself is leaf 12b.
 So this file does not assert `registered - served` is empty: today
 `CONTROL_PLANE_ROUTES["digisearch"]` declares a route no service serves yet, and
 it is leaf 4a's diff — running after 12b — that holds the two together.

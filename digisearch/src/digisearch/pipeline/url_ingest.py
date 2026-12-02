@@ -174,7 +174,7 @@ def ingest_url(
                 code="url_empty_extract",
                 http_status=422,
             )
-        # Leaf 7 (DIG-1080): screen the extracted text before it reaches the
+        # Leaf 7 (REF-1080): screen the extracted text before it reaches the
         # disk. Leaf 6 screens inside `index_chunks` and so covers everything
         # downstream of here, but the staged `page.md` below is written first,
         # and a write that must be undone is a write the caller cannot undo.

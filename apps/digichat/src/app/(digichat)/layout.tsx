@@ -1,50 +1,16 @@
 import type { Metadata } from "next";
-import { Cabin, Geist_Mono, IBM_Plex_Mono, Inter, Mulish } from "next/font/google";
+import { fontVariables } from "@/app/fonts";
 import "./globals.css";
 import { faviconThemeScript, themeInitScript } from "@digithings-ai/ui";
 import { p } from "@/lib/base-path";
 import { PUBLIC_ORIGIN } from "@/lib/public-origin";
 import { auth } from "@/auth";
 import { Providers } from "@/components/providers";
+import { buildDeploymentThemeScript } from "@/lib/palette-prefs";
 import {
   getDigichatConfig,
   getPrimaryDeployment,
 } from "@/lib/deploy-config/loader";
-
-/** Catalog skins stay Inter / IBM Plex. `--font-geist-mono` is for `chrome.skin: digichat` only. */
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-inter",
-});
-
-const ibmPlexMono = IBM_Plex_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-ibm-plex-mono",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
-});
-
-/**
- * Tenant fonts (src/lib/tenant-fonts.ts TENANT_FONTS). Self-hosted by
- * next/font, so CSP `font-src 'self'` holds. preload: false — only a tenant
- * page whose fonts name the face makes the browser fetch it.
- */
-const brandCabin = Cabin({
-  subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-brand-cabin",
-  preload: false,
-});
-
-const brandMulish = Mulish({
-  subsets: ["latin"],
-  variable: "--font-brand-mulish",
-  preload: false,
-});
 
 const faviconInit = faviconThemeScript({
   dark: p("/icons/digi-app-dark.svg"),
@@ -53,7 +19,7 @@ const faviconInit = faviconThemeScript({
   touchLight: p("/icons/digi-app-touch-light.png"),
 });
 
-export const metadata: Metadata = {
+const defaultMetadata: Metadata = {
   // Absolute og:image / twitter:image (see lib/public-origin.ts).
   metadataBase: PUBLIC_ORIGIN,
   title: "digichat · digithings",
@@ -76,6 +42,12 @@ export const metadata: Metadata = {
   },
 };
 
+export function generateMetadata(): Metadata {
+  // A deployment favicon is emitted once, by the layout's <head> below. Passing
+  // it through `icons` as well made the browser end up with two identical tags.
+  return deployChrome()?.favicon ? { ...defaultMetadata, icons: { icon: [] } } : defaultMetadata;
+}
+
 // Pre-paint companion to the shared themeInitScript: mirror [data-theme] onto
 // the .dark/.light classes, because the Tailwind `dark:` variant
 // (@custom-variant in globals.css) and the /embed wrapper key off classes.
@@ -84,13 +56,11 @@ export const metadata: Metadata = {
 const themeClassSyncScript =
   "try{var e=document.documentElement,l=e.getAttribute('data-theme')==='light';e.classList.toggle('light',l);e.classList.toggle('dark',!l)}catch(t){}";
 
-function deployChromeTheme(): "dark" | "light" {
+function deployChrome() {
   try {
-    return getPrimaryDeployment(getDigichatConfig())?.chrome.theme === "light"
-      ? "light"
-      : "dark";
+    return getPrimaryDeployment(getDigichatConfig())?.chrome;
   } catch {
-    return "dark";
+    return undefined;
   }
 }
 
@@ -103,7 +73,21 @@ export default async function RootLayout({
   const localBootstrapEnabled =
     process.env.NODE_ENV !== "production" &&
     !!process.env.DIGICHAT_LOCAL_AUTH_KEY?.trim();
-  const theme = deployChromeTheme();
+  const chrome = deployChrome();
+  const theme = chrome?.theme === "light" ? "light" : "dark";
+  const hasFixedDefaultTheme = Boolean(chrome?.fixedDefaultMode);
+  const hasDeploymentThemePolicy =
+    hasFixedDefaultTheme ||
+    Boolean(chrome?.themes?.length) ||
+    Boolean(chrome?.palette && chrome.palette !== "default");
+  const deploymentThemeScript = hasDeploymentThemePolicy
+    ? buildDeploymentThemeScript({
+        defaultMode: theme,
+        defaultPalette: chrome?.palette,
+        allowedThemes: chrome?.themes,
+        fixedDefaultMode: hasFixedDefaultTheme,
+      })
+    : null;
   // data-theme + className are the SSR/no-JS defaults from chrome.theme;
   // themeInitScript may re-point from dt-theme / prefers-color-scheme.
   // suppressHydrationWarning: those scripts legitimately flip this element's
@@ -112,8 +96,9 @@ export default async function RootLayout({
     <html
       lang="en"
       data-theme={theme}
+      {...(hasFixedDefaultTheme ? { "data-theme-default": theme } : {})}
       suppressHydrationWarning
-      className={`${inter.variable} ${ibmPlexMono.variable} ${geistMono.variable} ${brandCabin.variable} ${brandMulish.variable} ${theme === "light" ? "light" : "dark"} h-full antialiased`}
+      className={`${fontVariables} ${theme === "light" ? "light" : "dark"} h-full antialiased`}
     >
       {/* Pre-paint theme: plain inline <head> scripts, like digithings.ai.
           next/script "beforeInteractive" in the App Router does not run
@@ -126,14 +111,22 @@ export default async function RootLayout({
           frame. The embed route's own pin scripts run later, in <body>. */}
       <head>
         <script id="digichat-theme-init" dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <script id="digichat-favicon-theme" dangerouslySetInnerHTML={{ __html: faviconInit }} />
+        {chrome?.favicon ? <link rel="icon" href={p(chrome.favicon)} /> : (
+          <script id="digichat-favicon-theme" dangerouslySetInnerHTML={{ __html: faviconInit }} />
+        )}
+        {deploymentThemeScript ? (
+          <script
+            id="digichat-theme-default"
+            dangerouslySetInnerHTML={{ __html: deploymentThemeScript }}
+          />
+        ) : null}
         <script
           id="digichat-theme-class-sync"
           dangerouslySetInnerHTML={{ __html: themeClassSyncScript }}
         />
       </head>
       <body
-        className={`${inter.className} accent-digichat flex min-h-full flex-col bg-background text-foreground`}
+        className="accent-digichat flex min-h-full flex-col bg-background text-foreground"
       >
         <Providers
           session={session}

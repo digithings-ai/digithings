@@ -1,6 +1,7 @@
 import { useKeyboard, useRenderer, useTerminalDimensions } from "@opentui/react";
 import { useEffect, useRef, useState } from "react";
 import { MARK_COLS, MARK_ROWS, DigichatMark } from "./wordmark";
+import { headerFits, narrowHeader } from "./header";
 import { GLYPH } from "./glyphs";
 import {
   activateStrip,
@@ -339,8 +340,13 @@ export function App() {
   const sideWidth = Math.max(40, Math.min(54, Math.floor((width || 120) * 0.36)));
   // right column = terminal minus the side panel and its right border, minus its own padding
   const contentWidth = Math.max(8, (width || 120) - sideWidth - 2);
+  const termWidth = width || 120;
+  // wide lockup only while the mark, label, URL and status all fit; narrow
+  // terminals get the plain-text brand with URL + status on two rows instead
+  const fits = headerFits(termWidth, API, MARK_COLS, read.detail);
+  const narrow = narrowHeader(API, read.detail.slice(0, shown), termWidth);
   // header chrome room = terminal minus mark lockup, "devkit", the api url, the carets and gaps
-  const headerRoom = Math.max(4, (width || 120) - (MARK_COLS + API.length + 14));
+  const headerRoom = Math.max(4, termWidth - (MARK_COLS + API.length + 14));
   // header mark 2 + hairline 1 + section 2 + counter 2 + footer 2
   const visible = Math.max(4, (height || 32) - (MARK_ROWS + 7));
   const start = windowStart(rows.length, side, visible);
@@ -356,17 +362,26 @@ export function App() {
   return (
     <box width="100%" height="100%" flexDirection="column" backgroundColor={BG}>
       <box height={MARK_ROWS + 1} flexDirection="row" border={["bottom"]} borderColor={HAIR} backgroundColor={BG}>
-        <box paddingLeft={1} paddingRight={2} justifyContent="center">
-          <DigichatMark />
-        </box>
-        <box flexGrow={1} flexDirection="column" justifyContent="center">
-          <box flexDirection="row">
-            <text fg={INK}>devkit</text>
-            <text fg={MUTE}>{`  ${API}  `}</text>
-            <text fg={SOFT}>{headerReveal}</text>
-            {shown < read.detail.length && blink ? <text fg={INK}>█</text> : null}
+        {fits ? (
+          <>
+            <box paddingLeft={1} paddingRight={2} justifyContent="center">
+              <DigichatMark />
+            </box>
+            <box flexGrow={1} flexDirection="column" justifyContent="center">
+              <box flexDirection="row">
+                <text fg={INK}>devkit</text>
+                <text fg={MUTE}>{`  ${API}  `}</text>
+                <text fg={SOFT}>{headerReveal}</text>
+                {shown < read.detail.length && blink ? <text fg={INK}>█</text> : null}
+              </box>
+            </box>
+          </>
+        ) : (
+          <box flexGrow={1} flexDirection="column" justifyContent="center" paddingLeft={1}>
+            <text fg={INK}>{narrow.brand}</text>
+            <text fg={MUTE}>{narrow.detail}</text>
           </box>
-        </box>
+        )}
       </box>
       <box flexGrow={1} flexDirection="row" backgroundColor={BG}>
         <box width={sideWidth} flexDirection="column" border={["right"]} borderColor={HAIR} backgroundColor={BG}>

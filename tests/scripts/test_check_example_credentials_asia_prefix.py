@@ -1,6 +1,6 @@
-"""DIG-42 leaf B follow-up: the `ASIA` prefix is in `CRED_VALUE_PATTERNS` and nothing tests it.
+"""REF-42 leaf B follow-up: the `ASIA` prefix is in `CRED_VALUE_PATTERNS` and nothing tests it.
 
-[DIG-749](/DIG/issues/DIG-749) asked the board whether `CRED_VALUE_PATTERNS`
+[REF-749](/DIG/issues/REF-749) asked the board whether `CRED_VALUE_PATTERNS`
 should keep a 7th vendor prefix, `ASIA` (the AWS STS temporary-credential
 access key ID). The board answered twice to keep it (card `9db4681d`, accepted
 2026-10-05) and PR #5130 merged the `r'^ASIA[A-Za-z0-9]{16,}'` line as
@@ -99,7 +99,7 @@ def test_asia_is_a_known_credential_value_pattern():
     asia = [p for p in cec.CRED_VALUE_PATTERNS if p.startswith("^ASIA")]
     assert asia, (
         "CRED_VALUE_PATTERNS holds no `^ASIA` entry. The board approved keeping it "
-        "(DIG-749, card `9db4681d`) and PR #5130 shipped it. Remove it only with "
+        "(REF-749, card `9db4681d`) and PR #5130 shipped it. Remove it only with "
         "that decision reversed - the behavioural probes below go red with it."
     )
 

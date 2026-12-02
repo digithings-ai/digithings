@@ -5,6 +5,7 @@ import {
   ComposerPrimitive,
   unstable_defaultDirectiveFormatter,
   unstable_useTriggerPopoverScopeContext,
+  useAui,
   type Unstable_DirectiveFormatter,
   type Unstable_TriggerItem,
 } from "@assistant-ui/react";
@@ -144,12 +145,14 @@ const Items: FC<ItemsProps> = ({ emptyLabel, loadingLabel }) => {
  * It lives inside `Unstable_TriggerPopover` because the popover scope is the
  * only place that exposes the picker's own `close()`. A synthetic Escape
  * dispatched on `document` has `document` as its target, so it never reaches
- * the composer's own keydown handler and the picker stayed open (DIG-4599).
+ * the composer's own keydown handler and the picker stayed open (REF-4599).
  */
-const TriggerPopoverArrowKeys: FC = () => {
+const TriggerPopoverArrowKeys: FC<{ char?: string | undefined }> = ({ char }) => {
   const { open, close } = unstable_useTriggerPopoverScopeContext();
+  const aui = useAui();
   useEffect(() => {
     if (!open) return;
+    const slash = char === "/";
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
       const popover = document.querySelector<HTMLElement>(
@@ -163,13 +166,43 @@ const TriggerPopoverArrowKeys: FC = () => {
         popover.querySelector<HTMLElement>("[data-highlighted]")?.click();
         return;
       }
-      // Same as Escape: go back / close the picker, through the picker's own
+      // Left means "up one level". The slash picker is the root list, so
+      // there is nothing above it: a no-op that never closes it (Escape does).
+      if (slash) return;
+      // Other pickers (@ mentions): go back / close through the picker's own
       // scope. Upstream's Escape handler closes the popover the same way.
       close();
     };
     document.addEventListener("keydown", onKey, true);
-    return () => document.removeEventListener("keydown", onKey, true);
-  }, [open, close]);
+
+    // The slash picker is the root of the command menu. However it closes
+    // (Escape, a click outside) the `/…` text goes with it, so no stale
+    // command is left in the composer. Executing a row or entering a pane is
+    // not a dismissal and never passes through here.
+    const clearSlashText = () => {
+      if (aui.composer.getState().text.startsWith("/")) aui.composer.setText("");
+    };
+    // Window capture runs before upstream's own Escape handling, which
+    // consumes the key before a document listener would see it.
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") clearSlashText();
+    };
+    const onOutside = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      if (target.closest('[data-slot="composer-trigger-popover"], .aui-composer-root')) return;
+      clearSlashText();
+    };
+    if (slash) {
+      window.addEventListener("keydown", onEscape, true);
+      document.addEventListener("pointerdown", onOutside, true);
+    }
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      window.removeEventListener("keydown", onEscape, true);
+      document.removeEventListener("pointerdown", onOutside, true);
+    };
+  }, [open, close, char, aui]);
   return null;
 };
 
@@ -222,7 +255,7 @@ const ComposerTriggerPopoverImpl: FC<ComposerTriggerPopoverProps> = ({
           removeOnExecute={action.removeOnExecute}
         />
       ) : null}
-      <TriggerPopoverArrowKeys />
+      <TriggerPopoverArrowKeys char={props.char} />
       <PaletteRowPreview />
       <Items emptyLabel={emptyItemsLabel} loadingLabel={loadingLabel} />
     </ComposerPrimitive.Unstable_TriggerPopover>

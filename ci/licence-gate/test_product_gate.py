@@ -69,7 +69,7 @@ class PolicyFileTests(unittest.TestCase):
         indexed = {(entry["name"], entry["version"]): entry for entry in notices["entries"]}
         for table in (lg.TIER_B_ACCEPTANCES, lg.INTERIM_ACCEPTANCES):
             for key, record in table.items():
-                name, version = key.split("@")
+                name, version = key.rsplit("@", 1)
                 entry = indexed.get((name, version))
                 self.assertIsNotNone(entry, f"no notice entry for {key}")
                 self.assertTrue(lg.valid_notice_entry(entry), key)
@@ -77,7 +77,7 @@ class PolicyFileTests(unittest.TestCase):
         for key, record in lg.NOT_SHIPPED.items():
             if not record.get("notice_id"):
                 continue
-            name, version = key.split("@")
+            name, version = key.rsplit("@", 1)
             entry = indexed.get((name, version))
             self.assertIsNotNone(entry, f"no notice entry for {key}")
             self.assertEqual(entry["artifact_sha256"], record["artifact_sha256"], key)
@@ -90,7 +90,7 @@ class PolicyFileTests(unittest.TestCase):
             for key, record in table.items():
                 if record["ecosystem"] != "pypi":
                     continue
-                self.assertIn(rec_sha := record["artifact_sha256"], artifacts.get(key, []), key)
+                self.assertIn(record["artifact_sha256"], artifacts.get(key, []), key)
 
 
 class NecessityEvidenceTests(unittest.TestCase):
@@ -350,6 +350,23 @@ class PublishedExtraTests(unittest.TestCase):
         # like cuda-pathfinder's. Before the floor it was proprietary
         # LicenseRef-NVIDIA and carried no entry.
         self.assertIn("cuda-bindings", {entry["name"] for entry in notices["entries"]})
+
+
+class ShippedDigisearchNoticeTests(unittest.TestCase):
+    """The real digisearch/NOTICE carries every evidenced closure row line (#135)."""
+
+    def test_live_notice_carries_every_evidenced_closure_row(self) -> None:
+        document = rlg.load_document(repo_root())
+        contract = document["images"]["contracts"]["digisearch"]
+        self.assertEqual(contract["notice_path"], "digisearch/NOTICE")
+        shipped = document["shipped_notices"]["digisearch"]
+        self.assertIsNotNone(shipped)
+        self.assertEqual(lg.shipped_notice_findings(contract, shipped), [])
+        lines = [lg.notice_evidence_line(row) for row in contract["closure"]]
+        evidenced = [line for line in lines if line is not None]
+        self.assertGreater(len(evidenced), 0)
+        shipped_lines = {line.strip() for line in shipped.splitlines()}
+        self.assertTrue(set(evidenced) <= shipped_lines)
 
 
 if __name__ == "__main__":

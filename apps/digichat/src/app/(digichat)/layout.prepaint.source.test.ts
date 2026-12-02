@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { themeInitScript } from "@digithings-ai/ui";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * The theme has to be on <html> before the first frame, or the boot loader
@@ -40,6 +40,27 @@ describe("digichat root layout pre-paint theme", () => {
 });
 
 describe("themeInitScript (what the head script paints)", () => {
+  // happy-dom 20.14.6 under vitest 4.1 leaves `localStorage` undefined on
+  // globalThis — Node's own copy is gated behind `--localstorage-file` — so the
+  // script under test throws on its first read and paints nothing. A real
+  // in-memory store keeps the read and the write path honest; this is a
+  // harness gap, not a defect in the script.
+  beforeEach(() => {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, String(value));
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => {
+        store.clear();
+      },
+    });
+  });
+
   afterEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute("data-theme");

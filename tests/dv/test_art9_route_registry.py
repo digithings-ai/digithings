@@ -1,16 +1,16 @@
-"""The digivault half of the Art. 9 route-enumeration diff (leaf L4b, DIG-1075).
+"""The digivault half of the Art. 9 route-enumeration diff (leaf L4b, REF-1075).
 
 This is the guard that stops `INGEST_ROUTES["digivault"]` and the running app
 drifting apart. The registry is a hand-maintained list of path templates; the app
 is the router's own `app.routes`. Nothing makes them agree except a test like this
 one, and the only comparable test that existed (registry vs the spec document) is
-finding F3 on DIG-912: two hand-written artefacts drift *together*, so comparing
+finding F3 on REF-912: two hand-written artefacts drift *together*, so comparing
 them proves nothing about the code that actually serves requests.
 
 The oracle is therefore the live router, never a list written in this file:
 
 - the ingestion side comes from `art9.iter_ingest_routes(app.routes, "digivault")`
-  — leaf L0's (DIG-1070) enumerator, imported and called, not re-implemented, so
+  — leaf L0's (REF-1070) enumerator, imported and called, not re-implemented, so
   the prefix semantics and the `include_router` prefix algebra stay in one place;
 - the registry side comes from `art9.INGEST_ROUTES["digivault"]`;
 - the diff runs **both ways**, because either drift is a bug: a route nobody

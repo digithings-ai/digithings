@@ -1,5 +1,6 @@
 export {
   applyDocumentTheme,
+  DEFAULT_THEME_ATTR,
   DEFAULT_THEME_COLOR,
   isPaletteId,
   isThemePreference,

@@ -1,6 +1,6 @@
 """Acceptance test 1 for the Art. 9 screen at the entry of ``index_chunks``.
 
-Spec §5.3 (L1) on DIG-912, leaf L6 of the plan on DIG-959.
+Spec §5.3 (L1) on REF-912, leaf L6 of the plan on REF-959.
 
 The screen must refuse **before** anything is persisted and **before** anything
 is embedded. Asserting that a call raised is not acceptance test 1: it passes

@@ -6,7 +6,7 @@ In short: run the backend with `make up` (Docker Compose, the recommended path) 
 
 This stub is kept because the repository, its Makefile, its deployment notes and its 2026-06 audit records all link here by name. It will be removed once those links are updated by the slices that own those files.
 
-## Hostnames + reverse proxy (S4 / DIG-2772)
+## Hostnames + reverse proxy (S4 / REF-2772)
 
 Prod fronts each backend with its own hostname and, for the MCP servers, its own path.
 `make up-edge` runs Caddy in front of compose so local clients can be written against the
@@ -64,6 +64,10 @@ silently make `make up` — and `make build` — start and build nothing.
 
 `quant` exists for the backtest path (`digivault`, `digiquant-mcp`); digiquant itself
 and ollama stay always-on with no `profiles:` key, per the constraint above.
+
+`digiquant-mcp` builds from the nautilus image on purpose: it serves the full MCP scope, and the
+backtest/export tools need nautilus. `digiquant-mcp-lite` (profile `quant-lite`, port 8772) is the
+Alpine `digiquant/Dockerfile.mcp` image, read scope only, for exercising that image locally.
 
 Path B (`make stack-local`, services on the host, no Docker) is unchanged and still the
 fastest loop for single-service work.

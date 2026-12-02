@@ -1,6 +1,6 @@
 # Public CI — FULL (GitHub: PRs into main + develop→main sync PR)
 #
-# Chris 2026-11-21 card 03:35 / plan private/lanes/digithings/ci-split-plan.md
+# Approved 2026-11-21; rationale and workflow contract: docs/agents/PUBLIC_CI_SPLIT.md
 #
 # This workflow is the heavy suite. Forgejo develop does **not** run it: when
 # `.forgejo/workflows/` exists, Forgejo ignores `.github/workflows`. Local
@@ -88,6 +88,15 @@ jobs:
           uv run --frozen --no-sync ruff check \
             digibase/src digibot/src digigraph/src digiquant/src \
             digisearch/src digitrace/src digidev tests
+      # `make doc-check`: every relative link in docs/, the root docs, the module
+      # AGENTS.md/CLAUDE.md files and the DIGI*.md pages must resolve. Nothing ran
+      # it before (#402) — the pre-split `docs.yml` was deleted and the light job
+      # only described it in a comment — so six broken references reached develop
+      # (#394). python3 and git only; no install needed.
+      - name: Doc links
+        run: python3 scripts/check_doc_links.py
+      - name: Oss edition lock
+        run: python3 scripts/check_digichat_oss_edition.py
       - name: Private terms
         env:
           R0_PRIVATE_TERMS: ${{ secrets.R0_PRIVATE_TERMS }}
@@ -378,12 +387,54 @@ jobs:
         # exit: 0 clean, 1 findings, 2 cannot evaluate.
         run: python3 ci/licence-gate/run_licence_gate.py
 
+  licence-contract:
+    # L1 of the licence SPLIT PLAN (r3): the MIT→commercial import contract.
+    # lint-imports reads [tool.importlinter] from each package's own
+    # pyproject.toml, so it runs once per package dir; the contract tests
+    # (tests/contracts/test_licence_imports.py) shell out to lint-imports for
+    # both packages and AST-sweep List X symbols in the MIT layers.
+    needs: scope
+    if: needs.scope.outputs.public == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      # setup-uv always exports UV_CACHE_DIR, which overrides the runner's
+      # UV_CACHE_DIR. pull_request may use the shared volume. push to main
+      # and workflow_dispatch keep the job-local temp cache: uv sync --frozen
+      # installs an archive-v0 entry without re-hashing it, and a PR job can
+      # write that volume. enable-cache false skips the Actions cache stub.
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name == 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
+      - name: Show uv cache dir
+        run: uv cache dir
+      - name: Install from lockfile
+        # import-linter is in the dev dependency group of digigraph and
+        # digivault, which plain `uv sync` installs; no extras needed.
+        run: uv sync --frozen --all-packages
+      - name: Import contract — lint-imports in both package dirs
+        run: |
+          set -euo pipefail
+          cd digigraph && uv run --frozen --no-sync lint-imports
+          cd ../digivault && uv run --frozen --no-sync lint-imports
+      - name: Licence contract tests
+        run: uv run --frozen --no-sync pytest tests/contracts -q
+
   # Single required context for forge branch protection (and a stable name if
   # GitHub ever re-enables Actions). Aggregates the public jobs, including
   # `tui` (#167). Monorepo checkouts skip the jobs via `scope`, so gate
   # succeeds when they are skipped as well as when they succeed.
   gate:
-    needs: [scope, lint, secrets, unit, no-chroma, tui, licence]
+    needs: [scope, lint, secrets, unit, no-chroma, tui, licence, licence-contract]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -398,7 +449,8 @@ jobs:
             "unit:${{ needs.unit.result }}" \
             "no-chroma:${{ needs.no-chroma.result }}" \
             "tui:${{ needs.tui.result }}" \
-            "licence:${{ needs.licence.result }}"
+            "licence:${{ needs.licence.result }}" \
+            "licence-contract:${{ needs.licence-contract.result }}"
           do
             name="${pair%%:*}"
             result="${pair##*:}"

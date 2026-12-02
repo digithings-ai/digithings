@@ -10,12 +10,13 @@ const tokens = at("packages/ui/design/tokens.css");
 const digichatTheme = at("packages/ui/src/styles/digichat-app-theme.css");
 
 /**
- * One font loader for every surface (DIG-3000). `packages/ui/design/fonts.ts` is
+ * One font loader for every surface (REF-3000). `packages/ui/design/fonts.ts` is
  * the only file allowed to call `next/font`. Each surface config re-exports it.
  */
 const LOADER = "packages/ui/design/fonts.ts";
 
 const SURFACES = [
+  { surface: "digichat", config: "apps/digichat/src/app/fonts.ts" },
   { surface: "dashboard", config: "apps/dashboard/app/fonts.ts" },
   { surface: "digiquant.io", config: "apps/digiquant-web/app/fonts.ts" },
   { surface: "digithings.ai", config: "apps/digithings-web/app/fonts.ts" },
@@ -24,16 +25,18 @@ const SURFACES = [
 ].filter(({ config }) => existsSync(path.join(repoRoot, config.split("/").slice(0, 2).join("/"))));
 
 /**
- * digichat still loads Inter, IBM Plex and Geist Mono in its route layouts.
- * It rejoins SURFACES when [DIG-3449] applies the 14 Oct Geist Mono decision.
- * Until then the contract does not police it.
+ * digiquant-app still loads three faces through its own `next/font` call. It
+ * rejoins SURFACES when its fonts move to `@digithings-ai/ui/design/fonts`.
  *
- * digiquant-app still loads Inter, JetBrains Mono and Geist Mono through its own
- * next/font call. It rejoins SURFACES when its fonts move to `@digithings-ai/ui/design/fonts`.
+ * digichat rejoined in digithings#370: its route layouts import `fontVariables`
+ * from `@/app/fonts`, which re-exports the shared loader, and no layout loads a
+ * face of its own.
  */
-const PENDING_PORT = ["apps/digichat/", "apps/digiquant-app/"];
+const PENDING_PORT = ["apps/digiquant-app/"];
 
-/** Type-specimen galleries and demos show font alternatives on purpose. */
+/**
+ * Type-specimen galleries and demos show font alternatives on purpose.
+ */
 const OUT_OF_SCOPE = ["apps/digiweb/", "apps/digichat/reference/"];
 
 /** Build output and vendored deps are copies of source, not sources. */
@@ -82,20 +85,27 @@ function themedRoot(): string {
 }
 
 /**
- * Geist Mono ships no U+25B8 / U+25BE (nav-tree triangles) and no U+2318
- * (command key). A bare `var(--font-mono-face)` as a whole font-family would
- * drop every glyph Geist lacks onto the browser default, so every stack keeps a
- * real system fallback chain behind the face.
+ * A bare `var(--font-mono-face)` as a whole font-family would drop every glyph
+ * the face lacks onto the browser default (Geist Mono lacked U+25B8 / U+25BE /
+ * U+2318; OpenMono has them, but machines that never load the web font still
+ * need a chain), so every stack keeps a real system fallback chain behind it.
  */
 const FALLBACK_CHAIN = ["ui-monospace", "SF Mono", "Menlo", "DejaVu Sans Mono", "Segoe UI Symbol"];
 
 // Several cases read every in-scope file synchronously, so they outgrow the 5s default as the repo grows.
 describe("font tokens contract", { timeout: 30_000 }, () => {
-  it("loads Geist Mono once, in the shared design loader", () => {
+  it("loads digimono (OpenMono, vendored in packages/digifonts) once, in the shared design loader", () => {
     const source = at(LOADER);
-    expect(source).toMatch(/from ["']next\/font/);
-    expect(source).toMatch(/Geist_Mono\(\{/);
-    expect(source).toMatch(/Geist_Mono\(\{[^}]*variable:\s*["']--font-mono-face["']/);
+    expect(source).toMatch(/from ["']next\/font\/local["']/);
+    expect(source).toMatch(/localFont\(\{/);
+    expect(source).toMatch(/variable:\s*["']--font-mono-face["']/);
+    expect(source).not.toMatch(/Geist_Mono/);
+    const paths = [...source.matchAll(/path:\s*["']([^"']+)["']/g)].map((m) => m[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    for (const rel of paths) {
+      expect(rel).toMatch(/digifonts\/fonts\/openmono\/woff2\/OpenMono-[A-Za-z]+\.woff2$/);
+      expect(existsSync(path.resolve(repoRoot, "packages/ui/design", rel)), rel).toBe(true);
+    }
     expect(source).toMatch(/export const fontVariables/);
   });
 
@@ -104,7 +114,7 @@ describe("font tokens contract", { timeout: 30_000 }, () => {
       expect(existsSync(path.join(repoRoot, config)), `${surface} has ${config}`).toBe(true);
       const source = at(config);
       expect(source, `${surface} re-exports the shared loader`).toMatch(
-        /export\s*\{[^}]*fontVariables[^}]*\}\s*from\s*["']@digithings-ai\/design\/fonts["']/,
+        /export\s*\{[^}]*fontVariables[^}]*\}\s*from\s*["']@digithings-ai\/ui\/design\/fonts["']/,
       );
       expect(source, `${surface} does not call next/font`).not.toMatch(/from ["']next\/font/);
     }
@@ -131,15 +141,18 @@ describe("font tokens contract", { timeout: 30_000 }, () => {
     },
   );
 
-  it("retires the JetBrains and IBM Plex Mono variables everywhere", () => {
+  it("retires the JetBrains and IBM Plex Mono variables from every source file", () => {
+    // Code only: prose may name an alternative face (the design library lists
+    // mono candidates), but no stylesheet, component or config may declare or
+    // read the retired variables.
     const retired =
       /jetbrains|plex\s?mono|IBM_Plex_Mono|--font-jbmono|--font-ibm-plex-mono|--font-jetbrains-mono/i;
-    expect(IN_SCOPE.filter((file) => retired.test(at(file)))).toEqual([]);
+    expect(CODE.filter((file) => retired.test(at(file)))).toEqual([]);
   });
 
   it("builds the mono stack once in tokens.css, behind a face var", () => {
     expect(tokens).toMatch(
-      /--font-stack-mono:\s*var\(--font-mono-face,\s*"Geist Mono"\)\s*,\s*ui-monospace/,
+      /--font-stack-mono:\s*var\(--font-mono-face,\s*"OpenMono"\)\s*,\s*ui-monospace/,
     );
     expect(tokens).toMatch(/--font-family-mono:\s*var\(--font-stack-mono\)/);
     expect(themedRoot()).toMatch(/--font-mono:\s*var\(--font-stack-mono\)/);
@@ -162,7 +175,7 @@ describe("font tokens contract", { timeout: 30_000 }, () => {
     // only sheet that reads the retired name, and digiquant-web /
     // digithings.ai mount it without ever loading the digichat app theme.
     expect(at("packages/ui/src/styles/chat-aui.css")).toMatch(
-      /--font-geist-mono:\s*var\(--font-mono-face,\s*"Geist Mono"\)/,
+      /--font-geist-mono:\s*var\(--font-mono-face,\s*"OpenMono"\)/,
     );
     expect(digichatTheme).not.toMatch(/--font-geist-mono:/);
   });

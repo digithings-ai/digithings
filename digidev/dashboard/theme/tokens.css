@@ -1,17 +1,21 @@
 /* digidev dashboard — the 15 theme properties, default-dark values.
    Generated values come from theme/palettes.build.mjs (design-spec 8.2, Appendix A).
-   A theme change sets these 15 custom properties on <html>; nothing else moves. */
+   A theme change sets these 15 custom properties on <html>; nothing else moves.
+   Pure ground (direction 2026-11-23 §2): --bg is #000 and the hairline is
+   rgba(255,255,255,.12) composited over it, stored as hex like every other
+   token. The base palette carries no accent (§2c), so --accent and
+   --accent-text resolve to ink; money/state keep their own tokens. */
 :root {
-  --bg: #0A0E0C;
-  --surface: #121417;
-  --surface-2: #171A1E;
-  --hair: #202422;
-  --edge: #707373;
+  --bg: #000000;
+  --surface: #101214;
+  --surface-2: #16181C;
+  --hair: #1f1f1f;
+  --edge: #6a6b6c;
   --ink: #ECEEF0;
   --soft: #9AA0A6;
   --mute: #7D8389;
-  --accent: #3DD6C4;
-  --accent-text: #3DD6C4;
+  --accent: #ECEEF0;
+  --accent-text: #ECEEF0;
   --on-accent: #000000;
   --ok: #1EC98A;
   --warn: #E0B341;

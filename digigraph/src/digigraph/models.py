@@ -204,14 +204,14 @@ class WorkflowRequest(BaseModel):
     digisearch_tools: dict[str, dict[str, str]] | None = Field(
         None,
         description=(
-            "Tenant map digisearchTools (DIG-3269): dedicated per-index search tools. "
+            "Tenant map digisearchTools (REF-3269): dedicated per-index search tools. "
             "Overwritten server-side from the tenant map, never trusted from the client."
         ),
     )
     skill_pack: str | None = Field(
         None,
         description=(
-            "Tenant skill pack (DIG-2637): the tenant slug whose directory under "
+            "Tenant skill pack (REF-2637): the tenant slug whose directory under "
             "skill_library/ holds this tenant's skill documents. Overwritten "
             "server-side, never trusted from the client."
         ),
@@ -219,7 +219,7 @@ class WorkflowRequest(BaseModel):
     skills: list[str] | None = Field(
         None,
         description=(
-            "Tenant skill document ids (DIG-2637) this request may read. Resolved "
+            "Tenant skill document ids (REF-2637) this request may read. Resolved "
             "server-side from the tenant's corpus-map entry (and its own pack), "
             "never trusted from the client. None means no skills."
         ),
@@ -250,7 +250,7 @@ class WorkflowRequest(BaseModel):
     lock_session_controls: bool = Field(
         False,
         description=(
-            "Tenant map lockSessionControls (DIG-1210). Overwritten server-side by "
+            "Tenant map lockSessionControls (REF-1210). Overwritten server-side by "
             "_with_digi_request_context, never trusted from the client."
         ),
     )
@@ -339,7 +339,7 @@ class WorkflowRequest(BaseModel):
     )
 
 
-# Bounds for the operator tool allowlist (DIG-284), mirroring
+# Bounds for the operator tool allowlist (REF-284), mirroring
 # apps/digichat/src/lib/deploy-config/mcp-servers.ts so there is one set of
 # numbers on both sides of the boundary. A longer name cannot survive
 # `prefixed_tool_name` unambiguously; 256 entries is what one header row may
@@ -384,7 +384,7 @@ class McpServerRef(BaseModel):
             "session overlay; never trusted from a request body."
         ),
     )
-    # Operator allowlist of full remote tool names for this server (DIG-284).
+    # Operator allowlist of full remote tool names for this server (REF-284).
     # Exact match only, deny-by-default: absent and `[]` both offer zero tools,
     # which is why a field dropped in transit is a denial and not a safe default.
     # Bounds mirror the BFF (MAX_MCP_TOOL_ENTRIES / MAX_MCP_TOOL_NAME_LENGTH

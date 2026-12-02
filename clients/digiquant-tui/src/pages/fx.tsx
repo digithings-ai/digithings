@@ -164,7 +164,7 @@ function sessionLines(data: unknown): string[] {
   // Rows that carry neither a state nor a note are the shape of the desk, not a
   // result: `/fx/sessions` answers with three hardcoded sessions and null state,
   // and there is no run behind them to age. Rendering that as three rows of
-  // dashes left the pane on healthy ink, which is the same false claim DIG-183
+  // dashes left the pane on healthy ink, which is the same false claim REF-183
   // exists to remove, just with nothing behind it.
   //
   // The test is per row rather than per list. One provisioned session must not
@@ -418,7 +418,7 @@ export type FxTone = ReadResult["status"] | "loading" | "warn" | "stale";
 
 /**
  * Age policy, in trading sessions behind the last run. Thresholds follow the
- * three cases DIG-183 asks for, so there is no separate number to reconcile:
+ * three cases REF-183 asks for, so there is no separate number to reconcile:
  *   0-1  ok     the run is still the one the next session owes
  *   2    warn   past one trading session
  *   3+   stale  past the point where the next session should have landed

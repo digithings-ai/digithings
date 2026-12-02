@@ -1,0 +1,472 @@
+#!/usr/bin/env bash
+# The tracked pre-push hook: every gate, not just the branch name.
+#
+# It is a drop-in replacement for the untracked `.git/hooks/pre-push` this
+# repository used to carry checkout by checkout — the same arms in the same
+# order, with the same messages. Parity is the point: installing this over that
+# file must not drop a gate, so anything the old hook refused is refused here.
+#
+# Refuses:
+#   • a push to any remote URL other than GitHub, the Origin mirror, the Origin
+#     /local endpoint, or the local forge. This is the first check, so a URL the
+#     allow-list refuses never reaches the name check below;
+#   • an `origin/<slug>` draft pushed anywhere except the Origin /local endpoint,
+#     and anything but `origin/<slug>` pushed *to* that endpoint;
+#   • a branch name outside `config/branch-taxonomy.json` — asked of
+#     `scripts/branch_taxonomy.py`, never re-implemented here, because the module
+#     is the one copy of the taxonomy;
+#   • a push to `main` without ALLOW_MAIN_PUSH=1, or to `develop` without
+#     ALLOW_DEVELOP_PUSH=1, including a deletion of either;
+#   • a push that changes live-trading paths without a `Human-Approved-By:`
+#     trailer in the range;
+#   • a push that introduces a secret — and a push made where gitleaks or
+#     `.gitleaks.toml` is unavailable, because "we could not look" is a refusal
+#     (the only scan a topic-branch push gets);
+#   • a push that rebuilds work already in flight
+#     (`scripts/branch_restart_check.py`).
+#
+# Warns, and never blocks: the branch being pushed has a tip older than the
+# policy window (`scripts/branch_age_warning.py`).
+#
+# Deletions are exempt from the name check and from both content scans, and never
+# from the main/develop guard: a ref that predates a tightening of the taxonomy
+# must still be deletable, and deleting `main` is at least as serious as pushing
+# to it.
+#
+# Escaping the secret scan, in order of preference:
+#   1. install gitleaks (`brew install gitleaks`) — the scan then runs as below;
+#   2. `PRE_PUSH_SKIP_GITLEAKS=1` — skips the local secret scan for that push and
+#      prints each ref it did not scan. It exists for synthetic hook fixtures and
+#      for a machine that cannot install the binary;
+#   3. `git push --no-verify` — genuine emergencies only (see below).
+#
+# `python3` is needed for the name check, the restart check and the age warning.
+# Without it the bash-only arms still run in full — the allow-list, the draft
+# rule, the main/develop guard, the live-trading scan and the gitleaks scan —
+# and the *name* check refuses rather than passing: an unjudged name is not an
+# admitted one. The restart check and the age warning keep their old behaviour of
+# a loud skip, since neither ever refused a push by itself.
+#
+# That fail-closed choice has one consequence worth stating: with python3 absent,
+# a push to `main` or `develop` is refused *even with* ALLOW_MAIN_PUSH=1 /
+# ALLOW_DEVELOP_PUSH=1, because the name check is what admits a `protected_exact`
+# name and it cannot read the taxonomy without python3. Deleting either is still
+# allowed with its opt-in, since a deletion never reaches the name check.
+#
+# bash, not sh: the arms below are `[[ =~ ]]` regexes, and the old hook was bash
+# 3.2 compatible (no associative arrays, no `${var,,}`), which this stays. The
+# installer's wrapper is `#!/bin/sh` and only `exec`s this file, so the shell that
+# runs git's command does not matter.
+#
+# Installing is `python3 scripts/install_hooks.py install`, which writes a small
+# wrapper into the clone's own hooks directory — shared by every worktree of the
+# clone, so the hook itself lives in the checkout, tracked, and needs no
+# reinstall when it changes. `python3 scripts/install_hooks.py status` says
+# whether that wrapper is the hook git actually runs; where `core.hooksPath`
+# points outside the repository (DigiDev's overlay) it is INERT, and the hook in
+# that directory must chain this one.
+#
+# Bypass with `git push --no-verify` only in genuine emergencies (the commit
+# message should say so). See BRANCHING.md and SECURITY.md.
+#
+# git calls this with two arguments (remote name, remote URL) and one line per
+# ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+set -uo pipefail
+
+remote=${1:-}
+url=${2:-}
+
+# GitHub stays the public/release remote. Origin is the agent iteration host.
+# The local Forgejo is the local working surface; /local on Origin accepts only
+# origin/<slug> refs and those never sync to GitHub.
+github_url_regex='^(https://github\.com/digithings-ai/(digithings|digithings-mono)(\.git)?|git@github\.com:digithings-ai/(digithings|digithings-mono)(\.git)?)$'
+origin_mirror_url_regex='^https://origin\.cursor\.com/chrizefan/digithings(\.git)?$'
+origin_local_url_regex='^https://origin\.cursor\.com/chrizefan/digithings(\.git)?/local/?$'
+origin_draft_regex='^origin/[a-z0-9][a-z0-9-]*$'
+local_forge_url_regex='^http://(localhost|127\.0\.0\.1):3000/digithings-ai/digithings(\.git)?$'
+local_change_regex='^change/[a-z0-9][a-z0-9-]*$'
+
+# The checkout that holds this hook, not one baked in at install time: in a
+# linked worktree this resolves to that worktree, so each checkout runs the
+# taxonomy it carries.
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P) || {
+    echo "pre-push: cannot resolve the checkout that holds this hook; refusing the push." >&2
+    exit 1
+}
+checker=$root/scripts/branch_taxonomy.py
+
+# A ref deletion pushes an all-zero sha as the local sha; a branch that does not
+# exist upstream yet reports an all-zero remote sha. The width follows the repo's
+# hash algorithm — 40 hex digits under sha1, 64 under sha256 — so test for "all
+# zeros" instead of comparing against a fixed-width literal. A 40-zero literal
+# silently stops matching in a sha256 repository, which would both re-impose the
+# taxonomy on deletions and, via an unresolvable diff base, disarm the
+# live-trading scan below.
+is_zero_sha() {
+    [[ "$1" =~ ^0+$ ]]
+}
+
+# Which destination, and therefore which arms apply. The allow-list is the outer
+# gate: it runs on the URL alone, before anything is read from stdin, so a remote
+# this hook will not push to is refused without a name ever being judged. That
+# ordering is also what keeps it consistent with `branch_taxonomy.py scope`: a
+# URL refused here never reaches a scope classification at all, so the two cannot
+# disagree in a way that opens a hole.
+is_origin_local=0
+is_local_forge=0
+if [[ "$url" =~ $origin_local_url_regex ]]; then
+    is_origin_local=1
+elif [[ "$url" =~ $local_forge_url_regex ]]; then
+    is_local_forge=1
+elif [ -n "$url" ] && ! [[ "$url" =~ $github_url_regex || "$url" =~ $origin_mirror_url_regex ]]; then
+    echo "pre-push: refusing to push to '$url'." >&2
+    echo "         Allowed: github.com/digithings-ai/digithings (public) or digithings-mono (private), origin.cursor.com/chrizefan/digithings (and its /local endpoint), or the local forge at localhost:3000." >&2
+    exit 1
+fi
+
+if command -v python3 >/dev/null 2>&1; then
+    python3_present=1
+else
+    python3_present=0
+fi
+
+# The destination decides which taxonomy arms apply, and only the module knows
+# how to read a remote URL. An unreadable answer is a refusal, not a default.
+# Not asked when python3 is absent: the arms that need no taxonomy (the draft
+# rule, the main/develop guard) still run, and the ones that do need it refuse on
+# their own.
+scope=''
+if [ "$python3_present" -eq 1 ]; then
+    scope=$(python3 "$checker" scope --remote-url "$url" </dev/null 2>&1)
+    scope_rc=$?
+    case $scope in
+        github | local-forgejo) ;;
+        *)
+            printf 'pre-push: cannot tell which destination this push goes to (exit %s); refusing the push.\n' \
+                "$scope_rc" >&2
+            [ -n "$scope" ] && printf '%s\n' "$scope" >&2
+            exit 1
+            ;;
+    esac
+fi
+
+# A non-zero exit aborts the whole push either way — git has no partial push — but
+# exiting *inside* the loop also stops the refs after this one from being examined.
+# That loses the live-trading scan on every later ref, so one ref with no diff base
+# would hide a real violation on the next. Record the refusal, keep going, and exit
+# after the loop. `while read` runs in this shell (git feeds stdin directly, no
+# pipeline), so `failed` survives the loop. That is also why this file does not
+# `set -e`: it would abort at the first refusal and hide the rest.
+failed=0
+name_refusals=0
+gitleaks_skip_noted=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    # git always sends four fields. Only a truly empty line is skipped, as the old
+    # hook's `[ -z "$local_ref" ]` did. A line that carries anything but four
+    # fields is input nothing can judge — no remote ref to name-check, no sha to
+    # diff — and skipping it let a gate that is otherwise fail-closed read as
+    # clean: the live-trading and gitleaks scans simply never ran for that ref.
+    # The old hook refused such a line; so does this one, on sight.
+    [ -n "${local_ref:-}" ] || continue
+    if [ -z "${local_sha:-}" ] || [ -z "${remote_ref:-}" ]; then
+        printf 'pre-push: malformed ref line (local ref %s, local sha %s, remote ref %s) — refusing the push.\n' \
+            "${local_ref:-?}" "${local_sha:-?}" "${remote_ref:-?}" >&2
+        echo "         git sends '<local ref> <local sha> <remote ref> <remote sha>'; a ref with no" >&2
+        echo "         sha or no remote ref cannot be named, diffed or scanned, so nothing covers it." >&2
+        failed=1
+        continue
+    fi
+
+    # Deletions are exempt from the taxonomy: a branch created outside it — a
+    # leftover `bot/*` ref from a workflow that no longer exists, or anything
+    # predating a tightening of the rules — must still be deletable. Enforcing a
+    # name on the way out only strands the refs the rule was meant to discourage.
+    # The `main` guard below still applies: deleting main is at least as serious
+    # as pushing to it.
+    is_deletion=0
+    if is_zero_sha "$local_sha"; then
+        is_deletion=1
+    fi
+
+    branch_name=''
+    is_branch=0
+    case $remote_ref in
+        refs/heads/*)
+            is_branch=1
+            branch_name=${remote_ref#refs/heads/}
+            ;;
+    esac
+
+    # Branch name validation — only for refs/heads/; tags, notes and deletions
+    # are exempt. The case arm decides "this is a branch", never `-n
+    # "$branch_name"`: `refs/heads/` with an empty name *is* a branch ref, one
+    # whose name nothing can admit, and the old hook refused it. Reading an empty
+    # name as "not a branch" admitted it instead.
+    if [ "$is_deletion" -eq 0 ] && [ "$is_branch" -eq 1 ]; then
+        if [ "$is_origin_local" -eq 1 ]; then
+            if ! [[ "$branch_name" =~ $origin_draft_regex ]]; then
+                echo "pre-push: '$branch_name' cannot go to the Origin-only endpoint." >&2
+                echo "         origin-local accepts only origin/<slug>. Push promotion branches to origin or github." >&2
+                failed=1
+                continue
+            fi
+        elif [[ "$branch_name" == origin/* ]]; then
+            echo "pre-push: refusing to push '$branch_name' onto GitHub or the mirror remote." >&2
+            echo "         Publish Origin drafts with 'origin push local'. Promote with a task/ or release/ branch." >&2
+            failed=1
+            continue
+        elif [ "$is_local_forge" -eq 1 ] && [[ "$branch_name" =~ $local_change_regex ]]; then
+            : # sctl change branches are local-forge only
+        elif [ "$python3_present" -eq 0 ]; then
+            # Fail closed. The old hook carried a second copy of the name regex in
+            # bash, so it could judge a name without python3; this hook deliberately
+            # does not, and a name nobody judged must not read as a name admitted.
+            echo "pre-push: python3 is not on PATH, so '$branch_name' cannot be judged against config/branch-taxonomy.json." >&2
+            echo "         Refusing rather than passing unjudged. Install python3 and retry; a" >&2
+            echo "         deletion is exempt from the name check and still goes through." >&2
+            failed=1
+            name_refusals=1
+            continue
+        else
+            # The branch name is passed after `--`: git admits a branch called `-h`
+            # or `--help`, and a name handed to argparse without the separator is
+            # read as an option — `-h` prints usage and exits 0, which would look
+            # like consent. And a push is admitted only when the checker exits 0
+            # *and* its first line begins `admitted`; exit 0 alone is not consent.
+            output=$(python3 "$checker" check --scope "$scope" -- "$branch_name" </dev/null)
+            rc=$?
+            verdict=$(printf '%s\n' "$output" | head -n 1)
+            if [ "$rc" -eq 0 ]; then
+                case $verdict in
+                    admitted*) : ;;
+                    *)
+                        printf 'pre-push: the branch-name checker gave no verdict on %s (exit %s); refusing the push.\n' \
+                            "$branch_name" "$rc" >&2
+                        [ -n "$output" ] && printf '%s\n' "$output" >&2
+                        failed=1
+                        name_refusals=1
+                        continue
+                        ;;
+                esac
+            else
+                case $verdict in
+                    refused*) printf 'pre-push: %s\n' "$output" >&2 ;;
+                    *)
+                        printf 'pre-push: the branch-name checker gave no verdict on %s (exit %s); refusing the push.\n' \
+                            "$branch_name" "$rc" >&2
+                        [ -n "$output" ] && printf '%s\n' "$output" >&2
+                        ;;
+                esac
+                failed=1
+                name_refusals=1
+                continue
+            fi
+        fi
+    fi
+
+    # Block push to main without explicit opt-in.
+    if [ "$remote_ref" = "refs/heads/main" ] && [ "${ALLOW_MAIN_PUSH:-0}" != "1" ]; then
+        echo "pre-push: refusing to push to 'main'. Set ALLOW_MAIN_PUSH=1 if this is intentional." >&2
+        failed=1
+        continue
+    fi
+
+    # Block push to develop without explicit opt-in. develop carries
+    # required_pull_request_reviews: null (BRANCHING.md), so unlike main there is
+    # no server-side PR gate on it and this hook is the only guard.
+    if [ "$remote_ref" = "refs/heads/develop" ] && [ "${ALLOW_DEVELOP_PUSH:-0}" != "1" ]; then
+        echo "pre-push: refusing to push to 'develop'. Set ALLOW_DEVELOP_PUSH=1 if this is intentional." >&2
+        echo "         Usual cause: this branch tracks develop upstream, so a bare 'git push' lands there. Fix: git branch --set-upstream-to=github/<branch> <branch>." >&2
+        failed=1
+        continue
+    fi
+
+    # Deletions have no commit range to scan.
+    if [ "$is_deletion" -eq 1 ]; then
+        continue
+    fi
+
+    # Determine the diff range: against the remote sha if present, else against
+    # origin/develop (or local/develop for the local forge).
+    if is_zero_sha "${remote_sha:-}" || [ -z "${remote_sha:-}" ]; then
+        if [ "$is_local_forge" -eq 1 ]; then
+            base="$(git merge-base "$local_sha" local/develop 2>/dev/null \
+                || git merge-base "$local_sha" origin/develop 2>/dev/null || echo '')"
+        else
+            base="$(git merge-base "$local_sha" origin/develop 2>/dev/null || echo '')"
+        fi
+    else
+        base="$remote_sha"
+    fi
+
+    # No base means the scan below cannot run. Refuse instead of skipping: "we could
+    # not look" must never be indistinguishable from "we looked and it was clean" on
+    # the one guard standing between a live-trading edit and origin.
+    if [ -z "$base" ]; then
+        echo "pre-push: cannot determine a diff base for '$local_ref' — refusing to push unscanned." >&2
+        echo "         Usually origin/develop (or local/develop for the local forge) is missing locally:" >&2
+        echo "         run 'git fetch origin' or 'git fetch local' and retry." >&2
+        echo "         A ref whose history is unrelated to develop — an imported tag, a grafted" >&2
+        echo "         branch — has no base by nature and cannot be scanned at all; that is the" >&2
+        echo "         emergency the --no-verify escape at the top of this file exists for." >&2
+        failed=1
+        continue
+    fi
+
+    # Scan changed paths for live-trading touch. The directory fragment is
+    # anchored to digiquant — a bare '/live/' also matched design-reference
+    # screenshots under packages/**/references/**/live/ (false positives).
+    # `|| true` here would turn a failed diff into an empty file list, and an empty
+    # list can never match — silently disarming the guard. Fail closed instead.
+    if ! changed="$(git diff --name-only "$base" "$local_sha" 2>/dev/null)"; then
+        echo "pre-push: 'git diff $base $local_sha' failed — refusing to push unscanned." >&2
+        echo "         Run 'git fetch origin' and retry; the live-trading scan needs a diff." >&2
+        failed=1
+        continue
+    fi
+
+    # grep is deliberately not -q. Under `set -o pipefail`, -q exits at the first
+    # match, the writer takes SIGPIPE, and the pipeline reports 141 — so a *matching*
+    # diff reads as no match and skips the guard. The threshold is the pipe buffer in
+    # bytes, not a path count, and it is implementation-split: BSD grep inverts once
+    # the path list passes ~64KB while GNU grep holds to ~128KB. Without -q, grep
+    # reads all of stdin and only its own status matters.
+    if echo "$changed" | grep -E '(live_trading|execute_trade|place_order|(^|/)digiquant/(.*/)?live/)' >/dev/null; then
+        # Require an explicit human co-sign trailer in at least one commit in the
+        # range. Only `Human-Approved-By:` counts — the trailer ONBOARDING.md,
+        # SECURITY.md and this hook's own error message all promise. Read it with
+        # git's own trailer parser rather than grepping %B for a line: `^Human-
+        # Approved-By:` matches the marker anywhere in the message, so a commit that
+        # merely documents the gate cleared it. `%(trailers:key=...)` only considers
+        # the trailer block, matches the key case-insensitively, and emits nothing
+        # for a bare label, which the non-blank test then rejects.
+        if ! git log --format='%(trailers:key=Human-Approved-By,valueonly)' "$base..$local_sha" \
+            | grep -E '[^[:space:]]' >/dev/null; then
+            echo "pre-push: live-trading paths changed but no Human-Approved-By trailer found in commits." >&2
+            echo "         Add 'Human-Approved-By: <name>' to a commit message, or remove the live-trading changes." >&2
+            failed=1
+            continue
+        fi
+    fi
+
+    # ── gitleaks: refuse a push that introduces a secret ──────────────────────
+    # Same diff base as the live-trading scan above. This is the only scan a
+    # topic-branch push gets: .github/workflows/security-gitleaks.yml runs on pull
+    # requests and on pushes to develop/main, and the local forge has no scan at
+    # all. So an unusable scanner is a refusal, not a warning — "we could not look"
+    # must never read as "we looked and it was clean".
+    gitleaks_root="$(git rev-parse --show-toplevel 2>/dev/null || echo '')"
+    gitleaks_config="${gitleaks_root:+$gitleaks_root/.gitleaks.toml}"
+    if [ "${PRE_PUSH_SKIP_GITLEAKS:-0}" = "1" ]; then
+        if [ "$gitleaks_skip_noted" -eq 0 ]; then
+            echo "pre-push: WARNING: secret scan skipped — PRE_PUSH_SKIP_GITLEAKS=1." >&2
+            echo "         No other scan covers this push: GitHub gitleaks runs on pull" >&2
+            echo "         requests and develop/main pushes only, and the local forge has none." >&2
+            echo "         Use this for synthetic fixtures, not for a push you believe is clean." >&2
+            echo "         Refs not scanned:" >&2
+            gitleaks_skip_noted=1
+        fi
+        # One line per ref, not one per push: throttling the whole note would name
+        # only the first of a multi-ref push and the rest would read as scanned.
+        echo "           ${branch_name:-$local_ref}" >&2
+    elif ! command -v gitleaks >/dev/null 2>&1; then
+        echo "pre-push: gitleaks not found — refusing to push '${branch_name:-$local_ref}' unscanned." >&2
+        echo "         Install it ('brew install gitleaks'; see SECURITY.md \"Secrets scanning\")" >&2
+        echo "         and retry, or set PRE_PUSH_SKIP_GITLEAKS=1 to skip the scan for this" >&2
+        echo "         push — that prints what it skips." >&2
+        failed=1
+        continue
+    elif [ -z "$gitleaks_config" ] || [ ! -f "$gitleaks_config" ]; then
+        echo "pre-push: .gitleaks.toml not found in '${gitleaks_root:-this checkout}' — refusing to push '${branch_name:-$local_ref}' unscanned." >&2
+        echo "         Run this hook from a checkout of the repo and retry, or set" >&2
+        echo "         PRE_PUSH_SKIP_GITLEAKS=1 to skip the scan for this push." >&2
+        failed=1
+        continue
+    else
+        if ! gitleaks detect --source "$gitleaks_root" --config "$gitleaks_config" --redact --no-banner \
+            --log-opts="$base..$local_sha" >/dev/null 2>&1; then
+            echo "pre-push: gitleaks found a secret in $base..$local_sha — refusing to push." >&2
+            echo "         Remove the secret, rotate it if it was real, and retry." >&2
+            failed=1
+            continue
+        fi
+    fi
+
+    # ── duplicate-work guard (resume before create) ──────────────────
+    # Appended last so a content refusal above is never masked by this one: the
+    # live-trading arm is the safety gate, and the operator should read that
+    # message first.
+    #
+    # Runs on refs/heads/ only, because the guard is about branching: a tag or a
+    # note pushed from an unmerged commit is not a second attempt at the work.
+    if [[ "$remote_ref" == refs/heads/* ]]; then
+        # The guard refuses a *rebuild*. git reports a ref the remote does not have
+        # as an all-zero sha, which is the signal the diff base above already reads;
+        # without stating the kind of push the arm would refuse every follow-up
+        # commit to an unmerged branch.
+        if [ -n "${remote_sha:-}" ] && ! is_zero_sha "$remote_sha"; then
+            push_kind="--is-update"
+        else
+            push_kind="--is-create"
+        fi
+        # An installed wrapper execs this checkout's copy, but the checker is
+        # resolved from the repository the push runs in: it is committed, so a real
+        # checkout always has it.
+        top="$(git rev-parse --show-toplevel 2>/dev/null || echo '')"
+        restart_checker="${BRANCH_RESTART_CHECK_PATH:-${top:+$top/scripts/branch_restart_check.py}}"
+        restart_python="${BRANCH_RESTART_CHECK_PYTHON:-python3}"
+        if [ -z "$restart_checker" ] || [ ! -f "$restart_checker" ]; then
+            echo "pre-push: duplicate-work guard skipped — scripts/branch_restart_check.py not found." >&2
+            echo "         Run 'git fetch origin' and retry; without it a rebuilt branch cannot be detected." >&2
+        elif ! command -v "$restart_python" >/dev/null 2>&1; then
+            echo "pre-push: duplicate-work guard skipped — '$restart_python' not found." >&2
+        elif ! restart_out="$("$restart_python" "$restart_checker" "$local_sha" \
+            --branch-name "${branch_name:-$local_ref}" "$push_kind" 2>&1)"; then
+            # Non-zero is a refusal; the checker has already written the reason and
+            # the sibling list, and it carries the escapes that permit the push.
+            printf '%s\n' "$restart_out" >&2
+            failed=1
+            continue
+        elif [ -n "$restart_out" ]; then
+            # Allowed, but something worth recording — an applied escape, or a
+            # fail-open path. An escape that is invisible is an escape nobody trusts.
+            printf '%s\n' "$restart_out" >&2
+        fi
+    fi
+
+    # ── branch-age warning (never blocks) ────────────────────────────
+    # Deletions are exempt here too: § 4 of the policy clears stale refs with
+    # `git push origin --delete`, so warning on the way out would print during
+    # exactly the cleanup this hook exists to make cheap.
+    if [[ "$remote_ref" == refs/heads/* ]]; then
+        age_top="$(git rev-parse --show-toplevel 2>/dev/null || echo '')"
+        age_checker="${BRANCH_AGE_WARNING_PATH:-${age_top:+$age_top/scripts/branch_age_warning.py}}"
+        age_python="${BRANCH_AGE_WARNING_PYTHON:-python3}"
+        if [ -z "$age_checker" ] || [ ! -f "$age_checker" ]; then
+            echo "pre-push: branch-age warning skipped — scripts/branch_age_warning.py not found." >&2
+            echo "         Run 'git fetch origin' and retry." >&2
+        elif ! command -v "$age_python" >/dev/null 2>&1; then
+            echo "pre-push: branch-age warning skipped — '$age_python' not found." >&2
+        else
+            # `|| true` is load-bearing, not defensive noise: the module already
+            # exits 0 on every path, but a traceback or a signal must not become a
+            # non-zero exit the way a refusal is. This arm has no opinion on the push.
+            "$age_python" "$age_checker" "$local_sha" --branch-name "${branch_name:-$local_ref}" 2>&1 || true
+        fi
+    fi
+done
+
+if [ "$name_refusals" -ne 0 ]; then
+    allowed='(unavailable; see config/branch-taxonomy.json)'
+    if [ "$python3_present" -eq 1 ]; then
+        allowed=$(python3 "$checker" summary </dev/null 2>/dev/null) || allowed='(unavailable; see config/branch-taxonomy.json)'
+    fi
+    printf 'pre-push: allowed branch names: %s\n' "$allowed" >&2
+    printf 'pre-push: rename the branch to one of those, then push again.\n' >&2
+    printf 'pre-push: do NOT bypass this check with --no-verify. See BRANCHING.md.\n' >&2
+fi
+
+[ "$failed" -eq 0 ] || exit 1
+
+exit 0

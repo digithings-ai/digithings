@@ -1,8 +1,8 @@
 """Art. 9 ingestion registry: categories, declared scope, and the refusal floor.
 
-Leaf L0 of DIG-1070. This module holds the shared registry the Art. 9 filter
+Leaf L0 of REF-1070. This module holds the shared registry the Art. 9 filter
 consults. It performs **no detection** — field names, identifier patterns,
-``screen_text`` and ``screen_request`` are leaf L1 (DIG-1071) in this same file.
+``screen_text`` and ``screen_request`` are leaf L1 (REF-1071) in this same file.
 Nothing here is mounted: `digibase` is a library with no server, no port and no
 persistent state, and importing this module has no side effects.
 
@@ -164,7 +164,7 @@ ROUTE_UNREGISTERED = "art9:route_unregistered"
 
 # ── the control-plane registry ───────────────────────────────────────────────
 #
-# Leaf 12a of DIG-1174, from the `plan` document §1.2 and §8 on DIG-1065.
+# Leaf 12a of REF-1174, from the `plan` document §1.2 and §8 on REF-1065.
 #
 # These routes are **not** ingestion routes, and the reason is the whole point of
 # keeping them in a separate table rather than adding an `ingest` kind to the one
@@ -785,7 +785,7 @@ def screen_request(payload: Any, *, exception_ref: str | None = None) -> ScreenR
 
 # ── masking, the audit record, and irreversibility ────────────────────────────
 
-#: Leaf L2 (DIG-1084). The value a masked field is replaced with. A **constant**,
+#: Leaf L2 (REF-1084). The value a masked field is replaced with. A **constant**,
 #: never a function of the value it replaced — see `mask_payload`.
 #:
 #: Lowercase because leaf L0's `test_module_exposes_no_public_name_outside_the_registry_surface`
@@ -986,7 +986,7 @@ def audit_record(result: ScreenResult, *, payload: Any = None) -> dict[str, Any]
     the returned mapping is derived from the payload.
 
     **This is not the egress record.** Where the call went, and the digest of
-    what was sent, belong to the outbound seam (DIG-1139). Writing either here
+    what was sent, belong to the outbound seam (REF-1139). Writing either here
     would duplicate a record that has to stay consistent with the transport's
     own view, and a duplicated digest is how an unkeyed fallback creeps back in.
     ``test_audit_record_carries_no_destination_and_no_digest`` pins the boundary.

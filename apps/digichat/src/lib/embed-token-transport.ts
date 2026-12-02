@@ -1,5 +1,5 @@
 /**
- * Embed token transport (DIG-3523).
+ * Embed token transport (REF-3523).
  *
  * The per-tenant embed secret used to travel as `?token=` all the way into
  * the server render, and Next.js serialised the request URL into the App

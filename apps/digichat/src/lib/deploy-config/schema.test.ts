@@ -21,7 +21,8 @@ import { allowedForceTools } from "./force-tool";
 import { resolveBootLabVariant } from "@digithings-ai/ui/chat/boot-lab";
 import { THREAD_SKINS } from "@digithings-ai/ui/chat/skins";
 
-const examplesDir = resolve(__dirname, "../../../config/examples");
+const configDir = resolve(__dirname, "../../../config");
+const examplesDir = resolve(configDir, "examples");
 
 describe("DigichatConfigSchema", () => {
   it("parses a minimal single deployment", () => {
@@ -167,6 +168,21 @@ describe("DigichatConfigSchema", () => {
     expect(cfg.deployment?.models.available).toEqual(["gpt-4o-mini", "gpt-4o"]);
   });
 
+  it("accepts the retired chrome.fonts livery key and drops it (digithings#370)", () => {
+    // OpenMono is the one face, so the key changes nothing; a deploy YAML that
+    // still carries it must keep loading rather than fail the strict object.
+    const cfg = parseDigichatConfig({
+      version: 1,
+      deployment: {
+        slug: "acme",
+        backend: { type: "digigraph" },
+        chrome: { fonts: { heading: "cabin", body: "mulish" } },
+      },
+    });
+    expect(cfg.deployment?.chrome).not.toHaveProperty("fonts");
+    expect(cfg.deployment?.slug).toBe("acme");
+  });
+
   it("coerces chrome.welcome strings and objects", () => {
     const asString = parseDigichatConfig({
       version: 1,
@@ -248,8 +264,124 @@ describe("DigichatConfigSchema", () => {
 
   it("keeps every config loading value wired to a real boot-lab variant", () => {
     for (const value of BootLoadingSchema.options) {
+      // `none` is not a boot-lab variant. Unknown strings fall back to the
+      // banner inside the resolver; that fallback is not this mode's contract.
+      if (value === "none") continue;
       // `classic` is the documented opt-out to the pre-banner loader.
       expect(resolveBootLabVariant(value)).toBe(value === "classic" ? null : value);
+    }
+  });
+
+  it("accepts loading none and a hidden attribution outside the oss image", () => {
+    const prev = process.env.DIGICHAT_EDITION;
+    delete process.env.DIGICHAT_EDITION;
+    try {
+      const cfg = parseDigichatConfig({
+        version: 1,
+        deployment: {
+          slug: "acme",
+          chrome: { loading: "none", attribution: false },
+          backend: { type: "digigraph" },
+        },
+      });
+      expect(cfg.deployment?.chrome.loading).toBe("none");
+      expect(cfg.deployment?.chrome.attribution).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.DIGICHAT_EDITION;
+      else process.env.DIGICHAT_EDITION = prev;
+    }
+  });
+
+  it("rejects loading none and pins attribution when DIGICHAT_EDITION=oss", () => {
+    const prev = process.env.DIGICHAT_EDITION;
+    process.env.DIGICHAT_EDITION = "oss";
+    try {
+      expect(() =>
+        parseDigichatConfig({
+          version: 1,
+          deployment: {
+            slug: "acme",
+            chrome: { loading: "none" },
+            backend: { type: "digigraph" },
+          },
+        }),
+      ).toThrow(/not permitted when DIGICHAT_EDITION=oss/);
+      const hidden = parseDigichatConfig({
+        version: 1,
+        deployment: {
+          slug: "acme",
+          chrome: { attribution: false, loading: "spinner" },
+          backend: { type: "digigraph" },
+        },
+      });
+      expect(hidden.deployment?.chrome.attribution).toBe(true);
+      expect(hidden.deployment?.chrome.loading).toBe("spinner");
+      const omitted = parseDigichatConfig({
+        version: 1,
+        deployment: { slug: "acme", backend: { type: "digigraph" } },
+      });
+      expect(omitted.deployment?.chrome.attribution).toBe(true);
+      expect(omitted.deployment?.chrome.loading).toBe("banner");
+    } finally {
+      if (prev === undefined) delete process.env.DIGICHAT_EDITION;
+      else process.env.DIGICHAT_EDITION = prev;
+    }
+  });
+
+  it("reads the public client mirror when the server name is unset", () => {
+    const prevServer = process.env.DIGICHAT_EDITION;
+    const prevClient = process.env.NEXT_PUBLIC_DIGICHAT_EDITION;
+    delete process.env.DIGICHAT_EDITION;
+    process.env.NEXT_PUBLIC_DIGICHAT_EDITION = "oss";
+    try {
+      expect(() =>
+        parseDigichatConfig({
+          version: 1,
+          deployment: {
+            slug: "acme",
+            chrome: { loading: "none" },
+            backend: { type: "digigraph" },
+          },
+        }),
+      ).toThrow(/not permitted when DIGICHAT_EDITION=oss/);
+      const hidden = parseDigichatConfig({
+        version: 1,
+        deployment: {
+          slug: "acme",
+          chrome: { attribution: false },
+          backend: { type: "digigraph" },
+        },
+      });
+      expect(hidden.deployment?.chrome.attribution).toBe(true);
+    } finally {
+      if (prevServer === undefined) delete process.env.DIGICHAT_EDITION;
+      else process.env.DIGICHAT_EDITION = prevServer;
+      if (prevClient === undefined) delete process.env.NEXT_PUBLIC_DIGICHAT_EDITION;
+      else process.env.NEXT_PUBLIC_DIGICHAT_EDITION = prevClient;
+    }
+  });
+
+  it("lets an explicit default edition ignore an oss environment", () => {
+    const prev = process.env.DIGICHAT_EDITION;
+    process.env.DIGICHAT_EDITION = "oss";
+    try {
+      const cfg = parseDigichatConfig(
+        {
+          version: 1,
+          deployment: {
+            slug: "acme",
+            chrome: { loading: "none", attribution: false },
+            backend: { type: "digigraph" },
+          },
+        },
+        "digichat config",
+        { edition: "default" },
+      );
+      expect(cfg.deployment?.chrome.loading).toBe("none");
+      expect(cfg.deployment?.chrome.attribution).toBe(false);
+    } finally {
+      if (prev === undefined) delete process.env.DIGICHAT_EDITION;
+      else process.env.DIGICHAT_EDITION = prev;
     }
   });
 
@@ -382,11 +514,11 @@ describe("DigichatConfigSchema", () => {
       }),
     ).toThrow(/user/);
 
-    // The trial config filename contains a tenant name. Assemble it so this
-    // public test file does not carry that literal.
-    const trialFile = ["data", "tap-trial-foundry.yaml"].join("");
+    // The per-trial overlay is a private client deployment asset; the
+    // foundry-trial fixture carries the same shape with no client data.
+    const trialFile = "fixtures/foundry-trial.yaml";
     const trial = materializeDigichatConfig(
-      loadYaml(readFileSync(resolve(__dirname, "../../../config", trialFile), "utf8")),
+      loadYaml(readFileSync(resolve(configDir, trialFile), "utf8")),
       trialFile,
     );
     expect(trial.deployment?.guardrails).toEqual({
@@ -468,7 +600,6 @@ describe("DigichatConfigSchema", () => {
   it("parses all example YAML files", () => {
     const files = [
       "digithings-ai-embed.yaml",
-      "tenantb-embed.yaml",
       "dashboard-modal.yaml",
       "operator-mcp.yaml",
       "local-app.yaml",
@@ -483,6 +614,18 @@ describe("DigichatConfigSchema", () => {
       const raw = readFileSync(resolve(examplesDir, name), "utf8");
       const doc = loadYaml(raw);
       const cfg = materializeDigichatConfig(doc, name);
+      expect(cfg.version).toBe(1);
+      expect(cfg.deployment || (cfg.hosts && Object.keys(cfg.hosts).length > 0)).toBeTruthy();
+    }
+    // Fixtures stand in for the client deployment assets this tree does not
+    // ship, so they must parse under the same rules.
+    const fixtureFiles = readdirSync(resolve(configDir, "fixtures")).filter((name) =>
+      name.endsWith(".yaml"),
+    );
+    expect(fixtureFiles.length).toBeGreaterThanOrEqual(3);
+    for (const name of fixtureFiles) {
+      const raw = readFileSync(resolve(configDir, "fixtures", name), "utf8");
+      const cfg = materializeDigichatConfig(loadYaml(raw), `fixtures/${name}`);
       expect(cfg.version).toBe(1);
       expect(cfg.deployment || (cfg.hosts && Object.keys(cfg.hosts).length > 0)).toBeTruthy();
     }
@@ -578,55 +721,58 @@ describe("DigichatConfigSchema", () => {
     expect(dt?.prompt).toContain("Web search is on");
     expect(allowedForceTools(dt)).toEqual(["digisearch", "digivault"]);
 
-    const tenantb = materializeDigichatConfig(
-      loadYaml(readFileSync(resolve(examplesDir, "tenantb-embed.yaml"), "utf8")),
-      "tenantb-embed.yaml",
+    // Client embed overlays are private client deployment assets, so the
+    // locked-tenant fixture carries the shape this tree no longer ships.
+    const locked = materializeDigichatConfig(
+      loadYaml(readFileSync(resolve(configDir, "fixtures", "locked-tenant.yaml"), "utf8")),
+      "fixtures/locked-tenant.yaml",
     );
-    const tenantbHost = tenantb.hosts?.["tenantb.example.com"];
-    expect(tenantbHost?.chrome.skin).toBe("digichat");
-    expect(tenantbHost?.backend.type).toBe("digigraph");
-    expect(tenantbHost?.guardrails).toEqual({
+    const lockedHost = locked.hosts?.["locked.test"];
+    expect(lockedHost?.chrome.skin).toBe("digichat");
+    expect(lockedHost?.backend.type).toBe("digigraph");
+    expect(lockedHost?.guardrails).toEqual({
       maxToolCallsPerTurn: 20,
       answerAt: 0.7,
       pauseAt: 0.9,
       rateLimit: false,
     });
-    expect(deploymentRateLimitEnabled(tenantbHost?.guardrails)).toBe(false);
+    expect(deploymentRateLimitEnabled(lockedHost?.guardrails)).toBe(false);
     // backend.digisearchIndex was retired; Help search reaches the model only as
-    // the digisearch MCP server, whose setup names the tenantb_help index.
-    expect(tenantbHost?.tools?.catalog).toEqual([]);
-    const tenantbServers = tenantbHost?.mcp?.servers ?? [];
-    expect(tenantbServers.find((s) => s.id === "digisearch")?.setup?.index_name).toBe("tenantb_help");
-    expect(tenantbServers.find((s) => s.id === "digisearch")?.allowedTools).toEqual([
+    // the digisearch MCP server, whose setup names the help index.
+    expect(lockedHost?.tools?.catalog).toEqual([]);
+    const lockedServers = lockedHost?.mcp?.servers ?? [];
+    expect(lockedServers.find((s) => s.id === "digisearch")?.setup?.index_name).toBe(
+      "locked_tenant_help",
+    );
+    expect(lockedServers.find((s) => s.id === "digisearch")?.allowedTools).toEqual([
       "semantic",
       "web_search",
     ]);
-    expect(tenantbServers.find((s) => s.id === "digivault")?.allowedTools).toEqual([
+    expect(lockedServers.find((s) => s.id === "digivault")?.allowedTools).toEqual([
       "search_notes",
       "search_tag",
       "backlinks",
     ]);
-    expect(tenantbHost?.gate?.webSearch).toBe(false);
-    expect(tenantbHost?.gate?.showContextMeter).toBeUndefined();
-    expect(tenantbHost?.gate?.lockSessionControls).toBe(true);
-    expect(tenantbHost?.features.modelPicker).toBe(true);
-    expect(tenantbHost?.models.catalog).toBe(true);
-    expect(tenantbHost?.models.allowPicker).toBe(true);
-    expect(tenantbHost?.models.picker?.presets[0]?.id).toBe("auto");
-    expect(tenantbHost?.models.tenantbPicker).toBeUndefined();
-    expect(tenantbHost?.models.costPerWindow).toBeUndefined();
-    expect(tenantbHost?.models.available).toContain("z-ai/glm-5.3");
-    expect(tenantbHost?.models.available).toContain("google/gemini-3.8-flash");
-    expect(tenantbHost?.guardrails?.tokensPerMinute).toBeUndefined();
-    expect(tenantbHost?.models.picker?.presets.find((preset) => preset.id === "reasoning")?.model).toBe(
+    expect(lockedHost?.gate?.webSearch).toBe(false);
+    expect(lockedHost?.gate?.showContextMeter).toBeUndefined();
+    expect(lockedHost?.gate?.lockSessionControls).toBe(true);
+    expect(lockedHost?.features.modelPicker).toBe(true);
+    expect(lockedHost?.models.catalog).toBe(true);
+    expect(lockedHost?.models.allowPicker).toBe(true);
+    expect(lockedHost?.models.picker?.presets[0]?.id).toBe("auto");
+    expect(lockedHost?.models.costPerWindow).toBeUndefined();
+    expect(lockedHost?.models.available).toContain("z-ai/glm-5.3");
+    expect(lockedHost?.models.available).toContain("google/gemini-3.8-flash");
+    expect(lockedHost?.guardrails?.tokensPerMinute).toBeUndefined();
+    expect(lockedHost?.models.picker?.presets.find((preset) => preset.id === "reasoning")?.model).toBe(
       "z-ai/glm-5.3-flash",
     );
-    expect(tenantbHost?.chrome.theme).toBe("light");
-    expect(tenantbHost?.mcp?.allowUserServers).toBe(false);
-    expect(tenantbHost?.mcp?.servers.map((s) => s.id)).toEqual(["zammad", "digisearch", "digivault"]);
-    expect(tenantbHost?.mcp?.servers[0]?.tokenEnv).toBe("ZAMMAD_API_TOKEN");
-    expect(tenantbHost?.mcp?.servers[0]?.authHeader).toBe("Authorization");
-    expect(allowedForceTools(tenantbHost)).toEqual(["zammad", "digisearch", "digivault"]);
+    expect(lockedHost?.chrome.theme).toBe("light");
+    expect(lockedHost?.mcp?.allowUserServers).toBe(false);
+    expect(lockedHost?.mcp?.servers.map((s) => s.id)).toEqual(["helpdesk", "digisearch", "digivault"]);
+    expect(lockedHost?.mcp?.servers[0]?.tokenEnv).toBe("HELPDESK_API_TOKEN");
+    expect(lockedHost?.mcp?.servers[0]?.authHeader).toBe("Authorization");
+    expect(allowedForceTools(lockedHost)).toEqual(["helpdesk", "digisearch", "digivault"]);
   });
 
   it("keeps the tenantb picker locked only when tenantbPicker is false", () => {
@@ -781,7 +927,7 @@ describe("McpServerSchema operator-static auth (#3841)", () => {
   });
 });
 
-describe("McpServerSchema operator tool allowlist (DIG-284)", () => {
+describe("McpServerSchema operator tool allowlist (REF-284)", () => {
   it("parses an MCP server with allowedTools and mutatingTools", () => {
     const cfg = parseDigichatConfig({
       version: 1,

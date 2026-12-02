@@ -81,6 +81,157 @@ describe("composer palette sync", () => {
     document.body.replaceChildren();
   });
 
+  it("lists agent MCP functions directly and keeps rows without descriptions plain", async () => {
+    const api = prefs({
+      toolControl: "agent",
+      trialCommands: true,
+      agentSurface: {
+        tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
+        mcp: [{
+          label: "datatap_mcp",
+          description: "Search backup sources",
+          tools: [],
+          functions: [{ name: "Search.Content", description: "Find a matching item" }],
+        }],
+      },
+    });
+    const user = userEvent.setup();
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const server = screen.getByRole("menuitem", { name: /datatap_mcp/ });
+    expect(server.hasAttribute("aria-expanded")).toBe(false);
+    const fnRow = screen.getByRole("menuitem", { name: /Search.Content/ });
+    await user.hover(fnRow);
+    expect(screen.getByText("Find a matching item")).toBeTruthy();
+    const builtin = screen.getByRole("menuitem", { name: /azure_ai_search/ });
+    expect(builtin.hasAttribute("aria-expanded")).toBe(false);
+    expect(screen.getAllByRole("menuitem", { name: /azure_ai_search/ })).toHaveLength(1);
+    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+  });
+
+  it("uses one accessible pane shell with a back control on trial submenus", async () => {
+    const user = userEvent.setup();
+    const api = prefs({ trialCommands: true, paletteFromDraft: true });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="language" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    expect(screen.getByRole("menu", { name: "/language" })).toBeTruthy();
+    const nlRow = screen.getByRole("menuitemradio", { name: /\/nl/i });
+    expect(nlRow.querySelector("span.flex-1")?.textContent).toBe("/nl");
+    expect(nlRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("Dutch · Nederlands");
+    const enRow = screen.getByRole("menuitemradio", { name: /\/en/i });
+    expect(enRow.querySelector("span.flex-1")?.textContent).toBe("/en");
+    expect(enRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("English");
+    await user.click(screen.getByRole("menuitem", { name: "Back" }));
+    expect(api.setComposerDraft).toHaveBeenCalledWith("/");
+  });
+
+  it("shows short /value labels without parent command across theme, view, and tools submenus (B3/B4)", () => {
+    const themeApi = prefs({ themes: ["datatap-light", "datatap-dark"] });
+    const { unmount: unmountTheme } = render(
+      <EmbedChatPrefsProvider value={themeApi}>
+        <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const darkRow = screen.getByRole("menuitemradio", { name: /\/datatap-dark/i });
+    expect(darkRow.querySelector("span.flex-1")?.textContent).toBe("/datatap-dark");
+    expect(darkRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("datatap · dark");
+    unmountTheme();
+
+    const viewApi = prefs({ trialCommands: true });
+    const { unmount: unmountView } = render(
+      <EmbedChatPrefsProvider value={viewApi}>
+        <EmbedComposerMenu kind="view" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const quietRow = screen.getByRole("menuitemradio", { name: /\/quiet/i });
+    expect(quietRow.querySelector("span.flex-1")?.textContent).toBe("/quiet");
+    expect(quietRow.querySelector("[data-slot='palette-value']")?.textContent).toBeTruthy();
+    unmountView();
+
+    const toolsApi = prefs({
+      toolControl: "agent",
+      trialCommands: true,
+      agentSurface: {
+        tools: [{ kind: "web_search_preview", label: "web_search_preview" }],
+        mcp: [{ label: "datatap_mcp", tools: ["list_connections"] }],
+      },
+    });
+    render(
+      <EmbedChatPrefsProvider value={toolsApi}>
+        <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const wsRow = screen.getByRole("menuitem", { name: /web_search_preview/ });
+    expect(wsRow.querySelector("span.flex-1")?.textContent).toBe("web_search_preview");
+  });
+
+  it("opens the /scrollbar submenu and selects auto without closing the menu", async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const api = prefs({ trialCommands: true, paletteFromDraft: false });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="settings" onClose={onClose} />
+      </EmbedChatPrefsProvider>,
+    );
+    await user.click(screen.getByRole("menuitem", { name: /\/scrollbar/i }));
+    expect(api.setScrollbars).not.toHaveBeenCalled();
+    expect(screen.getByRole("menu", { name: "/scrollbar" })).toBeTruthy();
+    await user.click(screen.getByRole("menuitemradio", { name: /\/auto/i }));
+    expect(api.setScrollbars).toHaveBeenCalledWith("auto");
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("lists only the deployment themes when an allowlist is configured", () => {
+    const api = prefs({ themes: ["datatap-light", "datatap-dark"] });
+    render(
+      <EmbedChatPrefsProvider value={api}>
+        <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+      </EmbedChatPrefsProvider>,
+    );
+    const rows = screen.getAllByRole("menuitemradio");
+    expect(rows).toHaveLength(2);
+    expect(screen.getByRole("menuitemradio", { name: /datatap-light/i })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /datatap-dark/i })).toBeTruthy();
+  });
+
+  it("filters /theme datatap to both modes without preselecting one, and keeps unique ids exact", () => {
+    const show = (paletteQuery: string) => {
+      const api = prefs({ themes: ["datatap-light", "datatap-dark"], paletteQuery: "" });
+      const tree = (
+        <EmbedChatPrefsProvider value={api}>
+          <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+        </EmbedChatPrefsProvider>
+      );
+      const view = render(tree);
+      api.paletteQuery = paletteQuery;
+      view.rerender(
+        <EmbedChatPrefsProvider value={{ ...api }}>
+          <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
+        </EmbedChatPrefsProvider>,
+      );
+      const rows = screen.getAllByRole("menuitemradio");
+      const cursor = rows.filter((row) => row.getAttribute("data-cursor") === "true");
+      view.unmount();
+      return { count: rows.length, cursor: cursor.map((row) => row.textContent ?? "") };
+    };
+    // A shared palette alias filters; both modes stay, the first is only the default cursor.
+    expect(show("datatap").count).toBe(2);
+    // A unique id keeps the full list and highlights exactly its own row.
+    const exact = show("datatap-dark");
+    expect(exact.count).toBe(2);
+    expect(exact.cursor).toHaveLength(1);
+    expect(exact.cursor[0]).toMatch(/datatap-dark/);
+    const light = show("datatap-light");
+    expect(light.cursor[0]).toMatch(/datatap-light/);
+  });
+
   it("flips scroll follow/free from the main palette, naming the state it switches to", async () => {
     const user = userEvent.setup();
     const api = prefs();
@@ -114,8 +265,8 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="language" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitemradio", { name: /en\s+English/i })).toBeTruthy();
-    expect(screen.queryByRole("menuitemradio", { name: /nl\s+Dutch/i })).toBeNull();
+    expect(screen.getByRole("menuitemradio", { name: /\/en English/i })).toBeTruthy();
+    expect(screen.queryByRole("menuitemradio", { name: /\/nl/i })).toBeNull();
 
     api.paletteQuery = "";
     document.body.replaceChildren();
@@ -126,7 +277,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="language" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    await user.click(screen.getByRole("menuitemradio", { name: /en\s+English/i }));
+    await user.click(screen.getByRole("menuitemradio", { name: /\/en English/i }));
     expect(open.setLanguage).toHaveBeenCalledWith("en");
     expect(open.setComposerDraft).toHaveBeenCalledWith("/language English");
   });
@@ -156,29 +307,32 @@ describe("composer palette sync", () => {
   });
 
   it("lists foundry tools read-only", async () => {
+    // An agent surface renders the backend's own rows (5e6cd7dff16): the
+    // Foundry tool type is the label, with no `/` prefix, and nothing here is a
+    // control — there is no checkbox to toggle.
     const user = userEvent.setup();
     const api = prefs({
       toolControl: "agent",
-      catalogTools: [
-        { id: "file_search", label: "Search" },
-        {
-          id: "records",
-          label: "Records",
-          tools: [
-            { id: "records_list", label: "List connections" },
-            { id: "records_open", label: "Open item" },
-          ],
-        },
-      ],
+      agentSurface: {
+        agent: "trial-agent",
+        tools: [
+          { kind: "file_search", label: "file_search" },
+          { kind: "code_interpreter", label: "code_interpreter" },
+        ],
+        mcp: [
+          { label: "records", host: "records.example.invalid", tools: ["records_list", "records_open"] },
+        ],
+      },
     });
     const { unmount } = render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    const fileSearch = screen.getByRole("menuitemcheckbox", { name: /^\/file_search/ });
-    expect(fileSearch.getAttribute("aria-checked")).toBe("true");
-    expect(screen.getByRole("menuitemcheckbox", { name: /^\/records/ })).toBeTruthy();
+    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
+    const fileSearch = screen.getByRole("menuitem", { name: "file_search" });
+    expect(fileSearch.hasAttribute("aria-checked")).toBe(false);
+    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
     await user.click(fileSearch);
     expect(api.setExtraTool).not.toHaveBeenCalled();
@@ -190,7 +344,8 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="mcp" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    expect(screen.getByRole("menuitem", { name: /^records/ })).toBeTruthy();
+    expect(screen.getByRole("menuitem", { name: /^records(?!_)/ })).toBeTruthy();
+    expect(screen.queryByRole("textbox")).toBeNull();
     expect(screen.queryByText(/managed by the agent/i)).toBeNull();
   });
 
@@ -230,7 +385,7 @@ describe("composer palette sync", () => {
 
 /** The /tools page as text: one line per row, the branch glyph, label and value. */
 function toolsTree(): string {
-  return Array.from(document.querySelectorAll<HTMLElement>("button[id^='dc-menu-']"))
+  return Array.from(document.querySelectorAll<HTMLElement>("[id^='dc-menu-']"))
     .map((row) => {
       const glyph = row.querySelector("[data-slot='tools-tree-branch']")?.textContent ?? "";
       const label = row.querySelector("span.flex-1")?.textContent ?? "";
@@ -310,27 +465,47 @@ describe("/tools tree", () => {
   });
 
   it("keeps the tree when the agent owns the tools", () => {
-    const api = prefs({ toolControl: "agent", hasDigisearch: true, hasVault: true, mcpServers: servers });
+    // The install config is a second name source and is not used on an agent
+    // surface: the tree comes from the backend rows, display only, so the
+    // service rows carry a tool count and the tools carry no state
+    // (5e6cd7dff16). Same shape as the install list, one source.
+    const api = prefs({
+      toolControl: "agent",
+      hasDigisearch: true,
+      hasVault: true,
+      mcpServers: servers,
+      agentSurface: {
+        agent: "digichat-dev",
+        tools: [],
+        mcp: [
+          { label: "digisearch", tools: ["digisearch", "digisearch_fetch_all"] },
+          { label: "digivault", tools: ["digivault_search_notes", "digivault_get_note"] },
+          {
+            label: "desk",
+            tools: ["desk_search_tickets", "desk_get_ticket", "desk_ticket_report"],
+          },
+        ],
+      },
+    });
     render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
     expect(toolsTree()).toMatchInlineSnapshot(`
-      "/digisearch                  On
-        ├─ digisearch              On
-        └─ digisearch_fetch_all    On
-      /digivault                   On
-        ├─ digivault_search_notes  On
-        └─ digivault_get_note      On
-      /desk                        On
-        ├─ desk_search_tickets     On
-        ├─ desk_get_ticket         On
-        └─ desk_ticket_report      On"
+      "digisearch                   2 tools
+        ├─ digisearch
+        └─ digisearch_fetch_all
+      digivault                    2 tools
+        ├─ digivault_search_notes
+        └─ digivault_get_note
+      desk                         3 tools
+        ├─ desk_search_tickets
+        ├─ desk_get_ticket
+        └─ desk_ticket_report"
     `);
-    const switches = screen.queryAllByRole("menuitemcheckbox");
-    expect(switches.length).toBeGreaterThan(0);
-    expect(switches.every((row) => row.getAttribute("aria-checked") === "true")).toBe(true);
+    // Nothing on this page is a control the user can switch.
+    expect(screen.queryAllByRole("menuitemcheckbox")).toHaveLength(0);
   });
 
   it("shows tool names only, without a note in parentheses", () => {

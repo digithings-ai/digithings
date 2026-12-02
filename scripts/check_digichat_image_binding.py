@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assert a digichat image is bound to the commit its tag names (DIG-1242).
+"""Assert a digichat image is bound to the commit its tag names (REF-1242).
 
 The problem
 -----------
@@ -47,7 +47,7 @@ Fail closed on missing facts
 ----------------------------
 An image with no ``org.opencontainers.image.revision`` **fails**. This is the
 deliberate choice that makes the script worth having: every image built before
-DIG-1242 looks exactly like that, so "no annotation" is the common case here and
+REF-1242 looks exactly like that, so "no annotation" is the common case here and
 cannot be allowed to read as fine.
 
 Usage
@@ -154,7 +154,7 @@ def check(facts: dict[str, Any]) -> Result:
     # --- the tag must resolve ------------------------------------------
     # An unresolvable tag is a failure, not a footnote: with nothing to bind
     # against, a valid-looking image revision proves only that *something*
-    # built it. That is the exact hole DIG-1242 found.
+    # built it. That is the exact hole REF-1242 found.
     if tag_commit is None:
         problems.append(
             f"tag {tag or '(unset)'} does not resolve to a commit, "
@@ -168,7 +168,7 @@ def check(facts: dict[str, Any]) -> Result:
         problems.append(
             "image carries no org.opencontainers.image.revision annotation, "
             "so it cannot be bound to a commit (expected for every image built "
-            "before DIG-1242)"
+            "before REF-1242)"
         )
     elif not SHA_RE.match(image_revision.lower()):
         problems.append(f"org.opencontainers.image.revision {image_revision!r} is not a commit sha")

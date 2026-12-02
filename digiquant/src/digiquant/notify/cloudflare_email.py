@@ -109,7 +109,7 @@ def format_notify_not_configured(missing: list[str]) -> str:
     return (
         f"{NOTIFY_NOT_CONFIGURED}: missing {joined}. "
         "Set the Cloudflare Email Sending token (Email Sending: Edit) + "
-        "CLOUDFLARE_ACCOUNT_ID + NOTIFY_FROM; see docs/ops/SECRETS_INVENTORY.md."
+        "CLOUDFLARE_ACCOUNT_ID + NOTIFY_FROM; see config/contract/README.md."
     )
 
 

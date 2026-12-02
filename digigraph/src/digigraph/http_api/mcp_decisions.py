@@ -1,6 +1,6 @@
-"""The route that consumes one recorded MCP decision (DIG-284 leaf 284.6).
+"""The route that consumes one recorded MCP decision (REF-284 leaf 284.6).
 
-This is the digigraph side of the contract DIG-414 already built. The client
+This is the digigraph side of the contract REF-414 already built. The client
 route (``apps/digichat/src/app/api/chat/approve/route.ts``) posts to
 ``/v1/mcp/decisions`` with ``{pending_id, approve}`` and ``X-Session-Id``, and
 answers 502 unless the reply carries ``status`` "approved" or "denied".
@@ -20,7 +20,7 @@ Three rules make that request safe, and all three are the point of the route.
   request. It comes from the session's own checkpointed ``mcp_servers`` --
   written each turn from the operator's own header, where the operator URL
   already wins -- plus the operator env fallback. That is CTO decision (2) on
-  DIG-284 (comment 98e32de0). A row captured at refusal time was rejected
+  REF-284 (comment 98e32de0). A row captured at refusal time was rejected
   there: it would defeat operator rotation between refuse and decide, and it
   would park a credential-bearing row in the pending map.
 

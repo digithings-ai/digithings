@@ -1,4 +1,4 @@
-"""Service surface tests for POST /internal/art9/screen (DIG-1176). Offline only.
+"""Service surface tests for POST /internal/art9/screen (REF-1176). Offline only.
 
 The route is fail-closed: a transcript reaches the caller's storage only on a
 200 carrying decision "allow". Everything else refuses.

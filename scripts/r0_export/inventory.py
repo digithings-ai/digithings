@@ -20,7 +20,7 @@ not import this module):
 3. ``tree_digest`` is the lowercase hex SHA-256 of those bytes.
 
 PM-accepted vocabulary for the golden vectors (R5 still confirms it on its
-own; the contract at ``private/lanes/digithings-51-contract-v1.md`` stays
+own; the contract held outside this repository stays
 authoritative and only says "relative path, type, normalized mode, size and
 SHA-256"):
 

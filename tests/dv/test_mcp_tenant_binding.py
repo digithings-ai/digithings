@@ -183,6 +183,19 @@ def test_single_tenant_deployment_keeps_the_requested_prefix(
     assert got == "notes"
 
 
+@pytest.mark.parametrize("configured", [None, "", "   ", "{}"])
+def test_managed_vault_requires_a_usable_corpus_map(
+    monkeypatch: pytest.MonkeyPatch, configured: str | None
+) -> None:
+    monkeypatch.setenv("DIGIVAULT_REQUIRE_TENANT_MAP", "1")
+    monkeypatch.delenv("DIGI_TENANT_CORPUS_MAP", raising=False)
+    if configured is not None:
+        monkeypatch.setenv("DIGI_TENANT_CORPUS_MAP", configured)
+
+    with pytest.raises(McpTenantRefused, match="tenant corpus map is misconfigured"):
+        resolve_mcp_path_prefix("Bearer fixture", None, verify=_verify_as(TENANT_A))
+
+
 # ── verified_tenant_from_bearer (real signature check, pytest keypair) ────────
 
 

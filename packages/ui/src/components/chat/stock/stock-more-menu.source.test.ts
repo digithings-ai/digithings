@@ -46,7 +46,7 @@ describe("stock skin More menu", () => {
   it("emits bg-surface-2 only inside the stock thread and its portals", () => {
     // Other skins and host chrome reuse stock parts that ask for bg-surface-2
     // and keep their own background; outside the scope the class matches no
-    // declaration. Never page-wide (DIG-6110), no theme colour, no :has().
+    // declaration. Never page-wide (REF-6110), no theme colour, no :has().
     const theme = bridge.slice(bridge.indexOf("@theme inline {"), bridge.indexOf("}", bridge.indexOf("@theme inline {")));
     expect(theme).not.toMatch(/--color-surface-2/);
     expect(bridge).toMatch(

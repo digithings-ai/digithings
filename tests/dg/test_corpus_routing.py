@@ -372,7 +372,7 @@ def test_merge_server_prompt_wins_when_mapped_with_prompt(
     assert out.research_system_prompt_override == "ACME prompt"
 
 
-# DIG-509 leaf 1a. The grounding rule reaches the research node as the acme
+# REF-509 leaf 1a. The grounding rule reaches the research node as the acme
 # tenant's corpus-map `research_system_prompt`. The short "ACME prompt" case above
 # proves the map beats a client body value; this one proves the real instruction
 # - which an operator pastes as multi-line text with apostrophes and quotes -
@@ -451,7 +451,7 @@ def test_resolve_map_accepts_comma_separated_fan_out() -> None:
 
 
 def test_digithings_tenant_parses_scoped_prompt() -> None:
-    """DIG-3556: the digithings tenant carries a scoped research prompt."""
+    """REF-3556: the digithings tenant carries a scoped research prompt."""
     m = load_tenant_corpus_map(
         '{"digithings": {"digisearchIndex": "digithings_docs", '
         '"vaultPathPrefix": "clients/digithings", '
@@ -487,7 +487,7 @@ def test_unknown_map_key_warns_naming_slug_and_key_but_not_value(
 ) -> None:
     """An unrecognised entry key must be reported, not silently dropped.
 
-    DIG-4459 decision note D2: the map is read key by key and the override is
+    REF-4459 decision note D2: the map is read key by key and the override is
     built from explicit keyword arguments, so an unknown key used to vanish with
     no log line and no error — a renamed or misspelled field looked exactly like
     a working map. The warning carries the tenant slug and the key name, never
@@ -548,7 +548,7 @@ def test_known_map_keys_do_not_warn(caplog: pytest.LogCaptureFixture) -> None:
     assert not [r for r in caplog.records if "unknown key" in r.getMessage()]
     assert table["acme"].lock_session_controls is True
     assert table["ok-tenant"].digisearch_index == "ok_docs"
-    # DIG-3269: the dedicated-tools key is honoured in both spellings and is
+    # REF-3269: the dedicated-tools key is honoured in both spellings and is
     # a known key - a map that carries it must not be warned about as unknown.
     assert table["acme"].digisearch_tools == {
         "digisearch_past_cases": {
@@ -597,7 +597,7 @@ def test_tenant_map_real_boolean_lock_passes_through() -> None:
     ids=["str-true", "str-false", "int-1", "int-0", "float", "null", "list", "object"],
 )
 def test_tenant_map_non_boolean_lock_fails_closed_to_locked(value: object) -> None:
-    """DIG-4590: a non-boolean lock flag must never unlock the tenant.
+    """REF-4590: a non-boolean lock flag must never unlock the tenant.
 
     The digichat registry validator rejects the same field ("lockSessionControls
     must be a boolean"). The corpus map fails closed to LOCKED for that entry.

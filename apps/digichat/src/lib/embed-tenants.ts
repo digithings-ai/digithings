@@ -14,7 +14,6 @@
 
 import type { ActivityDetail } from "@/lib/chat-activity";
 import { parseTenantLocales, type TenantLocales } from "@/lib/tenant-locales";
-import { parseTenantFonts, type TenantFonts } from "@/lib/tenant-fonts";
 import { parseTenantColors, type TenantColors } from "@/lib/tenant-colors";
 import {
   GuardrailsSchema,
@@ -187,8 +186,6 @@ export type EmbedTenantConfig = {
    */
   palette?: PaletteId | "default";
   accent?: { color: string; foreground: string };
-  /** Heading and body faces, as font variables only (src/lib/tenant-fonts.ts). */
-  fonts?: TenantFonts;
   /** Light and dark colour sets, validated hex only (src/lib/tenant-colors.ts). */
   colors?: TenantColors;
   attribution: boolean;
@@ -324,14 +321,14 @@ export type EmbedTenantConfig = {
        */
       authScheme?: "static" | "jwt";
       /**
-       * Operator tool allowlist for this row (DIG-284). RAW MCP tool names,
+       * Operator tool allowlist for this row (REF-284). RAW MCP tool names,
        * matched exactly by digigraph — bare `list_tickets`, never the
        * `zammad_`-prefixed form. Omit to deny every tool on this row; the same
        * bounds as the YAML `mcp.servers[].allowedTools` apply.
        */
       allowedTools?: string[];
       /**
-       * Subset of `allowedTools` whose tools mutate remote state (DIG-284). An
+       * Subset of `allowedTools` whose tools mutate remote state (REF-284). An
        * explicit `[]` is preserved and means "nothing on this row mutates";
        * absent stays absent (every allowed tool then needs approval).
        */
@@ -374,7 +371,7 @@ export type EmbedTenantConfig = {
   };
   /**
    * The model offer, in the SAME shape the deployment config uses
-   * (`ModelOffer`, DIG-4589): one artefact, one shape, whichever source the
+   * (`ModelOffer`, REF-4589): one artefact, one shape, whichever source the
    * offer came from. The registry leaves `available` optional; an absent list
    * means "no restriction", the same as an empty one.
    */
@@ -715,7 +712,6 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     accent = { color: a.color, foreground: a.foreground };
   }
 
-  const fonts = parseTenantFonts(v.fonts, ctx);
   const colors = parseTenantColors(v.colors, ctx);
 
   if (v.aliases !== undefined && (!Array.isArray(v.aliases) || v.aliases.some((x) => typeof x !== "string"))) {
@@ -975,7 +971,7 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
       }
       // Bounds are enforced by dropping the whole list, never truncating it —
       // an over-long or non-string entry fails closed (zero tools) rather than
-      // looking configured while denying tools the operator asked for (DIG-284).
+      // looking configured while denying tools the operator asked for (REF-284).
       const allowedTools = boundedToolAllowlist(server.allowedTools as string[] | undefined);
       const mutatingTools = boundedMutatingList(server.mutatingTools as string[] | undefined);
       let setup: Record<string, string> | undefined;
@@ -1090,7 +1086,6 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
       }),
     ...(palette ? { palette } : {}),
     accent,
-    ...(fonts ? { fonts } : {}),
     ...(colors ? { colors } : {}),
     attribution: v.attribution !== false,
     token: v.token,

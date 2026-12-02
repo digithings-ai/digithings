@@ -1,4 +1,4 @@
-"""Dedicated per-index digisearch tools from the tenant corpus map (DIG-3269)."""
+"""Dedicated per-index digisearch tools from the tenant corpus map (REF-3269)."""
 
 from __future__ import annotations
 

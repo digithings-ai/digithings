@@ -19,6 +19,8 @@ from typing import Any, Callable
 import yaml
 from pydantic import BaseModel, Field
 
+from digigraph._config_paths import packaged_config_path
+
 log = logging.getLogger(__name__)
 
 
@@ -84,7 +86,7 @@ class ToolContext:
     workflow_id: str | None = None
     # Optional digivault path prefix for multi-tenant corpus isolation.
     vault_path_prefix: str | None = None
-    # Per-tenant skill documents (DIG-2637). ``skill_pack`` is the tenant's
+    # Per-tenant skill documents (REF-2637). ``skill_pack`` is the tenant's
     # directory under ``skill_library/`` (the tenant slug) and ``skill_ids`` the
     # documents that tenant may read. Both default to "nothing": a context built
     # without them exposes no skill tools and serves no document.
@@ -215,7 +217,7 @@ def _skill_called_as_tool(
 ) -> dict[str, Any] | None:
     """A model that calls a skill id (e.g. ``summarize-tickets-by-topic``) as if
     it were a tool gets that skill's document, exactly as ``get_skill`` would
-    return it, instead of an unknown-tool error that ended the run (DIG-1210).
+    return it, instead of an unknown-tool error that ended the run (REF-1210).
     Only when get_skill itself is available to this session, and only for an id
     this tenant may read — another tenant's skill stays an unknown tool."""
     from digigraph.skill_library.tools import GET_SKILL, _handle_get_skill
@@ -309,7 +311,7 @@ def _remote_operation(
     """Resolve ``name`` to the remote operation ``call_prefixed_tool`` would run.
 
     Mirrors that function's resolution exactly -- including the whole prefixed
-    name it passes to ``resolve_remote_tool_name`` (DIG-507) and the tail it uses
+    name it passes to ``resolve_remote_tool_name`` (REF-507) and the tail it uses
     when no list-time snapshot exists -- so the gate decides on the same string
     the transport will be handed. Returns ``None`` when the name resolves to no
     unique advertised tool; ``call_prefixed_tool`` refuses there, so there is no
@@ -467,7 +469,7 @@ def decide_mcp_call(
     from the deciding request. It is resolved at execute time, not recorded at
     refusal time: a snapshot frozen at refusal defeats operator rotation between
     the two, widening a stored auth row's lifetime and checking the operator's
-    configuration as it was rather than as it is (CTO decision on DIG-284,
+    configuration as it was rather than as it is (CTO decision on REF-284,
     2026-10-11, comment 98e32de0, superseding 98e32de0's predecessor cc795a07).
 
     The gate is therefore re-applied below rather than trusted: the recorded call
@@ -633,28 +635,51 @@ def list_registered_tools_detailed() -> list[dict[str, Any]]:
     return out
 
 
+#: Default argument of :func:`register_mcp_server`. Only this path gets the packaged
+#: fallback: a caller that names a file explicitly gets a missing path back, never a
+#: silent substitution of the default config.
+_DEFAULT_MCP_CONFIG = "config/mcp_servers.yaml"
+
+
 def _resolve_mcp_config_path(config_path: str) -> Path:
     """Resolve mcp_servers.yaml path.
 
-    Tries the given path as-is (absolute or relative to cwd), then relative to
-    the repository root (two levels up from this file: src/digigraph/orchestration/).
+    Tries the given path as-is (absolute or relative to cwd), then the operator's
+    ``DIGIQUANT_CONFIG_DIR``/``DIGI_CONFIG_PATH`` directory if it holds the file, then the
+    repository root (five levels up from this file: digigraph/src/digigraph/orchestration/).
+    For the default path only, the copy shipped inside the wheel is the last resort (#364):
+    an install is not beside a ``config/`` directory, so a packaged ``register_mcp_server()``
+    otherwise found nothing at all.
+
+    The operator directory is consulted only when the file is actually there, so setting
+    either variable for ``model-policy.json``/``byok-providers.json`` cannot make an
+    unrelated caller's ``mcp_servers.yaml`` disappear.
     """
     p = Path(config_path)
     if p.is_absolute():
         return p
     if p.exists():
         return p.resolve()
+    override = os.environ.get("DIGIQUANT_CONFIG_DIR") or os.environ.get("DIGI_CONFIG_PATH")
+    if override:
+        operator_copy = Path(override) / p.name
+        if operator_copy.exists():
+            return operator_copy
     # Fallback: resolve relative to repo root (this file is digigraph/src/digigraph/orchestration/)
     repo_root = Path(__file__).parent.parent.parent.parent.parent
     candidate = repo_root / config_path
     if candidate.exists():
         return candidate.resolve()
+    if config_path == _DEFAULT_MCP_CONFIG:
+        packaged = packaged_config_path(p.name)
+        if packaged.exists():
+            return packaged
     return p.resolve()
 
 
 def register_mcp_server(
     name: str,
-    config_path: str = "config/mcp_servers.yaml",
+    config_path: str = _DEFAULT_MCP_CONFIG,
     mode: ToolExposureMode = ToolExposureMode.SUMMARY,
 ) -> list[dict[str, Any]]:
     """Load an MCP server entry from config and return tool descriptors for active providers.

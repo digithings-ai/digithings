@@ -17,8 +17,8 @@ logger = logging.getLogger(__name__)
 def _extract_frame(series: Any) -> pl.DataFrame | None:
     """Normalise a returns/PnL series to a Polars DataFrame (date: Utf8, value: Float64).
 
-    Thin Polars wrapper over :func:`digiquant.stats.normalize_series` (DIG-428, L1 of
-    DIG-474). That function owns the duck-typing order — ``.values`` / ``.index`` for the
+    Thin Polars wrapper over :func:`digiquant.stats.normalize_series` (REF-428, L1 of
+    REF-474). That function owns the duck-typing order — ``.values`` / ``.index`` for the
     NautilusTrader boundary, ``.to_list()``, ``.tolist()``, plain iterable — and the
     dropping of null/NaN/inf values, so the chart path cannot read a series differently
     from the model path. Returns ``None`` for a missing/empty series or on any failure.

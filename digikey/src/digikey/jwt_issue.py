@@ -120,7 +120,7 @@ def build_license_claims(
     Returns ``(claims, license_id)`` where ``license_id`` mirrors the ``jti``.
     ``services`` is omitted from the claims entirely when not passed or empty
     (absent means entitled to the hosted services of the commercial term).
-    ``terms_version`` (DIG-4290) is omitted entirely when not supplied or blank —
+    ``terms_version`` (REF-4290) is omitted entirely when not supplied or blank —
     never a literal JSON null, which a consumer cannot tell apart from absence.
     Raises ``ValueError`` on blank customer/hosts or an out-of-range term.
     """

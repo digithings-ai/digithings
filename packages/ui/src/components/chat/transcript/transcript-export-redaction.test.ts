@@ -4,7 +4,7 @@
  * Every digichat export path runs its payload through the shared redactor
  * (`packages/ui/src/replay/redact.ts`): the clipboard copy, the `mailto:`
  * body, the `.txt` export and the minimal-HTML export. One mocked test per
- * path (DIG-5057).
+ * path (REF-5057).
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 

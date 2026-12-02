@@ -503,6 +503,20 @@ def test_chat_completion_returns_content(monkeypatch: pytest.MonkeyPatch) -> Non
     assert kwargs["model"] == "gpt-4o-mini"
 
 
+@pytest.mark.parametrize("messages", [[], None])
+def test_completion_rejects_empty_messages_before_any_proxy_call(
+    messages: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """An empty/missing message list is a local 400-class error, not an upstream 401."""
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    fake_client = MagicMock()
+    fake_client.chat.completions.create.return_value = _mock_response("should never run")
+    with patch.object(client_mod, "get_client_for_model", return_value=fake_client):
+        with pytest.raises(ValueError, match="messages must be a non-empty list"):
+            digillm.completion("gpt-4o-mini", messages)  # type: ignore[arg-type]
+    fake_client.chat.completions.create.assert_not_called()
+
+
 def test_chat_completion_passes_model_as_given_no_prefix(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "sk")
     fake_client = MagicMock()

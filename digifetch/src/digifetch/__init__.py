@@ -61,9 +61,9 @@ if TYPE_CHECKING:
 __version__ = "0.1.0"
 
 # Browser symbols live in digifetch.browser. That module does not import
-# playwright at import time either, but we expose its names lazily so the public
-# surface mirrors the digibase.connectors pattern and keeps a single, documented
-# place where the browser seam is wired in.
+# playwright at import time either, but we expose its names lazily (a module
+# ``__getattr__``) so there is a single, documented place where the browser seam
+# is wired in.
 _BROWSER_EXPORTS = frozenset(
     {
         "BrowserConfig",

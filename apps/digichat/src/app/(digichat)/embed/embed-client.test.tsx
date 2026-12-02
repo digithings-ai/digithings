@@ -228,7 +228,7 @@ async function preparedHeaders(): Promise<Headers> {
 }
 
 // ---------------------------------------------------------------------------
-// DIG-4879: the composer provider chip on the embed surface.
+// REF-4879: the composer provider chip on the embed surface.
 //
 // The chip names the backend that serves the chat (ARCHITECTURE.md, "The
 // composer provider chip names the backend that serves the chat"). The embed
@@ -320,7 +320,7 @@ describe("a default house turn sends no X-Digi-Model", () => {
   });
 });
 
-// DIG-3585: the invite-gated tenantb page is served at a bare /chat/tenantb (the edge
+// REF-3585: the invite-gated tenantb page is served at a bare /chat/tenantb (the edge
 // rewrites it to /embed?host=…), so the client's URL has no ?host= while the
 // server rendered with one. The server hands the host down; the client must
 // use it, or it hydrates as a host-less embed and names the wrong host.
@@ -384,7 +384,7 @@ describe("the free-turn counter charges per outgoing request", () => {
   });
 });
 
-// Trial proof presenter (DIG-4523).
+// Trial proof presenter (REF-4523).
 //
 // The embedding page hands over a server-signed, host-scoped trial proof over
 // postMessage. The client holds it in memory only and reads it at send time.

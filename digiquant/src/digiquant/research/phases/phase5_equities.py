@@ -21,7 +21,7 @@ from digiquant.research.sectors_config import SectorConfig, load_sectors
 from digiquant.research.segments import ResearchMemo
 from digiquant.research.state import ResearchState
 
-# Repo-split 1.2 (DIG-3691): the digifetch x Gloomberb subsets ship with R2.
+# Repo-split 1.2 (REF-3691): the digifetch x Gloomberb subsets ship with R2.
 # Without the private plugin there is no enrichment surface, which is the same
 # empty default this module used for a missing import.
 EQUITY_TOOLS: tuple[str, ...] = _plugin.data_attr("EQUITY_TOOLS") or ()

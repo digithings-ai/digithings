@@ -110,7 +110,7 @@ def otel_export_configured() -> bool:
     by :func:`digibase.otel.resolve_otel_endpoint`, the same resolver the
     exporter is configured from — ``digitrace`` keeps no copy of that chain. The
     Langfuse-only aliases this function used to fall back to are gone with the
-    app (DIG-5136); there is no vendor endpoint name left to resolve.
+    app (REF-5136); there is no vendor endpoint name left to resolve.
     """
     try:
         from digibase.otel import resolve_otel_endpoint

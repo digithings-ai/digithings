@@ -67,7 +67,7 @@ export const MessageError: FC = () => {
   const raw = useAuiState((s) => messageStatusErrorText(s.message.status ?? {}));
   const { title, detail, code } = splitError(raw);
 
-  // DIG-4459: the backend's own words, whole, in the boxed error notice the
+  // REF-4459: the backend's own words, whole, in the boxed error notice the
   // tool errors and status lines share. The headline is the parsed message;
   // the detail (or the raw payload when it says more) sits under it.
   const rawDetail = raw && raw.trim() !== title ? raw : undefined;

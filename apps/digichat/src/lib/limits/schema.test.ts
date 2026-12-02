@@ -33,12 +33,14 @@ describe("limits schema", () => {
     // the configs this tree ships and not those overlays.
     const configDir = resolve(__dirname, "../../../config");
     const examples = resolve(configDir, "examples");
-    const tenantbFile = resolve(examples, "tenantb-embed.yaml");
-    const tenantb = parseDigichatConfig(
-      expandDigichatDocument(loadYaml(readFileSync(tenantbFile, "utf8"))),
-      tenantbFile,
+    // The client overlays are private client deployment assets, so the
+    // locked-tenant fixture carries the shape this tree no longer ships.
+    const lockedFile = resolve(configDir, "fixtures", "locked-tenant.yaml");
+    const locked = parseDigichatConfig(
+      expandDigichatDocument(loadYaml(readFileSync(lockedFile, "utf8"))),
+      lockedFile,
     );
-    for (const dep of Object.values(tenantb?.hosts ?? {})) {
+    for (const dep of Object.values(locked?.hosts ?? {})) {
       expect(dep?.limits).toBeUndefined();
       expect(dep?.guardrails?.tokensPerMinute).toBeUndefined();
     }

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Session artifact surface (DIG-2882, over DIG-2784 / PR #5390).
+ * Session artifact surface (REF-2882, over REF-2784 / PR #5390).
  *
  * Two client surfaces live here because they answer the same question from
  * opposite ends: `/artifacts` lists what this session produced, and a link the
@@ -42,7 +42,7 @@ export type ArtifactRow = {
 /**
  * `GET /api/conversations/[id]/artifacts` - the panel's only read.
  *
- * The path carries the base path the app is served under (DIG-5121): the app
+ * The path carries the base path the app is served under (REF-5121): the app
  * answers under /chat/api/conversations/… and nowhere else, so a
  * root-absolute path would 404 the moment the app moves.
  */
@@ -161,7 +161,7 @@ export function ArtifactsPanel({
 
   return (
     <div
-      className="aui-artifacts-panel border-hair bg-surface-2 fixed inset-y-0 end-0 z-50 flex w-full max-w-sm flex-col border-s"
+      className="aui-artifacts-panel border-hair bg-background flex w-1/2 max-w-sm shrink-0 flex-col border-s"
       data-artifacts-panel=""
       role="dialog"
       aria-label="Session artifacts"

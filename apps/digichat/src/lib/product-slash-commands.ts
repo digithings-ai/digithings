@@ -34,6 +34,7 @@ import {
   isThemePreference,
   matchThemeStep,
   normalizePalette,
+  themeCycle,
   type ThemePreference,
   type ThemeState,
 } from "@digithings-ai/ui/theme";
@@ -184,6 +185,14 @@ function paneStaysOpen(command: SlashDef, arg: string): boolean {
       return !raw;
     case "export":
       return !raw || !isExportFormat(raw);
+    case "toolbar": {
+      const v = raw.toLowerCase();
+      return !v || (v !== "on" && v !== "off");
+    }
+    case "scrollbar": {
+      const v = raw.toLowerCase();
+      return !v || (v !== "always" && v !== "auto");
+    }
     default:
       return true;
   }
@@ -212,12 +221,13 @@ export function slashSubmitAction(raw: string, extra?: readonly SlashDef[]): Sla
 }
 
 export function visibilityFromPrefs(api: EmbedChatPrefsApi): SlashVisibility {
-  const hasMcp = api.allowUserMcp || api.mcpServers.length > 0;
+  const hasMcp = api.allowUserMcp || api.mcpServers.length > 0 || !!(api.trialCommands && api.agentSurface?.mcp.length);
   const hasTools =
     api.hasDigisearch ||
     api.hasVault ||
     api.tenantAllowsWeb ||
     api.catalogTools.length > 0 ||
+    !!(api.trialCommands && api.agentSurface?.tools.length) ||
     hasMcp;
   return {
     webSearch: api.tenantAllowsWeb,
@@ -238,6 +248,25 @@ export function currentThemeState(api: EmbedChatPrefsApi): ThemeState {
   // The painted palette when the host does not own the theme (a deployment
   // palette is painted, not stored).
   return api.themeState ?? readEffectiveThemeState();
+}
+
+/** Stable config IDs use a hyphen before the mode. */
+export function allowedThemeSteps(themes?: readonly string[]) {
+  const steps = themeCycle();
+  return themes
+    ? steps.filter(({ palette, mode }) => themes.includes(`${palette}-${mode}`))
+    : steps;
+}
+
+function runRestrictedTheme(raw: string, api: EmbedChatPrefsApi): void {
+  const steps = allowedThemeSteps(api.themes);
+  const candidates = steps.filter(({ mode, palette }) =>
+    raw === mode || raw === palette || raw === `${palette} ${mode}` || raw === `${palette}-${mode}`,
+  );
+  // Same rule as the picker filter: one match applies, several (a shared
+  // palette or mode) go to the picker instead of silently choosing one.
+  if (candidates.length === 1) applyThemePick(api, candidates[0].mode, candidates[0].palette);
+  else api.openTheme?.();
 }
 
 /** Apply a `/theme` pick through the host when it owns the theme, else document-wide. */
@@ -288,25 +317,6 @@ export function tenantLanguageCodes(
   return codes.length ? codes : null;
 }
 
-/** Featured language rows so `/dutch` etc. still resolve. */
-export function featuredLanguageCommands(
-  setLanguage: (code: string) => void,
-  allowed: readonly string[] | null = null,
-): ProductSlashCommand[] {
-  const codes = allowed
-    ? FEATURED_LANGUAGE_CODES.filter((code) => allowed.includes(code))
-    : FEATURED_LANGUAGE_CODES;
-  return codes.map((code) => {
-    const label = languageLabel(code);
-    return {
-      id: label.toLowerCase(),
-      label: `/${label.toLowerCase()}`,
-      description: `Reply in ${label}`,
-      execute: () => setLanguage(code),
-    };
-  });
-}
-
 export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashCommand[] {
   const vis = visibilityFromPrefs(api);
   // Values read the chosen prefs, not a live hover preview.
@@ -317,7 +327,7 @@ export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashC
   for (const def of [...SLASH_COMMANDS, ...extra]) {
     // A locked tool surface keeps the tenant's engine (the chat API ignores a
     // visitor pick there too), so the picker is not offered.
-    if (def.id === "search-engine" && (!vis.webSearch || api.toolControl === "locked")) continue;
+    if (def.id === "search-engine" && (!vis.webSearch || api.toolControl === "locked" || (api.trialCommands && api.toolControl === "agent"))) continue;
     if (def.id === "byok" && vis.byok === false) continue;
     if (def.id === "sessions" && vis.sessions !== true) continue;
     if (def.id === "artifacts" && vis.artifacts !== true) continue;
@@ -325,6 +335,7 @@ export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashC
     if (def.id === "mcp" && vis.mcp === false) continue;
     if (def.id === "tools" && vis.tools === false) continue;
     if (def.id === "theme" && vis.theme === false) continue;
+    if (api.trialCommands && !trialCommandSupported(def.id)) continue;
     if (def.id === "private" && !isPrivateModeAvailable()) continue;
 
     // The sentence stays the description. The right-hand column is the
@@ -335,7 +346,9 @@ export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashC
     else if (def.id === "density") value = prefs.density;
     else if (def.id === "theme") {
       const state = currentThemeState(api);
-      value = matchThemeStep(state.preference, state.palette, state.resolved).label;
+      value = api.themes
+        ? `${state.palette}-${state.resolved}`
+        : matchThemeStep(state.preference, state.palette, state.resolved).label;
     } else if (def.id === "thinking") value = prefs.thinking;
     else if (def.id === "lang") value = prefs.language;
     else if (def.id === "models") value = modelChoiceValue(prefs.model);
@@ -361,7 +374,6 @@ export function buildProductSlashCommands(api: EmbedChatPrefsApi): ProductSlashC
     });
   }
 
-  rows.push(...featuredLanguageCommands(api.setLanguage, tenantLanguageCodes(api)));
   rememberSlashValues(rows);
   return rows;
 }
@@ -385,7 +397,12 @@ function exportFormat(raw: string): "md" | "html" | null {
   return null;
 }
 
+function trialCommandSupported(id: string): boolean {
+  return id !== "undo" && id !== "copy" && id !== "compact";
+}
+
 export function executeSlashDef(def: SlashDef, arg: string, api: EmbedChatPrefsApi): void {
+  if (api.trialCommands && !trialCommandSupported(def.id)) return;
   switch (def.id) {
     case "export": {
       // The whole conversation. The skin bound the runner (`bindThreadExport`).
@@ -417,6 +434,10 @@ export function executeSlashDef(def: SlashDef, arg: string, api: EmbedChatPrefsA
       const raw = arg.trim().toLowerCase();
       if (!raw) {
         api.openTheme?.();
+        return;
+      }
+      if (api.themes) {
+        runRestrictedTheme(raw, api);
         return;
       }
       // The painted palette, so `/theme light` keeps a deployment palette the
@@ -476,12 +497,19 @@ export function executeSlashDef(def: SlashDef, arg: string, api: EmbedChatPrefsA
     case "settings":
       api.openSettings();
       return;
-    case "toolbar":
-      api.setToolbar(!(api.committedPrefs ?? api.prefs).toolbar);
+    case "toolbar": {
+      const v = arg.trim().toLowerCase();
+      if (v === "on") api.setToolbar(true);
+      else if (v === "off") api.setToolbar(false);
+      else api.setToolbar(!(api.committedPrefs ?? api.prefs).toolbar);
       return;
-    case "scrollbar":
-      api.setScrollbars((api.committedPrefs ?? api.prefs).scrollbars === "always" ? "auto" : "always");
+    }
+    case "scrollbar": {
+      const v = arg.trim().toLowerCase();
+      if (v === "always" || v === "auto") api.setScrollbars(v);
+      else api.setScrollbars((api.committedPrefs ?? api.prefs).scrollbars === "always" ? "auto" : "always");
       return;
+    }
     case "tools":
       api.openTools();
       return;
@@ -513,7 +541,7 @@ export function executeSlashDef(def: SlashDef, arg: string, api: EmbedChatPrefsA
       api.openSessions();
       return;
     case "artifacts":
-      api.openArtifacts();
+      if (api.hasArtifacts) api.openArtifacts();
       return;
     case "help":
       api.openHelp();

@@ -16,7 +16,7 @@ function chrome(host: string | null, headers: Record<string, string> = {}): Requ
   return new Request(url, { headers });
 }
 
-describe("GET /api/deploy/chrome (DIG-3585)", () => {
+describe("GET /api/deploy/chrome (REF-3585)", () => {
   beforeEach(() => {
     setDigichatConfigForTests(
       loadDigichatConfig({

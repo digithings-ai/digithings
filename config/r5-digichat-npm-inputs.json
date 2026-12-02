@@ -1,0 +1,16 @@
+{
+  "_comment": "Pinned npm inputs of the R5 digichat image, derived from NPM_PACKAGES and NPM_MANIFESTS in scripts/package_r5_image_inputs.py by tests/scripts/test_digichat_image_npm_inputs.py. Must stay identical to the digithings-stack pin in tests/scripts/test_r5_docker_package_consumption.py and tests/scripts/test_digichat_cloudflare_image_inputs.py: the stack side unpacks the tarballs this document names, so editing one pin without the other makes the image and the deploy lane disagree about which tarballs exist. packages[].tarball_prefix is the basename npm pack gives the workspace (\"@digithings-ai/ui\" -> \"digithings-ai-ui-0.1.0.tgz\"). manifests maps each NPM_MANIFESTS key to the repo-relative package.json the Dockerfile COPYs at that same path.",
+  "manifests": {
+    "catalog": "packages/catalog/package.json",
+    "dashboard": "apps/dashboard/package.json",
+    "digifonts": "packages/digifonts/package.json",
+    "perf-math": "packages/perf-math/package.json",
+    "ui": "packages/ui/package.json"
+  },
+  "packages": [
+    {"name": "@digithings-ai/catalog", "tarball_prefix": "digithings-ai-catalog-"},
+    {"name": "@digithings-ai/digifonts", "tarball_prefix": "digithings-ai-digifonts-"},
+    {"name": "@digithings-ai/perf-math", "tarball_prefix": "digithings-ai-perf-math-"},
+    {"name": "@digithings-ai/ui", "tarball_prefix": "digithings-ai-ui-"}
+  ]
+}

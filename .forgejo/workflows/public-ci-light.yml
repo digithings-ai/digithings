@@ -1,6 +1,6 @@
 # Public CI — LIGHT (Forgejo develop only)
 #
-# Chris 2026-11-21 card 03:35 / plan private/lanes/digithings/ci-split-plan.md
+# Approved 2026-11-21; rationale and workflow contract: docs/agents/PUBLIC_CI_SPLIT.md
 #
 # Forgejo reads only `.forgejo/workflows/` when this directory exists and hides
 # `.github/workflows` completely (Forgejo docs; Codeberg forgejo#14244). This file
@@ -47,6 +47,9 @@ jobs:
     outputs:
       public: ${{ steps.scope.outputs.public }}
       docs_only: ${{ steps.paths.outputs.docs_only }}
+      # True when this push is a merge commit. A merge carries a tree the pull
+      # request already verified, so `lint` skips it; see the `lint` job.
+      merge_push: ${{ steps.scope.outputs.merge_push }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +62,14 @@ jobs:
           else
             echo "public=true" >> "$GITHUB_OUTPUT"
           fi
+          # A merge commit has two parents. Read the fact from the commit rather
+          # than matching the message: a rebase or squash merge is one parent and
+          # is not skipped, whichever message it carries.
+          if [ "${{ github.event_name }}" = "push" ] && git rev-parse --verify -q HEAD^2 >/dev/null; then
+            echo "merge_push=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "merge_push=false" >> "$GITHUB_OUTPUT"
+          fi
       - id: paths
         if: steps.scope.outputs.public == 'true'
         run: |
@@ -70,8 +81,9 @@ jobs:
           if ! git rev-parse --verify "$BASE" >/dev/null 2>&1; then
             BASE="${{ github.event.pull_request.base.sha }}"
           fi
-          python3 scripts/ci/unit_affected.py --base "$BASE"
-          MODE=$(python3 scripts/ci/unit_affected.py --base "$BASE" | sed -n 's/^unit_affected: mode=\([^ ]*\).*/\1/p')
+          OUT=$(python3 scripts/ci/unit_affected.py --base "$BASE")
+          printf '%s\n' "$OUT"
+          MODE=$(printf '%s\n' "$OUT" | sed -n 's/^unit_affected: mode=\([^ ]*\).*/\1/p')
           if [ "$MODE" = "docs" ]; then
             echo "docs_only=true" >> "$GITHUB_OUTPUT"
           else
@@ -81,24 +93,78 @@ jobs:
   lint:
     name: lint
     needs: scope
-    if: needs.scope.outputs.public == 'true'
+    # A push of a merge commit skips lint. A merge introduces no file content its
+    # parents did not already carry: every file in that tree was linted on the
+    # develop tip or on the pull request branch, and every check in this job is
+    # per-file (ruff, doc links, example credentials, private terms), so re-running
+    # it over the union repeats work instead of covering new text. What it does cost
+    # is one of the runner's two job slots, and with two slots a held slot is another
+    # run's job waiting. Measured 2026-11-24 over six consecutive runs: lint was 89
+    # of the 725 slot-seconds CI spent, all of it on merge pushes.
+    #
+    # A rebase or squash merge is a single-parent commit and still lints, as does an
+    # ordinary direct push to develop. A hand-made merge pushed straight to develop
+    # is admitted by the parent rule, and the argument above covers it for the same
+    # reason: it carries no content its parents did not.
+    if: needs.scope.outputs.public == 'true' && needs.scope.outputs.merge_push != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # setup-uv always exports UV_CACHE_DIR, overriding the runner's value. The
+      # Forgejo runner injects UV_CACHE_DIR=/opt/local-ci-cache/uv from a named
+      # volume, so pull_request jobs share a real cache; enable-cache false skips
+      # the Actions-cache stub, which restored ~0 MB under a constant key and made
+      # every run re-download the closure. push to develop keeps the job-local
+      # temp cache (same reasoning as .github/workflows/public-ci.yml).
       - uses: astral-sh/setup-uv@v5
+        if: github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          enable-cache: true
-      - name: Install lint tooling from lockfile
-        run: uv sync --frozen --all-packages
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
+      - name: Show uv cache dir
+        run: uv cache dir
+      # Ruff is a standalone wheel and reads its configuration from the tree, so
+      # this job does not need the workspace environment to run it. It used to
+      # `uv sync --frozen --all-packages` (113 packages, ~9 s of resolved,
+      # prepared and installed dependencies) only to put `ruff` on PATH, then
+      # run the binary it had just installed. `uv tool run` gives the same
+      # binary in its own venv, pinned to the version in `uv.lock` so the check
+      # still cannot drift from a developer's own ruff.
+      # Measured 2026-11-24: install step 9.0 s of a 24-37 s job.
       - name: Ruff
         run: |
-          uv run --frozen --no-sync ruff check \
+          set -euo pipefail
+          pin=$(grep -A1 '^name = "ruff"$' uv.lock \
+            | sed -n 's/^version = "\(.*\)"$/\1/p')
+          if [ -z "$pin" ]; then
+            echo "could not read the ruff version from uv.lock" >&2
+            exit 1
+          fi
+          echo "ruff $pin (from uv.lock)"
+          uv tool run "ruff==$pin" check \
             digibase/src digibot/src digigraph/src digiquant/src \
             digisearch/src digitrace/src digidev tests
       - name: Example-credential guard (cheap; stays local)
         run: python3 scripts/check_example_credentials.py
+      # `make doc-check`. Every relative link in docs/, the root docs, the
+      # module AGENTS.md/CLAUDE.md files and the DIGI*.md pages must resolve.
+      # Nothing ran it before (#402): this job's header comment listed "doc
+      # links" among the per-file checks, and Makefile's doc-check target named
+      # a `docs.yml` workflow that was deleted with the pre-split monorepo, so
+      # six broken references sat on develop until a human happened to read
+      # them (#394). Same script the Makefile target runs, so the two cannot
+      # drift.
+      - name: Doc links
+        run: python3 scripts/check_doc_links.py
+      - name: Oss edition lock
+        run: python3 scripts/check_digichat_oss_edition.py
       - name: Private terms
         env:
           R0_PRIVATE_TERMS: ${{ secrets.R0_PRIVATE_TERMS }}
@@ -119,11 +185,55 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      # When the path map selects no test at all there is nothing that can fail,
+      # so the install and pytest are skipped. The job still runs and reports
+      # success, so the `gate` aggregator's contexts are unchanged.
+      #
+      # The install was the expensive part when this job was written (~650 s,
+      # run 2982). It is not any more: with the runner's shared uv cache it is
+      # 3-5 s to prepare and 18-21 s to install the same 293 packages (measured
+      # 2026-11-24, runs 434 and 436). pytest is now what costs — 31 s on a narrow
+      # selection, 270 s when the change touches tests/conftest.py, which selects
+      # the whole tests/ tree. Do not optimise the install again before measuring.
+      - name: Map affected unit paths (fail-closed)
+        id: map
+        run: |
+          set -euo pipefail
+          BASE="origin/${GITHUB_BASE_REF:-develop}"
+          if ! git rev-parse --verify "$BASE" >/dev/null 2>&1; then
+            git fetch --no-tags origin develop:refs/remotes/origin/develop || true
+          fi
+          python3 scripts/ci/unit_affected.py --base "$BASE"
+      - name: Decide whether anything is affected
+        id: affected
+        run: |
+          set -euo pipefail
+          marked="${{ steps.map.outputs.pytest_paths_marked }}"
+          plain="${{ steps.map.outputs.pytest_paths_plain }}"
+          if [ -z "${marked// }" ] && [ -z "${plain// }" ]; then
+            echo "affected=false" >> "$GITHUB_OUTPUT"
+            echo "unit-affected: no pytest paths selected; skipping install and tests"
+          else
+            echo "affected=true" >> "$GITHUB_OUTPUT"
+          fi
+      # See the lint job: the runner's /opt/local-ci-cache/uv volume is the cache
+      # pull_request jobs should use; the Actions-cache stub is skipped.
       - uses: astral-sh/setup-uv@v5
+        if: steps.affected.outputs.affected == 'true' && github.event_name == 'pull_request'
         with:
           version: "0.12.24"
-          enable-cache: true
+          enable-cache: false
+          cache-local-path: /opt/local-ci-cache/uv
+      - uses: astral-sh/setup-uv@v5
+        if: steps.affected.outputs.affected == 'true' && github.event_name != 'pull_request'
+        with:
+          version: "0.12.24"
+          enable-cache: false
+      - name: Show uv cache dir
+        if: steps.affected.outputs.affected == 'true'
+        run: uv cache dir
       - name: Install from lockfile
+        if: steps.affected.outputs.affected == 'true'
         env:
           UV_HTTP_TIMEOUT: "60"
         run: |
@@ -136,20 +246,12 @@ jobs:
           done
           echo "uv sync failed after 3 attempts" >&2
           exit 1
-      - name: Map affected unit paths (fail-closed)
-        id: map
-        run: |
-          set -euo pipefail
-          BASE="origin/${GITHUB_BASE_REF:-develop}"
-          if ! git rev-parse --verify "$BASE" >/dev/null 2>&1; then
-            git fetch --no-tags origin develop:refs/remotes/origin/develop || true
-          fi
-          python3 scripts/ci/unit_affected.py --base "$BASE"
       - name: Git identity for hook tests
         run: |
           git config --global user.name "digithings CI"
           git config --global user.email "ci@digithings.ai"
       - name: Affected unit tests
+        if: steps.affected.outputs.affected == 'true'
         run: |
           set -euo pipefail
           # digidev/tests has no @pytest.mark.unit: `-m unit` selects nothing and

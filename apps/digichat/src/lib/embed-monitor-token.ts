@@ -1,5 +1,5 @@
 /**
- * Allowlisted monitor identity for the `trial_form` embed gate (DIG-613).
+ * Allowlisted monitor identity for the `trial_form` embed gate (REF-613).
  *
  * An internal monitor — today the tenanta answer-integrity check — has no
  * sanctioned way past the free-turn gate. Without this it falls into the
@@ -11,7 +11,7 @@
  * DIGICHAT_MONITOR_TOKENS. It is deliberately NOT X-Embed-Token: that token is
  * a Stripe-style publishable key rendered into the embedding page on purpose,
  * so a bypass keyed on it would be a bypass every visitor already holds
- * (DIG-619). It is also not `x-embed-chat-token`, which belongs to the
+ * (REF-619). It is also not `x-embed-chat-token`, which belongs to the
  * consumeUrl quota path.
  *
  * Scope, stated plainly: the gate this unlocks is documented in

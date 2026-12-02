@@ -203,7 +203,7 @@ export function resolveEmbedClientConfigForPaint(
  * **Selection only**: the caller decides what, if anything, a selected host
  * may unlock.
  *
- * `X-Forwarded-Host` is never consulted (DIG-3585). Any caller can send it,
+ * `X-Forwarded-Host` is never consulted (REF-3585). Any caller can send it,
  * and it used to pick an invite-only deployment for a tokenless turn.
  */
 export function requestDeploymentHost(req: Request): string | null {
@@ -225,7 +225,7 @@ export function requestDeploymentHost(req: Request): string | null {
  *
  *  1. the host is first-party (`isFirstPartyEmbedHost`): a customer or
  *     invite-only host is never served without its token, whatever
- *     `Origin`/`Host` a caller sends (DIG-3585);
+ *     `Origin`/`Host` a caller sends (REF-3585);
  *  2. the deployment is not invite-only (by host or by tenant slug);
  *  3. the deployment declares `auth: anonymous`. Registry tenants that carry
  *     a token are hydrated as `auth: session` (see `embedTenantToDeployment`).
@@ -262,7 +262,7 @@ export function resolveAnonymousDeploymentChat(req: Request): EmbedChatTenantCon
  *
  * When the operator set an install token (`deployment.token`, e.g. from
  * `DIGICHAT_EMBED_TOKEN`), the call must carry it as `X-Embed-Token`, exactly
- * like the embed path (`installAuthorized`). Before DIG-3585 this path
+ * like the embed path (`installAuthorized`). Before REF-3585 this path
  * ignored the token, so leaving out `X-Embed-Host` skipped the install gate.
  * An install with no token stays open by design (a dedicated container).
  */

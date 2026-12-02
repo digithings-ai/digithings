@@ -20,9 +20,9 @@ or spends without an explicit live flag plus a named approval.
 
 `deploy-digithings-stack-cloudflare.yml` and `deploy-digichat-cloudflare-container.yml`
 are both in the repo again: the stack lane was re-derived on `develop` on 2026-10-20
-(DIG-4612, #6013) and the digichat lane on 2026-10-22 (DIG-5120). Both were
+(REF-4612, #6013) and the digichat lane on 2026-10-22 (REF-5120). Both were
 **re-derived, not reverted** — the files deleted on 2026-10-01 by `f54af7052`
-(#4919, Human Gate, DIG-2843) had no `production` environment gate, so a
+(#4919, Human Gate, REF-2843) had no `production` environment gate, so a
 push-triggered successor would have deployed production on every merge. The
 digichat lane deploys on a manual `workflow_dispatch` only; the stack lane
 also deploys on a push to `main`. Both sit behind `environment: production`,
@@ -31,9 +31,9 @@ remains the local path, because it takes any directory under `apps/`.
 
 ## The release branch: one ref, one Worker at a time
 
-`release/vX.Y.Z` is the ref production deploys from — the pre-push hook's
-branch taxonomy allows only `release/v<major>.<minor>.<patch>`, which is why
-the branch is version-shaped rather than named after Cloudflare.
+`release/vX.Y.Z` is the ref production deploys from — the branch taxonomy in
+`BRANCHING.md` allows only `release/v<major>.<minor>.<patch>` in that namespace,
+which is why the branch is version-shaped rather than named after Cloudflare.
 
 ```sh
 git worktree add ~/cf-rel release/v0.2.0
@@ -132,12 +132,11 @@ scripts/local-deploy/deploy_worker.sh <surface> --live
 ```
 
 **Why tags and not a branch per service.** The repository's branch taxonomy
-(`scripts/hooks/pre-push.sh`, mirrored in `scripts/github-rulesets/01-branch-naming.json`
-and pinned in sync by `tests/scripts/test_branch_taxonomy_release_please.sh`) admits
+(`BRANCHING.md`, mirrored in `scripts/github-rulesets/01-branch-naming.json`) admits
 only `release/vX.Y.Z` in the release namespace, and these are monorepo services — a
 long-lived branch per service would have to replicate every change to a shared
-package. **Tags are exempt from the branch taxonomy** (the hook polices `refs/heads/`
-only), so this needs no governance change at all.
+package. **Tags are outside the taxonomy**: it describes `refs/heads/`, so a tag
+needs no governance change at all.
 
 The `<surface>-v0.2.0` tags sit on the *release-train* axis deliberately: they cannot
 collide with release-please's `<component>-v<semver>` lineage (e.g. `digichat-v2.4.0`),

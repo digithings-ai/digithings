@@ -250,7 +250,7 @@ function ToolFallbackArgs({
 }) {
   if (!argsText) return null;
 
-  // DIG-4459: the full arguments, pretty-printed and highlighted. While the
+  // REF-4459: the full arguments, pretty-printed and highlighted. While the
   // call streams the text may be partial JSON; formatJsonDump repairs it for
   // display and falls back to the raw text, never a cut-off copy.
   return (
@@ -808,7 +808,7 @@ const ToolFallbackImpl: ToolCallMessagePartComponent = ({
           argsText={argsText}
           className={cn(isCancelled && "opacity-60")}
         />
-        {/* DIG-4459: the error goes under the arguments, never instead of them. */}
+        {/* REF-4459: the error goes under the arguments, never instead of them. */}
         <ToolFallbackError status={effectiveStatus} />
         {shouldRenderApproval && (
           <ToolFallbackApproval

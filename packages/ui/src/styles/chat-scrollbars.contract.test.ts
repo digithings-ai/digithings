@@ -477,8 +477,8 @@ describe("chat-digichat sheet hygiene", () => {
     // at-rule context are one rule written twice: the later copy wins the
     // cascade and the earlier one is dead code, so a fix applied to only one
     // copy leaves the other stale. `.aui-overlay-scroll`, `.aui-overlay-thumb`
-    // and `.aui-overlay-thumb:hover` shipped twice that way (DIG-4957), and
-    // the DIG-4600 pointer fix had to patch both copies to take effect.
+    // and `.aui-overlay-thumb:hover` shipped twice that way (REF-4957), and
+    // the REF-4600 pointer fix had to patch both copies to take effect.
     // Keyframe steps are exempt: `from`, `to` and `50%` are named again in
     // every animation, and two keyframes are not one rule.
     const seen = new Set<string>();
@@ -497,9 +497,9 @@ describe("chat-digichat sheet hygiene", () => {
 
   it("writes each overlay scrollbar rule once", () => {
     // The generic guard above needs both copies to still match. This is the
-    // other half of the DIG-4957 hazard: two copies where a fix reached only
+    // other half of the REF-4957 hazard: two copies where a fix reached only
     // one of them, so the later copy keeps the stale value and the sheet has
-    // two answers for one selector. These three rules are the pair DIG-4600
+    // two answers for one selector. These three rules are the pair REF-4600
     // cares about, and they have no conditional variant to sit beside.
     for (const selector of [
       ".aui-overlay-scroll",

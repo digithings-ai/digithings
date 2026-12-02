@@ -65,7 +65,7 @@ from digiquant.research.phases._node_factory import (
 from digiquant.research.state import PhaseError, refresh_scope_forces_full
 from digiquant.tool_rounds import run_digiquant_research_agent as run_research_agent
 
-# Repo-split 1.2 (DIG-3691): the digifetch x Gloomberb subsets ship with R2.
+# Repo-split 1.2 (REF-3691): the digifetch x Gloomberb subsets ship with R2.
 # Without the private plugin there is no enrichment surface, which is the same
 # empty default this module used for a missing import.
 PM_TOOLS: tuple[str, ...] = _plugin.data_attr("PM_TOOLS") or ()

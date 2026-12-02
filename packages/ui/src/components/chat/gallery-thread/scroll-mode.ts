@@ -142,8 +142,17 @@ export function useFollowStream(
 
     const chase = () => {
       frame = 0;
-      if (paused) return;
-      if (!atBottom()) viewport.scrollTop = viewport.scrollHeight;
+      if (paused || atBottom()) return;
+      // The viewport's scrollHeight includes older turns and the reserve
+      // assistant-ui inserts below the reply to make top anchoring possible.
+      // Compare the current turn's actual bounds before following the bottom.
+      const anchor = viewport.querySelector("[data-aui-top-anchor-user]");
+      const reply = viewport.querySelector("[data-aui-top-anchor-target]");
+      if (anchor && (
+        !reply ||
+        reply.getBoundingClientRect().bottom - anchor.getBoundingClientRect().top <= viewport.clientHeight
+      )) return;
+      viewport.scrollTop = viewport.scrollHeight;
     };
     const schedule = () => {
       if (frame) return;

@@ -23,4 +23,4 @@ add it to the next release plan.
 
 | Module | Since | Notes |
 |---|---|---|
-| digibot (formerly digiclaw) | 2026-10-11 | Future thin wrapper over OpenClaw / Hermes / Paperclip-style bot runtimes. digisearch still imports `digibot.cron`; move that grammar to a shared package before excluding digibot code from a release that ships digisearch monitors. |
+| digibot (formerly digiclaw) | 2026-10-11 | Future thin wrapper over OpenClaw / Hermes / similar agent-runtime wrappers. digisearch still imports `digibot.cron`; move that grammar to a shared package before excluding digibot code from a release that ships digisearch monitors. |

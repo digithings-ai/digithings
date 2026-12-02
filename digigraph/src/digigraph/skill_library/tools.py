@@ -1,4 +1,4 @@
-"""The two skill-document tools — list_skills and get_skill (DIG-2637).
+"""The two skill-document tools — list_skills and get_skill (REF-2637).
 
 Same trust model as the session preference tools: the model asks, and the
 result it gets back is data it must act on. Nothing here is baked into a system

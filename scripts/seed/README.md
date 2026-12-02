@@ -1,6 +1,6 @@
 # Synthetic seed data for the self-host reference stack
 
-Implements plan section 5 (DIG-2774). **Synthetic only**: no client data is
+Implements plan section 5 (REF-2774). **Synthetic only**: no client data is
 read, copied or derived, and no step can write outside this machine.
 
 ## Run it

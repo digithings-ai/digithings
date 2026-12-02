@@ -1,4 +1,4 @@
-"""DIG-2637: tenant-scoped skill documents, fetched by get_skill at call time.
+"""REF-2637: tenant-scoped skill documents, fetched by get_skill at call time.
 
 These tests run on a fixture library (``acme`` is an example tenant), so they
 pin the loader, the tenant grant and the tool wiring without depending on any
@@ -294,7 +294,7 @@ def test_a_request_scoped_allowlist_still_refuses_these_tools():
 
 @pytest.mark.unit
 def test_the_map_reaches_the_request_and_the_graph_state(monkeypatch):
-    """The map -> override -> request -> graph-state hops all exist (DIG-4459)."""
+    """The map -> override -> request -> graph-state hops all exist (REF-4459)."""
     from types import SimpleNamespace
 
     from digigraph.http_api.context import _digi_fields_from_request

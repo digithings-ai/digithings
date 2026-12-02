@@ -69,7 +69,7 @@ fi
 echo "--- live deploy (approved by $LOCAL_DEPLOY_APPROVED_BY) ---"
 export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 
-# DIG-3701: a container image build COPYs from image-packages/ (gitignored),
+# REF-3701: a container image build COPYs from image-packages/ (gitignored),
 # so the docker build fails "failed to compute cache key ... not found" unless
 # this ran first. Neither this script nor the (disabled) CI lane did it, which
 # is how digiquant-runner stayed on its 2026-10-01 image while every gate
@@ -77,7 +77,7 @@ export CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID
 if grep -q '^\[\[containers\]\]' "apps/$APP/wrangler.toml"; then
   if [ -d image-packages ]; then
     echo "--- image inputs present ($(find image-packages -type f 2>/dev/null | wc -l | tr -d ' ') files) — verifying they match the sources ---"
-    # DIG-4423: the directory existing is not evidence that it is current. On
+    # REF-4423: the directory existing is not evidence that it is current. On
     # 2026-10-18 a digigraph/src-only change deployed green three times while the
     # packaged digigraph wheel was dated the previous day and contained none of
     # the change. The check is content-based on purpose — checkout stamps every
@@ -121,7 +121,7 @@ if grep -q '^\[\[containers\]\]' "apps/$APP/wrangler.toml"; then
   echo "--- local image build gate PASSED ($APP) ---"
 fi
 
-# DIG-3229: prefer the app's OWN deploy script when it defines one.
+# REF-3229: prefer the app's OWN deploy script when it defines one.
 # digithings-stack-cloudflare deploys via `node scripts/deploy.mjs`, which injects
 # --var STACK_CONTAINER_REV:<commit> and then verifies /_stack/meta reports the id
 # that commit implies. Deploying it with a bare command still serves traffic but

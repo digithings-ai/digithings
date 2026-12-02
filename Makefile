@@ -1,7 +1,7 @@
 # Digi Ecosystem – common targets (Phase 0+)
 # Use: make build, make test, make test-e2e, make up, make down
 
-.PHONY: build up down test test-unit test-e2e test-baseline doc-check review-gate adr-check vault-check package up-core up-chat up-trace up-edge up-all proxy-validate up-heartbeat up-digichat down-digichat digichat-release-up digichat-release-down digichat-profile-a-up digichat-profile-a-down digichat-profile-a-bundle-up digichat-profile-a-bundle-down digichat-dev digichat-health digichat-config-check stack-local stack-local-stop up-digichat-db down-digichat-db seed-digisearch-local export-edgar-digisearch-dev seed-digisearch-edgar-dev seed-digisearch-edgar-dev-host edgar-digisearch-dev agents-init model-catalog model-catalog-check config-contract config-contract-check clean-imports find-stale commit pr task new-task status batch-candidates parse-error up-observability down-observability answer-integrity-check seed-local seed-local-no-r2
+.PHONY: build up down test test-unit test-e2e test-baseline doc-check lint-imports review-gate adr-check vault-check package up-core up-chat up-trace up-edge up-all proxy-validate up-heartbeat up-digichat down-digichat digichat-release-up digichat-release-down digichat-profile-a-up digichat-profile-a-down digichat-profile-a-bundle-up digichat-profile-a-bundle-down digichat-dev digichat-health digichat-config-check stack-local stack-local-stop up-digichat-db down-digichat-db seed-digisearch-local export-edgar-digisearch-dev seed-digisearch-edgar-dev seed-digisearch-edgar-dev-host edgar-digisearch-dev agents-init model-catalog model-catalog-check config-contract config-contract-check clean-imports find-stale commit pr task new-task status batch-candidates parse-error up-observability down-observability answer-integrity-check seed-local seed-local-no-r2
 build:
 	docker compose build
 
@@ -53,10 +53,11 @@ up-ghcr-digichat: require-env
 down:
 	docker compose down
 
-# macOS arm64 ships no `cuda-bindings` wheel, so `--all-extras` cannot resolve
-# there (it pulls `rerank`/`all`, which reach cuda-bindings). The CUDA extras are
-# not exercised by these test targets, so exclude them on Darwin only; Linux
-# (including CI) keeps every extra.
+# The workspace requires `cuda-bindings` only on Linux, so the CUDA edge no
+# longer blocks `--all-extras` on Darwin. `rerank` and `all` still pull `torch`,
+# whose locked macOS wheel is arm64 on macOS 14+ only, so Darwin omits those two
+# extras. The rerank unit tests mock `sentence-transformers` and do not need
+# them. Linux, including CI, keeps every extra.
 UV_ALL_EXTRAS_EXCLUDES :=
 ifeq ($(shell uname -s),Darwin)
 UV_ALL_EXTRAS_EXCLUDES := --no-extra rerank --no-extra all
@@ -84,9 +85,40 @@ test-baseline:
 test-e2e:
 	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest -v -m e2e --tb=short
 
-# Internal markdown links (agent-facing docs). Same check as CI workflow docs.yml.
+# Internal markdown links (agent-facing docs). Runs in the light `lint` job
+# (.forgejo/workflows/public-ci-light.yml); there is no `docs.yml` workflow.
 doc-check:
 	python3 scripts/check_doc_links.py
+
+# L1 of the licence SPLIT PLAN (r3): the MIT→commercial import contract.
+# lint-imports reads [tool.importlinter] from each package's own pyproject.toml,
+# so it runs once per package dir; the contract tests in tests/contracts shell
+# out to lint-imports themselves and AST-sweep List X symbols in the MIT layers.
+# Also gated in CI (.github/workflows/public-ci.yml, `licence-contract` job);
+# `make test` collects tests/contracts via pytest.ini testpaths.
+lint-imports:
+	cd digigraph && uv run --all-packages --frozen lint-imports
+	cd digivault && uv run --all-packages --frozen lint-imports
+	uv run --all-packages $(UV_ALL_EXTRAS_EXCLUDES) --all-extras --frozen pytest tests/contracts -q
+
+# The `secrets` job in .github/workflows/public-ci.yml, run by hand: the same
+# scanner, the same config, and the same range a pull request is scanned over
+# (the commits your branch adds, not the repository's whole history — other
+# branches' old commits are not what your push publishes).
+# BASE is the branch you are based on; `make secrets-scan BASE=local/develop`
+# for a checkout whose remote is not `origin`.
+BASE ?= origin/develop
+secrets-scan:
+	@command -v gitleaks >/dev/null 2>&1 || { \
+	  echo "gitleaks not installed. Install with:  brew install gitleaks  (or: go install github.com/gitleaks/gitleaks/v8@latest)"; \
+	  exit 127; \
+	}
+	@git rev-parse --verify --quiet "$(BASE)^{commit}" >/dev/null || { \
+	  echo "BASE=$(BASE) does not resolve to a commit, so the range would be empty and the scan would pass without looking at anything. Set BASE to the branch you are based on."; \
+	  exit 2; \
+	}
+	gitleaks detect --source . --config .gitleaks.toml --redact --verbose --no-banner \
+	  --log-opts="--no-merges $(BASE)..HEAD"
 
 # digidev quality gate over the staged diff (requires a prior review record).
 review-gate:

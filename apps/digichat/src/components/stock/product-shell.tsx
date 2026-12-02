@@ -14,7 +14,7 @@
 
 import { startWarmup, getWarmupServiceNames } from "@/lib/warmup-gate";
 import { usePaintsNamedPalette } from "@/lib/use-painted-palette";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AuiConfig,
   CompositeAttachmentAdapter,
@@ -50,7 +50,8 @@ import {
 } from "@digithings-ai/ui/chat/boot-signal";
 import type { DigichatClientConfig, DigichatClientFeatures } from "@/lib/deploy-config";
 import { DEFAULT_CLIENT_CONFIG } from "@/lib/deploy-config";
-import { applyDeployedPalette } from "@/lib/palette-prefs";
+import { useExternalThemeHandler } from "@digithings-ai/ui";
+import { applyDeploymentThemePolicy } from "@/lib/palette-prefs";
 import {
   effectiveReasoningMode,
   effectiveToolCallsMode,
@@ -69,6 +70,7 @@ import {
   type SkinChromeValue,
 } from "@digithings-ai/ui/chat/stock";
 
+import { bootRequestSuppressed } from "./boot-request";
 import { DigiChatHost } from "./digichat-host";
 
 /** Minimum cube sweep before the boot parks (keeps the contour visible). */
@@ -182,15 +184,29 @@ export function ProductStockShell({
   const reasoningMode = effectiveReasoningMode(view, thinking);
   const toolCallsMode = effectiveToolCallsMode(view);
 
+  const applyThemePolicy = useCallback(() => {
+    applyDeploymentThemePolicy({
+      defaultMode: cfg.chrome.theme,
+      defaultPalette: cfg.chrome.palette,
+      allowedThemes: cfg.chrome.themes,
+      fixedDefaultMode: Boolean(cfg.chrome.fixedDefaultMode),
+    });
+  }, [cfg.chrome.fixedDefaultMode, cfg.chrome.palette, cfg.chrome.theme, cfg.chrome.themes]);
+
   useEffect(() => {
-    applyDeployedPalette(cfg.chrome.palette);
-  }, [cfg.chrome.palette]);
+    applyThemePolicy();
+  }, [applyThemePolicy]);
+
+  useExternalThemeHandler(applyThemePolicy);
 
   // Boot animation lifecycle: sweep, park after BOOT_MIN_MS, fade, unmount.
   // A document that already settled (soft navigation, warm container) starts
   // skipped: replaying the boot would flash the loader over a live chat.
+  const requestedBoot = bootLabVariant ?? cfg.chrome.loading ?? null;
+  const bootSuppressed = bootRequestSuppressed(requestedBoot);
+  // `none` settles before paint, so the overlay never mounts.
   const bootAlreadyReady =
-    typeof document !== "undefined" && hasDigichatReady();
+    bootSuppressed || (typeof document !== "undefined" && hasDigichatReady());
   const [bootReady, setBootReady] = useState(bootAlreadyReady);
   const [bootDone, setBootDone] = useState(bootAlreadyReady);
   const [bootHidden, setBootHidden] = useState(bootAlreadyReady);
@@ -207,7 +223,7 @@ export function ProductStockShell({
   // prop still wins, then the deployment's `chrome.loading`; `classic` opts
   // back into the pre-banner welcome loader.
   const [bootVariant] = useState<BootLabVariant | null>(() =>
-    resolveBootLabVariant(bootLabVariant ?? cfg.chrome.loading ?? null),
+    bootSuppressed ? null : resolveBootLabVariant(requestedBoot),
   );
 
   // Transition lab switch: `?handoff=` picks how the boot hands off to the

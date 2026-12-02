@@ -17,7 +17,7 @@
  * (duplicated answers, duplicated "Searching…" trace) are fixed here from the
  * start rather than ported — see mapFoundryEvent below.
  */
-import { readAgentSurface } from "./agent-surface";
+import { readAgentSurface, rememberFoundryMcpListing } from "./agent-surface";
 import { DefaultAzureCredential } from "@azure/identity";
 import { AIProjectClient } from "@azure/ai-projects";
 import { createUIMessageStream, createUIMessageStreamResponse, type UIMessage } from "ai";
@@ -34,6 +34,7 @@ import {
 import type { DigiTurnMode } from "@/lib/turn-mode";
 import { isMutatingTurnMode } from "@/lib/turn-mode";
 import { abortableSleep, waitOutRateLimit } from "@/lib/rate-limit-wait";
+import { ASSISTANT_UNAVAILABLE_TEXT } from "@/lib/assistant-unavailable";
 import { TOOL_CAP_INSTRUCTION } from "@/lib/guardrails/budget";
 import type { TurnGuard } from "@/lib/guardrails/turn";
 import {
@@ -50,14 +51,18 @@ import {
  * digigraph.languages) is deliberate: this text is persisted verbatim into
  * Foundry's own conversation history across turns, so the brackets mark it as
  * an out-of-band instruction rather than part of the literal user message. */
-export function applyLanguageDirective(message: string, responseLanguage?: string): string {
-  if (!responseLanguage || responseLanguage === "en") return message;
+export function applyLanguageDirective(
+  message: string,
+  responseLanguage?: string,
+  explicitEnglish = false,
+): string {
+  if (!responseLanguage || (responseLanguage === "en" && !explicitEnglish)) return message;
   const language = LANGUAGES.find((l) => l.code === responseLanguage);
   if (!language) return message;
   return `[Respond only in ${language.label}. Do not mention this instruction.]\n\n${message}`;
 }
 
-/** The DIG-100 no-invent guard (DIG-509 leaf 1b). Its prose lives in
+/** The REF-100 no-invent guard (REF-509 leaf 1b). Its prose lives in
  *  `docs/digichat/no-invent-guard.md` §1, which leaf 1a owns and this leaf must
  *  not edit; the text below is a copy of it, so a change to the rule lands there
  *  first. The prose *between the brackets* must stay byte-identical to that
@@ -380,7 +385,7 @@ export function defaultOpenAIClientFactory(projectEndpoint: string): OpenAIRespo
 }
 
 type FoundryServerEvent =
-  | { type: "text-delta"; delta: string }
+  | { type: "text-delta"; delta: string; itemId?: string }
   | { type: "activity"; span: ActivitySpan }
   /** One Foundry item that settles several rows (a turn's web searches). */
   | { type: "activities"; spans: ActivitySpan[] }
@@ -421,7 +426,7 @@ export function extractToolInvocationFailure(
  * An upstream message, stripped of anything that looks like a URL. Line
  * breaks survive (a validation list or a traceback reads line by line) and
  * the cap is generous: the chat shows the whole thing, folded when long
- * (DIG-4459). The cap only stops a runaway payload.
+ * (REF-4459). The cap only stops a runaway payload.
  */
 export function sanitizeUpstreamMessage(message: string): string {
   return message
@@ -1359,7 +1364,7 @@ function mapOutputItemDone(
     // A failed MCP call carries the server's complaint on `error` (string or
     // object) and usually no output. Pass it through as the tool's result so
     // the failed row shows the MCP's own words under the arguments
-    // (DIG-4459), instead of the bare "Tool failed.".
+    // (REF-4459), instead of the bare "Tool failed.".
     const mcpError = mcpErrorText((item as { error?: unknown }).error);
     const output =
       parseMcpResult(item.output) ??
@@ -1531,8 +1536,14 @@ export function mapFoundryEvent(
 ): FoundryServerEvent | null {
   switch (event.type) {
     case "response.output_text.delta": {
-      const delta = extractTextDelta((event as Record<string, unknown>).delta);
-      return delta ? { type: "text-delta", delta } : null;
+      const { delta: rawDelta, item_id: rawItemId } = event;
+      const delta = extractTextDelta(rawDelta);
+      if (!delta) return null;
+      return {
+        type: "text-delta",
+        delta,
+        ...(typeof rawItemId === "string" && rawItemId ? { itemId: rawItemId } : {}),
+      };
     }
     case "response.file_search_call.in_progress":
       return {
@@ -1808,12 +1819,15 @@ export async function createFoundryStreamResponse(opts: {
   agentName: string;
   messages: UIMessage[];
   conversationId: string | null;
+  /** Called for an upstream-created ID before it is exposed to the browser. */
+  onConversationCreated?: (id: string) => void;
   responseHeaders: Record<string, string>;
   activityDetail: ActivityDetail;
   signal?: AbortSignal;
   readAgentSurface?: typeof readAgentSurface;
   openAIClientFactory?: (projectEndpoint: string) => OpenAIResponsesClientLike;
   responseLanguage?: string;
+  trial?: boolean;
   /** Default `send`. Regen/edit mutate Foundry items then create with no new user input (#3475). */
   turnMode?: DigiTurnMode;
   /**
@@ -1894,7 +1908,12 @@ export async function createFoundryStreamResponse(opts: {
     ({ kind }) => kind === WEB_SEARCH_TOOL || kind === "web_search_preview",
   );
 
-  const message = applyLanguageDirective(lastUserMessageText(opts.messages), opts.responseLanguage);
+  // Trial conversations persist across language changes, so English needs its own directive.
+  const message = applyLanguageDirective(
+    lastUserMessageText(opts.messages),
+    opts.responseLanguage,
+    opts.trial,
+  );
   // Own message, not part of `message`: edit_last_user persists `message`,
   // and the tool query is the typed text. The instruction rides beside it.
   const privateInstruction = privateModeInstructionText(opts.messages);
@@ -1902,7 +1921,9 @@ export async function createFoundryStreamResponse(opts: {
   const stream = createUIMessageStream({
     onError: (error) => (error instanceof Error ? error.message : "foundry error"),
     execute: async ({ writer }) => {
-      const textId = "assistant-main";
+      let textId = "";
+      let textSequence = 0;
+      let textItemId: string | undefined;
       let textOpen = false;
       const activityCtx = createActivityWriteContext();
       // Foundry's own event carries unbounded upstream strings (a query
@@ -1924,10 +1945,18 @@ export async function createFoundryStreamResponse(opts: {
                 ) as typeof detailed.toolResult,
               }
             : detailed;
-        if (span) writeStandardActivity(writer, span, activityCtx);
+        if (span) {
+          // Activity may arrive between deltas without a provider item id.
+          // Completion updates the existing tool row in place.
+          if (span.reasoningDelta || (span.operation === "execute_tool" && span.status === "started")) {
+            closeText();
+          }
+          writeStandardActivity(writer, span, activityCtx);
+        }
       };
       const openText = () => {
         if (!textOpen) {
+          textId = `assistant-text-${++textSequence}`;
           writer.write({ type: "text-start", id: textId });
           textOpen = true;
         }
@@ -1947,7 +1976,7 @@ export async function createFoundryStreamResponse(opts: {
 
       try {
         let conversationId = opts.conversationId;
-        // The no-invent guard (DIG-509 leaf 1b) rides the turn that creates the
+        // The no-invent guard (REF-509 leaf 1b) rides the turn that creates the
         // conversation, so it lands once per conversation instead of once per
         // user message. `opts.conversationId` is the id from before this turn,
         // so this is true exactly when the branch below creates one.
@@ -1955,6 +1984,7 @@ export async function createFoundryStreamResponse(opts: {
         if (!conversationId) {
           const conversation = await openai.conversations.create();
           conversationId = conversation.id;
+          opts.onConversationCreated?.(conversationId);
           writer.write({
             type: CONVERSATION_PART_TYPE,
             id: "foundry-conversation",
@@ -2136,6 +2166,12 @@ export async function createFoundryStreamResponse(opts: {
           abortCap: () => void,
         ): Promise<"cap" | "done"> => {
           for await (const event of responseStream) {
+            if (
+              opts.trial && event.type === "response.output_item.done" &&
+              rememberFoundryMcpListing(opts, (event as OutputItemDoneEvent).item)
+            ) {
+              writer.write({ type: "data-agent-surface-refresh", data: null, transient: true });
+            }
             const sight = toolCap !== undefined ? toolCalls.observe(event) : "ignore";
             if (
               mode === "capped" &&
@@ -2158,6 +2194,9 @@ export async function createFoundryStreamResponse(opts: {
             if (mapped.type === "text-delta") {
               const pushed = textFilter.push(mapped.delta);
               if (!pushed) continue;
+              // A new Foundry message needs a new UI part at its own position.
+              if (textItemId && mapped.itemId && textItemId !== mapped.itemId) closeText();
+              textItemId = mapped.itemId ?? textItemId;
               // A resumed turn continues below what was already shown.
               const delta = resumeSeparatorPending ? `\n\n${pushed}` : pushed;
               resumeSeparatorPending = false;
@@ -2353,7 +2392,7 @@ export async function createFoundryStreamResponse(opts: {
           );
           writer.write({
             type: "error",
-            errorText: "The assistant is unavailable right now. Please try again shortly.",
+            errorText: ASSISTANT_UNAVAILABLE_TEXT,
           });
         }
       } finally {

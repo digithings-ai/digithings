@@ -4,7 +4,7 @@
 > deliberation summaries, PM direction memo, sized book, and terminal booking via commit.
 >
 > Boundary: [ADR-0015](../../../../../docs/adr/0015-atlas-vs-hermes.md) · Canonical topology:
-> [ADR-0020](../../../../../docs/adr/0020-dashboard-mvp-daily-delta.md) · Spec §13.2:
+> [ADR-0020](../../../../../docs/adr/0020-olympus-mvp-daily-delta.md) · Spec §13.2:
 > `docs/superpowers/specs/2026-06-20-olympus-daily-thesis-design.md`
 
 ---
@@ -653,7 +653,7 @@ and thesis context loads via preflight + on-demand `fetch_prior_document`.
 
 - [`AGENTS.md`](AGENTS.md) — extension checklist
 - [`PORTFOLIO_SUBGRAPH.md`](PORTFOLIO_SUBGRAPH.md) — historical Wave 2 spec (topology now shipped as thesis–commit)
-- research handoff: [`research/docs/agentic/ARCHITECTURE.md`](../../research/docs/agentic/ARCHITECTURE.md)
+- research handoff: [`research/`](../../research/)
 
 ---
 

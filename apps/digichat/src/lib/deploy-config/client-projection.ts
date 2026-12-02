@@ -60,6 +60,8 @@ import {
 
 export type DigichatClientFeatures = {
   attachments: boolean;
+  artifacts?: boolean;
+  localCompaction?: boolean;
   dictation: boolean;
   speech: boolean;
   view: ViewMode;
@@ -77,6 +79,8 @@ export type DigichatClientFeatures = {
 export type DigichatClientChrome = {
   mode: ChromeMode;
   theme: "dark" | "light";
+  /** When true, `theme` overrides OS color scheme when no `dt-theme` is stored. */
+  fixedDefaultMode?: boolean;
   /** Named palette. Absent means the skin palette. */
   palette?: string;
   toolbar: boolean;
@@ -87,6 +91,9 @@ export type DigichatClientChrome = {
   scroll: { mode: "follow" | "free" };
   skin: ThreadSkin;
   title?: string;
+  contactEmail?: string;
+  favicon?: string;
+  themes?: string[];
   /** Omitted keeps the house backend label; empty string hides the badge. */
   providerLabel?: string;
   /** Foundry agent slot. Omitted keeps the default wording; empty string hides it. */
@@ -292,6 +299,7 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
     chrome: {
       mode: dep.chrome.mode,
       theme: dep.chrome.theme,
+      ...(dep.chrome.fixedDefaultMode ? { fixedDefaultMode: true } : {}),
       ...(dep.chrome.palette ? { palette: dep.chrome.palette } : {}),
       toolbar: dep.chrome.toolbar !== false,
       scrollbars: dep.chrome.scrollbars ?? "always",
@@ -299,6 +307,9 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
       scroll: { mode: dep.chrome.scroll?.mode ?? "follow" },
       skin: dep.chrome.skin ?? DEFAULT_THREAD_SKIN,
       title: dep.chrome.title,
+      ...(dep.chrome.contactEmail ? { contactEmail: dep.chrome.contactEmail } : {}),
+      ...(dep.chrome.favicon ? { favicon: dep.chrome.favicon } : {}),
+      ...(dep.chrome.themes ? { themes: dep.chrome.themes } : {}),
       providerLabel: dep.chrome.providerLabel,
       ...(dep.chrome.agentLabel !== undefined ? { agentLabel: dep.chrome.agentLabel } : {}),
       welcome: welcomeTitle(dep.chrome.welcome),

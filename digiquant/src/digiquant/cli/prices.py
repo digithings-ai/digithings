@@ -29,7 +29,7 @@ _YAHOO_FX_BACKFILL_START = "1999-01-04"
 # Rows per upsert POST for `prices fetch-fx-intraday`. The writer's DEFAULT_CHUNK is 500,
 # which on core (measured 2026-10-06) produced ~2,209 POSTs to fx_intraday_observations in
 # 12 hours. Request COUNT is the lever here — a wider chunk is strictly fewer round trips
-# for the same rows — so the CLI default is 4x the writer's (DIG-1835). Full-history
+# for the same rows — so the CLI default is 4x the writer's (REF-1835). Full-history
 # re-upserts are unchanged: this cuts requests per run, not rows per run.
 _FX_UPSERT_CHUNK = 2_000
 
@@ -537,7 +537,7 @@ def fetch_macro_cmd(
 
     tasks: dict[str, Callable[[], list[dict]]] = {}
     if "fred" in sources_set:
-        # Repo-split 1.2 (DIG-3691): the sealed FRED/macro writer is R2. Resolve
+        # Repo-split 1.2 (REF-3691): the sealed FRED/macro writer is R2. Resolve
         # the surface through the plugin and refuse the source cleanly when the
         # private distribution is absent.
         from digiquant import plugin as _plugin

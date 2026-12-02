@@ -73,7 +73,7 @@ _SPECS = (
         skill_slug="alt-politician-signals",
         output_model=PoliticianSignalsReport,
         phase_outputs_field=_PHASE_FIELD,
-        # Containment (DIG-1252, for Counsel's DIG-1251 ruling): no live_search.
+        # Containment (REF-1252, for Counsel's REF-1251 ruling): no live_search.
         # Counsel refused this feed under 5 U.S.C. 13107(c)(1)(B) — the periodic
         # transaction reports filed under 5 U.S.C. 13105(l) are "reports" for 13107(c),
         # and using one for a commercial purpose is unlawful unless the user is news and
@@ -83,7 +83,7 @@ _SPECS = (
         # harvest without deleting the segment, its skill, or its published history.
         # Revisit only on Counsel's ruling. (An earlier note here described 13107(c)(1)(B)
         # as barring all non-media purposes; the carve-out is scoped to the
-        # commercial-purpose limb. Restated accurately in DIG-1479.)
+        # commercial-purpose limb. Restated accurately in REF-1479.)
         live_search=False,
     ),
     SegmentNodeSpec(

@@ -1,6 +1,6 @@
-"""Deny-list for grounding searches that must not reach a refused domain (DIG-1133).
+"""Deny-list for grounding searches that must not reach a refused domain (REF-1133).
 
-Same shape as the DIG-1057 tool kill — *deny by default, one line to reverse* —
+Same shape as the REF-1057 tool kill — *deny by default, one line to reverse* —
 applied to the other surface Counsel named: the ``alt-politician-signals``
 segment's web-grounding pre-pass. That segment used to name
 ``capitoltrades.com`` / ``quiverquant.com`` in
@@ -8,8 +8,8 @@ segment's web-grounding pre-pass. That segment used to name
 congressional-trades write-ups into a persisted research memo on its own.
 
 **UNSURE-to-LIKELY under 5 U.S.C. 13107(c)(1)(B) is not a clearance.** Counsel
-(DIG-1056 § 8.1) rated this surface UNSURE-to-LIKELY — the ruling settled the MCP
-tool surface (DIG-1056, CONFIRMED), explicitly *not* this one — and flagged that
+(REF-1056 § 8.1) rated this surface UNSURE-to-LIKELY — the ruling settled the MCP
+tool surface (REF-1056, CONFIRMED), explicitly *not* this one — and flagged that
 it is live and publishing today. This list is containment, not a legal opinion.
 
 Why a code constant and not yaml: ``search_domains.yaml`` is a tuning file an
@@ -18,7 +18,7 @@ operator edits, and an env var is not a legal gate. Counsel's own phrasing —
 frozen module constant honoured at the call site, beside the ``disclosures-clerk``
 local hook that is *not* a safeguard. **Reversal is deleting a line here.**
 
-Independent of DIG-1057 by necessity: the ``digifetch_congress_trades`` kill
+Independent of REF-1057 by necessity: the ``digifetch_congress_trades`` kill
 (commit ``2ec75a55``) is not an ancestor of ``develop``, so this module does not
 import its refusal table. Cross-referenced so the two can be unified when that
 commit lands.

@@ -145,6 +145,10 @@ deployment: &house
         label: digisearch
         default: true
         authScheme: jwt
+        # Same read-only set as `defaults.yaml`: digigraph refuses every tool
+        # on a row that names none (orchestration/mcp_client.py:734-753).
+        allowedTools: [semantic, web_search]
+        mutatingTools: []
         setup:
           index_name: digithings_docs
       - id: digivault
@@ -152,6 +156,8 @@ deployment: &house
         label: digivault
         default: true
         authScheme: jwt
+        allowedTools: [search_notes, search_tag, backlinks]
+        mutatingTools: []
         setup:
           path_prefix: clients/digithings
   gate:

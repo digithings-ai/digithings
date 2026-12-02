@@ -1,13 +1,13 @@
 """The self-host stack contract must account for every wrangler and compose input.
 
-DIG-2769. The acceptance criterion is "every wrangler binding/var and every
+REF-2769. The acceptance criterion is "every wrangler binding/var and every
 compose env maps to the contract". ``config/contract/check_contract.py`` is the
 mechanism; this test is what keeps it honest in CI, because a checker nobody
 runs is not a check.
 
 The contract also *transcribes* live values (``wrangler_values``). Coverage alone
 does not notice a transcription that has gone stale, so the last test compares
-each transcribed value against the live worker it copies (DIG-3232).
+each transcribed value against the live worker it copies (REF-3232).
 """
 
 from __future__ import annotations
@@ -108,7 +108,7 @@ def test_contract_wrangler_values_mirror_the_live_workers() -> None:
     transcribes the live value ("copied verbatim from the stack Worker"). An
     unchecked transcription is a copy that can rot: the ACME grounding prompt sat
     at an older revision in the contract than in ``wrangler.toml`` until this
-    test existed (DIG-3232).
+    test existed (REF-3232).
     """
     contract = yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
     live = _live_wrangler_vars()
@@ -141,7 +141,7 @@ def test_contract_wrangler_values_mirror_the_live_workers() -> None:
                     f"{worker}.{name}: contract {str(transcribed)[:60]!r} "
                     f"!= live {str(declared[name])[:60]!r}"
                 )
-    # A comparison that looked at nothing must not pass (DIG-2769 self-test rule).
+    # A comparison that looked at nothing must not pass (REF-2769 self-test rule).
     assert compared >= 20, f"only {compared} contract values compared; the scan found no work"
     assert not mismatched, "contract values drifted from the live wrangler.toml: " + "; ".join(
         mismatched

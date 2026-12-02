@@ -140,6 +140,17 @@
             "title": "End Time",
             "type": "string"
           },
+          "engine_provenance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EngineProvenance"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Build that produced this result (REF-945): resolved engine version + pin + lock. None only for results built before the stamp existed \u2014 never a fabricated block. None engine (extra absent) is fail-closed via missing/status, see apply_engine_provenance."
+          },
           "honest_rate": {
             "anyOf": [
               {
@@ -187,7 +198,7 @@
           },
           "num_trades": {
             "default": 0,
-            "description": "Closed round trips: one per position that realized a PnL. A position still open at the end of the run does not count. NOT a win-rate denominator \u2014 use honest_rate.n, which carries this same closed-round-trip count together with its numerator (DIG-1808).",
+            "description": "Closed round trips: one per position that realized a PnL. A position still open at the end of the run does not count. NOT a win-rate denominator \u2014 use honest_rate.n, which carries this same closed-round-trip count together with its numerator (REF-1808).",
             "title": "Num Trades",
             "type": "integer"
           },
@@ -401,6 +412,79 @@
           "count"
         ],
         "title": "BarsResponse",
+        "type": "object"
+      },
+      "EngineProvenance": {
+        "description": "The build inside the artifact (REF-945 contract, owned next to the model).",
+        "properties": {
+          "arithmetic": {
+            "const": "balance_path",
+            "default": "balance_path",
+            "description": "Sharpe, drawdown and total return derive from one balance path (REF-462/REF-427)",
+            "title": "Arithmetic",
+            "type": "string"
+          },
+          "engine": {
+            "const": "nautilus_trader",
+            "default": "nautilus_trader",
+            "description": "Execution engine (constant)",
+            "title": "Engine",
+            "type": "string"
+          },
+          "lock": {
+            "$ref": "#/components/schemas/EngineProvenanceLock",
+            "description": "Root uv.lock identity at generation time"
+          },
+          "pin": {
+            "description": "Specifier text from the nautilus extra in digiquant/pyproject.toml (read off the manifest, never retyped)",
+            "title": "Pin",
+            "type": "string"
+          },
+          "resolved_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "importlib.metadata version in the producing process; None when the extra is absent (fail-closed)",
+            "title": "Resolved Version"
+          },
+          "returns_series_verified": {
+            "description": "The _verified_returns_series outcome for this run",
+            "title": "Returns Series Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "pin",
+          "lock",
+          "returns_series_verified"
+        ],
+        "title": "EngineProvenance",
+        "type": "object"
+      },
+      "EngineProvenanceLock": {
+        "description": "Identity of the lock the engine was resolved from.",
+        "properties": {
+          "file": {
+            "description": "Lockfile name (the one root uv.lock, ADR-0033)",
+            "title": "File",
+            "type": "string"
+          },
+          "sha256_12": {
+            "description": "First 12 hex of the lockfile bytes at generation time",
+            "title": "Sha256 12",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file",
+          "sha256_12"
+        ],
+        "title": "EngineProvenanceLock",
         "type": "object"
       },
       "ExportRequest": {

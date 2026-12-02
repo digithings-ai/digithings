@@ -84,6 +84,57 @@ export {
 } from "./types";
 export { fmtCompact, fmtPct, fmtMoney, fmtNum, toneClass } from "./format";
 export { dailyReturnsFromEquity, annualizedVolPct } from "./stats";
+/* ---- multi-page A4 document family (paper-update L1, 2026-11-23) ---- */
+export { TearsheetDocument } from "./TearsheetDocument";
+export { PortfolioPage } from "./PortfolioPage";
+export { StrategyDocumentPage } from "./StrategyDocumentPage";
+export {
+  buildPortfolioPage,
+  buildStrategyDocumentPage,
+  buildTearsheetDocument,
+  drawdownFromEquity,
+  equityDomain,
+  fmtAxisUsd,
+  fromTearsheetData,
+  PRINT_CHART_BOX,
+  type DocumentKpi,
+  type DocumentChartSeries,
+  type DocumentRiskCell,
+  type DocumentRiskMatrix,
+  type DocumentSeriesRef,
+  type DocumentTableSpec,
+  type DocumentTableRow,
+  type DocumentTone,
+  type PaperBookJson,
+  type PaperFill,
+  type PaperMetricEnvelope,
+  type PaperPortfolioBook,
+  type PaperPortfolioJson,
+  type PaperTearsheetBundle,
+  type PaperTradeRecord,
+  type PortfolioBook,
+  type PortfolioPageModel,
+  type StrategyDocumentPageModel,
+  type TearsheetDocumentModel,
+  type TearsheetDocumentPageModel,
+  type TearsheetDocumentPayload,
+  type TearsheetDocumentPortfolio,
+  type TearsheetDocumentStrategy,
+} from "./document-model";
+export {
+  countedWinRate,
+  formatHonestRate,
+  paperWinRate,
+  ratioFromRows,
+  returnFromRows,
+  wilsonInterval,
+  WARN_FLOOR,
+  REFUSE_FLOOR,
+  MIN_RATIO_ROWS,
+  MIN_RETURN_ROWS,
+  Z_95,
+  type WilsonInterval,
+} from "./stats";
 export {
   computeLivePerformanceKpis,
   computeLiveVsMarkPct,

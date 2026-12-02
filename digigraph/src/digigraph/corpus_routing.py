@@ -56,7 +56,7 @@ _SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 # One index name, or a comma-separated fan-out list (e.g. "acme_help,acme_tickets",
 # #4756): each element follows the single-index shape; empty elements rejected.
 _INDEX = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}(,[a-zA-Z0-9][a-zA-Z0-9._-]{0,127})*$")
-# Dedicated per-index digisearch tools (DIG-3269): name -> {index, description}.
+# Dedicated per-index digisearch tools (REF-3269): name -> {index, description}.
 _TOOL_NAME = re.compile(r"^digisearch_[a-z0-9_]{1,48}$")
 _RESERVED_TOOL_NAMES = frozenset(
     {"digisearch_fetch_all", "digisearch_research_delegate", "digisearch_semantic"}
@@ -69,7 +69,7 @@ _HEADER_VAULT_PREFIX = "x-digi-vault-prefix"
 # but it is never ignored silently. The map is read key by key and the override
 # is built from explicit keyword arguments, so an unknown key would otherwise
 # vanish with no log line and no error — a renamed or misspelled field would
-# look exactly like a working map. DIG-4459 decision note D2 requires a warning
+# look exactly like a working map. REF-4459 decision note D2 requires a warning
 # that names the key; the VALUE of an unknown key is never logged.
 _KNOWN_ENTRY_KEYS = frozenset(
     {
@@ -81,12 +81,12 @@ _KNOWN_ENTRY_KEYS = frozenset(
         "research_system_prompt",
         "lockSessionControls",
         "lock_session_controls",
-        # DIG-3269 dedicated per-index digisearch tools. The parser honours
+        # REF-3269 dedicated per-index digisearch tools. The parser honours
         # both spellings, so both are known keys - a tenant map that carries
         # digisearchTools must not be warned about as unknown.
         "digisearchTools",
         "digisearch_tools",
-        # Per-tenant skill documents (DIG-2637). ``skills`` is a list of skill
+        # Per-tenant skill documents (REF-2637). ``skills`` is a list of skill
         # ids this tenant may read; absent, the tenant's own pack
         # (``skill_library/<slug>/``) is the set. An unmapped tenant gets none.
         "skills",
@@ -287,7 +287,7 @@ class TenantCorpusOverride(BaseModel):
     )
     skills: list[str] | None = Field(
         default=None,
-        description="Skill document ids this tenant may read (DIG-2637). None means "
+        description="Skill document ids this tenant may read (REF-2637). None means "
         "the tenant's own pack (skill_library/<slug>/); a list narrows that pack, "
         "and an empty list means no skills at all.",
     )
@@ -378,7 +378,7 @@ def _parse_map(raw: str | None) -> dict[str, TenantCorpusOverride]:
             continue
         unknown_keys = sorted(str(key) for key in value if key not in _KNOWN_ENTRY_KEYS)
         if unknown_keys:
-            # Key names only, never values (DIG-4569 / DIG-4459 note D2).
+            # Key names only, never values (REF-4569 / REF-4459 note D2).
             logger.warning(
                 "%s[%s]: ignoring unknown key(s): %s",
                 _ENV_VAR,
@@ -458,7 +458,7 @@ def tenant_skill_ids(
 ) -> tuple[str, ...]:
     """The skill document ids one tenant may read — and nothing for anyone else.
 
-    Skills are tenant content (DIG-2637): a tenant's documents are that
+    Skills are tenant content (REF-2637): a tenant's documents are that
     tenant's, and the house chat must not receive them. So the set comes from
     the tenant's own map entry only:
 
@@ -525,7 +525,7 @@ def resolve_corpus_override(
     # The tenant is the verified auth tenant only (the caller passes
     # tenant_from_auth). The unsigned X-Digi-Tenant header is never read: with
     # a map set, a token with no tenant claim gets no tenant corpus instead of
-    # whichever tenant the header names (#2303, DIG-3585).
+    # whichever tenant the header names (#2303, REF-3585).
     slug = (tenant_slug or "").strip().lower() or None
 
     table = corpus_map if corpus_map is not None else load_tenant_corpus_map()

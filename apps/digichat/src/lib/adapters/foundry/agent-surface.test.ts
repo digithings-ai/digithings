@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,8 @@ import {
   AGENT_SURFACE_TTL_MS,
   createAgentSurfaceReader,
   devAgentFixture,
+  readAgentSurface,
+  rememberFoundryMcpListing,
   summarizeFoundryAgent,
 } from "./agent-surface";
 
@@ -291,6 +293,49 @@ describe("createAgentSurfaceReader", () => {
     agentName: "digichat-dev",
   };
 
+  it("caches discovery while keeping functions separate from the agent allowlist", async () => {
+    const getAgent = vi.fn(async () => EVERYTHING);
+    const getMcpMetadata = vi.fn(async () => ({
+      description: "Search backup sources",
+      functions: [{ name: "Search.Content", description: "Find a matching item" }],
+    }));
+    const read = createAgentSurfaceReader({ getAgent, getMcpMetadata });
+    const trial = { ...target, discoverMcp: true };
+    const value = await read(trial);
+    expect(value?.mcp[0]).toMatchObject({
+      label: "datatap",
+      description: "Search backup sources",
+      tools: [],
+      functions: [{ name: "Search.Content", description: "Find a matching item" }],
+    });
+    expectNoLeak(value);
+    expect(await read(trial)).toEqual(value);
+    expect(getMcpMetadata).toHaveBeenCalledOnce();
+    expect(getMcpMetadata).toHaveBeenCalledWith("https://datatap-dev-mcp.azurewebsites.net/", trial);
+  });
+
+  it("retries failed MCP discovery after 20 seconds while caching the fallback briefly", async () => {
+    let clock = 0;
+    const getMcpMetadata = vi.fn()
+      .mockRejectedValueOnce(new Error("MCP unavailable"))
+      .mockResolvedValue({ functions: [{ name: "search_content" }] });
+    const read = createAgentSurfaceReader({
+      getAgent: async () => EVERYTHING,
+      getMcpMetadata,
+      now: () => clock,
+    });
+    const trial = { ...target, discoverMcp: true };
+    expect((await read(trial))?.mcp[0]?.functions).toBeUndefined();
+    clock = 19_999;
+    expect((await read(trial))?.mcp[0]?.functions).toBeUndefined();
+    expect(getMcpMetadata).toHaveBeenCalledTimes(1);
+    clock = 20_000;
+    expect((await read(trial))?.mcp[0]?.functions).toEqual([{ name: "search_content" }]);
+    clock += AGENT_SURFACE_TTL_MS - 1;
+    await read(trial);
+    expect(getMcpMetadata).toHaveBeenCalledTimes(2);
+  });
+
   it("caches a read per agent for five minutes", async () => {
     let clock = 0;
     const getAgent = vi.fn(async () => WEBSITE);
@@ -328,6 +373,44 @@ describe("createAgentSurfaceReader", () => {
   });
 });
 
+describe("MCP discovery URL pinning", () => {
+  const dirs: string[] = [];
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
+
+  it.each([
+    { name: "an unpinned HTTPS path", url: "https://mcp.example.test/other",
+      pin: "https://mcp.example.test/mcp", probe: false },
+    { name: "a pinned HTTP host", url: "http://mcp.example.test/mcp",
+      pin: "http://mcp.example.test/mcp", probe: false },
+    { name: "the dev fixture loopback", url: "http://127.0.0.1:18748/mcp",
+      pin: "", probe: true },
+  ])("probes only permitted URLs ($name)", async ({ name, url, pin, probe }) => {
+    const dir = mkdtempSync(join(tmpdir(), "mcp-pinning-"));
+    dirs.push(dir);
+    const file = join(dir, "agents.json");
+    writeFileSync(file, JSON.stringify({
+      [name]: agent([{ type: "mcp", server_label: "example", server_url: url }]),
+    }));
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("DIGICHAT_DEV_AGENT_FIXTURES", file);
+    vi.stubEnv("DIGICHAT_FOUNDRY_MCP_METADATA_URLS", pin);
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(new Response(null, { status: 503 }));
+    vi.stubGlobal("fetch", fetchImpl);
+    const result = await readAgentSurface({
+      projectEndpoint: "https://project.example.test",
+      agentName: name,
+      discoverMcp: true,
+    });
+    expect(result?.mcp).toEqual([{ label: "example", host: new URL(url).hostname, tools: [] }]);
+    expect(fetchImpl).toHaveBeenCalledTimes(probe ? 1 : 0);
+    if (probe) expect(fetchImpl.mock.calls[0]?.[0]).toBe(url);
+  });
+});
+
 describe("devAgentFixture", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
@@ -338,6 +421,25 @@ describe("devAgentFixture", () => {
     writeFileSync(path, JSON.stringify({ "trial-fixture": EVERYTHING }));
     return path;
   };
+
+  it("uses Foundry's observed functions for a server that needs Foundry-managed auth", async () => {
+    const target = {
+      projectEndpoint: "https://example.test",
+      agentName: "trial-fixture",
+      discoverMcp: true,
+    };
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("DIGICHAT_DEV_AGENT_FIXTURES", fixtureFile());
+    vi.stubEnv("DIGICHAT_FOUNDRY_MCP_METADATA_URLS", "");
+    expect((await readAgentSurface(target))?.mcp[0]?.functions).toBeUndefined();
+    expect(rememberFoundryMcpListing(target, {
+      type: "mcp_list_tools", server_label: "datatap",
+      tools: [{ name: "List.Items", description: "List items", input_schema: { private: "SECRET" } }],
+    })).toBe(true);
+    const value = await readAgentSurface(target);
+    expect(value?.mcp[0]?.functions).toEqual([{ name: "List.Items", description: "List items" }]);
+    expectNoLeak(value);
+  });
 
   it("serves a listed agent from the file outside production", () => {
     vi.stubEnv("NODE_ENV", "development");

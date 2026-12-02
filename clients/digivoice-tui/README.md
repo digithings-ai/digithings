@@ -24,5 +24,5 @@ back. `h` opens History. `r` reloads. `q` quits. An edit is written with
 The DIGIVOICE wordmark is the shared half-block mark
 (`packages/ui/src/components/chat/digichat-wordmark`), the ASCII Magic
 direction. `DIGIVOICE_WORDMARK_MS` freezes the scramble for screenshots and for
-reduced motion. One font config: Geist Mono. This app is bun-managed and lives
+reduced motion. One font config: digimono — set the terminal face to OpenMono Nerd from `packages/digifonts/fonts/openmono-nerd`. This app is bun-managed and lives
 outside the root npm workspaces.

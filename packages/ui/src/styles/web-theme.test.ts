@@ -106,7 +106,7 @@ describe("hair scale contract (design/tokens.css)", () => {
   });
 });
 
-describe("mosaic focus-detail transition contract (DIG-2354)", () => {
+describe("mosaic focus-detail transition contract (REF-2354)", () => {
   const SELECTOR = ".dg-mosaic--rows .dg-cell.on .dg-mosaic-enter";
 
   // `position` is a discrete property and is deliberately absent from the

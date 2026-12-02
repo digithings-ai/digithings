@@ -1,45 +1,25 @@
 """Bad-env fail-closed test for the MCP web_search tool (offline, mocked).
 
-The real `mcp` package is not installed in this env, so it is stubbed with a
-no-op FastMCP whose `tool()` decorator returns the function unchanged.
+Uses the real `mcp` SDK so import-time Art. 9 surface screening sees a genuine
+FastMCP tool manager.
 """
 
 from __future__ import annotations
 
 import sys
-import types
 
 import pytest
 
 
 def _load_mcp_server(monkeypatch: pytest.MonkeyPatch):
-    """Import digisearch.mcp_server without the real mcp package installed."""
+    """Import digisearch.mcp_server against the real MCP SDK (offline, no network)."""
     monkeypatch.delitem(sys.modules, "digisearch.mcp_server", raising=False)
-    fastmcp_mod = types.ModuleType("mcp.server.fastmcp")
-
-    class _FakeFastMCP:
-        def __init__(self, *args, **kwargs):
-            pass
-
-        def tool(self):
-            def _deco(fn):
-                return fn
-
-            return _deco
-
-    fastmcp_mod.FastMCP = _FakeFastMCP
-    server_mod = types.ModuleType("mcp.server")
-    server_mod.fastmcp = fastmcp_mod
-    pkg_mod = types.ModuleType("mcp")
-    pkg_mod.server = server_mod
-    monkeypatch.setitem(sys.modules, "mcp", pkg_mod)
-    monkeypatch.setitem(sys.modules, "mcp.server", server_mod)
-    monkeypatch.setitem(sys.modules, "mcp.server.fastmcp", fastmcp_mod)
     import digisearch.mcp_server as mod
 
     return mod
 
 
+@pytest.mark.unit
 def test_mcp_web_search_bad_backend_is_clean_message(monkeypatch: pytest.MonkeyPatch):
     """Bad DIGISEARCH_WEB_SEARCH_BACKEND → clean unavailable message, never raise."""
     mod = _load_mcp_server(monkeypatch)
@@ -50,6 +30,7 @@ def test_mcp_web_search_bad_backend_is_clean_message(monkeypatch: pytest.MonkeyP
     assert "Traceback" not in out
 
 
+@pytest.mark.unit
 def test_mcp_web_search_good_env_passthrough(monkeypatch: pytest.MonkeyPatch):
     """Good env still returns the service JSON (happy path unchanged)."""
     import digisearch.web_search.service as svc

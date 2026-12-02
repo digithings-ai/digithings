@@ -1,7 +1,7 @@
 """Unit tests for scripts/check_example_credentials.py (follow-up to #5030).
 
 The guard scans tracked .example/.template files for credential-shaped
-values that are not obvious placeholders. PR #5030 (DIG-41) replaced the
+values that are not obvious placeholders. PR #5030 (REF-41) replaced the
 committed credential values with placeholders; these tests pin the three
 bypasses that survived that cleanup and would have let a real key
 straight through again:
@@ -19,7 +19,7 @@ Failing fixtures live in ``tmp_path`` only. Putting them in a tracked
 
 from __future__ import annotations
 
-# Folded from PR #5032 (DIG-31, draft): the three closed bypasses
+# Folded from PR #5032 (REF-31, draft): the three closed bypasses
 # (CoinGecko CG- keys, 16-char AlphaVantage keys, product-name values)
 # plus the CI-wiring end-to-end tests. Call arguments are adapted to the
 # batch engine signature looks_cred_val(v, var); the assertions are

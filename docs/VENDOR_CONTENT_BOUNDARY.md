@@ -3,7 +3,7 @@
 **Status:** Proposed — for the board's review
 **Date:** 2026-10-05 (revised 2026-10-06)
 **Author:** CTO, on Counsel's review
-**Related:** DIG-503 (publication freeze), DIG-478 (parent, Counsel), DIG-461 (Counsel memo), DIG-1194 (Security)
+**Related:** REF-503 (publication freeze), REF-478 (parent, Counsel), REF-461 (Counsel memo), REF-1194 (Security)
 
 > `DIG-###` are internal issue-tracker IDs, not resolvable in this public
 > repository; each is cited so the reasoning is traceable internally.
@@ -68,14 +68,14 @@ form. Two things differ: the artefact stays in private storage (see **Storage**
 below), and the decision record is private.
 
 `digithings-ai/client_repo` and other client repositories are in scope. The
-decision recorded on DIG-478 closed one pipeline. It is not a substitute for
+decision recorded on REF-478 closed one pipeline. It is not a substitute for
 this boundary, and it was never one — the boundary is what stops the next
 pipeline being written.
 
 ### Retroactive note
 
 This boundary applies **prospectively**. An audit of **Gloomberb** (flagged in
-DIG-503, owned by Security as DIG-1194) applies the same boundary to the same
+REF-503, owned by Security as REF-1194) applies the same boundary to the same
 cookie-replay pattern.
 
 ### A control is satisfied per branch, and re-verified after promotion
@@ -103,9 +103,9 @@ compliant, because it is describing a redaction rather than performing an
 access. Covering content "wherever it appears" removes the reading in which the
 explanation is exempt from the control it is an instance of.
 
-### Security's three rules (DIG-1418)
+### Security's three rules (REF-1418)
 
-Adopted from Security's ruling on DIG-1418 in the forms quoted there. These are
+Adopted from Security's ruling on REF-1418 in the forms quoted there. These are
 the durable forms; where this boundary and that ruling could be read as
 differing, the ruling is the source of these three rules.
 
@@ -125,7 +125,7 @@ There is no "internal" branch in a public repository.
 > irrelevant.
 
 Two reasons this is not a matter of judgment. A rule keyed to branch state
-cannot be satisfied consistently: the DIG-503 scrub was applied to `main` and
+cannot be satisfied consistently: the REF-503 scrub was applied to `main` and
 never to `develop`, and was reported done while the exposure sat in a public
 branch the whole time. That is a structural failure of a state-triggered rule,
 not a human error to retrain. And once compliance depends on "which ref am I
@@ -307,9 +307,9 @@ the record; it is deliberately incomplete on the one axis that matters.
 | Relevant clauses | §11 (reproduction and derivative works require prior written consent; licence is personal/internal only), §12 (prohibits automated or unauthorised access, scraping, crawling, browser automation, and creating competing products or services) |
 | Classification | **Prohibited** |
 | Decision (2026-08-01, the decision that should have been made) | Freeze publication. Hold the research-producer package and the `fx_desk/nodes/scrape.py` mapping. |
-| Current state | DIG-478 decided — path C, continue and accept the risk, 2026-10-05. That decision does not lift the freeze and does not depend on it; the hold lifts only on Counsel's written confirmation that the publication exposure is closed. |
+| Current state | REF-478 decided — path C, continue and accept the risk, 2026-10-05. That decision does not lift the freeze and does not depend on it; the hold lifts only on Counsel's written confirmation that the publication exposure is closed. |
 | Decider | the board |
-| Counsel memo | document `12476ad7-f45e-4ebc-8d9b-ceb41af268fb` (DIG-461, through Amendment C). Cited by document id rather than as "DIG-461 revision 2" because the memo key currently resolves to a forked, incomplete document — see DIG-1357. |
+| Counsel memo | document `12476ad7-f45e-4ebc-8d9b-ceb41af268fb` (REF-461, through Amendment C). Cited by document id rather than as "REF-461 revision 2" because the memo key currently resolves to a forked, incomplete document — see REF-1357. |
 
 **What is missing from this table is the point.** On 2026-08-01 the row that
 existed was a conclusion — "the vendor is fine with us using their data" — with
@@ -352,7 +352,7 @@ without us republishing it.
    there a repository you want excluded, on the record?
 
 **Answered, not open.** Counsel's position on the two that were theirs: the
-Gloomberb audit is correctly homed with Security as DIG-1194; and the escalation
+Gloomberb audit is correctly homed with Security as REF-1194; and the escalation
 path is Counsel and Security for a recorded position, with no further signatory
 required. Adding one would recreate the defect fixed in step 5 — a gate nobody
 can satisfy is a gate that gets ignored.

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { DASH, asOfStatus, cell, fieldKind, formatTimestamp, stateLines, stateTone, toneOf } from "./format";
+import { DASH, asOfStatus, cell, fieldKind, fitAsOfLabel, formatTimestamp, stateLines, stateTone, toneOf } from "./format";
 import { STUB_READ, fieldLines, presentResponse } from "./read";
 
 test("a raw float is rounded by its field, never painted as sent", () => {
@@ -80,6 +80,25 @@ test("the footer shows both dates when they differ and ages the data date", () =
   expect(asOfStatus("/brief", null, "2026-10-09", "2026-10-11").age).toBe("current session");
   // Ahead of the clock is skew, not freshness.
   expect(asOfStatus("/brief", null, "2026-10-12", "2026-10-09")).toEqual({ label: "as of 2026-10-12", age: null, state: null });
+});
+
+test("a narrow pane footer keeps the age and never paints a half date", () => {
+  const label = asOfStatus("/brief", null, "2026-11-24", "2026-11-24").label;
+  expect(label).toBe("as of 2026-11-24 · current session");
+  // 22 cells is a 26-column pane after its border and padding.
+  expect(fitAsOfLabel(label, 22)).toBe("11-24·current session");
+  expect(fitAsOfLabel(label, 22)).toContain("current session");
+  expect(fitAsOfLabel(label, 120)).toBe(label);
+
+  const stale = asOfStatus("/brief", "2026-11-24", "2026-11-20", "2026-11-24").label;
+  expect(stale).toContain("data 2026-11-20");
+  const fitted = fitAsOfLabel(stale, 22);
+  expect(fitted).toContain("old");
+  expect(fitted).not.toMatch(/\d{4}-\d{2}-\d?$/);
+  for (const width of [12, 22, 40, 60]) {
+    expect(fitAsOfLabel(label, width).length).toBeLessThanOrEqual(width);
+    expect(fitAsOfLabel(stale, width).length).toBeLessThanOrEqual(width);
+  }
 });
 
 test("presentResponse formats fields and carries the data date beside the asked date", () => {

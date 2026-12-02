@@ -61,9 +61,9 @@ class TestRedactSecrets:
 
     def test_private_key_block_redacted(self) -> None:
         text = (
-            "-----BEGIN RSA PRIVATE KEY-----\n"
-            "MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu\n"
-            "-----END RSA PRIVATE KEY-----"
+            "-----BEGIN RSA PRIVATE KEY-----\n"  # gitleaks:allow: throwaway test RSA key
+            "MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu\n"  # gitleaks:allow: throwaway test RSA key
+            "-----END RSA PRIVATE KEY-----"  # gitleaks:allow: throwaway test RSA key
         )
         redacted, count = redact_secrets(text)
         assert "MIIBOgIBAAJBAKj34GkxFhD90vcNLYLInFEX6Ppy1tPf9Cnzj4p4WGeKLs1Pt8Qu" not in redacted
@@ -72,7 +72,7 @@ class TestRedactSecrets:
 
     def test_jwt_redacted(self) -> None:
         text = (
-            "token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0."
+            "token: eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0."  # gitleaks:allow: sample JWT, not a real token
             "dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U"
         )
         redacted, count = redact_secrets(text)
@@ -80,7 +80,7 @@ class TestRedactSecrets:
         assert count >= 1
 
     def test_github_app_token_redacted(self) -> None:
-        # The App token shape of DIG-4803: the prefix, the numeric app id, an
+        # The App token shape of REF-4803: the prefix, the numeric app id, an
         # underscore, then a JWT body. Synthetic, not a real credential, and
         # assembled in parts so the file holds no token-shaped literal.
         token = (

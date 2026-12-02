@@ -110,7 +110,7 @@ describe("stock ToolFallback", () => {
         respondToApproval={async () => undefined}
       />,
     );
-    // The status glyph is decorative (DIG-4669): the visible label below names
+    // The status glyph is decorative (REF-4669): the visible label below names
     // the row, so the glyph carries no name of its own.
     const icon = document.querySelector('[data-slot="dot-matrix"]');
     expect(icon?.getAttribute("aria-hidden")).toBe("true");

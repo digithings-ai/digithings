@@ -49,7 +49,7 @@ Tier encoding (digithings#149, critical review 2026-11-19, B1/H2/M5/L3/L2):
   notices.json (GPL-2+/3+ Autoconf-exception build-script boilerplate).
 
 Findings fixed 2026-11-15 against the independent review
-(release-qa-policy-review-20261115.md): H1 coverage is proven not assumed,
+(the independent policy review of 2026-11-15): H1 coverage is proven not assumed,
 H2 image notices are evaluated on the image's own closure rows and the
 caller-supplied notice is refused on the image path, H3 closure comes from a
 real resolution (parse_uv_export for the integration job; contracts carry
@@ -252,6 +252,170 @@ INTERIM_ACCEPTANCES = {
 # and FAIL CLOSED (not-shipped-in-closure) if the row ever appears in one.
 # Bound to name@version + sha256 like Tier B; a version bump drops the record.
 NOT_SHIPPED = {
+    "@img/sharp-libvips-darwin-arm64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "e8350e62344d027995ef46cdd97a5ea1c88bc54ab82ab8c3fcb0c076d839675f",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-darwin-x64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "02a59a80669f04591bb050398e3fe2aa1a736624339e6aeafb9a7f33d3599b4f",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linux-arm64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "495e6c63c797c6b080a9dbd827a8cc0790b77f8f7d5d82f1764dadfc5068a845",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linux-arm@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "782aa1175daff0e9f7846f404daaa07eaea8c91903bc6b68b31e2a6227e6bba8",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linux-ppc64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "f4efe2825b01d38fd5f01bab9b132788fab14a2b26a011861617b4ba42b035f7",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linux-riscv64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "79353a1a045bd02afca80063fcf199ac68decb7cf2bfbc503722fb524d6bded9",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linux-s390x@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "e5a15f7f675b0719c98678d5ba78ea19e2b7b088fd756da8ead6e2a71f0a9646",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linux-x64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "e371cb713fc8822c96a0d3fb60a3d092799d0aefab6d7f1fb3b72d8d75f1d109",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linuxmusl-arm64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "d98395f7aa0f73e5f7306bdff30af7c310d15d9e003addbc36efb3c6613bfa59",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "@img/sharp-libvips-linuxmusl-x64@1.3.4": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "C",
+        "artifact_sha256": "c6312802c16511458a1cf3d990c3e2b9dba555932caf297025ba0bec34ee5cbe",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16 (via sharp); the prebuilt libvips bundles imagequant "
+            "2.4.1 (GPL-3.0-or-later). Absent from the shipped image: either not resolved for "
+            "the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
+    "sharp@0.35.5": {
+        "ecosystem": "npm",
+        "class": "not-shipped",
+        "tier_if_shipped": "A",
+        "artifact_sha256": "3b6bbbe6b308f5c383938ca4a31926cd5d79c4651ed8c5fda16a97da2014a9ac",
+        "necessity_record": "ci/licence-gate/evidence/sharp.md",
+        "notice_id": None,
+        "rationale": (
+            "Optional dependency of next@16; absent from the shipped image: either not resolved "
+            "for the image's platform, or deleted in the builder stage after next build "
+            "(apps/digichat/Dockerfile, digithings#367). Image optimisation is disabled. "
+            "digithings#96."
+        ),
+    },
     "tld@0.13.2": {
         "ecosystem": "pypi",
         "class": "not-shipped",
@@ -376,10 +540,14 @@ def _tier_table(value, field: str, kind: str, tier_b_ids: frozenset, tier_c: fro
         raise GateInputError("tier-policy-invalid", f"{field} is not an object")
     table: dict = {}
     for key, record in value.items():
-        if not isinstance(key, str) or key.count("@") != 1:
+        if not isinstance(key, str) or key.count("@") < 1:
             raise GateInputError("tier-policy-invalid", f"{field} key {key!r} is not name@version")
-        name, version = key.split("@")
-        if not name or not version:
+        # Split on the LAST '@' so scoped npm names (``@img/sharp-libvips-linux-x64@1.3.4``)
+        # parse as name ``@img/sharp-libvips-linux-x64`` and version ``1.3.4``. The old
+        # ``count("@") == 1`` rule made scoped packages impossible to record at all, which
+        # is not a licence judgement — it was a parsing bug (digithings#96).
+        name, version = key.rsplit("@", 1)
+        if not name or not version or name.endswith("/"):
             raise GateInputError("tier-policy-invalid", f"{field} key {key!r} is not name@version")
         reason = validate_tier_record(record, kind, tier_b_ids, tier_c)
         if reason is not None:
@@ -400,7 +568,12 @@ def load_tier_policy(doc) -> TierPolicy:
     if not isinstance(elections, dict):
         raise GateInputError("tier-policy-invalid", "elections is not an object")
     for key, elected in elections.items():
-        if not isinstance(key, str) or key.count("@") != 1:
+        # Split on the last '@' for the same reason the tier tables do: scoped npm
+        # names (``@img/sharp-libvips-linux-x64@1.3.4``) carry two.
+        if not isinstance(key, str) or key.count("@") < 1:
+            raise GateInputError("tier-policy-invalid", f"elections key {key!r} is not name@version")
+        name, version = key.rsplit("@", 1)
+        if not name or not version or name.endswith("/"):
             raise GateInputError("tier-policy-invalid", f"elections key {key!r} is not name@version")
         if not isinstance(elected, str) or not elected.strip():
             raise GateInputError("tier-policy-invalid", f"elections[{key!r}] is not a licence id")
@@ -1350,6 +1523,59 @@ def run_gate(doc: dict) -> tuple[int, dict]:
         return 2, {"exit": 2, "errors": [{"reason": error.reason, "detail": error.detail}], "findings": []}
 
 
+SHIPPED_NOTICE_REASON = "shipped-notice-evidence-missing"
+
+
+def notice_evidence_line(row: dict) -> str | None:
+    """The NOTICE line that carries a closure row's notice evidence, or None.
+
+    ci/licence-gate/generate_notice.py writes exactly this line for every
+    evidenced row. The gate checks for the same line, so the two cannot drift
+    apart silently: a changed name, version, kind or digest breaks the match.
+    """
+    entry = row.get("notice_entry")
+    if not isinstance(entry, dict):
+        return None
+    text_sha = entry.get("text_sha256") or "-"
+    return (
+        f"{row.get('name')} {row.get('version')} | {entry.get('kind')} | "
+        f"artifact_sha256={entry.get('artifact_sha256')} | text_sha256={text_sha}"
+    )
+
+
+def shipped_notice_findings(contract: dict, notice_text: str | None) -> list[dict]:
+    """Each evidenced closure row of a published image must appear in its shipped NOTICE.
+
+    An image with no evidenced rows owes nothing here, unless it declares a
+    notice_path, which must then exist. An evidenced row with no declared
+    notice_path, a missing NOTICE file, or a missing or drifted line is a finding.
+    """
+    evidenced = []
+    for row in contract.get("closure") or []:
+        if isinstance(row, dict):
+            line = notice_evidence_line(row)
+            if line is not None:
+                evidenced.append((row, line))
+    declared = contract.get("notice_path")
+    if not evidenced and not declared:
+        return []
+    if not declared:
+        return [{"reason": SHIPPED_NOTICE_REASON, "detail": "evidenced rows but no notice_path declared"}]
+    if notice_text is None:
+        return [{"reason": SHIPPED_NOTICE_REASON, "detail": f"shipped NOTICE absent at {declared}"}]
+    shipped = {line.strip() for line in notice_text.splitlines()}
+    return [
+        {
+            "reason": SHIPPED_NOTICE_REASON,
+            "name": row.get("name"),
+            "version": row.get("version"),
+            "detail": "notice evidence line missing or drifted in shipped NOTICE",
+        }
+        for row, line in evidenced
+        if line not in shipped
+    ]
+
+
 def _run_gate(doc: dict) -> tuple[int, dict]:
     if not isinstance(doc, dict):
         raise GateInputError("invalid-input", "gate document is not an object")
@@ -1408,6 +1634,14 @@ def _run_gate(doc: dict) -> tuple[int, dict]:
         # H2: per-row shipped-closure notice gaps are real findings even when
         # the expression contract passed (they also block release acceptance).
         findings.extend({"image": name, **finding} for finding in result.notice_findings)
+        # The shipped NOTICE carries every evidenced closure row (generated block).
+        role = contract.get("role") or ("published-image" if contract.get("release_image") else None)
+        if role == "published-image":
+            shipped = doc.get("shipped_notices") or {}
+            findings.extend(
+                {"image": name, **finding}
+                for finding in shipped_notice_findings(contract, shipped.get(name))
+            )
         # H4: a published image that is not accepted must reach exit 1 even when
         # its expression contract passed (e.g. only its NOTICE evidence failed).
         # excluded/runner-download are deliberately unaccepted, never failures.

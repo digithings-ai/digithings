@@ -319,6 +319,36 @@ test("fetch reject, timeout, malformed payload, and empty desks use closed failu
   expect(app).not.toMatch(/<text fg=\{MUTE\}>The (API|access manifest)/);
 });
 
+test("a 5xx names its status and the bounded outage message, a 4xx stays invalid", async () => {
+  const down = await loadManifest({
+    apiBase: "http://example.test",
+    fetch: async () =>
+      new Response(JSON.stringify({ error: { message: "scheduled maintenance window" } }), { status: 503 }),
+  });
+  expect(down.ok).toBe(false);
+  if (down.ok) return;
+  expect(down.category).toBe("server_error");
+  expect(down.reason).toBe("The access manifest failed (503): scheduled maintenance window");
+  expect(down.reason).not.toContain("invalid");
+  expect(down.reason).not.toContain(SENTINEL);
+
+  const bare = await loadManifest({
+    apiBase: "http://example.test",
+    fetch: async () => new Response("{}", { status: 502 }),
+  });
+  expect(bare.ok).toBe(false);
+  if (bare.ok) return;
+  expect(bare.category).toBe("server_error");
+  expect(bare.reason).toBe("The access manifest failed (502)");
+
+  const clientError = await loadManifest({
+    apiBase: "http://example.test",
+    fetch: async () =>
+      new Response(JSON.stringify({ error: { message: SENTINEL } }), { status: 404 }),
+  });
+  expectFail(clientError, "invalid_response");
+});
+
 test("rail.ts and desk-access.ts carry no hard-coded DESKS table", () => {
   const files = ["rail.ts", "desk-access.ts"];
   for (const name of files) {

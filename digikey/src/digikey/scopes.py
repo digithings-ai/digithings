@@ -40,14 +40,14 @@ DEFAULT_BFF_SESSION_SCOPES: list[str] = [
     "digiquant:optimize",
     "digisearch:query",
     "digisearch:ingest",
-    # DIG-1177: screening call from digichat. Callers that send no
+    # REF-1177: screening call from digichat. Callers that send no
     # requested_scopes inherit this list, so it must stay here.
     "digisearch:screen",
     "digivault:read",
 ]
 
 #: Scopes a ``bff_session`` caller may *request*: the default set plus the MCP
-#: edge scopes (DIG-5635). digichat mints its MCP-edge token with
+#: edge scopes (REF-5635). digichat mints its MCP-edge token with
 #: ``requested_scopes: ["mcp:digisearch", "mcp:digivault"]``, so the exchange has
 #: to grant them.
 #:
@@ -64,5 +64,5 @@ BFF_SESSION_GRANTABLE_SCOPES: list[str] = [
 #: ``MCP_EDGE_WRITE_SCOPES`` in ``apps/digithings-stack-cloudflare``). It is
 #: deliberately **not** in :data:`BFF_SESSION_GRANTABLE_SCOPES`: ``mcp:digivault``
 #: is read-only, so a BFF session can never mint a write-capable edge token.
-#: Only an admin-issued API key that already carries it can write (DIG-5723).
+#: Only an admin-issued API key that already carries it can write (REF-5723).
 MCP_DIGIVAULT_WRITE_SCOPE = "mcp:digivault:write"
