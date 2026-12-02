@@ -7,6 +7,7 @@ Approved 2026-11-21. The plan behind it is held outside this repository; this pa
 | File | Host | When | Required check |
 |---|---|---|---|
 | [`.forgejo/workflows/public-ci-light.yml`](../../.forgejo/workflows/public-ci-light.yml) | Forgejo | every PR / push to `develop` | `Public CI / gate` (light aggregate) |
+| [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | PR / push to `develop` touching an image or its build inputs | not required (own contexts; see "Image build check") |
 | [`.github/workflows/public-ci.yml`](../../.github/workflows/public-ci.yml) | GitHub | PRs into `main` (sync/promotion), push to `main` | `Public CI / gate` (full) |
 
 Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of the protected check on develop ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
@@ -63,6 +64,76 @@ and a lockfile bump needs no second edit. Measured 2026-11-24.
 
 `.github/workflows/public-ci.yml` still syncs for its own `lint`; the same cut applies there and
 is deferred while GitHub Actions minutes are unavailable (AGENTS.md, until 2026-11-30).
+
+## Image build check
+
+`.forgejo/workflows/image-build-check.yml` is a third workflow, separate from both suites
+above. It builds the images a change touches, and it never pushes, logs in, or reads a secret
+(`--no-push`, an empty docker config). It is **not** part of the protected `Public CI / gate`
+aggregate, which it does not touch: it reports its own check contexts
+(`Image build check / dockerfile-static`, `/ build <image>`), and Admin decides separately
+whether to add them to develop protection.
+
+Two jobs do the work, and `affected` decides which legs of the build matrix run:
+
+| Job | What it proves | Cost |
+|---|---|---|
+| `dockerfile-static` | every contract Dockerfile parses, every `COPY`/`ADD` source exists in the build context, no `:latest` or untagged `FROM` | seconds, no network |
+| `build <image>` | the affected images actually assemble | ~20 s (digikey) to ~30 s (digivault-mcp) measured |
+
+`scripts/ci/image_build_check.py` owns the contract (which Dockerfiles are built, which are
+excluded and why) and the path filtering; `tests/config/test_image_build_check.py` fails if the
+workflow matrix and the script drift, if a Dockerfile in `ci/licence-gate/images.json` is neither
+built nor excluded with a reason, or if the workflow ever gains a push or a secret.
+
+### Why kaniko, and why arm64 only
+
+The runner cannot run `docker build`. Measured 2026-12-02 against the Lima VM `ci-runner`
+(`aarch64`, Docker 29.1.3, `/etc/forgejo-runner/config.yaml`: label
+`ubuntu-latest:docker://node:22-bookworm`, `container.privileged=false`, `docker_host: "-"`),
+reproducing a job container with `docker run --cpus=2 --memory=6g node:22-bookworm`:
+
+| Attempt | Result |
+|---|---|
+| `docker` / `buildx` | absent in the job container; no daemon socket, and the host has no buildx plugin |
+| `buildah bud --isolation=chroot --storage-driver=vfs` | `Error during unshare(CLONE_NEWUSER): Operation not permitted` |
+| `podman build --isolation=chroot --storage-driver=vfs` | `cannot clone: Operation not permitted` / `cannot re-exec process` |
+| `mount -t tmpfs`, `unshare --user` | `permission denied` / `Operation not permitted` (default caps `a80425fb`, no `CAP_SYS_ADMIN`) |
+| `chroot / /bin/true` | works (`CAP_SYS_CHROOT` is in the default set) |
+| kaniko executor (fetched with `skopeo`, run directly) | builds; `digikey` 21 s, `digivault-mcp` 30 s, `--no-push` honored |
+
+So the build legs fetch the executor straight out of its image with `skopeo` (pure userspace, no
+`unshare`) and run it in-jobby. Nothing about the runner needed to change. This is why the
+workflow pins the executor by manifest-list digest: it is a downloaded binary running against
+pull-request code.
+
+The runner has no `qemu` binfmt (only `python3.12` is registered) and no buildx, so a
+`linux/amd64` build cannot run there at all. **amd64 is covered by the GHCR publish workflow**
+([`.github/workflows/publish-ghcr-images.yml`](../../.github/workflows/publish-ghcr-images.yml)),
+which builds and pushes multi-arch on GitHub with buildx + QEMU — but only from `main`, so
+amd64 breakage is caught at promotion, not on the PR. The images this check builds are therefore
+arm64-native only: a green build here says the Dockerfile and its context still assemble, not
+that both architectures do.
+
+Two images are in the contract but **opt-in** (`workflow_dispatch` with `include_heavy`), because
+their dependency closure does not fit the light runner's job clock and would hold one of its two
+slots: `digisearch` (chromadb + onnxruntime + the minilm extras) and `digiquant` (nautilus-trader).
+
+The trigger is path-filtered to the Dockerfiles, `pyproject.toml`/`uv.lock` (the shared workspace
+inputs every service image installs from), and this workflow and its script. A change confined to
+a package's `src/**` does **not** trigger a rebuild: with two runner slots, seven image builds per
+PR would queue the light gate out. That gap is deliberate, and it is why `dockerfile-static` runs
+first — the failure it catches (a `COPY` source that no longer exists) is the one a package
+rename actually produces.
+
+### Admin option: a docker-capable label
+
+If Admin ever wants amd64 builds on the forge, the shape is a second runner label in host mode
+(`docker_host` unset, so jobs reach the VM's daemon) plus buildx and `qemu` binfmt on the VM.
+That is **root-equivalent on the VM**: a job with the daemon socket can start a privileged
+container and edit the runner's own config, so such a label must be restricted to `develop`
+pushes and never offered to pull-request code from a fork. It is not shipped here — nothing in
+this change needs it, and the arm64 check above works with the runner as it is.
 
 ## Admin / DigiDev (out of this PR)
 
