@@ -12,8 +12,7 @@ published history goes. This clone may have only the forge remote.
 
 Forge pushes use a user named for the **harness**, not the model: `t3-code`,
 `cursor-agent`, `claude-agent`, and so on. Set `SCTL_FORGE_IDENTITY` to that user
-before `git push` / `sctl forge`. Tokens live in
-`~/.config/digithings/forgejo-tokens/<user>.token` (never in the repo).
+before `git push` / `sctl forge`. Tokens are read by `scripts/dt-secrets` (exact-name `digithings-agent.*` Keychain items first, then the mapped file under `~/.config/digithings/forgejo-tokens/<user>.token`). Never store a token in the repo.
 
 ## The local forge first
 
