@@ -53,7 +53,7 @@ housekeeping these pages are about, not as a list of files in this checkout.
 | npm dependency CVEs | `security-npm-audit.yml` (dispatched weekly by the cron Worker) + `ci.yml` — `npm-audit` lane | weekly Mon 06:37 UTC + on PR (audit workflow disabled 2026-10-14, REF-4364) | Runs `npm audit` on the root `apps/*` + `packages/*` workspace closure, blocks HIGH/CRITICAL, surfaces lower severities (accepted advisories in `npm-audit-ignore.txt`) |
 | Secret leaks | `security-gitleaks.yml` | on push / PR | Scans for hard-coded secrets, fails CI if any found |
 | Protected-path edits | none in this repo | — | `.github/workflows/`, `SECURITY.md`, `docs/scoring/`, `config/litellm.yaml` and `projects/` were guarded by a `scripts/claude-hooks/protected-path-guard.sh` that is not in the tree. Review is the guard; `projects/` is additionally denied by the harness's projects-path guard |
-| Live-trading path edits | none in this repo | — | The `Human-Approved-By:` trailer was required by a `scripts/hooks/pre-push.sh` that is not in the tree. The gate is now the human gate in [quality.md](quality.md#human-gate) |
+| Live-trading path edits | none in this repo | — | The tracked `scripts/hooks/pre-push` refuses any push that changes a live-trading path without a `Human-Approved-By:` trailer, and the human gate in [quality.md](quality.md#human-gate) still applies |
 
 ## Workflow health
 

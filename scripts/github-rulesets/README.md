@@ -11,9 +11,11 @@ their payloads name live ids and are applied by the repository owner. Nothing
 server-side enforces the name taxonomy today. The client-side half is the tracked
 hook `scripts/hooks/pre-push`, installed with
 `python3 scripts/install_hooks.py install`, which refuses a name outside
-`config/branch-taxonomy.json` where it is the hook git actually runs. Review is
-the enforcement everywhere else, so treat a push whose name breaks `BRANCHING.md`
-as a review finding, not as something a rule will stop.
+`config/branch-taxonomy.json` — along with the destinations, protected branches,
+live-trading edits and secrets the untracked hook it replaces used to guard —
+where it is the hook git actually runs. Review is the enforcement everywhere else,
+so treat a push whose name breaks `BRANCHING.md` as a review finding, not as
+something a rule will stop.
 
 That is a statement about rulesets, not about protection. `main` and `develop`
 also carry **classic branch protection**, which the rulesets API cannot see —

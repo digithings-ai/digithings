@@ -6,7 +6,8 @@ admitted name shape, and the destinations — GitHub, the local forge — that a
 it. Everything that copies the taxonomy is checked against that file by
 `python3 scripts/branch_taxonomy.py verify`: the tables below, the GitHub payload
 at `scripts/github-rulesets/01-branch-naming.json`, and the hook that asks
-`scripts/branch_taxonomy.py check` about a name before a push leaves the machine.
+`scripts/branch_taxonomy.py check` about a name — and judges the destination and
+the content of the push itself — before it leaves the machine.
 
 Neither of the two things that enforce it is applied everywhere:
 
@@ -42,9 +43,10 @@ Neither of the two things that enforce it is applied everywhere:
   repos/digithings-ai/digithings/rulesets?includes_parents=true`.
 
 When this page and `config/branch-taxonomy.json` disagree, `verify` fails and the
-config wins. The hook only judges names: it does not refuse a force-push, a
-deletion, or a push to a protected branch — those checks are listed under
-[What is not allowed](#what-is-not-allowed).
+config wins. The hook judges the destination and the content of a push as well as
+its name — the remote allow-list, the protected branches, live-trading edits and
+secrets are all refused there — and the checks it does *not* make, a force-push
+above all, are listed under [What is not allowed](#what-is-not-allowed).
 
 Rulesets are not the whole picture. `main` and `develop` also carry **classic
 branch protection**, which the rulesets endpoint does not report at all — see the
@@ -80,16 +82,17 @@ The `module/<component>` integration tier was retired in November 2026 (#6751). 
 | `develop` | Integration branch — merge target for every task PR. Also the repo's **default branch**. | No force-push, no deletion. **No PR gate** — `required_pull_request_reviews` is `null`, so unlike `main` a pull request is not required server-side. Three required checks, `strict: true` — so a PR that *is* opened must be up to date with `develop` before it can merge. |
 | `release/vX.Y.Z` | One per **released** version, cut from `main` at the release commit and tagged there. The maintenance line for that exact version — features accumulate on `develop`, not here, and the branch is never deleted. | No protection rule yet — force-push and deletion are *possible*; see [Enforcement gaps](#enforcement-gaps-verified-2026-08-19). Treat them as append-only regardless. |
 
-Neither branch has a local guard any more. The tracked hook judges names only: it
-does not refuse a push to `main` or `develop`, and it does not refuse their
-deletion — those guards lived in the untracked hook it replaces and were not
-migrated (see [What is not allowed](#what-is-not-allowed)). `main` is guarded
-server-side by classic protection: a pull request is required (with zero required
-approvals) plus the `Every commit reaching main was reviewed` check. `develop`
-has no server-side PR gate at all (`required_pull_request_reviews` is `null`), so
-a direct push to it lands, and the usual accident is a branch tracking `develop`
-upstream — repair that with
+Both branches have a local guard again. The tracked hook refuses a push to `main`
+without `ALLOW_MAIN_PUSH=1` and a push to `develop` without
+`ALLOW_DEVELOP_PUSH=1`, and refuses deleting either on the same terms — a deletion
+is exempt from the name check and from the content scans, never from those two
+guards. The guard matters most for `develop`: it has no server-side PR gate at all
+(`required_pull_request_reviews` is `null`), so a direct push to it lands, and the
+usual accident is a branch tracking `develop` upstream — repair that with
 `git branch --set-upstream-to=github/<branch> <branch>` and push that branch.
+`main` is additionally guarded server-side by classic protection: a pull request is
+required (with zero required approvals) plus the
+`Every commit reaching main was reviewed` check.
 
 
 ## Short-lived branches
@@ -117,13 +120,11 @@ Slugs: lowercase, dashes, no underscores. Numbers permitted.
 
 Both tables are `config/branch-taxonomy.json`'s arms — the short-lived patterns
 here plus `protected_exact` (`main`, `develop`) and `release/vX.Y.Z` above — with
-one rule that is not a taxonomy arm at all: the untracked hook this page used to
-describe also refused `origin/<slug>` drafts anywhere but the Origin `/local`
-endpoint. That rule was not migrated into the tracked hook, so nothing refuses an
-`origin/<slug>` draft today; it is listed as a follow-up under
-[What is not allowed](#what-is-not-allowed). "Refused" below means "refused by
-`scripts/hooks/pre-push`"; a checkout where the wrapper is inert, or never
-installed, defers to review.
+two rules that are not taxonomy arms and live in the hook itself: an
+`origin/<slug>` draft is refused anywhere but the Origin `/local` endpoint, and
+that endpoint admits nothing but an `origin/<slug>` draft. "Refused" below means
+"refused by `scripts/hooks/pre-push`"; a checkout where the wrapper is inert, or
+never installed, defers to review.
 
 `git push` refuses any branch name outside that list. `orch-rebase/<slug>` is the
 usual casualty — it matches no arm, and no `--no-verify` push should be the fix.
@@ -271,10 +272,11 @@ point at — `docs/ops/branch-hygiene-policy.md` — is not in this repository, 
 rule is the convention plus the two measuring tools that do exist:
 `scripts/branch_restart_check.py` compares a branch's unmerged patches with work
 still in flight, and `scripts/branch_age_warning.py` reports the age of a branch's
-tip. Both were arms of the untracked hook; the tracked hook does not call either,
-so run them by hand before disposing of a branch: one whose patches have all
-landed or been dropped is safe to delete, and one holding unique patches is its
-owner's call, with the reason written down.
+tip. Both are arms of the tracked hook: a push it calls duplicate work is refused,
+and the age warning is printed on the way past without ever blocking. Run either
+by hand before disposing of a branch — one whose patches have all landed or been
+dropped is safe to delete, and one holding unique patches is its owner's call,
+with the reason written down.
 `delete_branch_on_merge` remains the prevention side.
 
 `main` and `develop` are protected server-side against deletion. Release
@@ -292,10 +294,13 @@ first and exited before it reached the deletion skip, so
 no server-side cause, and `bot/*` refs had piled up on the GitHub repo behind it
 (~100 as of 2026-08-18; #2465 reaped them on 2026-08-19 and bot/* heads remained).
 
-The exemption is the whole of the local check: the tracked hook has no second
-arm, so a deletion passes it unconditionally. `main` and `develop` are still
-refused server-side regardless — deleting a protected branch is not an accident a
-local check should be the only guard against.
+The exemption covers the name check and the two content scans — a deletion has no
+commit range, so there is nothing for the live-trading arm or gitleaks to read. It
+does not cover the protected-branch guard: `git push origin --delete main` (or
+`develop`) is refused locally without `ALLOW_MAIN_PUSH=1` /
+`ALLOW_DEVELOP_PUSH=1`, and both are refused server-side regardless — deleting a
+protected branch is not an accident a local check should be the only guard
+against.
 
 ## What is not allowed
 
@@ -310,12 +315,19 @@ local check should be the only guard against.
   name as proof the JSON got applied in the meantime. (The `bot/*` refs were never
   proof either way: `bot/<slug>` is in the taxonomy.)
 
-  **Not migrated from the untracked hook.** The hook this page described until now
-  was a 22 KB local file with more in it than the taxonomy. Its other arms were
-  dropped rather than reimplemented, and they are follow-ups for DigiDev or the
-  owner: the remote allow-list, the `origin/<slug>` draft rule, the branch-age
-  warning, the restart check, and the protected-branch push/delete guards
-  (`ALLOW_MAIN_PUSH`, `ALLOW_DEVELOP_PUSH`). `maintainer/<slug>` and
+  **Parity with the untracked hook.** This page used to describe the tracked hook
+  as name-only and list its other arms as follow-ups. They are all in
+  `scripts/hooks/pre-push` now, in the order the untracked file ran them, so
+  installing it over that file drops no gate: the remote allow-list, the
+  `origin/<slug>` draft rule, the protected-branch push/delete guards
+  (`ALLOW_MAIN_PUSH`, `ALLOW_DEVELOP_PUSH`), the live-trading
+  `Human-Approved-By:` trailer, the gitleaks scan, the restart check and the
+  branch-age warning. Two differences are deliberate. A URL the allow-list refuses
+  is refused before any name is judged, so the two cannot disagree in a way that
+  lets a name through. And the name check *refuses* rather than warns when
+  `python3` is missing — an unjudged name is not an admitted one — while the
+  guards that were pure bash (allow-list, draft rule, protected branches,
+  live-trading, gitleaks) still run without it. `maintainer/<slug>` and
   `(ci|security|grokbot|ops)/<slug>` are no longer admitted anywhere: they entered
   the generated payload through upstream syncs, were never documented here, and
   have no live refs.
