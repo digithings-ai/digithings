@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "contributors": ["chrizefan"],
+  "arms": [
+    {
+      "id": "release",
+      "pattern": "release/v[0-9]+\\.[0-9]+\\.[0-9]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "One branch per released version, cut from main at the release commit and never deleted.",
+      "example": "release/v2.3.2"
+    },
+    {
+      "id": "release-please",
+      "pattern": "release-please--branches--develop--components--[a-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "Kept so a leftover release-please ref can still be pushed; the workflows that created them were removed in #4919.",
+      "example": "release-please--branches--develop--components--digichat"
+    },
+    {
+      "id": "task",
+      "pattern": "task/[0-9]+-[a-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "A backlog task tied to Issue #N; make task ISSUE=N creates it from develop.",
+      "example": "task/42-latency-metric"
+    },
+    {
+      "id": "agent",
+      "pattern": "(claude|codex|cursor|copilot)/[a-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "Work driven by a coding agent outside the task system.",
+      "example": "claude/guardrail-hooks"
+    },
+    {
+      "id": "conventional",
+      "pattern": "(feat|fix|docs|chore|revert)/[a-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "Work not bound to a single Issue, named by conventional-commit type.",
+      "example": "fix/auth-retry"
+    },
+    {
+      "id": "bot",
+      "pattern": "bot/[a-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "Opened by a repo workflow, not a person.",
+      "example": "bot/agent-backlog-snapshot"
+    },
+    {
+      "id": "rescue",
+      "pattern": "rescue/[A-Za-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "Pushed by kit/bin/dt-worktree-rescue when it retires a worktree that still holds work.",
+      "example": "rescue/REF-1234-2026-10-21"
+    },
+    {
+      "id": "execution-workspace",
+      "pattern": "DIG-[0-9]+-[a-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "A harness execution workspace; the harness emits the name, so the taxonomy admits it.",
+      "example": "DIG-1122-pre-push-taxonomy-has-no-dig-slug-rule"
+    },
+    {
+      "id": "contributor",
+      "pattern": "{contributors}/[a-z0-9-]+",
+      "scopes": ["github", "local-forgejo"],
+      "description": "Direct human commits by a named contributor; each handle is listed in the contributors field, so a new handle is an edit to this file.",
+      "example": "chrizefan/vision-pass"
+    },
+    {
+      "id": "change",
+      "pattern": "change/[a-z0-9][a-z0-9-]*",
+      "scopes": ["local-forgejo"],
+      "description": "An sctl change branch; the slug's first character must be alphanumeric and the name is admitted on the local forge only.",
+      "example": "change/516-vibe-usage-http-source"
+    }
+  ],
+  "protected_exact": ["main", "develop"]
+}

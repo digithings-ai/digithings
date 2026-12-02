@@ -1,0 +1,104 @@
+#!/bin/sh
+# The tracked branch-name hook: refuse a push whose branch name breaks the
+# taxonomy in config/branch-taxonomy.json.
+#
+# Everything it knows comes from `python3 scripts/branch_taxonomy.py check`,
+# because that module is the lookup and this file is only the gate. The same
+# file therefore reads the same in every checkout and worktree: it resolves the
+# checkout from its own path, not from a path baked in at install time.
+#
+# Two rules make the gate fail closed, and both are load-bearing:
+#
+#   1. the branch name is passed after `--`. git admits a branch called `-h` or
+#      `--help`, and a name handed to argparse without the separator is read as
+#      an option: `-h` prints usage and exits 0, which would look like consent.
+#   2. a push is admitted only when the checker exits 0 *and* its first line of
+#      stdout begins `admitted`. Exit 0 alone is not consent -- a help screen, a
+#      warning, or any future change to the module's output would otherwise pass
+#      a name nobody judged.
+#
+# Single responsibility: the name taxonomy. It deliberately does NOT carry the
+# checks the untracked .git/hooks/pre-push it replaces used to run — the remote
+# allow-list, the origin/<slug> draft rule, the branch-age warning, the restart
+# check, and the protected-branch push/delete guards. BRANCHING.md lists them as
+# follow-ups for DigiDev or the owner.
+#
+# git calls this with two arguments (remote name, remote URL) and one line per
+# ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+set -u
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P) || {
+    echo "pre-push: cannot resolve the checkout that holds this hook; refusing the push." >&2
+    exit 1
+}
+checker=$root/scripts/branch_taxonomy.py
+
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "pre-push: WARNING python3 is not on PATH, so the branch-name taxonomy was NOT checked." >&2
+    echo "pre-push: this push proceeds unchecked. Install python3 to have names checked." >&2
+    exit 0
+fi
+
+remote_url=${2:-}
+
+# The destination decides which arms apply, and only the module knows how to read
+# a remote URL. An unreadable answer is a refusal, not a default.
+scope=$(python3 "$checker" scope --remote-url "$remote_url" </dev/null 2>&1)
+scope_rc=$?
+case $scope in
+    github | local-forgejo) ;;
+    *)
+        printf 'pre-push: cannot tell which destination this push goes to (exit %s); refusing the push.\n' \
+            "$scope_rc" >&2
+        [ -n "$scope" ] && printf '%s\n' "$scope" >&2
+        exit 1
+        ;;
+esac
+
+failed=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "${remote_ref:-}" ] || continue
+    case $remote_ref in
+        refs/heads/*) branch=${remote_ref#refs/heads/} ;;
+        *) continue ;;  # tags, notes, anything else: not this hook's business
+    esac
+    case $local_sha in
+        '' | *[!0]*) ;;  # a real object: the ref is being created or updated
+        *) continue ;;   # all zeros: a deletion has no name to judge
+    esac
+
+    output=$(python3 "$checker" check --scope "$scope" -- "$branch" </dev/null)
+    rc=$?
+    verdict=$(printf '%s\n' "$output" | head -n 1)
+
+    if [ "$rc" -eq 0 ]; then
+        case $verdict in
+            admitted*) continue ;;
+        esac
+    fi
+
+    case $verdict in
+        refused*)
+            printf 'pre-push: %s\n' "$output" >&2
+            ;;
+        *)
+            # An unexpected result from the lookup must refuse, never pass
+            # silently: exit 0 with anything but `admitted` is not a verdict, it
+            # is a caller that does not know what it was told.
+            printf 'pre-push: the branch-name checker gave no verdict on %s (exit %s); refusing the push.\n' \
+                "$branch" "$rc" >&2
+            [ -n "$output" ] && printf '%s\n' "$output" >&2
+            ;;
+    esac
+    failed=1
+done
+
+[ "$failed" -eq 0 ] && exit 0
+
+allowed=$(python3 "$checker" summary </dev/null 2>/dev/null) ||
+    allowed="(unavailable; see config/branch-taxonomy.json)"
+printf 'pre-push: allowed branch names: %s\n' "$allowed" >&2
+printf 'pre-push: rename the branch to one of those, then push again.\n' >&2
+printf 'pre-push: do NOT bypass this check with --no-verify. See BRANCHING.md.\n' >&2
+exit 1
