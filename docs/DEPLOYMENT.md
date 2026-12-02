@@ -181,11 +181,10 @@ the tree, requires Workers Paid, declares twelve `digithings.ai` route patterns 
 digichat Node for digithings still runs on operator Compose + Cloudflare Tunnel; that is a
 different surface from the `digichat-cloudflare` Worker.
 
-The Worker fronts the `DigiChatContainer` Container, both in R5 `digithings-ai/digithings-stack` (`apps/digichat-cloudflare/wrangler.toml`,
-`infra/docker/Dockerfile.digichat-cloudflare`); deploying a specific tree by hand is
-`npx wrangler deploy` from `apps/digichat-cloudflare/` with the build context at the monorepo
-root, per
-`apps/digichat-cloudflare/README.md`. The CI lane
+The Worker fronts the `DigiChatContainer` Container, both in R5 `digithings-ai/digithings-stack`
+(`apps/digichat-cloudflare/wrangler.toml`). The Container image is **built in this repo and
+pinned by digest in R5**: a `wrangler deploy` there pulls the pinned image and builds nothing —
+see [Building and pinning the Container images](#building-and-pinning-the-container-images). The CI lane
 deploys it — `deploy-digichat-cloudflare-container.yml`, on a manual dispatch behind
 `environment: production`.
 
@@ -362,11 +361,14 @@ fail a PR before it merges.
 | R5 `digithings-ai/digithings-stack` `apps/digichat-cloudflare` | `digithings-digichat` | `digithings.ai` `/chat*` (the app), `/chat/tenantb*` (the invite-gated Pages shell), `/embed*`, `/api/chat*`, `/api/embed*`, `/api/byok*`, `/api/plan-proof*`, `/api/health`, `/_dtchat*`, `/_digichat/meta`, `/_digichat-admin*` (11 of the 12 patterns; the full list is in `apps/digichat-cloudflare/wrangler.toml`) | `deploy-digichat-cloudflare-container.yml` — `workflow_dispatch` behind `environment: production` |
 
 Read the routes column as "what `wrangler.toml` declares", not as a claim about what is
-currently serving. Both are Workers **Containers**: both need **Workers Paid**, and both need
-a Docker CLI locally for `wrangler deploy` to build the image.
+currently serving. Both are Workers **Containers** and both need **Workers Paid**. Neither
+`wrangler deploy` builds an image: each `[[containers]]` `image` is a digest pin and
+`image_build_context` is unsupported (R5 stack#124) — see
+[Building and pinning the Container images](#building-and-pinning-the-container-images).
 
-Both `infra/docker/Dockerfile.digichat-cloudflare` and `infra/docker/Dockerfile.digithings-stack-cloudflare` are live at
-the repo root, and both lanes now exist on `develop`: the stack lane was re-derived on
+Both build recipes, `infra/docker/Dockerfile.digichat-cloudflare` and
+`infra/docker/Dockerfile.digithings-stack-cloudflare`, live in R5 and are run against a
+digithings checkout. Both lanes now exist on `develop`: the stack lane was re-derived on
 2026-10-20 (REF-4612) and the digichat lane on 2026-10-22 (REF-5120). Both sit behind the
 `production` environment, whose required reviewer is the maintainer. The **digichat** lane deploys only
 on a manual dispatch, so a merge to `main` runs its validation gate and deploys nothing; the
@@ -432,16 +434,45 @@ started from `develop` is therefore refused by the environment before the deploy
 digichat lane becomes deployable once a promotion carries it to `main` — the stack lane is
 already there. Until then the operator path below is the way.
 
+#### Building and pinning the Container images
+
+**Decided 2026-12-02 (R5 stack#124, `f424b58d`):** both Container images — `digithings-digichat`
+and `digithings-stack` — are built **here**, from a digithings checkout, and R5 consumes them as
+digest pins. Each `[[containers]]` `image` in R5 `apps/digichat-cloudflare/wrangler.toml` and
+`apps/digithings-stack-cloudflare/wrangler.toml` is an immutable
+`registry.cloudflare.com/<account>/<name>@sha256:<64 hex>` reference. `image_build_context` is
+unsupported in both: R5's root carries no `package.json`, no `image-packages/` and no app
+source, so a build from there has nothing to COPY.
+
+The build, from a digithings checkout at the commit to ship:
+
+1. Package the inputs. digichat: `python3 scripts/package_r5_image_inputs.py --npm-only`
+   writes `image-packages/digichat/` — the `@digithings-ai/{ui,catalog,perf-math,digifonts}`
+   tarballs and manifests, pinned in `config/r5-digichat-npm-inputs.json`. Stack image:
+   `--stack-only`.
+2. digichat only: stage R5's MCP server into the checkout,
+   `cp -R <R5 checkout>/scripts/zammad_mcp scripts/zammad_mcp`. The runner stage COPYs it from
+   the context root, and digithings does not carry those sources.
+3. Build with the digithings checkout as the context:
+   `docker build -f <R5 checkout>/infra/docker/Dockerfile.digichat-cloudflare .`
+   (stack: `Dockerfile.digithings-stack-cloudflare`).
+
+Pushing the image, bumping the digest pins in R5 (several places, test-enforced) and rolling
+back are R5's procedure, and **R5 `docs/ops/digichat-image-build.md` is the authority** for them.
+Until a pin is bumped, R5's Worker code and the Container image can diverge, so container-side
+changes ship only once a new image is built here and pinned there.
+
 #### Deploying by hand today
 
-Prerequisites: Workers Paid; a Docker CLI; `npx wrangler login` into the digithings Cloudflare
+Both deploys below pull the digest-pinned image; neither builds one.
+
+Prerequisites: Workers Paid; `npx wrangler login` into the digithings Cloudflare
 account (same zone as `digithings.ai`); the app's Worker secrets already set — they are
 write-only, so `wrangler secret list` shows names and types but never values, and a deploy
 does not create them.
 
 ```bash
-# digithings-stack — from the REPO ROOT, because the image_build_context values
-# are "../.." and the -c path assumes root (#4046)
+# digithings-stack — from the R5 REPO ROOT, because the -c path assumes root (#4046)
 npx wrangler deploy -c apps/digithings-stack-cloudflare/wrangler.toml
 
 # digichat-cloudflare

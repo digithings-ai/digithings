@@ -800,6 +800,18 @@ def _write_npm() -> None:
             )
 
 
+def npm_tarball_prefix(name: str) -> str:
+    """The basename prefix ``npm pack`` gives a workspace tarball.
+
+    ``npm pack`` names a scoped package's tarball ``<scope>-<name>-<version>.tgz``,
+    so ``@digithings-ai/ui`` packs to ``digithings-ai-ui-0.1.0.tgz``. The
+    digichat Dockerfile unpacks each tarball by that prefix, and
+    ``config/r5-digichat-npm-inputs.json`` pins it; this is the one place the
+    mapping is computed, so the pin and the Dockerfile cannot disagree.
+    """
+    return f"{name.removeprefix('@').replace('/', '-')}-"
+
+
 def npm_input_paths() -> dict[str, Path]:
     """The npm subset of :func:`input_paths` — the inputs the digichat image installs.
 

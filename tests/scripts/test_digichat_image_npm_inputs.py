@@ -14,14 +14,24 @@ pins the three places the list is written down — ``NPM_PACKAGES``/``NPM_MANIFE
 in the generator, the digichat Dockerfile's COPY and ``tar`` lines, and the
 composite action's guard — so the next folded package fails here instead of in a
 cloud build.
+
+The last three tests pin the same list a second way, against
+``config/r5-digichat-npm-inputs.json``: the packages, their ``npm pack`` tarball
+prefixes and the manifest paths, derived from the generator and compared to the
+checked-in document. The Dockerfile tests above assert the paths the image reads;
+these assert the *names* — which is what digithings-stack's deploy lane pins too,
+because it unpacks these tarballs by prefix. A package added to ``NPM_PACKAGES``
+and nowhere else now fails on the name, not on a missing ``tar`` line.
 """
 
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 from pathlib import Path
 from types import ModuleType
+from typing import Any
 
 import pytest
 
@@ -36,6 +46,14 @@ UI_FONTS = REPO / "packages" / "ui" / "design" / "fonts.ts"
 DOCKERFILE = REPO / "apps" / "digichat" / "Dockerfile"
 ACTION = REPO / ".github" / "actions" / "package-digichat-image-inputs" / "action.yml"
 GENERATOR = REPO / "scripts" / "package_r5_image_inputs.py"
+#: The checked-in npm inputs the digichat image installs. digithings-stack pins
+#: the same four prefixes in its own tests; this file is the mono-tree half.
+PIN = REPO / "config" / "r5-digichat-npm-inputs.json"
+#: The one ``NPM_MANIFESTS`` entry whose source tree is not in this repo: the
+#: dashboard is an R3 app, so ``_write_npm()`` stages a stub for the Dockerfile
+#: to COPY. Listed rather than tolerated silently, so a second absent source
+#: fails instead of becoming a stub.
+STUB_MANIFESTS = frozenset({"dashboard"})
 
 #: ``packages/ui`` importing itself is what the image's ``ui`` tarball is for.
 SELF = "@digithings-ai/ui"
@@ -203,3 +221,138 @@ def test_action_tarball_guard_matches_packed_workspaces() -> None:
     # The error text quotes the same number; a guard that fails with a stale count
     # sends the reader looking for the wrong tarball.
     assert f"expected {expected} " in ACTION.read_text(encoding="utf-8")
+
+
+def _pinned() -> dict[str, Any]:
+    """The checked-in pin, minus its prose key."""
+    document = json.loads(PIN.read_text(encoding="utf-8"))
+    document.pop("_comment", None)
+    return document
+
+
+def _derive(module: ModuleType) -> dict[str, Any]:
+    """The npm inputs the generator states, in the shape :func:`_pinned` reads.
+
+    Pure apart from the module argument: it reads two attributes and calls
+    ``npm_tarball_prefix``, so a test can drift a copy of either in memory
+    without running ``npm pack`` or a subprocess.
+    """
+    return {
+        "manifests": {
+            key: path.relative_to(REPO).as_posix()
+            for key, path in sorted(module.NPM_MANIFESTS.items())
+        },
+        "packages": [
+            {"name": name, "tarball_prefix": module.npm_tarball_prefix(name)}
+            for name in sorted(module.NPM_PACKAGES)
+        ],
+    }
+
+
+def _compare(derived: dict[str, Any], pinned: dict[str, Any]) -> list[str]:
+    """Every way ``derived`` and ``pinned`` disagree, one line per drifted entry.
+
+    Each message names the package or manifest key that moved, so a failure says
+    which entry to fix instead of only that two documents differ. Pure: both
+    sides are dicts, so a caller can drift one in memory and read the answer
+    back.
+    """
+    pin = PIN.relative_to(REPO)
+    drift: list[str] = []
+    want = {entry["name"]: entry["tarball_prefix"] for entry in pinned["packages"]}
+    got = {entry["name"]: entry["tarball_prefix"] for entry in derived["packages"]}
+    for name in sorted(set(want) | set(got)):
+        if name not in got:
+            drift.append(f"{name}: pinned in {pin}, but NPM_PACKAGES no longer packs it")
+        elif name not in want:
+            drift.append(f"{name}: packed by NPM_PACKAGES, but absent from {pin}")
+        elif got[name] != want[name]:
+            drift.append(f"{name}: npm pack prefix {got[name]!r}, pinned {want[name]!r}")
+    for key in sorted(set(pinned["manifests"]) | set(derived["manifests"])):
+        if key not in derived["manifests"]:
+            drift.append(f"{key}: pinned in {pin}, but NPM_MANIFESTS has no such key")
+        elif key not in pinned["manifests"]:
+            drift.append(f"{key}: in NPM_MANIFESTS, but absent from {pin}")
+        elif derived["manifests"][key] != pinned["manifests"][key]:
+            drift.append(
+                f"{key}: NPM_MANIFESTS stages {derived['manifests'][key]!r}, "
+                f"pinned {pinned['manifests'][key]!r}"
+            )
+    return drift
+
+
+def test_pinned_npm_inputs_match_the_generator() -> None:
+    """The checked-in pin is exactly what ``NPM_PACKAGES``/``NPM_MANIFESTS`` say."""
+    derived = _derive(_generator())
+    pinned = _pinned()
+    assert _compare(derived, pinned) == [], (
+        f"{PIN.relative_to(REPO)} is out of date. It is the manifest the "
+        f"digithings-stack deploy lane pins against, so update both together"
+    )
+    # Belt and braces: the comparison helper is hand-written, so assert the two
+    # documents are equal as data too.
+    assert derived == pinned
+
+
+def test_drift_in_npm_packages_fails_the_comparison(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Adding or dropping a packed workspace mismatches, and the message names it."""
+    pinned = _pinned()
+
+    module = _generator()
+    monkeypatch.setattr(
+        module, "NPM_PACKAGES", (*module.NPM_PACKAGES, "@digithings-ai/analytics")
+    )
+    added = _compare(_derive(module), pinned)
+    assert added, "an extra packed workspace must not compare equal to the pin"
+    assert any("@digithings-ai/analytics" in line for line in added), (
+        f"the drift message must name the added package, got {added}"
+    )
+
+    module = _generator()
+    monkeypatch.setattr(
+        module,
+        "NPM_PACKAGES",
+        tuple(name for name in module.NPM_PACKAGES if name != "@digithings-ai/ui"),
+    )
+    removed = _compare(_derive(module), pinned)
+    assert removed, "a dropped packed workspace must not compare equal to the pin"
+    assert any("@digithings-ai/ui" in line for line in removed), (
+        f"the drift message must name the dropped package, got {removed}"
+    )
+
+
+def test_manifest_sources_are_the_workspace_trees() -> None:
+    """Every pinned manifest path resolves, and a packed workspace is that tree.
+
+    ``npm pack --workspace <name>`` resolves the name through the root
+    ``package.json``'s ``workspaces`` globs, while the Dockerfile COPYs the
+    manifest ``NPM_MANIFESTS`` names and unpacks the tarball into
+    ``packages/<seg>``. If those are not the same directory, ``npm ci`` links
+    one tree and the build compiles another.
+    """
+    module = _generator()
+    absent = {key for key, path in module.NPM_MANIFESTS.items() if not path.is_file()}
+    unexpected = sorted(absent - STUB_MANIFESTS)
+    assert not unexpected, (
+        f"NPM_MANIFESTS names {unexpected}, not in the tree; _write_npm() would stage "
+        f"a stub for a package that is supposed to exist. Only "
+        f"{sorted(STUB_MANIFESTS)} may be absent (the R3 dashboard app)"
+    )
+    assert module.NPM_PACKAGES, "NPM_PACKAGES is empty, so the checks below are vacuous"
+    for name in module.NPM_PACKAGES:
+        short = name.split("/", 1)[1]
+        manifest = REPO / "packages" / short / "package.json"
+        assert manifest.is_file(), (
+            f"NPM_PACKAGES packs {name}, but {manifest.relative_to(REPO)} is missing: "
+            f"the workspace directory is the package name's last segment"
+        )
+        assert json.loads(manifest.read_text(encoding="utf-8"))["name"] == name, (
+            f"{manifest.relative_to(REPO)} does not declare name {name}, so npm pack "
+            f"--workspace {name} would pack a different package than the pin names"
+        )
+        assert module.NPM_MANIFESTS[short] == manifest, (
+            f"NPM_MANIFESTS[{short!r}] must be {manifest.relative_to(REPO)}, the tree "
+            f"npm pack --workspace {name} packs"
+        )
