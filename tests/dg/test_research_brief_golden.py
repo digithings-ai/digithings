@@ -20,7 +20,7 @@ def test_research_brief_golden_fixture() -> None:
 
 @pytest.mark.unit
 def test_profiling_questions_merge() -> None:
-    from digigraph.trading_profile import profiling_questions_for_workflow
+    from digigraph.commercial.trading_profile import profiling_questions_for_workflow
 
     brief = ResearchBrief(profiling_questions=["Custom Q?"])
     qs = profiling_questions_for_workflow(brief, {})

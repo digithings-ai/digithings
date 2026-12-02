@@ -97,22 +97,22 @@ from digigraph.vertical_orchestrator import (  # noqa: F401
 
 # L2 of the r3 licence SPLIT PLAN: the two digiquant symbols resolve lazily via
 # PEP 562 so populating the tool registry does not pull the commercial
-# digiquant hub through the vertical_orchestrator package. L4 retargets them at
-# digigraph.commercial; L9 deletes this shim with the rest of the licence seams.
+# digiquant hub through the vertical_orchestrator package. L4 moved that module
+# into digigraph.commercial and retargeted this shim at it directly, so it does
+# not depend on the vertical_orchestrator seam L9 deletes.
 _DIGIQUANT_HUB_REEXPORTS = frozenset({"fetch_digiquant_tool_dicts", "invoke_digiquant_tool"})
 
 
 def __getattr__(name: str) -> Any:  # PEP 562 lazy re-export shim
     """Resolve the digiquant hub re-exports on first access (PEP 562).
 
-    Resolves through ``digigraph.vertical_orchestrator`` (which owns its own L2
-    shim) rather than importing ``digiquant_hub`` directly: the licence contract
-    pins the one package-level edge, so no shim here adds an edge of its own.
+    Resolves from ``digigraph.commercial`` -- the hub's home since L4 -- so this
+    shim outlives the ``digigraph.vertical_orchestrator`` seam it used to borrow.
     """
     if name in _DIGIQUANT_HUB_REEXPORTS:
-        from digigraph import vertical_orchestrator
+        from digigraph.commercial import digiquant_hub
 
-        value = getattr(vertical_orchestrator, name)
+        value = getattr(digiquant_hub, name)
         globals()[name] = value  # cache so subsequent lookups skip this shim
         return value
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

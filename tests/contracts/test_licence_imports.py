@@ -82,11 +82,7 @@ LIST_X_SYMBOLS = frozenset(
 # move). Mixed files are pinned until their List X defs move. Pure data-model
 # fields the applied table ruled MIT stay pinned permanently.
 ALLOW_LIST: dict[str, str] = {
-    # whole-file commercial (applied table r3) — moves to digigraph.commercial in L4/L5:
-    "digigraph/graph/product_graphs.py": (
-        "commercial; PRODUCT_GRAPH_SPECS Names at :36, :98, :102, :174 — moves in L4"
-    ),
-    "digigraph/trading_profile.py": "commercial (List X constraint vocabulary) — moves in L4",
+    # whole-file commercial (applied table r3) — moves to digigraph.commercial in L5:
     "digigraph/graph/nodes.py": "whole-file commercial (53% share) — moves in L5",
     # mixed → split (plan-listed at r3 start) — List X defs move in L7:
     "digigraph/graph/research.py": "mixed; quant defs move to commercial/research_quant.py in L7",
@@ -179,17 +175,17 @@ def test_lint_imports_contract_kept(package: str) -> None:
 LAZY_REEXPORT_CASES = (
     (
         "digigraph.graph",
-        "digigraph.graph.product_graphs",
+        "digigraph.commercial.product_graphs",
         ("ProductGraphRunRequest", "list_product_graphs", "run_product_graph"),
     ),
     (
         "digigraph.vertical_orchestrator",
-        "digigraph.vertical_orchestrator.digiquant_hub",
+        "digigraph.commercial.digiquant_hub",
         ("fetch_digiquant_tool_dicts", "invoke_digiquant_tool"),
     ),
     (
         "digigraph.orchestration.builtin",
-        "digigraph.vertical_orchestrator.digiquant_hub",
+        "digigraph.commercial.digiquant_hub",
         ("fetch_digiquant_tool_dicts", "invoke_digiquant_tool"),
     ),
 )
@@ -247,10 +243,11 @@ def test_reexport_seams_are_lazy(
 def mit_build() -> Iterator[None]:
     """Run with every hook unregistered — the MIT build's own defaults.
 
-    The suite registers the real implementations (``tests/commercial_hooks.py``)
-    so the rest of the tree behaves as it does in a commercial install; this
-    fixture is what makes "hooks unset" observable, and it restores the
-    registered set afterwards so the session is unchanged for other tests.
+    The suite registers the real implementations (``_register_commercial_hooks``
+    in ``tests/conftest.py``, which loads the entry points) so the rest of the
+    tree behaves as it does in a commercial install; this fixture is what makes
+    "hooks unset" observable, and it restores the registered set afterwards so
+    the session is unchanged for other tests.
     """
     from digigraph import hooks as graph_hooks
     from digivault import hooks as vault_hooks

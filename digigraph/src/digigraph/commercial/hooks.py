@@ -8,12 +8,13 @@ commercial side — one function per hook, named after it, registered through
 registration is data (``importlib.metadata``), so the import contract stays
 green while a real install still enforces.
 
-At L3 the implementations still live at their old MIT paths, so the functions
-below are thin adapters that convert between a commercial type and the hook
-contract (``CorpusSelection``, ``hooks.LicenseScopeDenied``,
-``hooks.McpAuthRefused``, ``hooks.CorpusMapError``). L4-L7 move those modules
-into this package and delete the adapters: each one's own docstring names the
-leaf.
+Each implementation is imported inside its hook rather than at module import,
+so loading the registry costs nothing. Where the implementation still lives at
+its old MIT path the function below is a thin adapter converting between a
+commercial type and the hook contract (``CorpusSelection``,
+``hooks.LicenseScopeDenied``, ``hooks.McpAuthRefused``,
+``hooks.CorpusMapError``); L4 moved cluster A into this package, and L5-L7 move
+the rest: each adapter's own docstring names the leaf.
 """
 
 from __future__ import annotations
@@ -60,10 +61,10 @@ def backtest_success(backtest: Any) -> bool:
     return _backtest_success(backtest)
 
 
-# ── trading profile (L4 moves trading_profile.py) ───────────────────────────
+# ── trading profile (trading_profile.py moved here in L4) ───────────────────
 def profiling_questions(brief: Any, trading_profile: Any) -> list:
     """The profile questions a research brief should ask."""
-    from digigraph.trading_profile import profiling_questions_for_workflow
+    from digigraph.commercial.trading_profile import profiling_questions_for_workflow
 
     return profiling_questions_for_workflow(brief, trading_profile)
 
@@ -170,10 +171,10 @@ def mcp_bearer_verify(token: str, required_scope: str) -> None:
         raise hooks.McpAuthRefused(f"Insufficient scope: {required_scope} required")
 
 
-# ── orchestration (L4 moves orchestration/federated_tools.py) ───────────────
+# ── orchestration (federated_tools.py moved here in L4) ─────────────────────
 def register_delegate_tools(register_tool: Any) -> None:
     """Register the digiquant delegate tool with *register_tool*."""
-    from digigraph.orchestration import federated_tools
+    from digigraph.commercial import federated_tools
 
     register_tool(
         "digiquant_pipeline_delegate",
@@ -184,9 +185,9 @@ def register_delegate_tools(register_tool: Any) -> None:
     )
 
 
-# ── HTTP surface (L4 moves graph/product_graphs.py) ─────────────────────────
+# ── HTTP surface (product_graphs.py moved here in L4) ───────────────────────
 def product_graphs_router() -> Any:
     """The ``/v1/product_graphs`` routes."""
-    from digigraph.graph.product_graphs import build_router
+    from digigraph.commercial.product_graphs import build_router
 
     return build_router()

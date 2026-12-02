@@ -19,7 +19,7 @@ from fastapi import APIRouter, HTTPException, Request
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from digigraph.vertical_orchestrator.digiquant_hub import invoke_digiquant_tool
+from digigraph.commercial.digiquant_hub import invoke_digiquant_tool
 
 ProductGraphName = Literal["research-portfolio-chain"]
 
