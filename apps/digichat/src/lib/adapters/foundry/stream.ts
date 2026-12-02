@@ -385,7 +385,7 @@ export function defaultOpenAIClientFactory(projectEndpoint: string): OpenAIRespo
 }
 
 type FoundryServerEvent =
-  | { type: "text-delta"; delta: string }
+  | { type: "text-delta"; delta: string; itemId?: string }
   | { type: "activity"; span: ActivitySpan }
   /** One Foundry item that settles several rows (a turn's web searches). */
   | { type: "activities"; spans: ActivitySpan[] }
@@ -1536,8 +1536,14 @@ export function mapFoundryEvent(
 ): FoundryServerEvent | null {
   switch (event.type) {
     case "response.output_text.delta": {
-      const delta = extractTextDelta((event as Record<string, unknown>).delta);
-      return delta ? { type: "text-delta", delta } : null;
+      const { delta: rawDelta, item_id: rawItemId } = event;
+      const delta = extractTextDelta(rawDelta);
+      if (!delta) return null;
+      return {
+        type: "text-delta",
+        delta,
+        ...(typeof rawItemId === "string" && rawItemId ? { itemId: rawItemId } : {}),
+      };
     }
     case "response.file_search_call.in_progress":
       return {
@@ -1915,7 +1921,9 @@ export async function createFoundryStreamResponse(opts: {
   const stream = createUIMessageStream({
     onError: (error) => (error instanceof Error ? error.message : "foundry error"),
     execute: async ({ writer }) => {
-      const textId = "assistant-main";
+      let textId = "";
+      let textSequence = 0;
+      let textItemId: string | undefined;
       let textOpen = false;
       const activityCtx = createActivityWriteContext();
       // Foundry's own event carries unbounded upstream strings (a query
@@ -1937,10 +1945,18 @@ export async function createFoundryStreamResponse(opts: {
                 ) as typeof detailed.toolResult,
               }
             : detailed;
-        if (span) writeStandardActivity(writer, span, activityCtx);
+        if (span) {
+          // Activity may arrive between deltas without a provider item id.
+          // Completion updates the existing tool row in place.
+          if (span.reasoningDelta || (span.operation === "execute_tool" && span.status === "started")) {
+            closeText();
+          }
+          writeStandardActivity(writer, span, activityCtx);
+        }
       };
       const openText = () => {
         if (!textOpen) {
+          textId = `assistant-text-${++textSequence}`;
           writer.write({ type: "text-start", id: textId });
           textOpen = true;
         }
@@ -2178,6 +2194,9 @@ export async function createFoundryStreamResponse(opts: {
             if (mapped.type === "text-delta") {
               const pushed = textFilter.push(mapped.delta);
               if (!pushed) continue;
+              // A new Foundry message needs a new UI part at its own position.
+              if (textItemId && mapped.itemId && textItemId !== mapped.itemId) closeText();
+              textItemId = mapped.itemId ?? textItemId;
               // A resumed turn continues below what was already shown.
               const delta = resumeSeparatorPending ? `\n\n${pushed}` : pushed;
               resumeSeparatorPending = false;

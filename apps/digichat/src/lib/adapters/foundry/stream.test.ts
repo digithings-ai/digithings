@@ -524,6 +524,42 @@ describe("searchOutputDocuments (via mapFoundryEvent)", () => {
 });
 
 describe("createFoundryStreamResponse", () => {
+  it("writes the final answer in a new text part after the MCP call", async () => {
+    const mcpCall = { type: "mcp_call", id: "mcp_1", name: "list_connections" };
+    const { client } = fakeClient([
+      { type: "response.output_text.delta", item_id: "msg_preamble", delta: "I’ll check." },
+      { type: "response.output_item.added", item: mcpCall },
+      { type: "response.output_item.done", item: { ...mcpCall, status: "completed", output: "[]" } },
+      { type: "response.output_text.delta", item_id: "msg_answer", delta: "No " },
+      { type: "response.output_text.delta", item_id: "msg_answer", delta: "connections." },
+      { type: "response.completed" },
+    ]);
+    const res = await createFoundryStreamResponse({
+      projectEndpoint: "https://proj.example.com",
+      agentName: "digichat",
+      messages: [userMessage("List the connections.")],
+      conversationId: null,
+      responseHeaders: {},
+      activityDetail: "full",
+      openAIClientFactory: () => client,
+    });
+    const chunks = (await drain(res)).split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .map((line) => JSON.parse(line.slice(6)));
+    const textStarts = chunks.filter((chunk) => chunk.type === "text-start");
+    const textDeltas = chunks.filter((chunk) => chunk.type === "text-delta");
+    const toolIndex = chunks.findIndex((chunk) => chunk.type === "tool-input-start");
+    expect(textStarts).toHaveLength(2);
+    expect(textStarts[0].id).not.toBe(textStarts[1].id);
+    expect(chunks.indexOf(textStarts[0])).toBeLessThan(toolIndex);
+    expect(chunks.indexOf(textStarts[1])).toBeGreaterThan(toolIndex);
+    expect(textDeltas.map(({ id, delta }) => [id, delta])).toEqual([
+      [textStarts[0].id, "I’ll check."],
+      [textStarts[1].id, "No "],
+      [textStarts[1].id, "connections."],
+    ]);
+  });
+
   it("creates a conversation and translates Foundry events into UI message stream parts", async () => {
     const { client, createSpy } = fakeClient([
       { type: "response.file_search_call.in_progress" },
