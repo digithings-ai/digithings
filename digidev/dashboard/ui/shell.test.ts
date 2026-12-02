@@ -384,6 +384,25 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
     await page.context().close();
   }, 30000);
 
+  it.each([
+    ['tokyonight-dark', 'default-light'],
+    ['default-dark', 'default-dark'],
+  ])('Reports shows %s on return to the shell after using %s', async (incoming, fallback) => {
+    const page = await newPage({ colorScheme: 'light' });
+    await page.goto(`${URL}?theme=${incoming}`);
+    await page.getByRole('link', { name: 'Reports' }).click();
+    const reportsTheme = await page.evaluate(() => ({
+      id: document.documentElement.dataset.theme,
+      bg: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim(),
+    }));
+    const theme = JSON.parse(read(THEMES_JSON)).themes.find((theme: { id: string }) => theme.id === fallback);
+    expect(reportsTheme).toEqual({ id: fallback, bg: theme.bg });
+    await page.getByRole('link', { name: 'Shell' }).click();
+    expect(await page.evaluate(() => document.documentElement.dataset.theme)).toBe(incoming);
+    expect(page.net).toEqual([]);
+    await page.context().close();
+  }, 30000);
+
   it('a stale ?theme= falls back to the prefers-color-scheme default', async () => {
     const dark = await newPage();
     await dark.goto(URL + '?theme=not-a-theme');

@@ -25,6 +25,8 @@ Run `npm run screenshots` to regenerate the four milestone-strip PNGs under
 `npm test` runs the dashboard Vitest suite and then
 `dashboard/theme/contrast.test.mjs`. The contrast suite skips source-dependent
 checks when the palette registry and design-token sources are absent.
+After rebuilding the palette table or editing `ui/reports.ts`, run
+`npm run reports:sync` to regenerate the standalone page's inline blocks.
 
 **Private data stays local.** The end-of-day report rendered by
 `.digidev-workspace/tools/eod_report.py` contains private priorities and is
