@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 # Agent runners re-exported for test patches on builtin.run_*_agent
 from digigraph.agents.analysis.runner import run_analysis_agent  # noqa: F401
 from digigraph.agents.analysis.schema import ANALYSIS_AGENT_TOOL
@@ -89,13 +91,34 @@ from digigraph.skill_library.tools import (
 # their own modules, so prefer patching digisearch_tools / digivault_tools /
 # federated_tools. These aliases keep older import paths working.
 from digigraph.vertical_orchestrator import (  # noqa: F401
-    fetch_digiquant_tool_dicts,
     fetch_digisearch_tool_dicts,
     fetch_digivault_tool_dicts,
-    invoke_digiquant_tool,
     invoke_digisearch_tool,
     invoke_digivault_tool,
 )
+
+# L2 of the r3 licence SPLIT PLAN: the two digiquant symbols resolve lazily via
+# PEP 562 so populating the tool registry does not pull the commercial
+# digiquant hub through the vertical_orchestrator package. L4 retargets them at
+# digigraph.commercial; L9 deletes this shim with the rest of the licence seams.
+_DIGIQUANT_HUB_REEXPORTS = frozenset({"fetch_digiquant_tool_dicts", "invoke_digiquant_tool"})
+
+
+def __getattr__(name: str) -> Any:  # PEP 562 lazy re-export shim
+    """Resolve the digiquant hub re-exports on first access (PEP 562).
+
+    Resolves through ``digigraph.vertical_orchestrator`` (which owns its own L2
+    shim) rather than importing ``digiquant_hub`` directly: the licence contract
+    pins the one package-level edge, so no shim here adds an edge of its own.
+    """
+    if name in _DIGIQUANT_HUB_REEXPORTS:
+        from digigraph import vertical_orchestrator
+
+        value = getattr(vertical_orchestrator, name)
+        globals()[name] = value  # cache so subsequent lookups skip this shim
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 DELEGATE_TAGS = {"delegate", "parallel_safe"}
 

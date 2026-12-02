@@ -1,6 +1,6 @@
 """Licence import contract — L1 of the r3 SPLIT PLAN (MIT→commercial).
 
-Two halves, both enforced here:
+Three checks, all enforced here:
 
 1. ``test_mit_paths_have_no_list_x_symbol_references`` — a stdlib AST sweep of
    every ``.py`` file under the MIT layers (``digigraph/src``, ``digivault/src``;
@@ -20,6 +20,13 @@ Two halves, both enforced here:
    ``ignore_imports`` entry must match a real edge: the contracts set
    ``unmatched_ignore_imports_alerting = "error"``, so a stale or
    non-violation pin fails this test.
+3. ``test_reexport_seams_are_lazy`` — L2: in a fresh interpreter, importing a
+   MIT module that re-exports a commercial one (``digigraph.graph``,
+   ``digigraph.vertical_orchestrator``, ``digigraph.orchestration.builtin``)
+   must leave that commercial module out of ``sys.modules`` until a re-exported
+   name is actually touched. The contract above only sees import *edges*; the
+   PEP 562 shims keep the edge while removing the eager import, so without this
+   test a shim that silently went back to eager would still be contract green.
 
 Run::
 
@@ -161,3 +168,61 @@ def test_lint_imports_contract_kept(package: str) -> None:
         f"{result.stdout}\n{result.stderr}"
     )
     assert "0 broken" in result.stdout, result.stdout
+
+
+# L2 — the re-export seams resolve lazily (PEP 562). Each case is (module whose
+# import must stay cheap, commercial module that import must NOT pull, the
+# re-exported names that must still resolve). A fresh interpreter per case: the
+# pytest process has imported far too much to observe what one package import
+# actually pulls in.
+LAZY_REEXPORT_CASES = (
+    (
+        "digigraph.graph",
+        "digigraph.graph.product_graphs",
+        ("ProductGraphRunRequest", "list_product_graphs", "run_product_graph"),
+    ),
+    (
+        "digigraph.vertical_orchestrator",
+        "digigraph.vertical_orchestrator.digiquant_hub",
+        ("fetch_digiquant_tool_dicts", "invoke_digiquant_tool"),
+    ),
+    (
+        "digigraph.orchestration.builtin",
+        "digigraph.vertical_orchestrator.digiquant_hub",
+        ("fetch_digiquant_tool_dicts", "invoke_digiquant_tool"),
+    ),
+)
+
+
+@pytest.mark.parametrize(("importer", "commercial_module", "names"), LAZY_REEXPORT_CASES)
+def test_reexport_seams_are_lazy(
+    importer: str, commercial_module: str, names: tuple[str, ...]
+) -> None:
+    """Importing the MIT module must not pull the commercial re-export target.
+
+    The last assertion is the other half of the proof: touching the names does
+    pull it, so a shim can never pass this test by simply being broken.
+    """
+    eager_message = f"{commercial_module} was imported eagerly by `import {importer}`"
+    script = "\n".join(
+        [
+            "import sys",
+            f"import {importer}",
+            f"eager = {commercial_module!r}",
+            f"assert eager not in sys.modules, {eager_message!r}",
+            f"from {importer} import {', '.join(names)}",
+            "# the shim resolved every name, and only then imported the module:",
+            "assert eager in sys.modules, f'{eager} still absent after resolving every name'",
+        ]
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", script],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=300,
+    )
+    assert result.returncode == 0, (
+        f"lazy re-export seam broken for `import {importer}` (rc={result.returncode}):\n"
+        f"{result.stdout}\n{result.stderr}"
+    )

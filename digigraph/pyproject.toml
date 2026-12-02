@@ -104,13 +104,20 @@ as_packages = false
 ignore_imports = [
     # Pinned known violation sites (applied table r3, 12 sites). Each entry is
     # removed by the leaf named in its comment, in the same commit as the fix.
-    # #1 graph/__init__.py:4-12 re-exports product_graphs — L2 PEP 562 shim, module moves in L4:
+    # #1 graph/__init__.py:44 — the product_graphs import now sits inside the L2
+    # PEP 562 module __getattr__ (it serves the 8 __all__ names) and is still the
+    # package's only edge to that module, so this pin stays exact rather than
+    # going stale. Module moves in L4:
     "digigraph.graph -> digigraph.graph.product_graphs",
-    # #2 vertical_orchestrator/__init__.py:3-6 re-exports digiquant_hub — L2 shim, L4 move:
+    # #2 vertical_orchestrator/__init__.py:34 — the digiquant_hub import now sits
+    # inside the L2 PEP 562 module __getattr__ (the two digiquant symbols; the
+    # digisearch/digivault re-exports stay eager, those hubs are MIT). L4 move:
     "digigraph.vertical_orchestrator -> digigraph.vertical_orchestrator.digiquant_hub",
-    # #3 builtin.py:91-98 re-exports the digiquant hub symbols via the vo package — L2 shim, L4 retarget:
+    # #3 builtin.py:93 eager digisearch/digivault re-export from the vo package plus
+    # builtin.py:115 the L2 PEP 562 module __getattr__ resolving the two digiquant
+    # symbols through it — one edge, pinned once. L4 retarget:
     "digigraph.orchestration.builtin -> digigraph.vertical_orchestrator",
-    # #3 builtin.py:46-49 imports federated_tools — L3 register_delegate_tools_hook, L4 move:
+    # #3 builtin.py:48-51 imports federated_tools — L3 register_delegate_tools_hook, L4 move:
     "digigraph.orchestration.builtin -> digigraph.orchestration.federated_tools",
     # #7 graph.py:12-17 imports all four nodes symbols — L3 hooks (supervisor_node gets the MIT home graph/supervisor.py), L5 move:
     "digigraph.graph.graph -> digigraph.graph.nodes",
