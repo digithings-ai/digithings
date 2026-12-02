@@ -28,7 +28,6 @@ REF-912; plan L8 on REF-959; leaf REF-1081.
 from __future__ import annotations
 
 import asyncio
-import inspect
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -242,9 +241,13 @@ def test_every_mcp_write_passes_through_the_screened_seam(
     assert _notes_on_disk(root) == ["clean.md"]
 
     # The contrast that makes the reason checkable: the first application does
-    # mount middleware; the second one has no admission middleware of its own,
-    # which is exactly why the screen has to live in the dispatch seam.
-    assert "add_middleware" in inspect.getsource(server)
+    # mount the auth middleware; the second one has no admission middleware of
+    # its own, which is exactly why the screen has to live in the dispatch seam.
+    # Checked on the stack, not by grepping for `add_middleware`: since L3 the
+    # mount goes through `digivault.hooks.digi_auth_middleware`, so the literal
+    # call is no longer in this module's source.
+    mounted = {middleware.cls.__name__ for middleware in server.app.user_middleware}
+    assert "DigiAuthMiddleware" in mounted
 
 
 def test_clean_note_is_written_over_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

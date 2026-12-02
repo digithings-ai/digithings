@@ -7,6 +7,7 @@ import logging
 import os
 from typing import Any
 
+from digigraph import hooks
 from digigraph.graph.research import (
     RESEARCH_SYSTEM,
     _coerce_strategy_params,
@@ -27,7 +28,6 @@ from digigraph.research_brief_models import (
     research_brief_graph_patch,
 )
 from digigraph.trace_events import TraceEventV1
-from digigraph.trading_profile import profiling_questions_for_workflow
 
 logger = logging.getLogger(__name__)
 
@@ -124,7 +124,7 @@ def research_brief_builder_node(state: WorkflowState) -> dict[str, Any]:
         logger.warning("ResearchBrief parse failed: %s", exc)
         return {}
 
-    merged_profile_qs = profiling_questions_for_workflow(brief, state.get("trading_profile"))
+    merged_profile_qs = hooks.profiling_questions(brief, state.get("trading_profile"))
     strategy_name: str | None = None
     symbols: list[str] | None = None
     strategy_params: dict[str, Any] | None = None

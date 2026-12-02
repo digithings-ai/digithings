@@ -33,9 +33,14 @@ from typing import Any  # score:allow untyped any — tool argument maps are arb
 from digibase import art9
 from pydantic import BaseModel, ConfigDict, Field
 
-from digivault.mcp_tenant import McpTenantRefused, resolve_mcp_path_prefix
+from digivault import hooks
 from digivault.models import Note
 from digivault.vault import Vault, VaultError
+
+# L3: the tenant binding and the scope check are commercial hooks, and this
+# module is imported by MCP/CLI paths that never reach digivault.server. The
+# latch makes this a registry check on every later import.
+hooks.ensure_entrypoint_hooks()
 
 #: Refusal marker both digivault seams return. It carries L1's reason
 #: (``art9:<category>:<signal>``) and never the matched value.
@@ -321,9 +326,9 @@ def register_mcp_tools(mcp: Any, open_vault: Callable[[], Vault]) -> frozenset[s
         Raises :class:`McpTenantRefused`; every tool turns that into its
         ``[digivault error: …]`` string before touching the vault.
         """
-        return resolve_mcp_path_prefix(_authorization(), requested)
+        return hooks.mcp_tenant_resolve(_authorization(), requested)
 
-    def _refused(exc: McpTenantRefused) -> str:
+    def _refused(exc: hooks.McpTenantRefused) -> str:
         return f"[digivault error: {exc}]"
 
     def _mcp_search_tag_result(result: ToolDispatchResult) -> str:
@@ -361,7 +366,7 @@ def register_mcp_tools(mcp: Any, open_vault: Callable[[], Vault]) -> frozenset[s
 
         try:
             bound = _bound_prefix(path_prefix)
-        except McpTenantRefused as exc:
+        except hooks.McpTenantRefused as exc:
             return _refused(exc)
         prefix = (bound or "").strip()
         if not prefix:
@@ -396,7 +401,7 @@ def register_mcp_tools(mcp: Any, open_vault: Callable[[], Vault]) -> frozenset[s
         """Find vault notes carrying a given tag (without '#'). Use to locate docs by topic."""
         try:
             path_prefix = _bound_prefix(path_prefix)
-        except McpTenantRefused as exc:
+        except hooks.McpTenantRefused as exc:
             return _refused(exc)
         try:
             vault = open_vault()
@@ -413,7 +418,7 @@ def register_mcp_tools(mcp: Any, open_vault: Callable[[], Vault]) -> frozenset[s
         """List notes that link to a given note (its backlinks)."""
         try:
             path_prefix = _bound_prefix(path_prefix)
-        except McpTenantRefused as exc:
+        except hooks.McpTenantRefused as exc:
             return _refused(exc)
         try:
             vault = open_vault()
@@ -430,7 +435,7 @@ def register_mcp_tools(mcp: Any, open_vault: Callable[[], Vault]) -> frozenset[s
         """Validate the vault: unresolved wikilinks, missing frontmatter, orphans, tags."""
         try:
             path_prefix = _bound_prefix(path_prefix)
-        except McpTenantRefused as exc:
+        except hooks.McpTenantRefused as exc:
             return _refused(exc)
         try:
             vault = open_vault()
@@ -451,7 +456,7 @@ def register_mcp_tools(mcp: Any, open_vault: Callable[[], Vault]) -> frozenset[s
             return "[digivault error: write tools are disabled on this MCP surface]"
         try:
             path_prefix = _bound_prefix(path_prefix)
-        except McpTenantRefused as exc:
+        except hooks.McpTenantRefused as exc:
             return _refused(exc)
         try:
             vault = open_vault()

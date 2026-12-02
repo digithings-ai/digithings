@@ -6,6 +6,7 @@ import logging
 
 from fastapi import Request
 
+from digigraph import hooks
 from digigraph.models import ChatCompletionRequest
 
 logger = logging.getLogger("digigraph.server")
@@ -120,9 +121,7 @@ def enforce_web_search_license_scope(req: ChatCompletionRequest, request: Reques
     ``server.chat_completions`` runs this before streaming and non-streaming
     diverge, so both modes are gated.
     """
-    from digigraph.http_api.license_gate import enforce_web_search_license
-
-    enforce_web_search_license(
+    hooks.enforce_web_search_license(
         request.headers, enabled=_resolve_enable_web_search_chat(req, request)
     )
 

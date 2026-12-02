@@ -4,6 +4,16 @@ from __future__ import annotations
 
 import pytest
 
+# L3 of the r3 licence SPLIT PLAN: the hook layer. Each digigraph violation site
+# now calls ``digigraph.hooks``, whose default is no-op or refuse-closed; the
+# implementations arrive through the ``digigraph.commercial_hooks`` entry points
+# the installed distribution declares. Idempotent, and the repo-root
+# ``tests/conftest.py`` registers both packages' hooks for the suites outside
+# this directory (tests/digigraph, tests/integration).
+from digigraph import hooks as _hooks
+
+_hooks.load_entrypoint_hooks()
+
 
 @pytest.fixture(autouse=True)
 def _digigraph_enable_sensitive_http_routes(monkeypatch: pytest.MonkeyPatch) -> None:

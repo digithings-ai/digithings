@@ -10,6 +10,7 @@ from queue import Full, Queue
 from threading import Event
 from typing import Any
 
+from digigraph import hooks
 from digigraph.audit import audit_log as dg_audit_log
 from digigraph.boundaries import GRAPH_RUNTIME_ERRORS, PROJECT_CONFIG_ERRORS
 from digigraph.graph import build_workflow_graph
@@ -23,6 +24,12 @@ from digigraph.tool_policy import (
     state_list_from_frozen,
 )
 from digigraph.tracing import configure_langgraph_tracing, trace_run
+
+# L3: `_workflow_result_from_state` reads the digiquant backtest-status
+# vocabulary through `hooks.backtest_success`, and this module is imported by
+# CLI and worker paths that never touch digigraph.server. The latch makes this a
+# registry check on every later import.
+hooks.ensure_entrypoint_hooks()
 
 __all__ = [
     "run_digigraph_workflow",
@@ -528,7 +535,9 @@ def _workflow_result_from_state(final: dict) -> WorkflowResult:
     has_backtest = "backtest" in cfg.get_enabled_agents()
     if has_backtest and backtest:
         # Honest mapping: partial is completed-with-warnings, error is a failure.
-        success = _backtest_success(backtest)
+        # L3: the vocabulary is digiquant's, so it arrives through the hook; L7
+        # moves `_backtest_success` itself to commercial/backtest_status.py.
+        success = hooks.backtest_success(backtest)
         msg = _backtest_message(backtest)
         if opt_res:
             msg += (

@@ -25,6 +25,14 @@ import uuid
 from collections.abc import Mapping
 from typing import Any
 
+from digigraph import hooks
+
+# L3: every MCP tool call verifies its bearer through the commercial
+# `mcp_bearer_verify` hook, so the implementations must be registered before the
+# first call — including when this module is imported without `run_mcp` (a
+# test, an embedder). `ensure_entrypoint_hooks` is the once-only latch.
+hooks.ensure_entrypoint_hooks()
+
 _THREAD_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 
 # Required digikey scope per MCP tool. Mirrors digigraph_path_scopes for the
@@ -102,13 +110,12 @@ def _bearer_from_headers(headers: Mapping[str, str] | None) -> str | None:
 def _authorize_mcp_headers(headers: Mapping[str, str] | None, required_scope: str) -> str | None:
     """Verify a digikey RS256 bearer token for an MCP call, or raise ``McpAuthDenied``.
 
-    Reuses the same digikey verification path as ``DigiAuthMiddleware``:
-    ``decode_token`` validates signature, issuer, audience and exp;
-    ``blocklist`` applies the same fail-closed revocation policy (including
-    ``DIGIKEY_REQUIRE_BLOCKLIST=1``); scope matching uses the shared
-    wildcard-aware ``scope_grants_required``. Fails closed: when auth is
-    required and no verifier is configured, every call is refused rather than
-    silently allowed.
+    The verification itself (signature, issuer, audience, exp, revocation
+    policy and scope matching) is the commercial ``mcp_bearer_verify`` hook;
+    this function keeps the parts that belong to the MIT transport: which token
+    the caller sent, whether auth is required at all, and the fail-closed
+    refusal when auth is required but no verifier is configured — in that case
+    every call is refused rather than silently allowed.
 
     Returns the caller's bearer token so a caller can forward it to internal
     same-process HTTP calls (which re-verify it via ``DigiAuthMiddleware``).
@@ -125,30 +132,12 @@ def _authorize_mcp_headers(headers: Mapping[str, str] | None, required_scope: st
     if not token:
         raise McpAuthDenied("Bearer token required")
 
-    import jwt
-    from digikey import blocklist
-    from digikey.jwt_verify import JwtVerificationError, decode_token
-    from digikey.scopes import scope_grants_required
-
+    # The digikey verification path is commercial (L3 hook); the MIT build
+    # refuses every token it is asked to verify rather than trusting it.
     try:
-        claims = decode_token(token)
-    except (jwt.PyJWTError, JwtVerificationError) as exc:
-        raise McpAuthDenied("Invalid or expired bearer token") from exc
-    # Post-signature revocation check, mirroring DigiAuthMiddleware: fail closed
-    # when the blocklist policy is unmet or the backend is unreachable.
-    if claims.jti:
-        try:
-            blocklist.assert_blocklist_ready()
-        except blocklist.BlocklistUnavailable as exc:
-            raise McpAuthDenied("Auth backend temporarily unavailable") from exc
-    if claims.jti and blocklist.is_configured():
-        try:
-            if blocklist.is_blocked(claims.jti):
-                raise McpAuthDenied("Token has been revoked")
-        except blocklist.BlocklistUnavailable as exc:
-            raise McpAuthDenied("Auth backend temporarily unavailable") from exc
-    if not scope_grants_required(claims.scopes, [required_scope]):
-        raise McpAuthDenied(f"Insufficient scope: {required_scope} required")
+        hooks.mcp_bearer_verify(token, required_scope)
+    except hooks.McpAuthRefused as exc:
+        raise McpAuthDenied(str(exc)) from exc
     return token
 
 
