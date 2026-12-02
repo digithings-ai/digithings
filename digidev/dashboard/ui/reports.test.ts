@@ -1,17 +1,16 @@
-// L? reports view tests — run from the clone/worktree root with vitest:
-//   node_modules/.bin/vitest run digidev/dashboard/ui/reports.test.ts
+// Reports view tests — from digidev, run npm test.
 //
 // Contract (AUT-04a):
 //   - a single self-contained page: no requests, no storage, no framework
 //   - it is a SNAPSHOT of the end-of-day report, not a second renderer and
 //     not a shell-out: no eod_report.py, no subprocess/child_process
-//   - the committed content is an obviously fictional sample, and every string
-//     it renders is declared exactly (INVENTED_SAMPLE_TEXT); the real-name
-//     denylist is only a backstop, never the proof
+//   - the committed content is an obviously fictional sample. The static
+//     extractor checks exact declarations against the content it can read.
 //   - the real report is a local, gitignored copy opened directly; the page
 //     never loads it (file:// has no request-free way to do that)
 //   - the inline :root carries the 15 L0 tokens from theme/tokens.css
 import { describe, it, expect } from 'vitest';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,18 +26,6 @@ const GITIGNORE = path.join(REPO, '.gitignore');
 const LOCAL_COPY = 'digidev/dashboard/ui/reports.local.html';
 
 const read = (p: string): string => (fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '');
-
-// Every committed fixture page, not just this one: a fake sample is only fake
-// if none of them names a real person or a real client repo.
-const fixtures = (dir: string = DASH): string[] => {
-  const out: string[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    const p = path.join(dir, entry.name);
-    if (entry.isDirectory()) out.push(...fixtures(p));
-    else if (entry.name.endsWith('.html')) out.push(p);
-  }
-  return out;
-};
 
 // Short, literal denylist. digidev itself is the product this fixture belongs
 // to and stays allowed; every other repo, client and person does not.
@@ -188,21 +175,24 @@ describe('reports.html — end-of-day snapshot page', () => {
 
 describe('committed dashboard fixtures are entirely fictional', () => {
   it('no fixture page under dashboard/**/*.html names a real person, client or repo', () => {
-    const files = fixtures();
-    // A zero here would mean the walker is broken, not that the tree is clean.
+    const files = execFileSync('git', ['ls-files', '-z', '--full-name', '--', '*.html'], {
+      cwd: DASH,
+      encoding: 'utf8',
+    }).split('\0').filter(Boolean);
     expect(files.length).toBeGreaterThan(1);
+    expect(files, 'the private report must stay untracked').not.toContain(LOCAL_COPY);
     const hits: string[] = [];
     for (const file of files) {
-      const src = read(file);
+      const fixture = path.join(REPO, file);
+      expect(fs.lstatSync(fixture).isFile(), `${file} must be a regular file`).toBe(true);
+      const src = read(fixture);
       for (const id of REAL_IDENTIFIERS) {
         const escaped = id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
         if (new RegExp(`\\b${escaped}\\b`, 'i').test(src)) {
-          hits.push(`${path.relative(DASH, file)}: ${id}`);
+          hits.push(`${file}: ${id}`);
         }
       }
-      for (const mail of src.match(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g) ?? []) {
-        hits.push(`${path.relative(DASH, file)}: ${mail}`);
-      }
+      if (/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/.test(src)) hits.push(`${file}: contains an email address`);
     }
     expect(hits, `real identifiers in committed fixtures: ${hits.join('; ')}`).toEqual([]);
   });
@@ -216,8 +206,8 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // names somebody remembered to list, byte-for-byte in every fixture. It cannot
 // show a sample is invented.
 //
-// The strong one is the other way round: every string a sample page renders is
-// declared verbatim, per file, so an undeclared string fails whether it is a
+// This guard checks exact declarations for the strings its static walk can
+// extract. An undeclared string fails whether it is a
 // person, a company, a lower-case product word or a capitalised word nobody
 // listed. Matching is at element level, over a PARSED document: each text node's
 // exact trimmed text (whitespace runs collapsed, nothing else changed; an entity
@@ -232,10 +222,10 @@ describe('committed dashboard fixtures are entirely fictional', () => {
 // cannot be decided by reading the markup — and a naming rule that tried to
 // decide it would be the same escape hatch this guard exists to close.
 // Text can also reach the page with no text node behind it: CSS `content:`
-// strings are collected from every <style> element and every inline style
-// attribute (see contentStrings below), a `content: attr(x)` reference is
-// resolved by collecting x's value from every element that has one (see
-// contentAttrRefs below), and <title> is collected as document.title because
+// strings are collected from <style> elements and inline style attributes.
+// A `content: attr(x)` reference collects x's value from elements carrying
+// that attribute, and indirect `content: var(...)` fails the check. The guard
+// does not evaluate the CSS cascade. <title> is collected as one string because
 // the head is inside the walk. srcdoc's value is markup rather than a string, so
 // it is parsed and the SAME walk runs over it, frame inside frame, to a depth cap
 // that fails the test instead of stopping. <script> subtrees are code and are not
@@ -481,8 +471,8 @@ type DeclaredScript = { id: string; text: string };
 // reports.html pin already makes.
 const CARD_SCRIPT = `// Theme from ?theme= only (default-dark / default-light for screenshots). No storage.
 (function(){
-  var LIGHT={bg:'#FBFBF9',surface:'#FFFFFF','surface-2':'#F4F4F1',hair:'#e3e3e2',edge:'#8d8f8f',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#0C7C71','accent-text':'#0C7C71','on-accent':'#FFFFFF',ok:'#177954',warn:'#8F6220',info:'#1a7488',danger:'#C32232'};
-  var DARK={bg:'#0A0E0C',surface:'#121417','surface-2':'#171A1E',hair:'#202422',edge:'#707373',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#3DD6C4','accent-text':'#3DD6C4','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
+  var LIGHT={bg:'#FFFFFF',surface:'#F5F5F7','surface-2':'#EDEDF0',hair:'#e6e6e6',edge:'#898b8c',ink:'#14181B',soft:'#5C636A',mute:'#666C73',accent:'#14181B','accent-text':'#14181B','on-accent':'#FFFFFF',ok:'#177954',warn:'#895e1f',info:'#1a7488',danger:'#C32232'};
+  var DARK={bg:'#000000',surface:'#101214','surface-2':'#16181C',hair:'#1f1f1f',edge:'#6a6b6c',ink:'#ECEEF0',soft:'#9AA0A6',mute:'#7D8389',accent:'#ECEEF0','accent-text':'#ECEEF0','on-accent':'#000000',ok:'#1EC98A',warn:'#E0B341',info:'#5AD4F0',danger:'#E94959'};
   var q=new URLSearchParams(location.search).get('theme');
   var id=(q==='default-light'||q==='default-dark')?q
     :(matchMedia('(prefers-color-scheme: light)').matches?'default-light':'default-dark');
@@ -498,33 +488,10 @@ const SCRIPT_SURFACE: Record<string, DeclaredScript[]> = {
   'ui/card.html': [{ id: '', text: CARD_SCRIPT }],
 };
 
-// CSS `content:` puts text on the page with no text node behind it. The string
-// payload ("…" / '…') is text and is compared directly; `none` and `normal`
-// render nothing; `counter()` renders a number and is not comparable.
-const contentStrings = (css: string): string[] => {
-  const out: string[] = [];
-  for (const decl of css.matchAll(/(?:^|[;{\s])content\s*:\s*([^;}]*)/gi)) {
-    for (const str of decl[1].matchAll(/"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g)) {
-      out.push(str[1] ?? str[2] ?? '');
-    }
-  }
-  return out;
-};
-
-// `content: attr(id)` renders an attribute value, so the rendered text is in the
-// document and not in the stylesheet — ignoring it leaves a name that reaches a
-// reader without ever entering the walk. Resolving which element a selector
-// targets is out of reach of a static check, so the fail-closed direction is
-// taken instead: the referenced attribute's value is collected from every
-// element that carries one. Over-collecting can only make the guard noisy, which
-// is fixed by declaring the string; under-collecting is the hole this replaces.
-const contentAttrRefs = (css: string): string[] => {
-  const out: string[] = [];
-  for (const decl of css.matchAll(/(?:^|[;{\s])content\s*:\s*([^;}]*)/gi)) {
-    for (const ref of decl[1].matchAll(/\battr\(\s*([-\w]+)/gi)) out.push(ref[1]);
-  }
-  return out;
-};
+// Read literal CSS content and attribute references. Indirect content would
+// require resolving the cascade, so fixture styles must declare it directly.
+const CSS_CONTENT = /(?:^|[;{\s])content\s*:\s*((?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|[^;}'"])*)/gi;
+const CSS_STRING = /"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'/g;
 
 // A frame inside a frame is still one rendered page, so recursion is bounded
 // rather than unbounded. Hitting the cap FAILS the test (see the walk below):
@@ -538,17 +505,15 @@ const MAX_SRCDOC_DEPTH = 4;
 type SampleString = { value: string; line: number };
 
 // The page is parsed, never sliced: a parser owns the boundary of an element, so
-// a '>' or a `</main>` inside a quoted attribute cannot end anything early. The
-// parser is happy-dom, already a devDependency of packages/ui and apps/digichat
-// and therefore installed at the repo root; this suite adds no dependency.
+// a '>' or a `</main>` inside a quoted attribute cannot end anything early.
 const parsePage = (html: string): Document => {
   const window = new Window({ url: 'about:blank' });
   window.document.write(html);
   return window.document as unknown as Document;
 };
 
-// Every string the sample page of `file` renders, in document order, with the
-// page line it comes from when that line is findable, so a failure names
+// Text extracted from the sample page, with its source line when findable, so
+// a failure names
 // file:line. The whole document is walked (head and body), because a title, a
 // meta description or a node referenced from the region is still read out; the
 // sample selector only pins which page is asserted. `source` is the page text
@@ -583,6 +548,18 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
     const value = raw.replace(/\s+/g, ' ').trim();
     if (value) out.push({ value, line: lineOf(value) });
   };
+  const collectCss = (css: string): void => {
+    for (const [, value] of css.matchAll(CSS_CONTENT)) {
+      const functions = value.replace(CSS_STRING, '');
+      if (/\bvar\(/i.test(functions)) {
+        throw new Error(`${file}:${lineOf(value)}: CSS content uses var(); declare its text directly`);
+      }
+      for (const [, doubleQuoted, singleQuoted] of value.matchAll(CSS_STRING)) {
+        record(doubleQuoted ?? singleQuoted);
+      }
+      for (const ref of functions.matchAll(/\battr\(\s*([-\w]+)/gi)) attrRefs.add(ref[1]);
+    }
+  };
   // One walk, applied at every level. `depth` counts frames, not elements: the
   // page is 0, its srcdoc is 1, that frame's srcdoc is 2. Past the cap the guard
   // fails instead of returning a partial list, because a silent stop is an
@@ -615,9 +592,7 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
       return;
     }
     if (name === 'style') {
-      const css = element.textContent ?? '';
-      for (const value of contentStrings(css)) record(value);
-      for (const ref of contentAttrRefs(css)) attrRefs.add(ref);
+      collectCss(element.textContent ?? '');
       return;
     }
     // document.title is the page's own name and is shown in the tab, so it is
@@ -641,8 +616,7 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
       // An inline style attribute is CSS, not a rendered string: only its
       // `content:` payloads are text.
       if (attrName === 'style') {
-        for (const value of contentStrings(attr.value)) record(value);
-        for (const ref of contentAttrRefs(attr.value)) attrRefs.add(ref);
+        collectCss(attr.value);
         continue;
       }
       if (
@@ -678,8 +652,7 @@ const sampleStrings = (file: string, source?: string): SampleString[] => {
 const declaredIn = (file: string): Set<string> =>
   new Set((INVENTED_SAMPLE_TEXT[file] ?? []).map((d) => d.text));
 
-// Strings this page renders but has not declared. This is the guard, and it is
-// what the injection tests below drive.
+// Extracted strings missing a declaration.
 const undeclaredStrings = (file: string, source?: string): SampleString[] => {
   const declared = declaredIn(file);
   return sampleStrings(file, source).filter((s) => !declared.has(s.value));
@@ -689,7 +662,7 @@ const describeUndeclared = (failures: SampleString[]): string =>
   failures.map((f) => `"${f.value}"`).join('; ');
 
 describe('the fictional samples are declared exactly, not token-allowlisted', () => {
-  it('declares the exact text of every string in the sample region, so any unlisted one fails', () => {
+  it('declares the exact text of every extracted sample string', () => {
     const failures: string[] = [];
     for (const file of Object.keys(INVENTED_SAMPLE_TEXT)) {
       const strings = sampleStrings(file);
@@ -708,7 +681,7 @@ describe('the fictional samples are declared exactly, not token-allowlisted', ()
     ).toEqual([]);
   });
 
-  it('every declared string still renders, so the list cannot rot', () => {
+  it('finds every declared string in the extracted sample', () => {
     const missing: string[] = [];
     for (const [file, entries] of Object.entries(INVENTED_SAMPLE_TEXT)) {
       expect(entries.length, `${file}: nothing declared`).toBeGreaterThan(10);
@@ -754,9 +727,13 @@ describe('the fictional samples are declared exactly, not token-allowlisted', ()
     const injected = inject(
       `<iframe srcdoc="<p>Shipped today</p><img alt='Example track'>"></iframe>`,
     );
-    const strings = sampleStrings('ui/reports.html', injected).map((s) => s.value);
-    expect(strings, 'srcdoc text node not extracted').toContain('Shipped today');
-    expect(strings, 'srcdoc attribute not extracted').toContain('Example track');
+    const before = sampleStrings('ui/reports.html');
+    const after = sampleStrings('ui/reports.html', injected);
+    for (const value of ['Shipped today', 'Example track']) {
+      expect(after.filter((s) => s.value === value), `srcdoc occurrence of ${value}`).toHaveLength(
+        before.filter((s) => s.value === value).length + 1,
+      );
+    }
     expect(describeUndeclared(undeclaredStrings('ui/reports.html', injected))).toBe('');
   });
 
@@ -817,6 +794,13 @@ describe('the fictional samples are declared exactly, not token-allowlisted', ()
   // structural-word escape hatch let `Next` through and only capitalised words
   // were candidates at all. The injected page is the real page with one element
   // added, so this is the same mutation the reviewer ran, not a synthetic string.
+  it.each([
+    `<style>p::before { content: var(--name); } :root { --name: 'Fictional placeholder'; }</style>`,
+    `<p style="--name: 'Fictional placeholder'; content: var(--name)">Shipped today</p>`,
+  ])('rejects indirect CSS content the static guard cannot resolve (%#)', (markup) => {
+    expect(() => sampleStrings('ui/reports.html', inject(markup))).toThrow(/content.*var\(\)/i);
+  });
+
   it('rejects a real company name injected into the sample region', () => {
     const html = read(PAGE);
     const injected = html.replace('</main>', '  <p>Next plc</p>\n</main>');
