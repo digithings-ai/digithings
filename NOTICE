@@ -6,7 +6,7 @@ This product includes third-party software. The authoritative, machine-readable
 record is ci/licence-gate/ (policy: POLICY.md, component records: inventory.json,
 attribution records: notices.json). This file is the human entry point to it.
 
-Third-party components fall into three groups:
+Third-party components fall into four groups:
 
 1. Python and npm packages resolved from PyPI / npm and shipped unmodified.
    Attribution records, per-component SHA-256 values and text digests are in
@@ -26,5 +26,18 @@ Third-party components fall into three groups:
    evidence record. For psycopg 3.3.4, whose wheels also bundle further LGPL
    libraries, the shipped wheel's digest and the bundled libraries are recorded
    in ci/licence-gate/evidence/psycopg.md.
+
+4. Fonts vendored unmodified in packages/digifonts (@digithings-ai/digifonts):
+   OpenMono v1.001 (packages/digifonts/fonts/openmono/) and OpenMono Nerd v1.001
+   (packages/digifonts/fonts/openmono-nerd/), licensed under the SIL Open Font
+   License 1.1:
+     Copyright (c) 2015-2026, Renzhi Li (aka. Belleve Invis, belleve@typeof.net)
+     Copyright (c) 2025, Ahmed Hatem (https://github.com/ahatem).
+     Copyright (c) 2026, Anomaly.
+   The full OFL-1.1 text ships beside the fonts in each OFL.txt; Nerd Fonts
+   icon-set licences and patch notes live in packages/digifonts/fonts/openmono-nerd/
+   (NERD-FONTS.md and licenses/). Accepted as Tier A-attribution under
+   ci/licence-gate/POLICY.md: the fonts are unmodified, bundled with software,
+   never sold standalone, and their use implies no endorsement by Anomaly.
 
 No warranty is provided beyond the terms of the licences above.

@@ -46,7 +46,9 @@ ALLOWED_LINES: tuple[tuple[str, str], ...] = (
 )
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", "dist", "build"}
-MAX_BYTES = 2_000_000
+# 4 MB: the four vendored OpenMono Nerd TTFs in packages/digifonts/fonts/openmono-nerd/ttf/
+# are ~3.30–3.35 MB each (added in #531). Binary files are skipped on NUL check after stat.
+MAX_BYTES = 4_000_000
 
 
 def tracked_files() -> list[str]:
