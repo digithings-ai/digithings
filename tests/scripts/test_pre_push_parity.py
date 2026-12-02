@@ -212,6 +212,26 @@ def deletion(name: str, zero: str = ZERO_SHA1) -> str:
     return f"(delete) {zero} refs/heads/{name} {zero}\n"
 
 
+def commit_live_change(hook: "Harness", branch: str, *messages: str) -> str:
+    """A branch off ``work`` touching ``digiquant/live/``, committed with ``messages``.
+
+    The message is the whole point of the trailer tests: what the *trailer block*
+    says is the only thing the gate may read, so the fixture has to be able to put
+    a marker in the body without one in the block.
+    """
+    _git(hook.root, "checkout", "-q", "-b", branch, "work")
+    (hook.root / "digiquant" / "live").mkdir(parents=True, exist_ok=True)
+    (hook.root / "digiquant" / "live" / "engine.py").write_text(
+        f"print('{branch}')\n", encoding="utf-8"
+    )
+    _git(hook.root, "add", "digiquant/live/engine.py")
+    args = ["commit", "-q"]
+    for message in messages:
+        args += ["-m", message]
+    _git(hook.root, *args)
+    return _git(hook.root, "rev-parse", "HEAD")
+
+
 def build_hook_repo(tmp_path: Path, object_format: Optional[str] = None) -> Harness:
     """A throwaway checkout with the tracked hook and a commit graph per arm."""
     root = tmp_path / "checkout"
@@ -498,6 +518,67 @@ def test_a_failing_diff_is_refused(hook: Harness) -> None:
     assert "failed — refusing to push unscanned" in result.stderr
 
 
+def test_a_marker_in_the_commit_body_does_not_clear_the_gate(hook: Harness) -> None:
+    """Only the trailer block counts, which is why the hook asks git for trailers.
+
+    A grep of `%B` for `^Human-Approved-By:` matches this commit — the marker is
+    at the start of a body line — so a commit that merely documents the gate
+    would clear it. `%(trailers:key=...)` sees no trailer block here and emits
+    nothing.
+    """
+    sha = commit_live_change(
+        hook,
+        "midbody",
+        "feat: touch the live engine",
+        "Before pushing, the trailer block must carry\n\n"
+        "Human-Approved-By: Reviewer\n\n"
+        "which only a human adds.",
+    )
+    result = hook.run([ref("feat/live-engine", sha)])
+    assert result.returncode == 1
+    assert "live-trading paths changed but no Human-Approved-By trailer" in result.stderr
+
+
+def test_a_bare_label_trailer_does_not_clear_the_gate(hook: Harness) -> None:
+    """`Human-Approved-By:` with no value is a label, not a co-sign."""
+    sha = commit_live_change(hook, "barelabel", "feat: touch the live engine", "Human-Approved-By:")
+    result = hook.run([ref("feat/live-engine", sha)])
+    assert result.returncode == 1
+    assert "live-trading paths changed but no Human-Approved-By trailer" in result.stderr
+
+
+def test_a_tag_carrying_a_live_trading_change_is_refused(hook: Harness) -> None:
+    """Tags are exempt from the *name* check, never from the content scans.
+
+    The old hook scanned every non-deletion ref, so a live-trading change pushed
+    as a tag is refused here too — otherwise tagging would be the way out.
+    """
+    line = f"refs/tags/v1.2.3 {hook.live} refs/tags/v1.2.3 {ZERO_SHA1}\n"
+    result = hook.run([line])
+    assert result.returncode == 1
+    assert "live-trading paths changed" in result.stderr
+    assert "cannot determine a diff base" not in result.stderr
+
+
+def test_the_local_forge_reads_its_diff_base_from_local_develop(hook: Harness) -> None:
+    """`local/develop` first, `origin/develop` second — and only the forge does it.
+
+    The two refs are pointed at different commits here: `local/develop` already
+    carries the live-trading change, so the forge's base must come from it (an
+    empty diff, admitted) while the same sha pushed to GitHub is diffed against
+    `origin/develop` and refused.
+    """
+    _git(hook.root, "update-ref", "refs/remotes/local/develop", hook.live)
+
+    admitted = hook.run([ref("change/516-vibe-usage", hook.live)], url=LOCAL_FORGE_URL)
+    assert admitted.returncode == 0, admitted.stderr
+    assert f"--log-opts={hook.live}..{hook.live}" in hook.log("gitleaks")
+
+    elsewhere = hook.run([ref("feat/live-engine", hook.live)])
+    assert elsewhere.returncode == 1
+    assert "live-trading paths changed" in elsewhere.stderr
+
+
 def test_the_live_trading_guard_needs_no_python3(hook: Harness, tmp_path: Path) -> None:
     env = _minimal_env(hook, tmp_path, with_python3=False)
     result = hook.run([ref("change/516-vibe-usage", hook.live)], url=LOCAL_FORGE_URL, env=env)
@@ -684,6 +765,46 @@ def test_the_allowed_names_are_printed_once_for_the_batch(hook: Harness) -> None
     assert "--no-verify" in result.stderr
 
 
+#: Every arm that refuses must do so with `failed=1; continue`. An `exit 1` there
+#: ends the loop and the refs after it are never examined, so the four cases below
+#: pair each such arm with a violation on the *next* ref and require both reports.
+#: One case per arm, because passing one of them says nothing about the others.
+
+
+def test_a_draft_refusal_does_not_hide_a_later_live_trading_violation(hook: Harness) -> None:
+    lines = [ref("origin/wip-thing", hook.tip), ref("feat/live-engine", hook.live)]
+    result = hook.run(lines)
+    assert result.returncode == 1
+    assert "refusing to push 'origin/wip-thing' onto GitHub" in result.stderr
+    assert "live-trading paths changed" in result.stderr
+
+
+def test_an_origin_local_refusal_does_not_hide_a_later_violation(hook: Harness) -> None:
+    """The Origin-only endpoint admits just `origin/<slug>`, so that is the second ref."""
+    lines = [ref("task/42-latency-metric", hook.tip), ref("origin/live-engine", hook.live)]
+    result = hook.run(lines, url=ORIGIN_LOCAL_URL)
+    assert result.returncode == 1
+    assert "cannot go to the Origin-only endpoint" in result.stderr
+    assert "live-trading paths changed" in result.stderr
+
+
+def test_a_missing_diff_base_does_not_hide_a_later_live_trading_violation(hook: Harness) -> None:
+    orphan = _git(hook.root, "commit-tree", f"{hook.tip}^{{tree}}", "-m", "orphan")
+    lines = [ref("feat/orphan", orphan), ref("feat/live-engine", hook.live)]
+    result = hook.run(lines)
+    assert result.returncode == 1
+    assert "cannot determine a diff base" in result.stderr
+    assert "live-trading paths changed" in result.stderr
+
+
+def test_a_live_trading_refusal_does_not_hide_a_later_bad_name(hook: Harness) -> None:
+    result = hook.run([ref("feat/live-engine", hook.live), ref("Feature/Bad", hook.tip)])
+    assert result.returncode == 1
+    assert "live-trading paths changed" in result.stderr
+    assert "Feature/Bad" in result.stderr
+    assert "allowed branch names:" in result.stderr
+
+
 # --------------------------------------------------------------------------- #
 # 10. What the name-only hook already did (#545)
 # --------------------------------------------------------------------------- #
@@ -719,6 +840,42 @@ def test_an_unreadable_destination_is_refused(hook: Harness) -> None:
     result = hook.run([ref("feat/fine", hook.tip)])
     assert result.returncode == 1
     assert "cannot tell which destination" in result.stderr
+
+
+def test_a_broken_scope_check_refuses_before_the_name_check(hook: Harness) -> None:
+    """The `exit 1` after a failed `scope` carries the refusal on its own.
+
+    The checker below fails `scope` and would *admit* `check`, so if the hook
+    carried on past the scope failure the push would go through: that is what
+    makes this test fail when the `exit 1` is dropped.
+    """
+    (hook.root / "scripts" / "branch_taxonomy.py").write_text(
+        "import sys\n"
+        "if sys.argv[1] == 'scope':\n"
+        "    print('traceback: config/branch-taxonomy.json is unreadable', file=sys.stderr)\n"
+        "    sys.exit(2)\n"
+        "print('admitted: the name check would have said yes')\n"
+        "sys.exit(0)\n",
+        encoding="utf-8",
+    )
+    result = hook.run([ref("feat/fine", hook.tip)])
+    assert result.returncode == 1
+    assert "cannot tell which destination" in result.stderr
+    assert "(exit 2)" in result.stderr
+    assert "branch-taxonomy.json is unreadable" in result.stderr
+    assert "the name check would have said yes" not in result.stderr
+
+
+def test_a_broken_scope_check_refuses_even_when_the_name_check_would_too(hook: Harness) -> None:
+    """A checker that cannot run at all: the refusal names the scope step."""
+    (hook.root / "scripts" / "branch_taxonomy.py").write_text(
+        "import sys\nsys.exit(1)\n", encoding="utf-8"
+    )
+    result = hook.run([ref("feat/fine", hook.tip)])
+    assert result.returncode == 1
+    assert "cannot tell which destination" in result.stderr
+    assert "(exit 1)" in result.stderr
+    assert "gave no verdict" not in result.stderr
 
 
 def test_a_change_branch_is_local_forge_only(hook: Harness) -> None:
@@ -799,6 +956,88 @@ def test_without_python3_a_clean_push_still_needs_the_content_scans(
     result = hook.run([ref("change/516-vibe-usage", hook.tip)], url=LOCAL_FORGE_URL, env=env)
     assert result.returncode == 0, result.stderr
     assert hook.log("gitleaks") != ""
+
+
+def test_without_python3_a_protected_branch_is_refused_despite_its_opt_in(
+    hook: Harness, tmp_path: Path
+) -> None:
+    """The header says so, because it is surprising: ALLOW_*_PUSH alone is not enough.
+
+    `main` and `develop` are `protected_exact` — the guard refuses them, but the
+    name check is what admits them past the taxonomy, and without python3 there is
+    no admission to be had.
+    """
+    env = _minimal_env(hook, tmp_path, with_python3=False, with_gitleaks=True)
+    result = hook.run([ref("develop", hook.tip)], env={**env, "ALLOW_DEVELOP_PUSH": "1"})
+    assert result.returncode == 1
+    assert "python3 is not on PATH" in result.stderr
+    assert "Set ALLOW_DEVELOP_PUSH=1" not in result.stderr
+
+
+def test_the_header_states_the_python3_free_protected_branch_consequence() -> None:
+    text = HOOK.read_text(encoding="utf-8")
+    assert "ALLOW_MAIN_PUSH=1 /" in text
+    assert "ALLOW_DEVELOP_PUSH=1" in text
+
+
+# --------------------------------------------------------------------------- #
+# 12. Malformed and degenerate ref lines
+# --------------------------------------------------------------------------- #
+
+
+@pytest.mark.parametrize("line", ["feat/fine\n", "feat/fine 1a2b3c\n", "\tonly-a-ref\n"])
+def test_a_ref_line_with_missing_fields_is_refused(hook: Harness, line: str) -> None:
+    """git sends four fields; anything else is a line nothing can judge.
+
+    Skipping these made a fail-closed gate read as clean: with no remote ref there
+    is no name to check, with no local sha there is no range to diff, so the
+    live-trading and gitleaks scans silently never ran.
+    """
+    result = hook.run([line])
+    assert result.returncode == 1, f"'{line.strip()}' was skipped"
+    assert "malformed ref line" in result.stderr
+
+
+def test_a_malformed_line_is_refused_before_any_scan_runs(hook: Harness) -> None:
+    result = hook.run([f"feat/fine {hook.tip}\n"])
+    assert result.returncode == 1
+    assert "malformed ref line" in result.stderr
+    assert "live-trading" not in result.stderr
+    assert hook.log("gitleaks") == ""
+
+
+def test_a_blank_line_is_still_skipped(hook: Harness) -> None:
+    result = hook.run(["\n", ref("feat/fine", hook.tip), "\n"])
+    assert result.returncode == 0, result.stderr
+    assert "malformed" not in result.stderr
+
+
+def test_a_branch_ref_with_an_empty_name_is_refused(hook: Harness) -> None:
+    """`refs/heads/` is a branch ref with a name nothing can admit, not a tag.
+
+    The old hook refused it: the `refs/heads/*` case arm decided the question and
+    the empty name then failed the name regex.
+    """
+    line = f"refs/heads/ {hook.tip} refs/heads/ {ZERO_SHA1}\n"
+    result = hook.run([line])
+    assert result.returncode == 1
+    assert "the branch name is empty" in result.stderr
+    assert "cannot determine a diff base" not in result.stderr
+
+
+def test_an_empty_branch_name_is_refused_on_the_origin_local_endpoint(hook: Harness) -> None:
+    line = f"refs/heads/ {hook.tip} refs/heads/ {ZERO_SHA1}\n"
+    result = hook.run([line], url=ORIGIN_LOCAL_URL)
+    assert result.returncode == 1
+    assert "cannot go to the Origin-only endpoint" in result.stderr
+
+
+def test_an_empty_branch_name_is_refused_without_python3(hook: Harness, tmp_path: Path) -> None:
+    env = _minimal_env(hook, tmp_path, with_python3=False, with_gitleaks=True)
+    line = f"refs/heads/ {hook.tip} refs/heads/ {ZERO_SHA1}\n"
+    result = hook.run([line], env=env)
+    assert result.returncode == 1
+    assert "python3 is not on PATH" in result.stderr
 
 
 # --------------------------------------------------------------------------- #
