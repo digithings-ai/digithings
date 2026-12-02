@@ -52,7 +52,7 @@ describe("baseline preview isolation", () => {
       "../../../../../packages/ui/src/styles/digichat-app-theme.css",
     );
     expect(bridge).toMatch(/--background:\s*oklch\(1 0 0\)/);
-    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"Geist Mono"\)/);
+    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"OpenMono"\)/);
   });
 
   it("mounts ThreadSkinView for the official assistant-ui templates", () => {

@@ -82,7 +82,7 @@
   --td-series-4: #b4b9bf;
 
   /* ---- type: all-mono, weight 400; size carries hierarchy ---- */
-  --font-stack-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --font-stack-mono: "OpenMono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace;
   --font-mono: var(--font-stack-mono);
   --font-sans: var(--font-stack-mono);   /* no sans on paper (§2d) */
   --font-display: var(--font-mono);

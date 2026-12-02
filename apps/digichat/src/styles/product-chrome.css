@@ -406,7 +406,7 @@ body:has(.dc-embed-shell[data-wide="1"]) {
 /* Terminal look for the first-party product (REF-2983): the same dress as
    digichat-tui and the digiquant embed. One canvas painted at the product
    root, every surface above it transparent, one hairline colour for every box
-   rule, Geist Mono throughout, and the open chat marked with an arrow instead
+   rule, OpenMono throughout, and the open chat marked with an arrow instead
    of a filled row. Scoped to the stock product root; catalog skins are
    untouched. Only chrome.mode app paints the canvas: /embed (incl. wide,
    transparent embeds) keeps the shell canvas rules above, and the framed

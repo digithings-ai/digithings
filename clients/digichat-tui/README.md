@@ -23,7 +23,7 @@ bun install
 bun src/index.tsx
 ```
 
-Set your terminal face to Geist Mono (TUIs cannot load a font). The composer is
+Set your terminal face to OpenMono Nerd (TUIs cannot load a font; install it from `packages/digifonts/fonts/openmono-nerd`). The composer is
 focused on launch, same as the web thread. Escape leaves it. `j` / `k` move
 between sessions. `n` or the header `+` asks for a new chat. `/` opens the
 command palette. Tab arms attach, mic, and send. `q` quits when the composer

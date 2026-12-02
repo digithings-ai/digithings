@@ -5,7 +5,7 @@
  * ADR D7: a TUI preview is a recorded frame, not a live socket. Each client
  * renders itself through OpenTUI `captureCharFrame()`, crops the pane it wants
  * to show, and writes the record below. The dashboard reads that record and
- * renders the frame as text in Geist Mono.
+ * renders the frame as text in OpenMono.
  *
  * The record used to be declared once per client and a third time in the
  * dashboard, and the copies drifted. It lives here so that cannot happen.

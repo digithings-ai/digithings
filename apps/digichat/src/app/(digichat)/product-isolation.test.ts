@@ -14,7 +14,7 @@ describe("product CSS isolation", () => {
     const layout = read("layout.tsx");
     const css = read("globals.css");
 
-    // Geist Mono only (Chris, 14 Oct): one shared loader, no second face.
+    // digimono (OpenMono) only (Chris, 14 Oct; face swapped 2 Dec): one shared loader, no second face.
     expect(layout).toMatch(/fontVariables/);
     expect(layout).toMatch(/from\s*["']@\/app\/fonts["']/);
     expect(layout).not.toMatch(/next\/font/);
@@ -51,8 +51,8 @@ describe("product CSS isolation", () => {
     const bridge = read(
       "../../../../../packages/ui/src/styles/digichat-app-theme.css",
     );
-    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"Geist Mono"\)/);
-    expect(bridge).toMatch(/--font-mono:\s*var\(--font-mono-face,\s*"Geist Mono"\)/);
+    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"OpenMono"\)/);
+    expect(bridge).toMatch(/--font-mono:\s*var\(--font-mono-face,\s*"OpenMono"\)/);
     expect(bridge).toMatch(/--background:\s*oklch\(1 0 0\)/);
   });
 

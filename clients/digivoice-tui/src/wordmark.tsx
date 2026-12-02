@@ -8,7 +8,7 @@
  * Nine glyphs need 63 columns, so a narrow terminal (a phone at 390×844 is
  * about 46 columns) gets a compact lockup instead: the same grid packed two
  * source columns by two source rows into one quadrant block (▘▝▖▗▚▞▛▜▙▟▀▄▌▐█),
- * half the width, still one Geist Mono cell and the same half-block language.
+ * half the width, still one OpenMono cell and the same half-block language.
  */
 import { RGBA } from "@opentui/core";
 import { useEffect, useState } from "react";

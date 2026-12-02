@@ -1,0 +1,28 @@
+{
+  "name": "@digithings-ai/digifonts",
+  "version": "0.1.0",
+  "private": false,
+  "description": "Vendored type for every digithings surface. digimono is the one mono config token; it points at OpenMono v1.001 (web) and OpenMono Nerd (terminals).",
+  "license": "OFL-1.1",
+  "homepage": "https://digithings.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/digithings-ai/digithings.git",
+    "directory": "packages/digifonts"
+  },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./digimono.css": "./digimono.css",
+    "./fonts/*": "./fonts/*"
+  },
+  "files": [
+    "src",
+    "digimono.css",
+    "fonts",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
+  }
+}

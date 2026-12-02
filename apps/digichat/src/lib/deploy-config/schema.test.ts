@@ -169,7 +169,7 @@ describe("DigichatConfigSchema", () => {
   });
 
   it("accepts the retired chrome.fonts livery key and drops it (digithings#370)", () => {
-    // Geist Mono is the one face, so the key changes nothing; a deploy YAML that
+    // OpenMono is the one face, so the key changes nothing; a deploy YAML that
     // still carries it must keep loading rather than fail the strict object.
     const cfg = parseDigichatConfig({
       version: 1,
