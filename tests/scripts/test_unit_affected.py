@@ -138,13 +138,16 @@ def test_root_lock_maps_to_the_suites_that_parse_it():
     """A pin change runs the readers of the root lock, not all of tests/scripts.
 
     `tests/baseline` guards that it is the only lock. Two scripts tests parse
-    its packages and pins, and `tests/test_ci_config.py` reads the ruff pin the
-    light lint step greps out of the lock. `ci/licence-gate/test_product_gate.py`
-    hashes `uv.lock` against the inventory's `candidate_sha`/`lock_sha256`, so a
-    lock-only change must run that suite too: without it 50fd176aaa changed the
-    lock without rebinding and the gate exits 2 on every branch, a non-verdict
-    that masks any real package finding. The rest of tests/scripts does not open
-    the lock.
+    its packages and pins, `tests/test_ci_config.py` reads the ruff pin the
+    light lint step greps out of the lock, and one `test_r0_export_wheels`
+    node ID exports the real frozen lock through `scripts/r0_export/wheels.py`
+    (a node ID rather than the file, because the rest of that file does not
+    read the lock). `ci/licence-gate/test_product_gate.py` hashes `uv.lock`
+    against the inventory's `candidate_sha`/`lock_sha256`, so a lock-only
+    change must run that suite too: without it 50fd176aaa changed the lock
+    without rebinding and the gate exits 2 on every branch, a non-verdict that
+    masks any real package finding. The rest of tests/scripts does not open the
+    lock.
     """
     mode, paths, unmapped = ua.classify(["uv.lock"])
     assert mode == "affected"
@@ -152,6 +155,7 @@ def test_root_lock_maps_to_the_suites_that_parse_it():
         "tests/baseline",
         "tests/scripts/test_digisearch_published_extras.py",
         "tests/scripts/test_r0_export_toolchain.py",
+        "tests/scripts/test_r0_export_wheels.py::test_exports_the_real_workspace_lock",
         "tests/test_ci_config.py",
         "ci/licence-gate",
     ]

@@ -93,15 +93,18 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # `ci/licence-gate/test_product_gate.py` hashes the lock against the
     # inventory's two binding fields, and a lock-only edit drifts that binding
     # silently: 50fd176aaa changed the lock and did not rebind, so the gate
-    # exits 2 on every branch until it is fixed. The other tests/scripts files
-    # do not open the lock, so a pin change must not select that whole tree
-    # (#411).
+    # exits 2 on every branch until it is fixed. One node ID, not the whole
+    # file: `test_exports_the_real_workspace_lock` runs `uv export --frozen`
+    # against the root lock through `scripts/r0_export/wheels.py`, so a pin
+    # change must reach it too. The other tests/scripts files do not open the
+    # lock, so a pin change must not select that whole tree (#411).
     (
         "uv.lock",
         (
             "tests/baseline",
             "tests/scripts/test_digisearch_published_extras.py",
             "tests/scripts/test_r0_export_toolchain.py",
+            "tests/scripts/test_r0_export_wheels.py::test_exports_the_real_workspace_lock",
             "tests/test_ci_config.py",
             "ci/licence-gate",
         ),
