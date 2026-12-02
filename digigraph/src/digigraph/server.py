@@ -20,14 +20,12 @@ from digibase.errors import json_error_response, register_fastapi_error_handlers
 from digibase.http import install_request_id_logging, install_request_id_middleware
 from digibase.metrics import install_metrics
 from digibase.otel import setup_otel_fastapi
-from digikey.integrations.service_middleware import DigiAuthMiddleware, digigraph_path_scopes
-from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi import APIRouter, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 
-from digigraph import __version__
+from digigraph import __version__, hooks
 from digigraph.boundaries import GRAPH_RUNTIME_ERRORS, PROJECT_CONFIG_ERRORS
 from digigraph.chat_prompt import messages_to_workflow_prompt
-from digigraph.graph.product_graphs import ProductGraphRunRequest
 from digigraph.llm_client import completion_text
 from digigraph.model_config import get_model_for_mode
 from digigraph.models import (
@@ -94,7 +92,14 @@ app = FastAPI(
 )
 install_metrics(app, service="digigraph", version=__version__)
 install_cors(app, service="digigraph")
-app.add_middleware(DigiAuthMiddleware, service="digigraph", path_scopes=digigraph_path_scopes)
+# L3: a commercial install declares its implementations in the
+# `digigraph.commercial_hooks` entry-point group — data, not an import — so load
+# them before the first hook below is used.
+hooks.load_entrypoint_hooks()
+# L3: the digikey auth middleware is a commercial hook. The MIT default is
+# refuse-closed (only the liveness probes answer), so a build without the
+# commercial package never serves a request it cannot authorize.
+hooks.digi_auth_middleware(app)
 # Art. 9 admission runs OUTSIDE DigiAuthMiddleware: FastAPI inserts each
 # add_middleware at index 0, so the last call is the outermost. Screening the
 # body before authentication is what makes a refusal observable at all -- behind
@@ -356,11 +361,6 @@ from digigraph.http_api.context import (
     _thread_config,
     _with_digi_request_context,
 )
-from digigraph.http_api.license_gate import (
-    LicenseScopeDenied,
-    denial_response,
-    enforce_web_search_license,
-)
 
 
 @v1.get("/debug/input_messages")
@@ -455,7 +455,7 @@ def api_run_digigraph_workflow(http_request: Request, req: WorkflowRequest) -> W
     # Hosted license gate (spec §7): body ``enable_web_search`` on /workflow
     # requires the ``hosted-web-search`` scope (corpus headers are gated inside
     # ``_with_digi_request_context``). Plain requests never touch license code.
-    enforce_web_search_license(http_request.headers, enabled=bool(req.enable_web_search))
+    hooks.enforce_web_search_license(http_request.headers, enabled=bool(req.enable_web_search))
     req = _with_digi_request_context(http_request, req)
     return run_digigraph_workflow(req)
 
@@ -769,51 +769,12 @@ def chat_completions(req: ChatCompletionRequest, request: Request):
     return completion
 
 
-@v1.get("/product_graphs")
-def v1_list_product_graphs() -> dict:
-    """List digigraph product graphs (digiquant research/portfolio scheduled path, #3415)."""
-    from digigraph.graph.product_graphs import list_product_graphs
-
-    return {
-        "graphs": [s.model_dump(mode="json") for s in list_product_graphs()],
-        "version": 1,
-    }
-
-
-@v1.post("/product_graphs/{graph_name}/runs")
-def v1_run_product_graph(
-    graph_name: str,
-    req: ProductGraphRunRequest,
-    request: Request,
-) -> dict:
-    """Start one product-graph run (dry compile by default).
-
-    digigraph owns the LangGraph entry; digiquant owns domain compile/apply via
-    ``POST /v1/orchestrator_invoke``. Full apply is refused until cutover.
-    """
-    import os
-
-    from digigraph.graph.product_graphs import run_product_graph
-
-    digiquant_url = (os.environ.get("DIGIQUANT_URL") or "").strip() or None
-    bearer = getattr(request.state, "digi_bearer", None)
-    request_id = getattr(request.state, "request_id", None)
-    result = run_product_graph(
-        graph_name,
-        req,
-        digiquant_base_url=digiquant_url,
-        digi_bearer=bearer,
-        request_id=request_id,
-    )
-    if result.error and result.error.startswith("unknown product graph"):
-        raise HTTPException(status_code=404, detail=result.error)
-    payload = result.model_dump(mode="json")
-    if result.status == "error":
-        raise HTTPException(status_code=502, detail=payload)
-    return payload
-
-
 app.include_router(v1)
+
+# L3: the product-graph routes are the digiquant research/portfolio chain
+# (#3415), so they arrive through the hook layer. The MIT default answers 404 on
+# both paths — the same answer a caller gets when digiquant is not deployed.
+app.include_router(hooks.product_graphs_router())
 
 # REF-284 leaf 284.6: the route that consumes a recorded MCP decision.
 from digigraph.http_api.mcp_decisions import router as mcp_decisions_router
@@ -823,10 +784,12 @@ app.include_router(mcp_decisions_router)
 register_fastapi_error_handlers(app, service="digigraph")
 
 
-@app.exception_handler(LicenseScopeDenied)
-async def _license_scope_denied_handler(_request: Request, exc: LicenseScopeDenied) -> JSONResponse:
+@app.exception_handler(hooks.LicenseScopeDenied)
+async def _license_scope_denied_handler(
+    _request: Request, exc: hooks.LicenseScopeDenied
+) -> JSONResponse:
     """Spec §7.3 refusal: 403 ``insufficient_license_scope`` naming the scope."""
-    return denial_response(exc.missing_scope)
+    return hooks.denial_response(exc.missing_scope)
 
 
 setup_otel_fastapi(app, service_name="digigraph", service_version=__version__)

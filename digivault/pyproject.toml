@@ -93,12 +93,9 @@ as_packages = false
 ignore_imports = [
     # Pinned known violation sites (applied table r3). Each entry is removed
     # by the leaf named in its comment, in the same commit as the fix.
-    # #5 server.py:52 imports tenant_scope (calls :381, :456, :817, :831, :1060) — L3 hooks, L8 move:
-    "digivault.server -> digivault.tenant_scope",
-    # server.py:28-29 digikey imports (grimp squashes externals to the root package) — L3 digi_auth_middleware_hook, L8:
-    "digivault.server -> digikey",
-    # #4 tool_dispatch.py:36 imports mcp_tenant — L3 mcp_tenant_resolve_hook, L8 split:
-    "digivault.tool_dispatch -> digivault.mcp_tenant",
+    # The three L3 sites are gone: server.py and tool_dispatch.py now call the
+    # hooks in digivault/hooks.py (registry + refuse-closed/no-op defaults)
+    # instead of importing their commercial target.
     # mcp_tenant.py:104 lazy tenant_scope import — L8 split (verification block moves to commercial/):
     "digivault.mcp_tenant -> digivault.tenant_scope",
     # mcp_tenant.py:64-67 lazy digikey imports — L8 move; the permanent digivault.commercial.* -> digikey ignore takes over there:

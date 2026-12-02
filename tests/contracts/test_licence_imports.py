@@ -38,9 +38,11 @@ Run::
 from __future__ import annotations
 
 import ast
+import importlib
 import shutil
 import subprocess
 import sys
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -226,3 +228,236 @@ def test_reexport_seams_are_lazy(
         f"lazy re-export seam broken for `import {importer}` (rc={result.returncode}):\n"
         f"{result.stdout}\n{result.stderr}"
     )
+
+
+# ── L3 — the hook layer ──────────────────────────────────────────────────────
+#
+# After L3 neither package imports its commercial target: each of the 12
+# violation sites calls a hook in ``digigraph.hooks`` / ``digivault.hooks``, and
+# the commercial package (when installed) registers the real implementation
+# through the ``digigraph.commercial_hooks`` / ``digivault.commercial_hooks``
+# entry-point group. An entry-point load is *data*, not an import edge, so the
+# contracts above stay green while enforcement stays real for a commercial
+# install. These tests pin both halves: unset hooks must be no-op or
+# refuse-closed, and a registered hook must be what the call site reaches — a
+# default that quietly allowed what the commercial package refuses would pass
+# every check above.
+
+
+@pytest.fixture
+def mit_build() -> Iterator[None]:
+    """Run with every hook unregistered — the MIT build's own defaults.
+
+    The suite registers the real implementations (``tests/commercial_hooks.py``)
+    so the rest of the tree behaves as it does in a commercial install; this
+    fixture is what makes "hooks unset" observable, and it restores the
+    registered set afterwards so the session is unchanged for other tests.
+    """
+    from digigraph import hooks as graph_hooks
+    from digivault import hooks as vault_hooks
+
+    saved = (graph_hooks.registered(), vault_hooks.registered())
+    graph_hooks.unregister_all()
+    vault_hooks.unregister_all()
+    try:
+        yield
+    finally:
+        for module, snapshot in ((graph_hooks, saved[0]), (vault_hooks, saved[1])):
+            module.unregister_all()
+            for name, implementation in snapshot.items():
+                module.register(name, implementation)
+
+
+def test_mit_build_node_hooks_refuse_closed(mit_build: None) -> None:
+    """No commercial package ⇒ the three quant nodes refuse, never silently pass."""
+    from digigraph import hooks
+
+    expected = {"error": "commercial package not installed"}
+    for name in ("backtest_node", "optimize_node", "strategy_validator_node"):
+        assert getattr(hooks, name)({}) == expected, name
+
+
+def test_mit_build_workflow_success_and_profiling_are_refuse_closed(mit_build: None) -> None:
+    """``workflow``/``research_brief`` defaults never invent a success or a question set."""
+    from digigraph import hooks
+
+    assert hooks.backtest_success({"status": "ok"}) is False
+    assert hooks.backtest_success({"status": "partial"}) is False
+    assert hooks.profiling_questions(object(), None) == []
+
+
+def test_mit_build_license_gates_refuse_when_the_capability_is_requested(
+    mit_build: None,
+) -> None:
+    """A requested hosted capability is refused; a plain request is untouched.
+
+    Strictly never weaker than the commercial gate: the opt-in / corpus-header
+    checks the gate used to make before touching licence code still return
+    silently, and everything past them refuses rather than allowing.
+    """
+    from digigraph import hooks
+
+    # plain inference never reaches a check
+    assert hooks.enforce_web_search_license({}, enabled=False) is None
+    assert hooks.enforce_corpus_license({}, headers_effective=True) is None
+    # map-authoritative deployments ignore client headers, so the corpus gate stays open
+    assert (
+        hooks.enforce_corpus_license({"x-digi-corpus-index": "acme"}, headers_effective=False)
+        is None
+    )
+
+    with pytest.raises(hooks.LicenseScopeDenied) as web:
+        hooks.enforce_web_search_license({}, enabled=True)
+    assert web.value.missing_scope == "hosted-web-search"
+    with pytest.raises(hooks.LicenseScopeDenied) as corpus:
+        hooks.enforce_corpus_license({"x-digi-corpus-index": "acme"}, headers_effective=True)
+    assert corpus.value.missing_scope == "digisearch-corpus"
+
+    response = hooks.denial_response("hosted-web-search")
+    assert response.status_code == 403
+
+
+def test_mit_build_corpus_and_skill_defaults_are_empty(
+    mit_build: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """No tenant routing without the commercial map — and a *set* map fails closed."""
+    from digigraph import hooks
+
+    selection = hooks.corpus_map_load({}, None)
+    assert selection.map_configured is False
+    assert selection.digisearch_index is None
+    assert selection.vault_path_prefix is None
+    assert selection.research_system_prompt is None
+    assert selection.lock_session_controls is False
+    assert dict(selection.digisearch_tools) == {}
+    assert hooks.tenant_skill_ids("acme", None) == ()
+
+    monkeypatch.setenv("DIGI_TENANT_CORPUS_MAP", '{"acme": {}}')
+    with pytest.raises(hooks.CorpusMapError):
+        hooks.corpus_map_load({}, "acme")
+
+
+def test_mit_build_product_graphs_router_is_404(mit_build: None) -> None:
+    """The digiquant product-graph endpoints are commercial: absent ⇒ 404."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from digigraph import hooks
+
+    probe = FastAPI()
+    probe.include_router(hooks.product_graphs_router())
+    client = TestClient(probe)
+    assert client.get("/v1/product_graphs").status_code == 404
+    assert client.post("/v1/product_graphs/research_portfolio/runs", json={}).status_code == 404
+
+
+def test_mit_build_delegate_tools_register_nothing(mit_build: None) -> None:
+    """Default matches ``federated_hub_enabled()`` false: no digiquant delegate tool."""
+    from digigraph import hooks
+
+    registered: list[tuple[object, ...]] = []
+    hooks.register_delegate_tools(lambda *args, **kwargs: registered.append(args))
+    assert registered == []
+
+
+def test_mit_build_auth_and_mcp_defaults_refuse(mit_build: None) -> None:
+    """Without the auth implementation, only the liveness probe answers; MCP refuses."""
+    from fastapi.testclient import TestClient
+
+    from digigraph import hooks
+
+    app_probe = _probe_app()
+    hooks.digi_auth_middleware(app_probe)
+    client = TestClient(app_probe)
+    assert client.get("/healthz").status_code == 200
+    refused = client.post("/v1/chat/completions", json={})
+    assert refused.status_code == 503
+    assert refused.json()["code"] == "commercial_package_not_installed"
+
+    with pytest.raises(hooks.McpAuthRefused):
+        hooks.mcp_bearer_verify("opaque-token", "digigraph:mcp")
+
+
+def _probe_app():
+    from fastapi import FastAPI
+
+    probe = FastAPI()
+
+    @probe.get("/healthz")
+    def _healthz() -> dict[str, bool]:
+        return {"ok": True}
+
+    @probe.post("/v1/chat/completions")
+    def _chat() -> dict[str, bool]:
+        return {"ok": True}
+
+    return probe
+
+
+def test_mit_build_digivault_tenant_seams_refuse(
+    mit_build: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """digivault: unset map ⇒ no tenant binding needed; a *set* map fails closed."""
+    from digivault import hooks as vault_hooks
+
+    # no map: single-tenant deployment, nothing to bind (today's behaviour)
+    assert vault_hooks.enforce_tenant_path_prefix(None, "") is None
+    assert vault_hooks.mapped_tenant_path_prefix(None) is None
+    # a set map is a multi-tenant deployment this build cannot verify
+    monkeypatch.setenv("DIGI_TENANT_CORPUS_MAP", '{"acme": "vault/acme"}')
+    with pytest.raises(vault_hooks.TenantScopeDenied):
+        vault_hooks.enforce_tenant_path_prefix("acme", "vault/other")
+    with pytest.raises(vault_hooks.TenantScopeDenied):
+        vault_hooks.mapped_tenant_path_prefix("acme")
+
+    # MCP: an unsigned session needs no binding; a bearer token must be verified
+    monkeypatch.delenv("DIGI_TENANT_CORPUS_MAP", raising=False)
+    assert vault_hooks.mcp_tenant_resolve(None, "vault/acme") == "vault/acme"
+    with pytest.raises(vault_hooks.McpTenantRefused):
+        vault_hooks.mcp_tenant_resolve("Bearer opaque", "vault/acme")
+    # no digikey scope vocabulary in the MIT build ⇒ a required scope is never granted
+    assert vault_hooks.scope_grants_required([], ["digivault:write"]) is False
+
+
+def test_registered_hook_is_what_the_call_site_reaches(mit_build: None) -> None:
+    """The seam is not decoration: a registered hook is what the MIT call site uses."""
+    from digigraph.http_api import context
+
+    from digigraph import hooks
+
+    hooks.register("tenant_skill_ids", lambda tenant_slug, corpus_map: ("acme/skills/one",))
+    assert context._tenant_skills("acme", {}) == ("acme", ["acme/skills/one"])
+
+
+def test_entrypoint_group_registers_the_commercial_hooks(
+    mit_build: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The documented commercial registration path works without a real commercial package.
+
+    A throwaway distribution on ``sys.path`` declares one ``digigraph.commercial_hooks``
+    entry point, which is exactly what ``digigraph.commercial`` will declare in L4;
+    ``load_entrypoint_hooks`` must pick it up and the hook must then dispatch to it.
+    """
+    from digigraph import hooks
+
+    (tmp_path / "licence_probe_plugin.py").write_text(
+        "def backtest_success(backtest):\n    return True\n",
+        encoding="utf-8",
+    )
+    dist_info = tmp_path / "licence_probe_plugin-0.0.0.dist-info"
+    dist_info.mkdir()
+    (dist_info / "METADATA").write_text(
+        "Metadata-Version: 2.1\nName: licence-probe-plugin\nVersion: 0.0.0\n",
+        encoding="utf-8",
+    )
+    (dist_info / "entry_points.txt").write_text(
+        f"[{hooks.ENTRYPOINT_GROUP}]\nbacktest_success = licence_probe_plugin:backtest_success\n",
+        encoding="utf-8",
+    )
+    monkeypatch.syspath_prepend(str(tmp_path))
+    importlib.invalidate_caches()
+    try:
+        assert hooks.load_entrypoint_hooks() >= 1
+        assert hooks.backtest_success({"status": "error"}) is True
+    finally:
+        sys.modules.pop("licence_probe_plugin", None)

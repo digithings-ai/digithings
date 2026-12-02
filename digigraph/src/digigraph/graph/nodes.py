@@ -6,14 +6,17 @@ import json
 import logging
 import os
 import time
-from typing import Any  # score:allow
 
 import httpx
 from digibase.http import outbound_service_headers
 from digibase.http_client import sync_client
 
-from digigraph.graph.research import _safe_get_store, _safe_stream_writer, research_node
+from digigraph.graph.research import _safe_stream_writer, research_node
 from digigraph.graph.state import WorkflowState
+
+# MIT home for supervisor_node (L3): re-exported here so `digigraph.graph.nodes`
+# keeps its public surface; nodes.py itself moves in L5.
+from digigraph.graph.supervisor import supervisor_node
 from digigraph.trace_events import TraceEventV1
 from digigraph.trading_profile import optimization_constraints_dict_from_profile
 
@@ -55,51 +58,6 @@ def _digiquant_outbound_headers(state: WorkflowState) -> dict[str, str]:
     bearer = state.get("digi_bearer")
     bearer = str(bearer).strip() if bearer else None
     return outbound_service_headers(state.get("request_id"), bearer)
-
-
-def supervisor_node(state: WorkflowState) -> dict:
-    """Optional entry node: trace span + depth budget (set DIGI_SUPERVISOR=1)."""
-    max_d = int(os.environ.get("DIGI_SUPERVISOR_MAX_DEPTH", "8"))
-    depth = state.get("supervisor_depth_remaining")
-    if depth is None:
-        depth = max_d
-    writer = _safe_stream_writer()
-    ev = TraceEventV1(
-        type="span",
-        workflow_id=state.get("workflow_id"),
-        request_id=state.get("request_id"),
-        session_id=state.get("session_id"),
-        payload={"node": "supervisor", "depth_remaining": depth},
-    )
-    writer(("trace", ev.model_dump()))
-
-    updates: dict[str, Any] = {}
-    subject = state.get("digi_subject")
-    if subject:
-        # _safe_get_store() mirrors _safe_stream_writer(): outside a real graph
-        # invocation get_store() raises RuntimeError, and inside a graph compiled
-        # without a store it returns None -- either way, a bare store.put()/.get()
-        # would raise. Skip the store logic entirely when unavailable, same as if
-        # `subject` were falsy.
-        store = _safe_get_store()
-        if store is not None:
-            namespace = (subject, "prefs")
-            if state.get("response_language"):
-                # Explicit this-turn value -- persist it for future threads.
-                store.put(namespace, "response_language", {"language": state["response_language"]})
-            else:
-                # No value this turn -- fall back to a prior thread's preference, if any.
-                item = store.get(namespace, "response_language")
-                if item is not None:
-                    updates["response_language"] = item.value.get("language")
-
-    if depth <= 0:
-        return {
-            **updates,
-            "error": "supervisor: max routing depth exceeded",
-            "supervisor_depth_remaining": 0,
-        }
-    return {**updates, "supervisor_depth_remaining": depth - 1, "supervisor_route": "research"}
 
 
 def strategy_validator_node(state: WorkflowState) -> dict:
