@@ -1,6 +1,4 @@
-// L1 shell tests — run from the repo root (or this worktree) with vitest:
-//   node_modules/.bin/vitest run digidev/dashboard/ui/shell.test.ts
-// (vitest resolves from the digithings clone's node_modules; no config needed.)
+// Dashboard shell tests — from digidev, run npm test.
 //
 // Three groups, per the L1 leaf contract:
 //   1. key-handler unit tests against keys.ts (ignored while typing, ignored
@@ -15,7 +13,6 @@
 // regenerate all three and compare, so the .ts sources stay canonical.
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { transformSync, buildSync } from 'esbuild';
@@ -295,25 +292,6 @@ describe('no storage, no requests, sources stay canonical', () => {
 describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
   // design-spec 9 focus order: Skip to content, digidev, Reports, Theme.
   // The shell owns those four stops; everything else belongs to a leaf page.
-  // Any cached headless-shell build works; the newest wins. The pinned
-  // revision below is only the fallback when discovery finds nothing, so a
-  // Playwright cache update does not break this suite (L1 review medium).
-  const CACHE = path.join(os.homedir(), 'Library/Caches/ms-playwright');
-  const discoverExec = (): string => {
-    const found = fs
-      .readdirSync(CACHE)
-      .filter((d) => d.startsWith('chromium_headless_shell-'))
-      .map((d) =>
-        path.join(CACHE, d, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
-      )
-      .filter((p) => fs.existsSync(p))
-      .sort();
-    return found.length ? found[found.length - 1] : path.join(
-      CACHE,
-      'chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
-    );
-  };
-  const EXEC = discoverExec();
   const URL = pathToFileURL(SHELL_HTML).href;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let browser: any;
@@ -335,7 +313,7 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
 
   beforeAll(async () => {
     const { chromium } = await import('playwright');
-    browser = await chromium.launch({ executablePath: EXEC, headless: true });
+    browser = await chromium.launch();
   }, 60000);
   afterAll(async () => {
     await browser?.close();
