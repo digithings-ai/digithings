@@ -213,12 +213,17 @@ def affected(changed: list[str], *, include_heavy: bool = False) -> tuple[list[I
     """Split the contract into ``(selected, skipped_heavy)`` for a change set."""
     selected: list[Image] = []
     skipped: list[Image] = []
-    normalized = {path.strip().lstrip("./") for path in changed if path.strip()}
-    # A change to the shared workspace inputs or to this check's own files
-    # invalidates every leg, so every leg runs.
-    untargeted = bool(normalized & SHARED_PATHS) or any(
-        path.startswith("scripts/ci/") or path.startswith(".forgejo/workflows/")
-        for path in normalized
+    normalized = {path.strip().removeprefix("./") for path in changed if path.strip()}
+    # A change to the shared workspace inputs (the root lock/manifest or any
+    # package ``pyproject.toml``) or to this check's own files invalidates every
+    # leg, so every leg runs: it errs wide rather than under-selecting.
+    untargeted = (
+        bool(normalized & SHARED_PATHS)
+        or any(path.endswith("/pyproject.toml") for path in normalized)
+        or any(
+            path.startswith("scripts/ci/") or path.startswith(".forgejo/workflows/")
+            for path in normalized
+        )
     )
     for image in IMAGES + HEAVY_IMAGES:
         hit = untargeted or image.dockerfile in normalized

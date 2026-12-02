@@ -202,3 +202,27 @@ def test_heavy_images_are_opt_in() -> None:
 def test_unrelated_change_selects_nothing() -> None:
     selected, skipped = check.affected(["docs/agents/PUBLIC_CI_SPLIT.md"])
     assert (selected, skipped) == ([], [])
+
+
+def test_nested_package_pyproject_selects_every_image() -> None:
+    selected, _ = check.affected(["digivault/pyproject.toml"])
+    assert [image.name for image in selected] == [image.name for image in check.IMAGES]
+
+
+def test_dot_prefixed_check_files_select_every_image() -> None:
+    expected = [image.name for image in check.IMAGES]
+    for path in (".forgejo/workflows/image-build-check.yml", "./scripts/ci/image_build_check.py"):
+        selected, _ = check.affected([path])
+        assert [image.name for image in selected] == expected, path
+
+
+def test_leading_dot_slash_is_stripped_as_a_prefix_only() -> None:
+    selected, _ = check.affected(["./digivault/Dockerfile.mcp"])
+    assert [image.name for image in selected] == ["digivault-mcp"]
+
+
+def test_kaniko_executor_is_pinned_by_digest() -> None:
+    text = WORKFLOW.read_text(encoding="utf-8")
+    match = re.search(r"KANIKO_IMAGE:\s*(\S+)", text)
+    assert match, "KANIKO_IMAGE is not set in the workflow"
+    assert re.search(r"@sha256:[0-9a-f]{64}$", match.group(1)), match.group(1)
