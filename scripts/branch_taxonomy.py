@@ -21,8 +21,9 @@ to judge, and the hook skips it before calling here.
 
 Usage::
 
-    python3 scripts/branch_taxonomy.py check <name> --scope github
-    python3 scripts/branch_taxonomy.py check <name> --remote-url <url>
+    python3 scripts/branch_taxonomy.py check --scope github -- <name>
+    python3 scripts/branch_taxonomy.py check --remote-url <url> -- <name>
+    python3 scripts/branch_taxonomy.py scope --remote-url <url>
     python3 scripts/branch_taxonomy.py render-ruleset
     python3 scripts/branch_taxonomy.py summary
     python3 scripts/branch_taxonomy.py verify
@@ -30,6 +31,11 @@ Usage::
 ``check`` exits 0 when the name is admitted, 1 when it is refused, and prints a
 single line either way beginning ``admitted`` or ``refused`` — so a caller can
 tell a refusal from a crash. Anything else is an internal error.
+
+Pass the name after ``--``. Git admits a branch called ``-h`` or ``--help``, and
+without the separator ``argparse`` would read that name as its own option and
+print usage; ``check`` refuses a name beginning with ``-`` on its own as well, so
+both ends of the call agree that an option-shaped name is a refusal.
 """
 
 from __future__ import annotations
@@ -57,6 +63,10 @@ CONTRIBUTOR_TOKEN = "{contributors}"
 #: whose host happened to be `localhost` is not a thing, and the reverse is.
 LOCAL_FORGE_HOSTS = ("localhost", "127.0.0.1", "::1", "forgejo")
 LOCAL_FORGE_PORT = 3000
+
+#: ``scheme://`` — the one thing that says the ``:`` after a remote's host is a
+#: port rather than the first character of the path (see ``_remote_endpoint``).
+_SCHEME_RE = re.compile(r"^([A-Za-z][A-Za-z0-9+.-]*)://")
 
 #: Prettier's ``printWidth`` for this repo (`.prettierrc.json`): the ruleset
 #: file is formatted to it, and keeping the generator at the same width is what
@@ -221,6 +231,15 @@ def check(name: str, scope: str, tax: Optional[Taxonomy] = None) -> Tuple[bool, 
         return False, "refused: the branch name is empty"
     if any(ch.isspace() or ord(ch) < 32 for ch in name):
         return False, "refused: the branch name carries whitespace or a control character"
+    if name.startswith("-"):
+        # git will happily create refs/heads/-h. Anything that parses argv --
+        # argparse, getopt, a shell builtin -- reads that name as an option, so
+        # it is refused here rather than handed on to be misread.
+        return (
+            False,
+            f"refused on {scope}: {name} begins with '-', "
+            "which an argument parser reads as an option",
+        )
     if name in tax.protected_exact:
         return True, f"admitted: {name} is a protected exact name"
 
@@ -241,32 +260,82 @@ def check(name: str, scope: str, tax: Optional[Taxonomy] = None) -> Tuple[bool, 
 
 
 def scope_for_remote(url: str) -> str:
-    """``local-forgejo`` for the local forge's own URL, ``github`` otherwise."""
-    host, port = _host_port(url)
+    """``local-forgejo`` for the local forge's own URL, ``github`` otherwise.
+
+    Only an exact host on the forge's own port counts. Everything else -- a
+    lookalike host, a URL we cannot read, an scp-style remote -- is GitHub scope,
+    which is the stricter of the two, so a misread can only ever refuse a name.
+    """
+    endpoint = _remote_endpoint(url)
+    if endpoint is None:
+        return "github"
+    host, port = endpoint
     if host in LOCAL_FORGE_HOSTS and port == LOCAL_FORGE_PORT:
         return "local-forgejo"
     return "github"
 
 
-def _host_port(url: str) -> Tuple[str, Optional[int]]:
+def _remote_endpoint(url: str) -> Optional[Tuple[str, Optional[int]]]:
+    """``(host, port)`` for a remote URL, or None when it cannot be read as one.
+
+    Two shapes reach a pre-push hook, and they differ in whether a ``:`` after
+    the host is a port:
+
+    - a URL carries a scheme, so ``scheme://[userinfo@]host[:port]/path`` gives a
+      real port;
+    - an scp-style remote is ``[userinfo@]host:path`` and has no port at all, so
+      ``git@localhost:3000/x`` is the host ``localhost`` with the path
+      ``3000/x`` — GitHub scope, not the local forge.
+
+    Anything ambiguous returns None instead of a guess: a backslash in the
+    authority (``http://evil\\@localhost:3000/x`` is not the local forge), an
+    empty host, a non-numeric port, or empty userinfo before the ``@``. The
+    caller turns None into GitHub scope.
+    """
     text = (url or "").strip()
     if not text:
-        return "", None
-    scheme = re.match(r"^[A-Za-z][A-Za-z0-9+.-]*://(.*)$", text)
-    authority = scheme.group(1) if scheme else text
-    authority = authority.split("/", 1)[0]
-    if "@" in authority:
-        authority = authority.rsplit("@", 1)[1]
-    if authority.startswith("["):
-        host, _, rest = authority[1:].partition("]")
-        port_text = rest.lstrip(":")
+        return None
+    scheme = _SCHEME_RE.match(text)
+    if scheme is not None:
+        authority = text[scheme.end() :].split("/", 1)[0]
+        if "\\" in authority:
+            return None
+        userinfo, at, hostport = authority.rpartition("@")
+        if at and not userinfo:
+            return None
+        return _host_port(hostport)
+
+    authority = text.split("/", 1)[0]
+    if "\\" in authority:
+        return None
+    userinfo, at, host = authority.partition(":")[0].rpartition("@")
+    if at and not userinfo:
+        return None
+    host = host.strip().lower()
+    if not host:
+        return None
+    return host, None
+
+
+def _host_port(text: str) -> Optional[Tuple[str, Optional[int]]]:
+    """Split ``host[:port]`` (IPv6 in brackets), or None when it is not one."""
+    if text.startswith("["):
+        host, bracket, rest = text[1:].partition("]")
+        if not bracket or (rest and not rest.startswith(":")):
+            return None
+        port_text = rest[1:]
     else:
-        host, _, port_text = authority.partition(":")
+        host, _, port_text = text.partition(":")
+    host = host.strip().lower()
+    if not host:
+        return None
+    if not port_text:
+        return host, None
     try:
-        port = int(port_text) if port_text else None
+        port = int(port_text)
     except ValueError:
-        port = None
-    return host.strip().lower(), port
+        return None
+    return host, port
 
 
 def _literal_prefix(text: str) -> Tuple[str, str]:
@@ -294,6 +363,23 @@ def doc_markers(pattern: str) -> List[str]:
 
 def arm_doc_markers(arm: Arm, tax: Taxonomy) -> List[str]:
     return doc_markers(arm_regex(arm, tax))
+
+
+def _table_rows(doc: str) -> List[str]:
+    """The taxonomy table's rows: lines shaped ``| pattern | use | example |``.
+
+    Prose is not a row. A page that mentions every prefix in a sentence documents
+    nothing a reader can look a name up in, so it does not satisfy the check.
+    """
+    rows = []
+    for line in doc.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = stripped.strip("|").split("|")
+        if len(cells) >= 3:
+            rows.append(stripped)
+    return rows
 
 
 def render_ruleset(tax: Optional[Taxonomy] = None) -> str:
@@ -401,11 +487,23 @@ def verify(root: Optional[Path] = None, tax: Optional[Taxonomy] = None) -> List[
         return problems
     if str(CONFIG_REL) not in doc:
         problems.append(f"{DOC_REL} does not name {CONFIG_REL} as the source of truth")
+    rows = _table_rows(doc)
+    if not rows:
+        problems.append(
+            f"{DOC_REL} has no taxonomy table: every arm needs a pattern/example row, "
+            "and prose that merely names the prefixes is not a row"
+        )
+        return problems
     for arm in tax.arms:
-        missing = [m for m in arm_doc_markers(arm, tax) if m not in doc]
+        missing = [
+            marker
+            for marker in arm_doc_markers(arm, tax)
+            if not any(marker in row for row in rows)
+        ]
         if missing:
             problems.append(
-                f"{DOC_REL} has no row for arm {arm.id!r}: " + ", ".join(f"`{m}`" for m in missing)
+                f"{DOC_REL} has no taxonomy table row for arm {arm.id!r}: "
+                + ", ".join(f"`{m}`" for m in missing)
             )
     return problems
 
@@ -418,11 +516,18 @@ def _parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     check_parser = sub.add_parser("check", help="judge one branch name")
-    check_parser.add_argument("name", help="branch name without refs/heads/")
+    check_parser.add_argument(
+        "name",
+        help="branch name without refs/heads/; pass it after `--` so a name that begins "
+        "with '-' is read as a name and not as an option",
+    )
     scope_or_remote = check_parser.add_mutually_exclusive_group(required=True)
     scope_or_remote.add_argument("--scope", choices=list(SCOPES))
     scope_or_remote.add_argument("--remote-url", help="derive the scope from the push remote's URL")
     check_parser.add_argument("--config", type=Path, default=None)
+
+    scope_parser = sub.add_parser("scope", help="print the destination a remote URL pushes to")
+    scope_parser.add_argument("--remote-url", required=True, help="the push remote's URL")
 
     render_parser = sub.add_parser("render-ruleset", help="print the GitHub ruleset payload")
     render_parser.add_argument("--config", type=Path, default=None)
@@ -447,6 +552,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             ok, reason = check(args.name, scope, tax)
             print(reason)
             return 0 if ok else 1
+        if args.command == "scope":
+            print(scope_for_remote(args.remote_url))
+            return 0
         if args.command == "render-ruleset":
             sys.stdout.write(render_ruleset(load(args.config)))
             return 0

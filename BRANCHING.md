@@ -12,7 +12,7 @@ Neither of the two things that enforce it is applied everywhere:
 
 - **`git push`**, through the tracked hook `scripts/hooks/pre-push`. It is in the
   repository, so a fresh clone has it; a checkout still has to wire it into git
-  once, with `python3 scripts/install_hooks.py install`. That writes a one-line
+  once, with `python3 scripts/install_hooks.py install`. That writes a small
   wrapper into the clone's own hooks directory (shared by its worktrees), and
   `python3 scripts/install_hooks.py status` says whether the wrapper is the hook
   git will actually run. In a checkout where `core.hooksPath` points at a hook
@@ -20,6 +20,19 @@ Neither of the two things that enforce it is applied everywhere:
   wrapper is **inert**, and the hook in that directory has to chain this one;
   `status` prints the line it needs. The overlay does not check branch names
   today, so there the refusal is review.
+
+  `install` reports that case itself: it still writes the wrapper, prints the
+  INERT notice with the chaining line, and exits **3**, so a script notices
+  instead of reading a first-command success for a hook git never runs. `status`
+  exits 0 only for EFFECTIVE, and reports **BROKEN** — also non-zero — for a
+  wrapper that is a symlink or is not executable, since git ignores a hook it
+  cannot execute. The installer never writes through a symlink: a symlinked
+  `hooks/pre-push` or a symlinked `hooks/` directory is refused, and `--replace`
+  replaces the link itself, leaving whatever it pointed at alone. Because the
+  hooks directory is shared by every worktree while the hook it execs lives in
+  the checkout, the wrapper refuses the push with a message naming that checkout
+  when it has no executable `scripts/hooks/pre-push` — an older base — and says
+  how to fix it.
 - **Review**, everywhere the hook is not running. The GitHub payload is generated
   from the source file (`python3 scripts/branch_taxonomy.py render-ruleset`) but
   has **never been applied** to the GitHub repo, so nothing server-side rejects a
@@ -306,6 +319,14 @@ local check should be the only guard against.
   `(ci|security|grokbot|ops)/<slug>` are no longer admitted anywhere: they entered
   the generated payload through upstream syncs, were never documented here, and
   have no live refs.
+
+  **Option-shaped names are refused.** git will create `refs/heads/-h` and
+  `refs/heads/--help`, and both are outside the taxonomy. They are also the one
+  shape that could be read as consent by accident: handed to an argument parser
+  without `--`, `-h` prints usage and exits 0. So the hook passes the name after
+  `--`, admits a push only when the checker both exits 0 *and* answers
+  `admitted`, and `scripts/branch_taxonomy.py check` refuses any name beginning
+  with `-` on its own.
 - Force-pushes to `main` or `develop` — blocked server-side.
 
 ## Enforcement gaps (verified 2026-08-19)
