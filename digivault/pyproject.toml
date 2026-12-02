@@ -142,6 +142,10 @@ where = ["src"]
 # 404 against a non-editable install without this line (#2239 review, Minor
 # finding: this comment previously misstated --init as the load-bearing reason).
 digivault = ["*.sql"]
+# The proprietary subpackage carries its own LICENSE, and setuptools' automatic
+# license-file collection only covers the distribution root — an installed (or
+# image-built) digivault must ship this one next to the code it governs.
+"digivault.commercial" = ["LICENSE"]
 
 [tool.ruff]
 line-length = 100

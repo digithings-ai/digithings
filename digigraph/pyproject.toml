@@ -185,6 +185,10 @@ digigraph = [
     "config/*.json",
     "config/*.yaml",
 ]
+# The proprietary subpackage carries its own LICENSE, and setuptools' automatic
+# license-file collection only covers the distribution root — an installed (or
+# image-built) digigraph must ship this one next to the code it governs.
+"digigraph.commercial" = ["LICENSE"]
 
 [tool.ruff]
 line-length = 100
