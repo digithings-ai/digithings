@@ -576,6 +576,12 @@ services:
   # container, or the shim cannot reach it.
   # No healthcheck: streamable-http has no plain GET probe. MCP reachability is
   # checked by the tools/list probe in the self-host health gate (slice S7).
+  # Built from digiquant/Dockerfile (glibc, NautilusTrader) ON PURPOSE: this
+  # service serves the full tool scope, and the backtest/export tools need
+  # nautilus at call time. The Alpine MCP image (digiquant/Dockerfile.mcp) has
+  # no nautilus and serves the read scope only; it runs as `digiquant-mcp-lite`
+  # below. Do not point this service at Dockerfile.mcp: it would drop the
+  # backtest and export tools.
   digiquant-mcp:
     build:
       context: .
@@ -604,6 +610,38 @@ services:
       digikey:
         condition: service_healthy
     command: ["python", "-m", "digiquant.mcp_server", "--host", "0.0.0.0", "--port", "8767"]
+
+  # ─── digiquant MCP, lite (opt-in: docker compose --profile quant-lite up) ───
+  # The Alpine MCP image (digiquant/Dockerfile.mcp, no NautilusTrader), the same
+  # image the Workers container runs. Read scope only: the Nautilus backtest and
+  # export tools are not registered. Exists so that image is built and run
+  # locally; the full `digiquant-mcp` above is the default. Own profile only,
+  # so `core`/`all` and the 8767 tools/list probe stay on the full service.
+  digiquant-mcp-lite:
+    build:
+      context: .
+      dockerfile: digiquant/Dockerfile.mcp
+    image: digi-digiquant-mcp-lite:latest
+    container_name: digi-digiquant-mcp-lite
+    profiles:
+      - quant-lite
+    ports:
+      - "127.0.0.1:8772:8772"
+    env_file:
+      - .env
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DIGIQUANT_MCP_HOST=0.0.0.0
+      - DIGIQUANT_MCP_PORT=8772
+      - DIGIQUANT_MCP_SCOPE=read
+      - DIGIQUANT_DATA_DIR=/app/data
+      - DIGIKEY_JWKS_URL=${DIGIKEY_JWKS_URL:-http://digikey:8005/.well-known/jwks.json}
+    volumes:
+      - ./digiquant/data:/app/data:ro
+    depends_on:
+      digikey:
+        condition: service_healthy
+    command: ["python", "-m", "digiquant.mcp_server", "--host", "0.0.0.0", "--port", "8772"]
 
   # ─── Phase 3: Heartbeat (run with: docker compose --profile heartbeat up) ───
   heartbeat:

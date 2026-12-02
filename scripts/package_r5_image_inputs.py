@@ -79,11 +79,18 @@ NPM_PACKAGES = (
     # build failed with
     # "Module not found: Can't resolve '@digithings-ai/perf-math/live-performance-kpis'".
     "@digithings-ai/perf-math",
+    # packages/ui declares this as a workspace dependency and loads the faces
+    # from it (design/fonts.ts: next/font/local reads
+    # ../../digifonts/fonts/openmono/woff2, and it ships digimono.css). The
+    # files are read at build time, so the tree must be in the context npm ci
+    # links or `next build` fails resolving the local font path.
+    "@digithings-ai/digifonts",
 )
 NPM_MANIFESTS = {
     "ui": REPO / "packages" / "ui" / "package.json",
     "catalog": REPO / "packages" / "catalog" / "package.json",
     "perf-math": REPO / "packages" / "perf-math" / "package.json",
+    "digifonts": REPO / "packages" / "digifonts" / "package.json",
     "dashboard": REPO / "apps" / "dashboard" / "package.json",
 }
 #: The scope name recorded on a provenance that covers only the npm inputs.
