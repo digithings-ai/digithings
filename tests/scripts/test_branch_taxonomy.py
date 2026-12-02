@@ -458,20 +458,90 @@ def test_summary_names_every_pattern_and_the_local_only_arm() -> None:
 # --------------------------------------------------------------------------- #
 
 
+#: The local forge as the tracked hook spells it. `branch_taxonomy.py scope`
+#: calls any `localhost:3000` a forge, but the hook's own allow-list names the
+#: project too and refuses before a name is judged, so the hook only ever sees
+#: this shape.
+HOOK_LOCAL_FORGE_URL = "http://localhost:3000/digithings-ai/digithings.git"
+
+
 def _hook_tree(tmp_path: Path) -> tuple:
+    """A throwaway checkout carrying the tracked hook, and a ref it can judge.
+
+    The tracked hook is no longer name-only: it also scans the range it is handed
+    for a live-trading touch and for secrets, and it refuses a ref it cannot diff.
+    So a name-check test needs a real commit graph with an `origin/develop` base,
+    a `.gitleaks.toml`, and a *stub* `gitleaks` on PATH — never the real binary.
+    The two advisory checkers are stubbed silent, so an admitted push prints
+    nothing. Returns (root, hook, tip).
+    """
     root = tmp_path / "checkout"
     (root / "scripts" / "hooks").mkdir(parents=True)
     (root / "config").mkdir()
+    (tmp_path / "bin").mkdir()
     shutil.copy2(SCRIPT, root / "scripts" / "branch_taxonomy.py")
     shutil.copy2(CONFIG, root / "config" / "branch-taxonomy.json")
     hook = root / "scripts" / "hooks" / "pre-push"
     shutil.copy2(HOOK, hook)
     hook.chmod(0o755)
-    return root, hook
+    (root / ".gitleaks.toml").write_text('[allowlist]\ndescription = "stub"\n', encoding="utf-8")
+    for name in ("branch_restart_check.py", "branch_age_warning.py"):
+        (root / "scripts" / name).write_text("import sys\n\nsys.exit(0)\n", encoding="utf-8")
+    gitleaks = tmp_path / "bin" / "gitleaks"
+    gitleaks.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+    gitleaks.chmod(0o755)
+
+    _git_init(root)
+    _git(root, "symbolic-ref", "HEAD", "refs/heads/develop")
+    tip = _commit_empty(root, "init")
+    _git(root, "update-ref", "refs/remotes/origin/develop", tip)
+    return root, hook, tip
+
+
+def _commit_empty(root: Path, message: str) -> str:
+    """Commit an empty change and return the new sha."""
+    subprocess.run(
+        [
+            "git",
+            "-C",
+            str(root),
+            "-c",
+            "user.name=t",
+            "-c",
+            "user.email=t@example.invalid",
+            "commit",
+            "-q",
+            "--allow-empty",
+            "-m",
+            message,
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+        env=GIT_ENV,
+        timeout=60,
+    )
+    return _git(root, "rev-parse", "HEAD")
 
 
 def _ref(local_sha: str, remote_name: str, remote_sha: str = SHA1_ZERO) -> str:
     return f"refs/heads/{remote_name} {local_sha} refs/heads/{remote_name} {remote_sha}\n"
+
+
+def _hook_env(hook: Path) -> Dict[str, str]:
+    """`GIT_ENV` plus the stub `gitleaks` `_hook_tree` puts on PATH.
+
+    The inherited `ALLOW_*` and `PRE_PUSH_SKIP_GITLEAKS` are dropped: a variable
+    exported in the developer's shell must not decide what this suite measures.
+    """
+    bin_dir = hook.parents[2].parent / "bin"
+    env = {
+        key: value
+        for key, value in GIT_ENV.items()
+        if key not in ("ALLOW_MAIN_PUSH", "ALLOW_DEVELOP_PUSH", "PRE_PUSH_SKIP_GITLEAKS")
+    }
+    env["PATH"] = f"{bin_dir}{os.pathsep}{env.get('PATH', '')}"
+    return env
 
 
 def _run_hook(
@@ -480,26 +550,32 @@ def _run_hook(
     remote_url: str = GITHUB_URL,
     env: Optional[Dict[str, str]] = None,
 ) -> subprocess.CompletedProcess:
+    """Run the hook the way git does: exec it, ref lines on stdin, cwd set.
+
+    Executed directly rather than through `/bin/sh`, because the hook's shebang
+    is bash and `/bin/sh` is dash on CI.
+    """
     return subprocess.run(
-        ["/bin/sh", str(hook), "origin", remote_url],
+        [str(hook), "origin", remote_url],
         input=stdin,
         capture_output=True,
         text=True,
-        env=env if env is not None else GIT_ENV,
+        cwd=str(hook.parents[2]),
+        env=env if env is not None else _hook_env(hook),
         timeout=120,
     )
 
 
 def test_hook_admits_a_good_name(tmp_path: Path) -> None:
-    _, hook = _hook_tree(tmp_path)
-    result = _run_hook(hook, _ref(SHA, "feat/model-picker"))
+    root, hook, tip = _hook_tree(tmp_path)
+    result = _run_hook(hook, _ref(tip, "feat/model-picker"))
     assert result.returncode == 0, result.stderr
     assert result.stderr == ""
 
 
 def test_hook_refuses_a_bad_name(tmp_path: Path) -> None:
-    _, hook = _hook_tree(tmp_path)
-    result = _run_hook(hook, _ref(SHA, "orch-rebase/whatever"))
+    root, hook, tip = _hook_tree(tmp_path)
+    result = _run_hook(hook, _ref(tip, "orch-rebase/whatever"))
     assert result.returncode == 1
     assert "refused" in result.stderr
     assert "orch-rebase/whatever" in result.stderr
@@ -510,8 +586,8 @@ def test_hook_refuses_a_bad_name(tmp_path: Path) -> None:
 
 
 def test_hook_judges_every_ref_and_refuses_the_batch(tmp_path: Path) -> None:
-    _, hook = _hook_tree(tmp_path)
-    stdin = _ref(SHA, "feat/fine") + _ref(SHA, "Feature/Bad")
+    root, hook, tip = _hook_tree(tmp_path)
+    stdin = _ref(tip, "feat/fine") + _ref(tip, "Feature/Bad")
     result = _run_hook(hook, stdin)
     assert result.returncode == 1
     assert "Feature/Bad" in result.stderr
@@ -520,48 +596,59 @@ def test_hook_judges_every_ref_and_refuses_the_batch(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("zero", [SHA1_ZERO, SHA256_ZERO])
 def test_hook_skips_a_deletion(tmp_path: Path, zero: str) -> None:
-    _, hook = _hook_tree(tmp_path)
-    stdin = f"(delete) {zero} refs/heads/orch-rebase/stranded {SHA}\n"
+    root, hook, tip = _hook_tree(tmp_path)
+    stdin = f"(delete) {zero} refs/heads/orch-rebase/stranded {tip}\n"
     result = _run_hook(hook, stdin)
     assert result.returncode == 0, result.stderr
 
 
 def test_hook_skips_a_tag(tmp_path: Path) -> None:
-    _, hook = _hook_tree(tmp_path)
-    stdin = f"refs/tags/v9 {SHA} refs/tags/v9 {SHA1_ZERO}\n"
+    root, hook, tip = _hook_tree(tmp_path)
+    stdin = f"refs/tags/v9 {tip} refs/tags/v9 {SHA1_ZERO}\n"
     result = _run_hook(hook, stdin)
     assert result.returncode == 0, result.stderr
 
 
 def test_hook_uses_the_remote_url_to_pick_the_scope(tmp_path: Path) -> None:
-    _, hook = _hook_tree(tmp_path)
-    allowed = _run_hook(hook, _ref(SHA, "change/516-vibe-usage-http-source"), LOCAL_FORGE_URL)
+    root, hook, tip = _hook_tree(tmp_path)
+    allowed = _run_hook(
+        hook, _ref(tip, "change/516-vibe-usage-http-source"), HOOK_LOCAL_FORGE_URL
+    )
     assert allowed.returncode == 0, allowed.stderr
-    refused = _run_hook(hook, _ref(SHA, "change/516-vibe-usage-http-source"), GITHUB_URL)
+    refused = _run_hook(hook, _ref(tip, "change/516-vibe-usage-http-source"), GITHUB_URL)
     assert refused.returncode == 1
     assert "local-forgejo only" in refused.stderr
 
 
-def test_hook_fails_open_only_when_python3_is_missing(tmp_path: Path) -> None:
-    _, hook = _hook_tree(tmp_path)
-    bin_dir = tmp_path / "bin"
+def test_hook_fails_closed_when_python3_is_missing(tmp_path: Path) -> None:
+    """The name check refuses without python3 — it does not warn and pass.
+
+    The guards that were pure bash in the untracked hook (the allow-list, the
+    draft rule, the main/develop guard, the live-trading and gitleaks scans)
+    still run; only the name judgement fails closed. `tests/scripts/
+    test_pre_push_parity.py` covers those arms one by one.
+    """
+    root, hook, tip = _hook_tree(tmp_path)
+    bin_dir = tmp_path / "narrow"
     bin_dir.mkdir()
-    dirname = shutil.which("dirname")
-    assert dirname, "dirname is needed to build a python-free PATH"
-    (bin_dir / "dirname").symlink_to(dirname)
+    for name in ("bash", "git", "dirname", "head", "grep"):
+        resolved = shutil.which(name)
+        assert resolved, f"{name} is needed to build a python-free PATH"
+        (bin_dir / name).symlink_to(resolved)
     env = {**GIT_ENV, "PATH": str(bin_dir)}
-    result = _run_hook(hook, _ref(SHA, "orch-rebase/whatever"), env=env)
-    assert result.returncode == 0, result.stderr
-    assert "WARNING python3 is not on PATH" in result.stderr
+    result = _run_hook(hook, _ref(tip, "feat/model-picker"), env=env)
+    assert result.returncode == 1, "an unjudged name must not read as admitted"
+    assert "python3 is not on PATH" in result.stderr
+    assert "Refusing rather than passing unjudged" in result.stderr
 
 
 def test_hook_refuses_when_the_checker_crashes(tmp_path: Path) -> None:
-    root, hook = _hook_tree(tmp_path)
+    root, hook, tip = _hook_tree(tmp_path)
     (root / "scripts" / "branch_taxonomy.py").write_text(
         "import sys\nprint('Traceback (most recent call last):', file=sys.stderr)\nsys.exit(1)\n",
         encoding="utf-8",
     )
-    result = _run_hook(hook, _ref(SHA, "feat/fine"))
+    result = _run_hook(hook, _ref(tip, "feat/fine"))
     assert result.returncode == 1, "a crash in the lookup must refuse, not pass"
     assert "cannot tell which destination" in result.stderr
     assert "Traceback" in result.stderr
@@ -569,8 +656,8 @@ def test_hook_refuses_when_the_checker_crashes(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize("name", OPTION_SHAPED)
 def test_hook_refuses_a_name_that_looks_like_an_option(tmp_path: Path, name: str) -> None:
-    _, hook = _hook_tree(tmp_path)
-    result = _run_hook(hook, _ref(SHA, name))
+    root, hook, tip = _hook_tree(tmp_path)
+    result = _run_hook(hook, _ref(tip, name))
     assert result.returncode == 1, (
         f"{name} made the hook admit the push; the checker's help path exits 0"
     )
@@ -579,7 +666,7 @@ def test_hook_refuses_a_name_that_looks_like_an_option(tmp_path: Path, name: str
 
 
 def test_hook_refuses_when_the_checker_exits_zero_without_a_verdict(tmp_path: Path) -> None:
-    root, hook = _hook_tree(tmp_path)
+    root, hook, tip = _hook_tree(tmp_path)
     (root / "scripts" / "branch_taxonomy.py").write_text(
         "import sys\n"
         "if sys.argv[1] == 'scope':\n"
@@ -589,18 +676,18 @@ def test_hook_refuses_when_the_checker_exits_zero_without_a_verdict(tmp_path: Pa
         "sys.exit(0)\n",
         encoding="utf-8",
     )
-    result = _run_hook(hook, _ref(SHA, "feat/fine"))
+    result = _run_hook(hook, _ref(tip, "feat/fine"))
     assert result.returncode == 1, "exit 0 with anything but `admitted` is not a verdict"
     assert "gave no verdict" in result.stderr
     assert "usage:" in result.stderr
 
 
 def test_hook_refuses_when_the_destination_cannot_be_determined(tmp_path: Path) -> None:
-    root, hook = _hook_tree(tmp_path)
+    root, hook, tip = _hook_tree(tmp_path)
     (root / "scripts" / "branch_taxonomy.py").write_text(
         "import sys\nprint('', file=sys.stderr)\nsys.exit(1)\n", encoding="utf-8"
     )
-    result = _run_hook(hook, _ref(SHA, "feat/fine"))
+    result = _run_hook(hook, _ref(tip, "feat/fine"))
     assert result.returncode == 1
     assert "cannot tell which destination" in result.stderr
 
@@ -610,105 +697,22 @@ def test_hook_refuses_when_the_destination_cannot_be_determined(tmp_path: Path) 
 # --------------------------------------------------------------------------- #
 
 
-def _wrapped_checkout(tmp_path: Path) -> Path:
-    """A checkout that carries the tracked hook with the wrapper installed."""
-    checkout = tmp_path / "checkout"
-    (checkout / "scripts" / "hooks").mkdir(parents=True)
-    (checkout / "config").mkdir()
-    shutil.copy2(SCRIPT, checkout / "scripts" / "branch_taxonomy.py")
-    shutil.copy2(CONFIG, checkout / "config" / "branch-taxonomy.json")
-    tracked = checkout / "scripts" / "hooks" / "pre-push"
-    shutil.copy2(HOOK, tracked)
-    tracked.chmod(0o755)
-    _git_init(checkout)
-    _git(checkout, "symbolic-ref", "HEAD", "refs/heads/main")
-    subprocess.run(
-        [
-            "git",
-            "-C",
-            str(checkout),
-            "-c",
-            "user.name=t",
-            "-c",
-            "user.email=t@example.invalid",
-            "commit",
-            "-q",
-            "--allow-empty",
-            "-m",
-            "init",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-        env=GIT_ENV,
-        timeout=60,
-    )
+def _wrapped_checkout(tmp_path: Path) -> tuple:
+    """A checkout that carries the tracked hook with the wrapper installed.
+
+    Returns (checkout, tip): the hook now diffs the ref it is handed, so a test
+    has to push a commit that exists rather than a made-up sha.
+    """
+    checkout, hook, tip = _hook_tree(tmp_path)
     ih.install(checkout)
-    return checkout
+    return checkout, tip
 
 
-def _bare_remote(tmp_path: Path) -> Path:
-    bare = tmp_path / "remote.git"
-    subprocess.run(
-        ["git", "init", "-q", "--bare", str(bare)],
-        check=True,
-        capture_output=True,
-        text=True,
-        env=GIT_ENV,
-        timeout=60,
-    )
-    return bare
-
-
-def _push(checkout: Path, bare: Path, refspec: str) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["git", "-C", str(checkout), "push", str(bare), refspec],
-        capture_output=True,
-        text=True,
-        env=GIT_ENV,
-        timeout=120,
-    )
-
-
-def _remote_refs(bare: Path) -> str:
-    return subprocess.run(
-        ["git", "-C", str(bare), "for-each-ref", "--format=%(refname)"],
-        check=True,
-        capture_output=True,
-        text=True,
-        env=GIT_ENV,
-        timeout=60,
-    ).stdout
-
-
-@pytest.mark.parametrize("name", OPTION_SHAPED)
-def test_real_push_refuses_a_name_that_looks_like_an_option(
-    tmp_path: Path, name: str
-) -> None:
-    """The review's reproduction: `git push <bare> HEAD:refs/heads/-h` landed."""
-    checkout = _wrapped_checkout(tmp_path)
-    bare = _bare_remote(tmp_path)
-    result = _push(checkout, bare, f"HEAD:refs/heads/{name}")
-    assert result.returncode != 0, result.stdout
-    assert "begins with '-'" in result.stderr
-    assert f"refs/heads/{name}" not in _remote_refs(bare)
-
-
-def test_real_push_admits_a_good_name(tmp_path: Path) -> None:
-    checkout = _wrapped_checkout(tmp_path)
-    bare = _bare_remote(tmp_path)
-    result = _push(checkout, bare, "HEAD:refs/heads/task/42-latency-metric")
-    assert result.returncode == 0, result.stderr
-    assert "refs/heads/task/42-latency-metric" in _remote_refs(bare)
-
-
-def test_real_push_refuses_a_bad_name(tmp_path: Path) -> None:
-    checkout = _wrapped_checkout(tmp_path)
-    bare = _bare_remote(tmp_path)
-    result = _push(checkout, bare, "HEAD:refs/heads/orch-rebase/whatever")
-    assert result.returncode != 0
-    assert "refused" in result.stderr
-    assert _remote_refs(bare) == ""
+#: The end-to-end `git push` cases live in `tests/scripts/test_pre_push_parity.py`.
+#: Parity put the remote allow-list in front of everything else, and a local bare
+#: repository is not one of the allowed destinations — the untracked hook refused
+#: it too — so a real push here can only demonstrate that refusal. The ref-line
+#: cases above exercise the rest, and the parity suite owns the two real pushes.
 
 
 # --------------------------------------------------------------------------- #
@@ -828,15 +832,16 @@ def test_installer_uninstall_removes_only_its_own_wrapper(tmp_path: Path) -> Non
 
 def test_installed_wrapper_runs_the_tracked_hook(tmp_path: Path) -> None:
     """The wrapper is a real chain: end to end, a bad name is refused."""
-    checkout = _wrapped_checkout(tmp_path)
+    checkout, tip = _wrapped_checkout(tmp_path)
+    hook = checkout / "scripts" / "hooks" / "pre-push"
     wrapper = checkout / ".git" / "hooks" / "pre-push"
     refused = subprocess.run(
         ["/bin/sh", str(wrapper), "origin", GITHUB_URL],
-        input=_ref(SHA, "orch-rebase/whatever"),
+        input=_ref(tip, "orch-rebase/whatever"),
         capture_output=True,
         text=True,
         cwd=str(checkout),
-        env=GIT_ENV,
+        env=_hook_env(hook),
         timeout=120,
     )
     assert refused.returncode == 1
@@ -844,11 +849,11 @@ def test_installed_wrapper_runs_the_tracked_hook(tmp_path: Path) -> None:
 
     allowed = subprocess.run(
         ["/bin/sh", str(wrapper), "origin", GITHUB_URL],
-        input=_ref(SHA, "feat/model-picker"),
+        input=_ref(tip, "feat/model-picker"),
         capture_output=True,
         text=True,
         cwd=str(checkout),
-        env=GIT_ENV,
+        env=_hook_env(hook),
         timeout=120,
     )
     assert allowed.returncode == 0, allowed.stderr
@@ -864,7 +869,7 @@ def test_installed_wrapper_refuses_when_the_checkout_lacks_the_tracked_hook(
     execs lives in the worktree. A worktree cut before this change has no tracked
     hook, and a bare `exec` there failed with exit 126 and no reason.
     """
-    checkout = _wrapped_checkout(tmp_path)
+    checkout, tip = _wrapped_checkout(tmp_path)
     tracked = checkout / "scripts" / "hooks" / "pre-push"
     if damage == "missing":
         tracked.unlink()
@@ -873,7 +878,7 @@ def test_installed_wrapper_refuses_when_the_checkout_lacks_the_tracked_hook(
     wrapper = checkout / ".git" / "hooks" / "pre-push"
     result = subprocess.run(
         ["/bin/sh", str(wrapper), "origin", GITHUB_URL],
-        input=_ref(SHA, "feat/fine"),
+        input=_ref(tip, "feat/fine"),
         capture_output=True,
         text=True,
         cwd=str(checkout),
@@ -882,7 +887,7 @@ def test_installed_wrapper_refuses_when_the_checkout_lacks_the_tracked_hook(
     )
     assert result.returncode == 1, "a checkout without the tracked hook must refuse"
     assert "has no executable scripts/hooks/pre-push" in result.stderr
-    assert "branch main" in result.stderr
+    assert "branch develop" in result.stderr
     assert "install_hooks.py uninstall" in result.stderr
 
 
