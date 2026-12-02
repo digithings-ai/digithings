@@ -9,10 +9,11 @@ so the package existed in the monorepo and nowhere in the build context.
 
 Nothing in the generator or the Dockerfile could notice that: both list packages
 by hand, and a hand-kept list of imports is exactly what goes stale. This module
-derives the answer from the import sites and pins the three places the list is
-written down — ``NPM_PACKAGES``/``NPM_MANIFESTS`` in the generator, the digichat
-Dockerfile's COPY and ``tar`` lines, and the composite action's guard — so the
-next folded package fails here instead of in a cloud build.
+derives the answer from the import sites and from the font loader's paths, and
+pins the three places the list is written down — ``NPM_PACKAGES``/``NPM_MANIFESTS``
+in the generator, the digichat Dockerfile's COPY and ``tar`` lines, and the
+composite action's guard — so the next folded package fails here instead of in a
+cloud build.
 """
 
 from __future__ import annotations
@@ -28,6 +29,10 @@ pytestmark = pytest.mark.unit
 
 REPO = Path(__file__).resolve().parents[2]
 UI_SRC = REPO / "packages" / "ui" / "src"
+#: ``packages/ui``'s one font loader. It reaches the vendored faces through a
+#: filesystem path rather than a module specifier, so the import scan below
+#: cannot see that package.
+UI_FONTS = REPO / "packages" / "ui" / "design" / "fonts.ts"
 DOCKERFILE = REPO / "apps" / "digichat" / "Dockerfile"
 ACTION = REPO / ".github" / "actions" / "package-digichat-image-inputs" / "action.yml"
 GENERATOR = REPO / "scripts" / "package_r5_image_inputs.py"
@@ -43,6 +48,13 @@ _SPECIFIER = re.compile(
 )
 _BLOCK_COMMENT = re.compile(r"/\*.*?\*/", re.DOTALL)
 _TARBALL_GUARD = re.compile(r'if\s+\[\s*"\$tarballs"\s*!=\s*"(\d+)"\s*\]')
+
+#: A ``next/font/local`` face, as ``packages/ui/design/fonts.ts`` writes it:
+#: ``path: "../../digifonts/fonts/openmono/woff2/OpenMono-Bold.woff2"``. The
+#: first segment after the two ``../`` is the workspace package directory. The
+#: path is read by the compiler, not npm, so a missing tree fails in
+#: ``next build`` with a font-path error instead of a module-not-found one.
+_FONT_PATH = re.compile(r"""path:\s*["']\.\./\.\./([A-Za-z0-9._-]+)/""")
 
 
 def _strip_comments(text: str) -> str:
@@ -89,6 +101,45 @@ def _joined(path: Path) -> str:
     return path.read_text(encoding="utf-8").replace("\\\n", " ")
 
 
+def _assert_packed(module: ModuleType, dockerfile: str, action: str, package: str) -> None:
+    """The image carries ``package``: the generator packs it and all three places name it."""
+    short = package.split("/", 1)[1]
+    assert package in module.NPM_PACKAGES, (
+        f"packages/ui reaches {package}, but the digichat image does not pack it: "
+        f"add it to NPM_PACKAGES in scripts/package_r5_image_inputs.py"
+    )
+    assert short in module.NPM_MANIFESTS, (
+        f"{package} is packed but has no NPM_MANIFESTS entry, so its source tree "
+        f"would go unfingerprinted and npm ci would install a manifest the image "
+        f"never COPYs"
+    )
+    assert module.NPM_MANIFESTS[short] == REPO / "packages" / short / "package.json", (
+        f"NPM_MANIFESTS[{short!r}] must point at packages/{short}/package.json so the "
+        f"Dockerfile's COPY and the packed workspace are the same tree"
+    )
+    copy_line = (
+        f"COPY image-packages/digichat/manifests/{short}/package.json "
+        f"packages/{short}/package.json"
+    )
+    assert copy_line in dockerfile, (
+        f"apps/digichat/Dockerfile must COPY the {short} manifest at "
+        f"{short}/package.json ({copy_line}): package-lock.json already resolves "
+        f"node_modules/{package} from that path, so npm ci refuses the tree without it"
+    )
+    tar_line = (
+        f"tar -xzf /tmp/digi-npm/digithings-ai-{short}-*.tgz -C packages/{short}"
+    )
+    assert tar_line in dockerfile, (
+        f"apps/digichat/Dockerfile must unpack {package} with "
+        f"`{tar_line}` or the build fails with Module not found"
+    )
+    manifest_guard = f"image-packages/digichat/manifests/{short}/package.json"
+    assert manifest_guard in action, (
+        f"{ACTION.relative_to(REPO)} must check {manifest_guard}, the path the "
+        f"Dockerfile COPYs for {package}"
+    )
+
+
 def test_ui_imports_are_packed_into_the_digichat_image() -> None:
     packages = _ui_imported_packages()
     assert packages, (
@@ -101,44 +152,34 @@ def test_ui_imports_are_packed_into_the_digichat_image() -> None:
     action = _joined(ACTION)
     checked = 0
     for package in sorted(packages):
-        short = package.split("/", 1)[1]
-        assert package in module.NPM_PACKAGES, (
-            f"packages/ui imports {package}, but the digichat image does not pack it: "
-            f"add it to NPM_PACKAGES in scripts/package_r5_image_inputs.py"
-        )
-        assert short in module.NPM_MANIFESTS, (
-            f"{package} is packed but has no NPM_MANIFESTS entry, so its source tree "
-            f"would go unfingerprinted and npm ci would install a manifest the image "
-            f"never COPYs"
-        )
-        assert module.NPM_MANIFESTS[short] == REPO / "packages" / short / "package.json", (
-            f"NPM_MANIFESTS[{short!r}] must point at packages/{short}/package.json so the "
-            f"Dockerfile's COPY and the packed workspace are the same tree"
-        )
-        copy_line = (
-            f"COPY image-packages/digichat/manifests/{short}/package.json "
-            f"packages/{short}/package.json"
-        )
-        assert copy_line in dockerfile, (
-            f"apps/digichat/Dockerfile must COPY the {short} manifest at "
-            f"{short}/package.json ({copy_line}): package-lock.json already resolves "
-            f"node_modules/{package} from that path, so npm ci refuses the tree without it"
-        )
-        tar_line = (
-            f"tar -xzf /tmp/digi-npm/digithings-ai-{short}-*.tgz -C packages/{short}"
-        )
-        assert tar_line in dockerfile, (
-            f"apps/digichat/Dockerfile must unpack {package} with "
-            f"`{tar_line}` or the build fails with Module not found"
-        )
-        manifest_guard = f"image-packages/digichat/manifests/{short}/package.json"
-        assert manifest_guard in action, (
-            f"{ACTION.relative_to(REPO)} must check {manifest_guard}, the path the "
-            f"Dockerfile COPYs for {package}"
-        )
+        _assert_packed(module, dockerfile, action, package)
         checked += 1
     # A zero here would mean the loop never ran, which reads as a pass otherwise.
     assert checked == len(packages) > 0
+
+
+def test_ui_local_font_faces_are_packed_into_the_digichat_image() -> None:
+    """``next/font/local`` names a package by path, not by module specifier.
+
+    ``packages/ui/design/fonts.ts`` loads every digimono face from
+    ``../../digifonts/fonts/openmono/woff2/...``, and ``packages/ui`` declares
+    ``@digithings-ai/digifonts`` as a workspace dependency for it. The import
+    scan above never sees that: the compiler reads the file, npm resolves the
+    workspace, so both the manifest ``npm ci`` links and the unpacked tarball
+    have to be in the build context. Without them ``next build`` fails on a
+    missing font path, and the image carries no faces at all.
+    """
+    faces = sorted(set(_FONT_PATH.findall(_strip_comments(UI_FONTS.read_text(encoding="utf-8")))))
+    assert faces, (
+        f"{UI_FONTS.relative_to(REPO)} names no ../../<package>/ font path, so this "
+        f"test would pass vacuously; the path regex ({_FONT_PATH.pattern}) is broken"
+    )
+
+    module = _generator()
+    dockerfile = _joined(DOCKERFILE)
+    action = _joined(ACTION)
+    for short in faces:
+        _assert_packed(module, dockerfile, action, f"@digithings-ai/{short}")
 
 
 def test_action_tarball_guard_matches_packed_workspaces() -> None:
