@@ -135,19 +135,26 @@ def test_root_packaging_config_runs_the_root_suite():
 
 
 def test_root_lock_maps_to_the_suites_that_parse_it():
-    """A lock-only change must run every reader of the root lock.
+    """A pin change runs the readers of the root lock, not all of tests/scripts.
 
-    `tests/baseline` guards that it is the only lock, and two `tests/scripts`
-    tests parse its packages and pins, so the baseline suite alone would let a
-    broken pin through. `ci/licence-gate/test_product_gate.py` hashes `uv.lock`
-    against the inventory's `candidate_sha`/`lock_sha256`, so a lock-only change
-    must run that suite as well: without it 50fd176aaa changed the lock without
-    rebinding, and the gate exits 2 on every branch — a non-verdict that masks
-    any real package finding.
+    `tests/baseline` guards that it is the only lock. Two scripts tests parse
+    its packages and pins, and `tests/test_ci_config.py` reads the ruff pin the
+    light lint step greps out of the lock. `ci/licence-gate/test_product_gate.py`
+    hashes `uv.lock` against the inventory's `candidate_sha`/`lock_sha256`, so a
+    lock-only change must run that suite too: without it 50fd176aaa changed the
+    lock without rebinding and the gate exits 2 on every branch, a non-verdict
+    that masks any real package finding. The rest of tests/scripts does not open
+    the lock.
     """
     mode, paths, unmapped = ua.classify(["uv.lock"])
     assert mode == "affected"
-    assert paths == ["tests/baseline", "tests/scripts", "ci/licence-gate"]
+    assert paths == [
+        "tests/baseline",
+        "tests/scripts/test_digisearch_published_extras.py",
+        "tests/scripts/test_r0_export_toolchain.py",
+        "tests/test_ci_config.py",
+        "ci/licence-gate",
+    ]
     assert unmapped == []
 
 

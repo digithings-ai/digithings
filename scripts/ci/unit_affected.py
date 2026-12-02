@@ -85,15 +85,27 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     # or source-table change breaks imports first, so the light lane runs the
     # same root suite the full workflow's `unit` job runs (#411).
     ("pyproject.toml", ("tests",)),
-    # Four readers of the root lock: `tests/baseline` guards that it is the only
-    # one, two `tests/scripts` tests parse its packages and pins
-    # (`test_digisearch_published_extras.py`, `test_r0_export_toolchain.py`), and
+    # Readers of the root lock, not the whole scripts tree. `tests/baseline`
+    # guards that this is the only lock. Two scripts tests parse its packages
+    # and pins (`test_digisearch_published_extras.py`,
+    # `test_r0_export_toolchain.py`). `tests/test_ci_config.py` reads the ruff
+    # pin the light lint step greps out of the lock.
     # `ci/licence-gate/test_product_gate.py` hashes the lock against the
-    # inventory's two binding fields. A pin change must run them, so
-    # `tests/baseline` alone is too narrow (#411). Without the licence gate a
-    # lock-only edit drifts that binding silently: 50fd176aaa changed the lock
-    # and did not rebind, so the gate exits 2 on every branch until it is fixed.
-    ("uv.lock", ("tests/baseline", "tests/scripts", "ci/licence-gate")),
+    # inventory's two binding fields, and a lock-only edit drifts that binding
+    # silently: 50fd176aaa changed the lock and did not rebind, so the gate
+    # exits 2 on every branch until it is fixed. The other tests/scripts files
+    # do not open the lock, so a pin change must not select that whole tree
+    # (#411).
+    (
+        "uv.lock",
+        (
+            "tests/baseline",
+            "tests/scripts/test_digisearch_published_extras.py",
+            "tests/scripts/test_r0_export_toolchain.py",
+            "tests/test_ci_config.py",
+            "ci/licence-gate",
+        ),
+    ),
     # Collection config and the root conftest (which loads the paid-LLM guard)
     # apply to the whole root tree, so changing either runs the root suite (#411).
     ("pytest.ini", ("tests",)),
