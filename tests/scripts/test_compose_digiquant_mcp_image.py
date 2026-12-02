@@ -52,8 +52,8 @@ def test_lite_service_is_opt_in_and_does_not_collide_with_the_default() -> None:
     services = _services()
     lite, full = services["digiquant-mcp-lite"], services["digiquant-mcp"]
     assert lite["profiles"] == ["quant-lite"], "lite must not join quant/core/all"
-    assert lite["ports"] == ["127.0.0.1:8770:8770"]
-    assert "DIGIQUANT_MCP_PORT=8770" in _environment(lite)
+    assert lite["ports"] == ["127.0.0.1:8772:8772"]
+    assert "DIGIQUANT_MCP_PORT=8772" in _environment(lite)
     assert lite["container_name"] != full["container_name"]
     assert lite["image"] != full["image"]
     assert lite["ports"] != full["ports"]

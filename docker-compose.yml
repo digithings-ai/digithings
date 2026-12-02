@@ -626,13 +626,13 @@ services:
     profiles:
       - quant-lite
     ports:
-      - "127.0.0.1:8770:8770"
+      - "127.0.0.1:8772:8772"
     env_file:
       - .env
     environment:
       - PYTHONUNBUFFERED=1
       - DIGIQUANT_MCP_HOST=0.0.0.0
-      - DIGIQUANT_MCP_PORT=8770
+      - DIGIQUANT_MCP_PORT=8772
       - DIGIQUANT_MCP_SCOPE=read
       - DIGIQUANT_DATA_DIR=/app/data
       - DIGIKEY_JWKS_URL=${DIGIKEY_JWKS_URL:-http://digikey:8005/.well-known/jwks.json}
@@ -641,7 +641,7 @@ services:
     depends_on:
       digikey:
         condition: service_healthy
-    command: ["python", "-m", "digiquant.mcp_server", "--host", "0.0.0.0", "--port", "8770"]
+    command: ["python", "-m", "digiquant.mcp_server", "--host", "0.0.0.0", "--port", "8772"]
 
   # ─── Phase 3: Heartbeat (run with: docker compose --profile heartbeat up) ───
   heartbeat:
