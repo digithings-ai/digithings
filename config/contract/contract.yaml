@@ -1737,10 +1737,16 @@ bindings:
   source: apps/digithings-cron/wrangler.toml
 # REF-4487: ten slots (t1702u), so a deploy can start the new instance while
 # the previous id's instance drains. Mirrors apps/digichat-cloudflare/wrangler.toml.
+# `image` (both containers): R5 stack#124 (f424b58d) pins each image by digest
+# (registry.cloudflare.com/<account>/<name>@sha256:...) with no image_build_context,
+# so wrangler builds nothing. The images are built in this repo (R5 scripts/zammad_mcp
+# staged in for digichat) - docs/DEPLOYMENT.md "Building and pinning the Container
+# images". The digest itself is not mirrored here: it moves on every bump, and
+# R5 docs/ops/digichat-image-build.md owns bumps and rollback.
 - worker: digithings-digichat
   type: container
   class_name: DigiChatContainer
-  image: ../../infra/docker/Dockerfile.digichat-cloudflare
+  image: registry-digest-pin
   max_instances: 10
   instance_type: null
   source: apps/digichat-cloudflare/wrangler.toml
@@ -1756,7 +1762,7 @@ bindings:
 - worker: digithings-stack
   type: container
   class_name: DigiStackContainer
-  image: ../../infra/docker/Dockerfile.digithings-stack-cloudflare
+  image: registry-digest-pin
   max_instances: 10
   instance_type: standard-2
   source: apps/digithings-stack-cloudflare/wrangler.toml
