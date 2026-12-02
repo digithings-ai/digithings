@@ -1,4 +1,9 @@
-## [2.8.1](https://github.com/digithings-ai/digithings/compare/digichat-v2.8.0...digichat-v2.8.1) (2026-12-02)
+## [0.1.0](https://github.com/digithings-ai/digithings/compare/digichat-v2.8.0...digichat-v0.1.0) (2026-12-02)
+
+The version is pinned at `0.1.0` until the public release: every cut replaces the
+moving `release/v0.1.0` branch and the moving `digichat-v0.1.0` tag, and no
+numbered bump is made (Chris, 2 Dec 2026). This first moving cut carries what the
+`2.8.1` cut held.
 
 Chat text now stays in the order it arrived around tool calls, and a finished
 tool chain stops animating. An embedded chat that fails to boot now fails open

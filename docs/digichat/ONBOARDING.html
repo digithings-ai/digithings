@@ -171,7 +171,7 @@
     reaches production.
   </p>
   <div class="meta">
-    <span class="chip pink"><b>digichat</b> v2.3.2</span>
+    <span class="chip pink"><b>digichat</b> v0.1.0</span>
     <span class="chip"><b>apps/digichat</b> · Next.js 16 · AI SDK v7 · assistant-ui</span>
     <span class="chip">12 skins · 1 backend</span>
     <span class="chip">BFF — no upstream key in the browser</span>
@@ -204,7 +204,7 @@
   </div>
 
   <div class="kpi">
-    <div><div class="v">2.3.2</div><div class="k">current version</div></div>
+    <div><div class="v">0.1.0</div><div class="k">current version</div></div>
     <div><div class="v">12</div><div class="k">skins in the image</div></div>
     <div><div class="v">1</div><div class="k">BFF chat route</div></div>
     <div><div class="v">1250</div><div class="k">app tests passing</div></div>
@@ -592,7 +592,7 @@
 
   <h3>What a self-hoster does</h3>
   <ol>
-    <li>Pull a pinned image: <code>docker pull ghcr.io/digithings-ai/digichat:v2.3.2</code></li>
+    <li>Pull the moving image: <code>docker pull ghcr.io/digithings-ai/digichat:v0.1.0</code> (the tag is re-cut at every release, so pin a digest to stay on one build)</li>
     <li>Pick a profile (A or B) and copy its env example.</li>
     <li>Fill in <code>AUTH_SECRET</code>, <code>AUTH_URL</code>, the backend credentials (<code>DIGIKEY_BFF_TOKEN</code> for A; Azure identity for B), and the tenant registry with per-tenant tokens.</li>
     <li>Bring it up with the provided compose file.</li>
@@ -717,7 +717,7 @@
 
   <div class="note">
     <b>Doc drift — resolved 2026-09.</b> The guides now state the current version
-    (<code>apps/digichat/package.json</code> → <strong>2.3.2</strong>) and
+    (<code>apps/digichat/package.json</code> → <strong>0.1.0</strong>) and
     <code>apps/digichat/AGENTS.md</code> lists the full public / self-authenticating
     route set. <code>v0.9.3</code> remaining on GHCR for existing clients is intentional
     retention, not drift.
@@ -799,7 +799,7 @@ npm run build --workspace digichat</pre>
 </section>
 
 <footer>
-  digichat onboarding · generated from the working tree at v2.3.2 · every path relative to the repo root ·
+  digichat onboarding · generated from the working tree at v0.1.0 · every path relative to the repo root ·
   companion docs: <code>docs/digichat/SKIN-GALLERY.md</code>, <code>apps/digichat/ARCHITECTURE.md</code>
 </footer>
 

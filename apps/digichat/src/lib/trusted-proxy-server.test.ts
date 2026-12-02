@@ -381,7 +381,7 @@ describe("resolveDigichatVersion", () => {
     expect(resolveDigichatVersion({ DIGICHAT_VERSION: "", NODE_ENV: "test" })).toBe(
       packageVersion,
     );
-    expect(packageVersion).not.toBe("0.1.0");
+    expect(packageVersion).toMatch(/^\d+\.\d+\.\d+$/);
   });
 });
 

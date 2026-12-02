@@ -4,7 +4,10 @@
 > Marketing parent is `apps/digithings-web` `/chat` → iframe `/embed` (not the deleted `cloudflare/website/`).
 
 > **Release line:** the web package version is `apps/digichat/package.json`
-> `version` (also `.release-please-manifest.json`). Health and the license
+> `version` (also `.release-please-manifest.json`), pinned at `0.1.0` until the
+> public release: each cut replaces the moving `release/v0.1.0` branch and the
+> moving `digichat-v0.1.0` tag, with no numbered bump (Chris, 2 Dec 2026).
+> Health and the license
 > heartbeat read `DIGICHAT_VERSION` when that env is set and non-empty, otherwise
 > the package version (`resolveDigichatVersion()` in
 > `src/lib/license/version.ts`). Container images bake the package version into

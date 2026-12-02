@@ -1,7 +1,16 @@
 # digichat release smoke checklist
 
-> **Correction (2026-10-21): an image is published.** `publish-digichat-image.yml`
-> (REF-1294) publishes on a `digichat-vX.Y.Z` tag, and `v2.6.4` and `:latest`
+> **Correction (2026-12-02): the version and the tag are moving.** DigiChat is on
+> the moving `0.1.0` release line (Chris, 2 Dec 2026): the branch is
+> `release/v0.1.0`, the tag is `digichat-v0.1.0`, and no new `digichat-v2.x` tag is
+> cut. Two caveats. The tag is **not signed yet**: the release signer
+> (`scripts/release/sign_tag.py` in digithings-stack) admits only the `r0` prefix
+> for this repo. And a moving image tag is overwritten by the next cut, so pin a
+> **digest**, not `v0.1.0`, if you need to stay on one build. The checklist below
+> is unchanged.
+
+> **History (2026-10-21).** `publish-digichat-image.yml` (REF-1294) published on a
+> `digichat-vX.Y.Z` tag, and `v2.6.4` and `:latest`
 > were pushed to `ghcr.io/digithings-ai/digichat` on 2026-10-21 (run 94; private
 > package, pull with a `ghcr.io` credential). The `v2.4.x`–`v2.6.3` tags still
 > have no image behind them; for those, or without registry access, substitute a
@@ -12,11 +21,11 @@
 
 | Artifact | Value |
 |---|---|
-| Git tag | `digichat-vX.Y.Z` |
-| Published image | `ghcr.io/digithings-ai/digichat:vX.Y.Z` from `v2.6.4` on (private) — or build locally, or import to your own registry |
+| Git tag | `digichat-v0.1.0` (moving; re-cut at every release, not signed yet) |
+| Published image | two names: `ghcr.io/digithings-ai/digichat:v0.1.0` from `scripts/local-deploy/publish_image.sh`, and `…:0.1.0` (no `v`) from the GHCR module publish on `main`. Both move, so pin a **digest**; the earlier `v2.x` images stay in GHCR for clients already pinned to them — or build locally, or import to your own registry |
 | Changelog | `apps/digichat/CHANGELOG.md` |
 | Install unit | **a built image** — not npm (`private: true`) |
-| Current app version | `2.7.0` (`apps/digichat/package.json` on `develop`) |
+| Current app version | `0.1.0` (`apps/digichat/package.json` on `develop`) |
 
 Existing clients run digichat images already imported into their own Azure
 registry. Those copies are unaffected by anything here.
@@ -56,4 +65,4 @@ Requires stack images on GHCR (`DIGI_IMAGE_TAG` after `publish-service-images.ym
 - Client install: INSTALL.md
 - Product model: digichat-self-hosted-release.md
 
-Release candidate reviewed by the owner for the 2.7.0 cut.
+Release candidate reviewed by the owner for the 0.1.0 cut.

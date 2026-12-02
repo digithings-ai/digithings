@@ -141,3 +141,28 @@ needs no governance change at all.
 The `<surface>-v0.2.0` tags sit on the *release-train* axis deliberately: they cannot
 collide with release-please's `<component>-v<semver>` lineage (e.g. `digichat-v2.4.0`),
 which release-please owns and which must not be pre-empted by hand.
+
+**DigiChat exception (Chris, 2 Dec 2026).** digichat is on the moving `0.1.0`
+release line now: its branch is `release/v0.1.0`, its tag is the moving
+`digichat-v0.1.0`, and no new `digichat-v2.x` tag is cut. `publish_image.sh`
+checks the tag's version against `apps/digichat/package.json`, so `0.1.0` and
+`digichat-v0.1.0` travel together, and it builds the image at that tag:
+
+```sh
+bash scripts/local-deploy/publish_image.sh digichat --tag digichat-v0.1.0
+```
+
+Two limits hold today, and neither is fixed here:
+
+- `--push` refuses an image name that is already published ("cut a new patch
+  version"), which is the numbered-patch rule the moving scheme removes. The
+  first `ghcr.io/digithings-ai/digichat:v0.1.0` is therefore the only one this
+  lane can push; a moving re-cut needs an explicit replace path in the script
+  first, and until it lands, pin a digest.
+- The moving digichat tag is not signed: the release signer
+  (`scripts/release/sign_tag.py` in digithings-stack) admits only the `r0` tag
+  prefix for this repo, so `digichat-v0.1.0` is not cut until that prefix is
+  added there.
+
+The `digichat-v0.2.0` row above is the old release-train tag and stays as
+history.
