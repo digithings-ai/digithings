@@ -13,7 +13,7 @@ function read(path: string): string {
 }
 
 /**
- * Every catalog skin paints the one face, Geist Mono (Chris, 14 Oct), from the
+ * Every catalog skin paints the one face, digimono = OpenMono (Chris, 14 Oct; face swapped 2 Dec), from the
  * shared bridge — and `chrome.skin: digichat` consumes package
  * `chat-digichat.css`, not the 1.5 CLI session sheets.
  */
@@ -26,7 +26,7 @@ describe("product chrome vs 1.5 utilitarian-terminal", () => {
   it("keeps stock shadcn radius/type on product globals, not CLI ink/paper", () => {
     expect(css).toContain("@digithings-ai/ui/styles/digichat-app-theme.css");
     expect(bridge).toMatch(/--radius:\s*0\.625rem/);
-    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"Geist Mono"\)/);
+    expect(bridge).toMatch(/--font-sans:\s*var\(--font-mono-face,\s*"OpenMono"\)/);
     expect(css).not.toMatch(
       /--font-sans:\s*var\(--font-geist-mono\),\s*ui-monospace,\s*monospace/,
     );

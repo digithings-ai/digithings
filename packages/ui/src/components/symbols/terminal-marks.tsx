@@ -4,13 +4,13 @@
  * The house identity reads as a terminal line caught mid-prompt: the module
  * name followed by a filled block cursor. The cursor is not a new shape — it is
  * the `.term-cursor` geometry from @digithings-ai/ui/design/site/site.css, 0.6em wide by
- * 1.05em tall sitting at vertical-align -0.16em. 0.6em is exactly one Geist Mono
+ * 1.05em tall sitting at vertical-align -0.16em. 0.6em is exactly one OpenMono
  * advance, so the cursor occupies one character cell and the lockup sits on the
  * mono grid without fudging.
  *
  * Three exports, each matching the weight of the surface it imitates:
  *
- * - TerminalMark: outlined `digi` + cursor, filled in currentColor. Geist Mono
+ * - TerminalMark: outlined `digi` + cursor, filled in currentColor. OpenMono
  *   400 — the weight terminal text actually renders at, since .term-body /
  *   .cmdline / .app-input-field set no font-weight and inherit
  *   body{font-weight:400}. Outlined rather than text because this same artwork
@@ -20,7 +20,7 @@
  * - TerminalWordmark: the default wordmark. Deliberately TEXT, not outlined —
  *   it is plain mono at tracking 0 with no overlapping contours to preserve, so
  *   outlining would ship ~9KB of path data for a glyph-identical result
- *   wherever Geist Mono is loaded. Carries token-backed utilities, so consumers
+ *   wherever OpenMono is loaded. Carries token-backed utilities, so consumers
  *   need an `@source "<path-to>/packages/ui/src/components/symbols"` line.
  *   Deliberately ONE TONE — `text-ink`, never `--accent` — regardless of any
  *   surrounding `.accent-<module>` livery scope: it reads as a real shell
@@ -29,7 +29,7 @@
  *   not dress the suffix in the accent" case.
  * - HairlineWordmark: the display cut, replicating the footer colophon's
  *   `.colo-word` — stroke 0.538% of the em (a 1px line on a ~186px glyph),
- *   ink at 30%, tracking -0.05em, Geist Mono 500. FULL-BLEED ONLY. The stroke
+ *   ink at 30%, tracking -0.05em, OpenMono 500. FULL-BLEED ONLY. The stroke
  *   scales with the art, so the floor is on the em, not on the rendered width:
  *   below an em of ~173px it goes sub-pixel and greys out. For `digithings`
  *   (10 cells at 0.6em) that means a rendered width of ~1036px before the
@@ -60,7 +60,7 @@ import type { ReactNode } from "react";
 
 /** Cursor geometry, in em.
  *
- * `w: 0.6` is one Geist Mono advance — exactly one character cell — and is taken
+ * `w: 0.6` is one OpenMono advance — exactly one character cell — and is taken
  * straight from `.term-cursor` (@digithings-ai/ui/design/site/site.css).
  *
  * `h` deliberately DIVERGES from `.term-cursor`, which is 1.05em. That is the

@@ -56,19 +56,19 @@ digichat and the marketing site render at identical contrast.
 
 ### Typography
 
-**Canonical fonts (all surfaces), utilitarian v0.1 — see [`BLEND.md`](BLEND.md):**
+**Canonical fonts (all surfaces), utilitarian v0.1 — see [`BLEND.md`](BLEND.md).** The one mono config token is `digimono`, which points at OpenMono v1.001 (SIL OFL 1.1, Anomaly), vendored in [`packages/digifonts`](../../digifonts/README.md) (Chris, 2 Dec 2026; replaces Geist Mono from 14 Oct). Ligatures stay at OpenMono's defaults (on).
 
 | Role                    | Font                             | Weight  | Token(s)                       |
 | ------------------------ | -------------------------------- | ------- | ------------------------------- |
-| Display / claims          | Geist Mono                       | 400–500 | `--font-display`                |
-| Body                      | Geist Mono                       | 400     | `--font-sans`                   |
-| Chrome / labels           | Geist Mono, uppercase, tracked   | 400     | `--font-mono`                   |
-| Data / metrics            | Geist Mono, tabular nums         | 400–500 | `--font-mono` + `qn-metric`     |
-| Code                      | Geist Mono                       | 400     | `--font-mono`                   |
+| Display / claims          | OpenMono                         | 400–500 | `--font-display`                |
+| Body                      | OpenMono                         | 400     | `--font-sans`                   |
+| Chrome / labels           | OpenMono, uppercase, tracked     | 400     | `--font-mono`                   |
+| Data / metrics            | OpenMono, tabular nums           | 400–500 | `--font-mono` + `qn-metric`     |
+| Code                      | OpenMono                         | 400     | `--font-mono`                   |
 
 `--font-sans`, `--font-mono`, `--font-display` are declared in the
-`[data-theme]` redesign layer of `tokens.css` and all default to the Geist
-Mono stack. **Rule:** one mono voice; hierarchy is size and tracking, not a
+`[data-theme]` redesign layer of `tokens.css` and all default to the digimono
+(OpenMono) stack. **Rule:** one mono voice; hierarchy is size and tracking, not a
 second face. Serif (`serif-legacy` / Instrument Serif or Fraunces) is an
 escape hatch for rare editorial moments — quotes, legal names — never the
 default marketing H1. Product apps that still override with Fraunces are
@@ -76,8 +76,8 @@ Phase 2/3 debt ([`ROLLOUT.md`](ROLLOUT.md)).
 
 **Deprecated:** `--font-family` and `--font-family-mono` are the legacy
 `:root` tokens. Both resolve to the mono stack — `--font-stack-sans` is an
-alias of `--font-stack-mono`, so an unthemed page paints Geist Mono too.
-Under `[data-theme]` they follow `--font-sans` / `--font-mono` (Geist Mono).
+alias of `--font-stack-mono`, so an unthemed page paints OpenMono too.
+Under `[data-theme]` they follow `--font-sans` / `--font-mono` (OpenMono).
 New components should reference
 `--font-sans` / `--font-mono` / `--font-display`.
 
@@ -98,30 +98,30 @@ tokens.css                →   --font-stack-sans / -mono / -display  (face + fa
                              --font-sans / --font-mono / --font-display  (read by CSS)
 ```
 
-`--font-stack-mono` is `var(--font-mono-face, "Geist Mono"), ui-monospace,
+`--font-stack-mono` is `var(--font-mono-face, "OpenMono"), ui-monospace,
 "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol",
-monospace`. The fallback chain is required, not decoration: Geist Mono has no
-U+25B8 / U+25BE (nav triangles) and no U+2318 (the command key), so those
-glyphs come from a later family in the row.
+monospace`. The fallback chain is required, not decoration: OpenMono covers
+U+25B8 / U+25BE (nav triangles) and U+2318 (the command key), which Geist Mono
+lacked, but a machine that never loads the web font still needs a real chain.
 
 **Swapping a surface's mono is one line.** Change the `mono` loader in that
 surface's config:
 
 | Surface | Config | Line to edit |
 | --- | --- | --- |
-| dashboard (`apps/dashboard`) | `app/fonts.ts:17` | the only `Geist_Mono({…})` call (mono only; this surface has no sans loader) |
-| digiquant.io (`apps/digiquant-web`) | `app/fonts.ts:24` | the `Geist_Mono({… variable: "--font-mono-face" …})` call |
+| every surface in this repo | `packages/ui/design/fonts.ts` | the `localFont({ src: […digifonts…], variable: "--font-mono-face" })` call |
+| dashboard, digiquant.io (`digiquant-web` repo) | `app/fonts.ts` | their own loader; they follow `digimono` in their repo |
 | digithings.ai (`apps/digithings-web`) | no `fonts.ts` yet — faces load inline in the layout (pending port, same as DigiChat below) | — |
 | DigiChat (`apps/digichat`), all three route groups | `src/app/fonts.ts` | one-line re-export of `fontVariables`; the layouts only put it on `<html>` (digithings#370) |
-| tearsheet (client-facing HTML) | `digiquant/src/digiquant/fonts.py:21` | `MONO_FONT_FAMILY` — Python, not `next/font`: `MONO_FONT_STACK` and `GOOGLE_FONTS_HREF` follow it, and the page CSS, both Plotly layouts and `charts/trades.py` read the stack |
+| tearsheet (client-facing HTML) | `digiquant/src/digiquant/fonts.py` | `MONO_FONT_FAMILY` — Python, not `next/font`: `MONO_FONT_STACK` and `MONO_FONT_FACE_CSS` (embedded woff2 from `packages/digifonts`) follow it, and the page CSS, both Plotly layouts and `charts/trades.py` read the stack |
 
 To try another face, change one loader (and its import) in one `fonts.ts`,
 screenshot it, then revert:
 
 ```diff
--import { Geist_Mono } from "next/font/google";
+-import localFont from "next/font/local";
 +import { <Other_Mono_Face> } from "next/font/google";
--export const mono = Geist_Mono({ subsets: ["latin"], variable: "--font-mono-face", display: "swap" });
+-export const mono = localFont({ src: [/* packages/digifonts … */], variable: "--font-mono-face", display: "swap" });
 +export const mono = <Other_Mono_Face>({ subsets: ["latin"], variable: "--font-mono-face", display: "swap" });
 ```
 

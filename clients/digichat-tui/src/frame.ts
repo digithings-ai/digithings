@@ -3,7 +3,7 @@
  *
  * ADR D7 ("Dashboard previews"): TUI previews are not live sockets in 1.0.
  * Each TUI exports recorded frames with OpenTUI `captureCharFrame()` and the
- * dashboard renders them as text in Geist Mono. The frame is data: it is
+ * dashboard renders them as text in OpenMono. The frame is data: it is
  * rendered byte-for-byte, never interpreted.
  *
  * The record itself is declared once, in `packages/tui-frame`, and shared with

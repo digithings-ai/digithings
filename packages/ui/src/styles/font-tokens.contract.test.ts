@@ -85,20 +85,27 @@ function themedRoot(): string {
 }
 
 /**
- * Geist Mono ships no U+25B8 / U+25BE (nav-tree triangles) and no U+2318
- * (command key). A bare `var(--font-mono-face)` as a whole font-family would
- * drop every glyph Geist lacks onto the browser default, so every stack keeps a
- * real system fallback chain behind the face.
+ * A bare `var(--font-mono-face)` as a whole font-family would drop every glyph
+ * the face lacks onto the browser default (Geist Mono lacked U+25B8 / U+25BE /
+ * U+2318; OpenMono has them, but machines that never load the web font still
+ * need a chain), so every stack keeps a real system fallback chain behind it.
  */
 const FALLBACK_CHAIN = ["ui-monospace", "SF Mono", "Menlo", "DejaVu Sans Mono", "Segoe UI Symbol"];
 
 // Several cases read every in-scope file synchronously, so they outgrow the 5s default as the repo grows.
 describe("font tokens contract", { timeout: 30_000 }, () => {
-  it("loads Geist Mono once, in the shared design loader", () => {
+  it("loads digimono (OpenMono, vendored in packages/digifonts) once, in the shared design loader", () => {
     const source = at(LOADER);
-    expect(source).toMatch(/from ["']next\/font/);
-    expect(source).toMatch(/Geist_Mono\(\{/);
-    expect(source).toMatch(/Geist_Mono\(\{[^}]*variable:\s*["']--font-mono-face["']/);
+    expect(source).toMatch(/from ["']next\/font\/local["']/);
+    expect(source).toMatch(/localFont\(\{/);
+    expect(source).toMatch(/variable:\s*["']--font-mono-face["']/);
+    expect(source).not.toMatch(/Geist_Mono/);
+    const paths = [...source.matchAll(/path:\s*["']([^"']+)["']/g)].map((m) => m[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    for (const rel of paths) {
+      expect(rel).toMatch(/digifonts\/fonts\/openmono\/woff2\/OpenMono-[A-Za-z]+\.woff2$/);
+      expect(existsSync(path.resolve(repoRoot, "packages/ui/design", rel)), rel).toBe(true);
+    }
     expect(source).toMatch(/export const fontVariables/);
   });
 
@@ -145,7 +152,7 @@ describe("font tokens contract", { timeout: 30_000 }, () => {
 
   it("builds the mono stack once in tokens.css, behind a face var", () => {
     expect(tokens).toMatch(
-      /--font-stack-mono:\s*var\(--font-mono-face,\s*"Geist Mono"\)\s*,\s*ui-monospace/,
+      /--font-stack-mono:\s*var\(--font-mono-face,\s*"OpenMono"\)\s*,\s*ui-monospace/,
     );
     expect(tokens).toMatch(/--font-family-mono:\s*var\(--font-stack-mono\)/);
     expect(themedRoot()).toMatch(/--font-mono:\s*var\(--font-stack-mono\)/);
@@ -168,7 +175,7 @@ describe("font tokens contract", { timeout: 30_000 }, () => {
     // only sheet that reads the retired name, and digiquant-web /
     // digithings.ai mount it without ever loading the digichat app theme.
     expect(at("packages/ui/src/styles/chat-aui.css")).toMatch(
-      /--font-geist-mono:\s*var\(--font-mono-face,\s*"Geist Mono"\)/,
+      /--font-geist-mono:\s*var\(--font-mono-face,\s*"OpenMono"\)/,
     );
     expect(digichatTheme).not.toMatch(/--font-geist-mono:/);
   });

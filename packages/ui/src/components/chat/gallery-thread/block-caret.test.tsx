@@ -50,16 +50,16 @@ describe("canvasFont", () => {
     fontStyle: "normal",
     fontVariant: "normal",
     fontWeight: "400",
-    fontFamily: '"Geist Mono", monospace',
+    fontFamily: '"OpenMono", monospace',
     // Computed `font` shorthand carries /line-height — canvas rejects that.
-    font: '400 14px / 22px "Geist Mono", monospace',
+    font: '400 14px / 22px "OpenMono", monospace',
   } as CSSStyleDeclaration;
 
   it("never carries /line-height so ctx.font accepts it", () => {
     const font = canvasFont(cs, 14);
     expect(font).not.toContain("/");
     expect(font).toContain("14px");
-    expect(font).toContain('"Geist Mono"');
+    expect(font).toContain('"OpenMono"');
   });
 
   it("falls back to monospace without a computed style", () => {

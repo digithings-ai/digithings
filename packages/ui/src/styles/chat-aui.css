@@ -55,7 +55,7 @@
    `font-family: var(--font-geist-mono), …` below is invalid and the skin falls
    back to the page font. Swap the face in the surface's config; never here. */
 :root {
-  --font-geist-mono: var(--font-mono-face, "Geist Mono");
+  --font-geist-mono: var(--font-mono-face, "OpenMono");
 }
 
 [data-thread-skin="digichat"] {

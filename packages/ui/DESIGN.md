@@ -29,19 +29,19 @@ colors:
   diff-del: "#E2929E"
 typography:
   display:
-    fontFamily: '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace'
+    fontFamily: '"OpenMono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace'
     fontSize: "clamp(2rem, 5vw, 3.4rem)"
     fontWeight: 500
     lineHeight: 1.1
     letterSpacing: "-0.04em"
   body:
-    fontFamily: '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace'
+    fontFamily: '"OpenMono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace'
     fontSize: "1rem"
     fontWeight: 400
     lineHeight: 1.55
     letterSpacing: "-0.015em"
   mono:
-    fontFamily: '"Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace'
+    fontFamily: '"OpenMono", ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace'
     fontSize: "0.8rem"
     fontWeight: 400
     lineHeight: normal
@@ -181,9 +181,9 @@ The palette is intentionally narrow: three neutrals for text, three surfaces for
 
 ## Typography
 
-**Display Font:** Geist Mono (with ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace fallback)
-**Body Font:** Geist Mono (same stack — utilitarian v0.1 mono everything)
-**Label/Mono Font:** Geist Mono (same fallback chain — see Display Font)
+**Display Font:** OpenMono (with ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", "Segoe UI Symbol", monospace fallback)
+**Body Font:** OpenMono (same stack — utilitarian v0.1 mono everything)
+**Label/Mono Font:** OpenMono (same fallback chain — see Display Font)
 
 **Character:** One mono voice carries claim, body, and chrome. Hierarchy is size and tracking, not a second face. Serif (`serif-legacy` / Instrument Serif or Fraunces) is an escape hatch for rare editorial moments — quotes, legal names — never the default marketing H1.
 
@@ -193,7 +193,7 @@ The palette is intentionally narrow: three neutrals for text, three surfaces for
 - **Mono / Label** (400, 0.56–0.86rem depending on context, 0.08–0.14em tracking, uppercase for labels): kickers (`// section`), eyebrows, button labels, form labels, table headers, terminal transcript, tabular numerals (`font-variant-numeric: tabular-nums` wherever a digit might change).
 
 ### Named Rules
-**The Normative Display Rule.** `tokens.css` sets `--font-display` (and body) to the **Geist Mono** stack — digiweb v0.1 shipping default. Product apps that still override with Fraunces/Instrument Serif are Phase 2/3 debt (see `design/ROLLOUT.md`). Design-reference type suites keep `serif-legacy`, `plex`, `editorial`, `omarchy`, etc. for comparison only.
+**The Normative Display Rule.** `tokens.css` sets `--font-display` (and body) to the **OpenMono** stack — digiweb v0.1 shipping default. Product apps that still override with Fraunces/Instrument Serif are Phase 2/3 debt (see `design/ROLLOUT.md`). Design-reference type suites keep `serif-legacy`, `plex`, `editorial`, `omarchy`, etc. for comparison only.
 
 **The Mono-First Rule.** Serif is an escape hatch only. Dashboards, data, chrome, and marketing claims default to mono.
 
@@ -329,7 +329,7 @@ NavShell settles (gains a blurred hairline backdrop) after 8px of scroll and eit
 
 ### Do:
 - **Do** build under the `[data-theme]`-scoped token system (`--bg` / `--surface` / `--ink` family, `--r-sm/md/lg` = 0) — this is the normative, currently-shipping scale.
-- **Do** treat Geist Mono as the production display/body default; treat `serif-legacy` / Fraunces as reference-app furniture or a rare editorial escape hatch, not a target to copy onto product heroes.
+- **Do** treat OpenMono as the production display/body default; treat `serif-legacy` / Fraunces as reference-app furniture or a rare editorial escape hatch, not a target to copy onto product heroes.
 - **Do** keep money colors (`--up`/`--down`/`--warn`) fixed to their own token or literal, never `var(--accent)` — a livery switch must never repaint a P&L number.
 - **Do** give every interactive control the same focus recipe: `outline: none` plus a 2–4px `color-mix(var(--accent) or var(--down), ~50%, transparent)` box-shadow ring.
 - **Do** reserve solid, filled-accent surfaces for exactly one control per viewport; every sibling control should be a transparent, hairline-bordered outline.

@@ -1,0 +1,10 @@
+/* digimono: OpenMono v1.001 (SIL OFL 1.1, Anomaly) for pages without next/font
+   (static HTML, generated reports). Next.js apps load it through
+   packages/ui/design/fonts.ts instead. Family name stays "OpenMono". */
+@font-face { font-family: "OpenMono"; src: url("./fonts/openmono/woff2/OpenMono-Light.woff2") format("woff2"); font-weight: 300; font-style: normal; font-display: swap; }
+@font-face { font-family: "OpenMono"; src: url("./fonts/openmono/woff2/OpenMono-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: "OpenMono"; src: url("./fonts/openmono/woff2/OpenMono-Italic.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: "OpenMono"; src: url("./fonts/openmono/woff2/OpenMono-Medium.woff2") format("woff2"); font-weight: 500; font-style: normal; font-display: swap; }
+@font-face { font-family: "OpenMono"; src: url("./fonts/openmono/woff2/OpenMono-SemiBold.woff2") format("woff2"); font-weight: 600; font-style: normal; font-display: swap; }
+@font-face { font-family: "OpenMono"; src: url("./fonts/openmono/woff2/OpenMono-Bold.woff2") format("woff2"); font-weight: 700; font-style: normal; font-display: swap; }
+@font-face { font-family: "OpenMono"; src: url("./fonts/openmono/woff2/OpenMono-BoldItalic.woff2") format("woff2"); font-weight: 700; font-style: italic; font-display: swap; }

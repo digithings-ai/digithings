@@ -3,7 +3,7 @@
  *
  * ADR D7: TUI previews are not live sockets in 1.0. Each TUI exports recorded
  * frames with OpenTUI `captureCharFrame()`, and the dashboard renders them as
- * text in Geist Mono. The record itself is declared once, in
+ * text in OpenMono. The record itself is declared once, in
  * `packages/tui-frame`, and shared with the digichat client and the dashboard.
  * This module adds what is specific to this client: its source label, the
  * terminal size it records at and the crop that takes the main desk pane out

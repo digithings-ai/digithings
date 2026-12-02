@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 /**
  * Isolated root layout: no digichat globals.css, tokens, CLI skin, or Providers.
  * CSS is the official assistant-ui default template sheet. It takes the same
- * one face as every other surface (Geist Mono, via the shared font loader), so
+ * one face as every other surface (OpenMono, via the shared font loader), so
  * the catalog's first-party `digichat` skin renders like the embed.
  */
 export default function BaselineRootLayout({ children }: { children: ReactNode }) {

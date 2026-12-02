@@ -359,7 +359,7 @@ export const ChromeSchema = z
     /** Light and dark colour sets, validated hex only (src/lib/tenant-colors.ts). */
     colors: TenantColorsSchema.optional(),
     /**
-     * RETIRED (digithings#370): tenant heading/body face livery. Geist Mono is
+     * RETIRED (digithings#370): tenant heading/body face livery. OpenMono is
      * the one face on every surface, so this key no longer changes anything.
      * Still accepted — and ignored — so an existing deploy YAML keeps loading;
      * drop it from the config at the next edit.
