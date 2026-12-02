@@ -1,0 +1,72 @@
+#!/bin/sh
+# The tracked branch-name hook: refuse a push whose branch name breaks the
+# taxonomy in config/branch-taxonomy.json.
+#
+# Everything it knows comes from `python3 scripts/branch_taxonomy.py check`,
+# because that module is the lookup and this file is only the gate. The same
+# file therefore reads the same in every checkout and worktree: it resolves the
+# checkout from its own path, not from a path baked in at install time.
+#
+# Single responsibility: the name taxonomy. It deliberately does NOT carry the
+# checks the untracked .git/hooks/pre-push it replaces used to run — the remote
+# allow-list, the origin/<slug> draft rule, the branch-age warning, the restart
+# check, and the protected-branch push/delete guards. BRANCHING.md lists them as
+# follow-ups for DigiDev or the owner.
+#
+# git calls this with two arguments (remote name, remote URL) and one line per
+# ref on stdin: <local ref> <local sha> <remote ref> <remote sha>.
+set -u
+
+root=$(CDPATH= cd -- "$(dirname -- "$0")/../.." && pwd -P) || {
+    echo "pre-push: cannot resolve the checkout that holds this hook; refusing the push." >&2
+    exit 1
+}
+checker=$root/scripts/branch_taxonomy.py
+
+if ! command -v python3 >/dev/null 2>&1; then
+    echo "pre-push: WARNING python3 is not on PATH, so the branch-name taxonomy was NOT checked." >&2
+    echo "pre-push: this push proceeds unchecked. Install python3 to have names checked." >&2
+    exit 0
+fi
+
+remote_url=${2:-}
+failed=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ -n "${remote_ref:-}" ] || continue
+    case $remote_ref in
+        refs/heads/*) branch=${remote_ref#refs/heads/} ;;
+        *) continue ;;  # tags, notes, anything else: not this hook's business
+    esac
+    case $local_sha in
+        '' | *[!0]*) ;;  # a real object: the ref is being created or updated
+        *) continue ;;   # all zeros: a deletion has no name to judge
+    esac
+
+    output=$(python3 "$checker" check "$branch" --remote-url "$remote_url" </dev/null 2>&1)
+    rc=$?
+    [ "$rc" -eq 0 ] && continue
+
+    case $output in
+        refused*)
+            printf 'pre-push: %s\n' "$output" >&2
+            ;;
+        *)
+            # An unexpected failure in the lookup must refuse, never pass
+            # silently: a taxonomy nobody checked is not a taxonomy.
+            printf 'pre-push: the branch-name checker failed on %s (exit %s); refusing the push.\n' \
+                "$branch" "$rc" >&2
+            [ -n "$output" ] && printf '%s\n' "$output" >&2
+            ;;
+    esac
+    failed=1
+done
+
+[ "$failed" -eq 0 ] && exit 0
+
+allowed=$(python3 "$checker" summary </dev/null 2>/dev/null) ||
+    allowed="(unavailable; see config/branch-taxonomy.json)"
+printf 'pre-push: allowed branch names: %s\n' "$allowed" >&2
+printf 'pre-push: rename the branch to one of those, then push again.\n' >&2
+printf 'pre-push: do NOT bypass this check with --no-verify. See BRANCHING.md.\n' >&2
+exit 1
