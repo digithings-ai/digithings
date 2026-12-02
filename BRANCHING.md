@@ -62,8 +62,8 @@ and the usual accident is a branch tracking `develop` upstream. Repair it with
 | `cursor/<slug>` | Work driven by Cursor Agent. | `cursor/docs-migration` |
 | `copilot/<slug>` | Work driven by GitHub Copilot. | `copilot/fix-import-order` |
 | `bot/<slug>` | Opened by a repo workflow, not a person. Live publishers are `agent-backlog-snapshot.yml` (`bot/agent-backlog-snapshot`) and `pipeline-provider-review.yml` (`bot/provider-review-*`). `project-stub-fields.yml` used to push `bot/stub-tsv-*` and was removed in #4919; those leftover refs stay deletable. | `bot/agent-backlog-snapshot` |
-| `release-please--branches--<target>--components--<component>` | The pattern stays so a leftover release-please ref can still be pushed. The `release-please-*.yml` workflows that used to create these branches were removed in #4919; none remain under `.github/workflows/`. | `release-please--branches--develop--components--digichat` |
-| `<handle>/<slug>` | Direct human commits by a named contributor (GitHub login). | `maintainer/vision-pass` |
+| `release-please--branches--develop--components--<component>` | The pattern stays so a leftover release-please ref can still be pushed. The `release-please-*.yml` workflows that used to create these branches were removed in #4919; none remain under `.github/workflows/`. | `release-please--branches--develop--components--digichat` |
+| `chrizefan/<slug>` | Direct human commits by a named contributor (GitHub login). The hook's `CONTRIBUTOR_HANDLES` list holds exactly `chrizefan` today; a new handle is a hook edit, not a convention. | `chrizefan/vision-pass` |
 | `feat/<slug>` | Feature work not bound to a single Issue. | `feat/model-picker` |
 | `fix/<slug>` | Bug fix not bound to a single Issue. | `fix/auth-retry` |
 | `docs/<slug>` | Docs-only change (eligible for auto-merge via the `automerge-docs` label). | `docs/vision-update` |
@@ -71,8 +71,13 @@ and the usual accident is a branch tracking `develop` upstream. Repair it with
 | `revert/<slug>` | Reverting or rolling back an earlier change (e.g. a `git revert` of a merged PR, or restoring paths to a known-good commit). Name what is being undone. | `revert/digiquant-to-7de39ec9a` |
 | `rescue/<issue>-<date>` | The branch `kit/bin/dt-worktree-rescue` pushes onto when it retires a worktree that still holds work. Not a human-created name — the helper produces it, so the taxonomy admits it or review raises it and the worktree is kept. The issue key is uppercase and a `-2`/`-3` suffix is added when the name is taken, so the arm is `rescue/[A-Za-z0-9-]+`. | `rescue/REF-1234-2026-10-21` |
 | `DIG-<n>-<slug>` | A harness **execution workspace**. The harness checks the workspace out on `DIG-<n>-<title-slug>`, so this is not a branch a human creates — the taxonomy admits what the harness already produces, and review leaves it alone for that reason. See [Execution-workspace branches](#execution-workspace-branches-never-blanket-push) before pushing one. | `DIG-1122-pre-push-taxonomy-has-no-dig-slug-rule` |
+| `change/<slug>` | A `sctl change` branch. **Local Forgejo only** — the hook admits it on the local forge remote and on no other, so it cannot be pushed to GitHub or the mirror. | `change/516-vibe-usage-http-source` |
 
 Slugs: lowercase, dashes, no underscores. Numbers permitted.
+
+This table is the hook's list. `git push` refuses any branch name outside it —
+`orch-rebase/<slug>` is the usual casualty, and the answer is `change/<slug>`
+(or `task/<N>-<slug>` when an Issue exists), not a `--no-verify` push.
 
 ### Execution-workspace branches: never blanket-push
 
@@ -113,9 +118,9 @@ Human branches use the contributor's GitHub handle as the namespace: `alice/fix-
 never a bare `fix-login`.
 
 There is nothing to register. The `CONTRIBUTOR_HANDLES` list this section used
-to describe lived in the removed pre-push hook, and no file in the tree holds it
-now: the handle in the branch name is the whole convention, checked in review
-like the rest of the taxonomy.
+to describe lives in the installed pre-push hook (`.git/hooks/pre-push`), which
+holds `chrizefan` today; no *tracked* file holds it, so a new handle means
+editing that hook plus the table above.
 
 There is no server-side counterpart to update either. `scripts/github-ruleset.json`,
 which this section used to point at, does not exist in the repo, and `origin`
