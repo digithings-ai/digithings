@@ -9,14 +9,12 @@ the convention it described survives in ``BRANCHING.md`` under "Deleting a stale
 branch". The problem it measured from the other end is real: with
 ``delete_branch_on_merge`` off, 288 branches had accumulated by 2026-10-06.
 
-This module is the lookup half of a split whose gate was
-``scripts/hooks/pre-push.sh``, the same split ``scripts/branch_restart_check.py``
-uses for the REF-1589 duplicate-work guard. That hook is not in this repository
-any more, so nothing calls this module at push time and the warning it describes
-does not reach an operator; it still runs standalone
-(``python3 scripts/branch_age_warning.py <branch>``) and is kept for that. Two
-properties are not negotiable, so they are stated here rather than left to the
-caller:
+This module is the lookup half of a split whose gate is the tracked
+``scripts/hooks/pre-push``, the same split ``scripts/branch_restart_check.py``
+uses for the REF-1589 duplicate-work guard. The hook calls it on every
+``refs/heads/`` push, so the warning does reach the operator; it also runs
+standalone (``python3 scripts/branch_age_warning.py <branch>``). Two properties
+are not negotiable, so they are stated here rather than left to the caller:
 
 1. **It never blocks.** Every path returns 0, including a traceback. A caller
    that wires this arm to ``|| true`` cannot read a crash in the warning as a
