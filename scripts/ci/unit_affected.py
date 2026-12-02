@@ -67,6 +67,10 @@ PREFIX_MAP: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("config/contract/generated/compose.env", ("tests/scripts",)),
     # Root Makefile: its test targets are guarded by tests/scripts (#280).
     ("Makefile", ("tests/scripts",)),
+    # The release manifest mirrors the digichat package version and
+    # scripts/ci_paths.yaml already routes it to the release guards, so a
+    # hand-cut version change is not docs-only and must not fail `scope` closed.
+    (".release-please-manifest.json", ("tests/scripts",)),
     # tests/scripts/test_gitignore_knowledge_policy.py asserts .gitignore's
     # confidential-data and scratch rules, so an edit there is not docs-only.
     (".gitignore", ("tests/scripts",)),
