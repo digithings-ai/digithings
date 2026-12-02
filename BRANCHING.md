@@ -1,13 +1,26 @@
 # Branching model
 
-This repository defines a specific branch taxonomy. **Nothing in the tree
-enforces it on a push.** The client-side pre-push hook this page used to
-describe — `scripts/hooks/pre-push.sh`, installed by `make hooks-install` — is
-not in this repository, and no branch-naming ruleset is applied on GitHub, so a
-branch whose name is outside the taxonomy pushes fine and is caught in review
-instead. The last applied ruleset, `module-branch-protection` (on `module/**`),
-went with the retired module tier (#6751); check with `gh api
-repos/digithings-ai/digithings/rulesets?includes_parents=true`.
+This repository defines a specific branch taxonomy, and the thing that enforces
+it is **`git push`**. `.git/hooks/pre-push` admits exactly the patterns below and
+refuses everything else, so in a checkout that has the hook installed this page
+is mechanically true. Understand the caveat before relying on it: that hook is a
+local, **untracked** file. `.git/` is never part of the repository, so a fresh
+clone does not get it, and nothing server-side replaces it — a branch whose name
+is outside the taxonomy then pushes fine and waits for review instead. With the
+hook, the refusal is immediate; without it, review is the enforcement.
+
+There is no tracked copy to point at either: the `scripts/hooks/pre-push.sh` this
+page used to cite, installed by `make hooks-install`, is not in this repository,
+and no branch-naming ruleset is applied on GitHub. The last applied ruleset,
+`module-branch-protection` (on `module/**`), went with the retired module tier
+(#6751); check with `gh api
+repos/digithings-ai/digithings/rulesets?includes_parents=true`. The payload for
+one does exist at `scripts/github-rulesets/01-branch-naming.json` and is kept in
+step with the tables here by hand — see [What is not allowed](#what-is-not-allowed)
+for how far it has drifted from the hook.
+
+Everything below describes the hook's behaviour. `.git/hooks/pre-push` is the
+file to read; when this page and that file disagree, the hook is what runs.
 
 Rulesets are not the whole picture. `main` and `develop` also carry **classic
 branch protection**, which the rulesets endpoint does not report at all — see the
@@ -30,7 +43,7 @@ main  ←  develop  ←  task/<N>-<slug>
 
 Per-component releases do not need their own branches: release-please versions each component from `develop` by path and tags the release.
 
-The `module/<component>` integration tier was retired in November 2026 (#6751). It drifted behind `develop`, added a review-and-merge hop to every change, and gave release-please nothing it lacked. Do not recreate `module/*` branches; nothing rejects the name now, so the only check is review — send one back if you see it.
+The `module/<component>` integration tier was retired in November 2026 (#6751). It drifted behind `develop`, added a review-and-merge hop to every change, and gave release-please nothing it lacked. Do not recreate `module/*` branches; the hook's taxonomy has no arm for the prefix, so a push of one is refused outright, and on a clone without the hook the only check is review — send one back if you see it.
 
 ## Long-lived branches
 
@@ -43,14 +56,17 @@ The `module/<component>` integration tier was retired in November 2026 (#6751). 
 | `develop` | Integration branch — merge target for every task PR. Also the repo's **default branch**. | No force-push, no deletion. **No PR gate** — `required_pull_request_reviews` is `null`, so unlike `main` a pull request is not required server-side. Three required checks, `strict: true` — so a PR that *is* opened must be up to date with `develop` before it can merge. |
 | `release/vX.Y.Z` | One per **released** version, cut from `main` at the release commit and tagged there. The maintenance line for that exact version — features accumulate on `develop`, not here, and the branch is never deleted. | No protection rule yet — force-push and deletion are *possible*; see [Enforcement gaps](#enforcement-gaps-verified-2026-08-19). Treat them as append-only regardless. |
 
-There is no local guard on either branch, and the `ALLOW_MAIN_PUSH` /
-`ALLOW_DEVELOP_PUSH` variables this page used to name are read by nothing in the
-tree — they belonged to the removed pre-push hook. `main` is protected
-server-side: a pull request is required (with zero required approvals) plus the
-`Every commit reaching main was reviewed` check. `develop` has no server-side PR
-gate at all (`required_pull_request_reviews` is `null`), so a direct push lands,
-and the usual accident is a branch tracking `develop` upstream. Repair it with
-`git branch --set-upstream-to=github/<branch> <branch>`, then push that branch.
+Neither branch is unguarded locally. `.git/hooks/pre-push` refuses a push to
+`main` unless `ALLOW_MAIN_PUSH=1`, and to `develop` unless
+`ALLOW_DEVELOP_PUSH=1`, and both guards sit *ahead* of the deletion skip, so
+they cover `git push --delete` as well. On `develop` that hook is the only
+guard: the branch has no server-side PR gate at all
+(`required_pull_request_reviews` is `null`), so a direct push lands, and the
+usual accident is a branch tracking `develop` upstream — the hook prints that
+case and the repair, `git branch --set-upstream-to=github/<branch> <branch>`,
+then push that branch. `main` carries classic protection on top of the hook: a
+pull request is required (with zero required approvals) plus the `Every commit
+reaching main was reviewed` check.
 
 ## Short-lived branches
 
@@ -71,13 +87,23 @@ and the usual accident is a branch tracking `develop` upstream. Repair it with
 | `revert/<slug>` | Reverting or rolling back an earlier change (e.g. a `git revert` of a merged PR, or restoring paths to a known-good commit). Name what is being undone. | `revert/digiquant-to-7de39ec9a` |
 | `rescue/<issue>-<date>` | The branch `kit/bin/dt-worktree-rescue` pushes onto when it retires a worktree that still holds work. Not a human-created name — the helper produces it, so the taxonomy admits it or review raises it and the worktree is kept. The issue key is uppercase and a `-2`/`-3` suffix is added when the name is taken, so the arm is `rescue/[A-Za-z0-9-]+`. | `rescue/REF-1234-2026-10-21` |
 | `DIG-<n>-<slug>` | A harness **execution workspace**. The harness checks the workspace out on `DIG-<n>-<title-slug>`, so this is not a branch a human creates — the taxonomy admits what the harness already produces, and review leaves it alone for that reason. See [Execution-workspace branches](#execution-workspace-branches-never-blanket-push) before pushing one. | `DIG-1122-pre-push-taxonomy-has-no-dig-slug-rule` |
-| `change/<slug>` | A `sctl change` branch. **Local Forgejo only** — the hook admits it on the local forge remote and on no other, so it cannot be pushed to GitHub or the mirror. | `change/516-vibe-usage-http-source` |
+| `change/<slug>` | A `sctl change` branch. **Local Forgejo only** — the hook admits it on the local forge remote and on no other, so it cannot be pushed to GitHub or the mirror. The slug's first character must be alphanumeric (`change/-foo` is refused). | `change/516-vibe-usage-http-source` |
 
 Slugs: lowercase, dashes, no underscores. Numbers permitted.
 
-This table is the hook's list. `git push` refuses any branch name outside it —
-`orch-rebase/<slug>` is the usual casualty, and the answer is `change/<slug>`
-(or `task/<N>-<slug>` when an Issue exists), not a `--no-verify` push.
+Both tables are the hook's list — the short-lived patterns here plus `main`,
+`develop` and `release/vX.Y.Z` above — with one rule that is
+destination-dependent rather than a taxonomy arm: `origin/<slug>` drafts go only
+to the Origin `/local` endpoint, and are refused on GitHub, on the mirror and on
+the local forge. The hook that holds all of it is the untracked
+`.git/hooks/pre-push`, so "refused" below means "refused in a checkout that
+installed the hook"; a clone without it defers to review.
+
+`git push` refuses any branch name outside that list. `orch-rebase/<slug>` is the
+usual casualty — it matches no arm, and no `--no-verify` push should be the fix.
+The replacement is `change/<slug>` on the local forge (`sctl change`, and note it
+is **local-Forgejo-only**: re-home onto `task/<N>-<slug>` before anything that
+needs a GitHub pull request), or `task/<N>-<slug>` when an Issue exists.
 
 ### Execution-workspace branches: never blanket-push
 
@@ -114,17 +140,22 @@ ref at all.
 
 ## Adding a human contributor
 
-Human branches use the contributor's GitHub handle as the namespace: `alice/fix-login`,
-never a bare `fix-login`.
+Human branches use the contributor's handle as the namespace: `chrizefan/fix-login`,
+never a bare `fix-login`. The handle has to be one the hook already knows, or the
+push is refused before it leaves the machine.
 
-There is nothing to register. The `CONTRIBUTOR_HANDLES` list this section used
-to describe lives in the installed pre-push hook (`.git/hooks/pre-push`), which
-holds `chrizefan` today; no *tracked* file holds it, so a new handle means
-editing that hook plus the table above.
+Registering a new handle is an edit in three places that are meant to agree:
+`CONTRIBUTOR_HANDLES` in the local `.git/hooks/pre-push`, a row in the table
+above, and `scripts/github-rulesets/01-branch-naming.json` if that payload is
+still being kept in sync. The hook holds exactly one handle today, `chrizefan`,
+so `alice/fix-login` is refused at push time, not merely queried in review.
 
-There is no server-side counterpart to update either. `scripts/github-ruleset.json`,
-which this section used to point at, does not exist in the repo, and `origin`
-has no branch-naming ruleset to edit.
+There is no *applied* server-side counterpart to update either. The payload at
+`scripts/github-rulesets/01-branch-naming.json` exists and declares a regex, but
+nothing has ever applied it to the GitHub repo (see the drift note under
+[What is not allowed](#what-is-not-allowed)), `origin` has no branch-naming
+ruleset to edit, and the single-file path this section used to cite,
+`scripts/github-ruleset.json`, does not exist.
 
 ## Cutting a release
 
@@ -213,45 +244,53 @@ point at — `docs/ops/branch-hygiene-policy.md` — is not in this repository, 
 rule is the convention plus the two measuring tools that do exist:
 `scripts/branch_restart_check.py` compares a branch's unmerged patches with work
 still in flight, and `scripts/branch_age_warning.py` reports the age of a branch's
-tip. Nothing calls either one at push time (the removed pre-push hook was their
-caller), so run them by hand before disposing of a branch: one whose patches have
-all landed or been dropped is safe to delete, and one holding unique patches is
-its owner's call, with the reason written down. `delete_branch_on_merge` remains
-the prevention side.
+tip. `.git/hooks/pre-push` calls both on a branch push: the restart check can
+refuse one that rebuilds work already in flight, and the age warning prints
+without ever blocking. Run them by hand before disposing of a branch: one whose
+patches have all landed or been dropped is safe to delete, and one holding unique
+patches is its owner's call, with the reason written down.
+`delete_branch_on_merge` remains the prevention side.
 
 `main` and `develop` are protected server-side against deletion. Release
 branches are policy-protected — one per released version, and an old one is the
 only way to patch a client still pinned to it — but that is not yet enforced
 server-side; see the gap note below.
 
-**Deletions need no name check**, because nothing checks names: the taxonomy is
-a review convention. A ref that predates a tightening of the taxonomy, or one a
-workflow created outside it, must still be deletable — refusing the delete only
-strands the branches the rule meant to discourage. That is not hypothetical:
-until #2463 the removed hook checked the name first and exited before it reached
-the deletion skip, so `git push origin --delete bot/stub-tsv-2459` failed with a
-name-taxonomy error and no server-side cause, and `bot/*` refs had piled up on
-the GitHub repo behind it (~100 as of 2026-08-18; #2465 reaped them on
-2026-08-19 and bot/* heads remained).
+**Deletions are exempt from the name check**, deliberately and by name: the hook
+tests for an all-zero local sha and skips the taxonomy arm, because a ref that
+predates a tightening of the taxonomy, or one a workflow created outside it, must
+still be deletable — refusing the delete only strands the branches the rule meant
+to discourage. That is not hypothetical: until #2463 the hook checked the name
+first and exited before it reached the deletion skip, so
+`git push origin --delete bot/stub-tsv-2459` failed with a name-taxonomy error and
+no server-side cause, and `bot/*` refs had piled up on the GitHub repo behind it
+(~100 as of 2026-08-18; #2465 reaped them on 2026-08-19 and bot/* heads remained).
 
-The guard that matters on a delete is the server's: `main` and `develop` are
-protected against deletion, so deleting either is not an accident a client-side
-check needs to prevent.
+The exemption covers the name check and nothing else. The `main` and `develop`
+guards run ahead of it, so deleting either needs `ALLOW_MAIN_PUSH=1` /
+`ALLOW_DEVELOP_PUSH=1`, and the server refuses both regardless — deleting a
+protected branch is not an accident a local check should be the only guard
+against.
 
 ## What is not allowed
 
-- Branch names outside the taxonomy — not allowed, and **nothing enforces it on
-  a push**: there is no client-side hook in this tree, and
-  `scripts/github-rulesets/01-branch-naming.json` declares the regex, reads
-  `"enforcement": "active"`, and has never been applied to the GitHub repo. Review
-  is the enforcement. The one hard proof the JSON was never applied was the
+- Branch names outside the taxonomy — refused at push time by the untracked
+  `.git/hooks/pre-push`, and by nothing else: no branch-naming ruleset is applied
+  on GitHub, so a clone that never installed the hook defers to review. The one
+  hard proof the JSON was never applied was the
   `release-please--branches--*--components--*` refs: they were live on GitHub while
   the hook rejected them locally, which meant the bot had pushed a name no server
   rule blocked. The taxonomy now admits that pattern (see the table above), so that
   evidence is gone — don't read a fresh push of a legal name as proof the JSON got
   applied in the meantime. (The `bot/*` refs were never proof either way:
-  `bot/<slug>` is in the taxonomy.) Keep the JSON in sync with the table above
-  anyway, so applying it later doesn't reject refs this document calls legal.
+  `bot/<slug>` is in the taxonomy.)
+
+  **Known drift, left unedited on purpose** — the payload and the hook disagree in
+  both directions. `scripts/github-rulesets/01-branch-naming.json` admits
+  `maintainer/<slug>` and `(ci|security|grokbot|ops)/<slug>`, which the hook
+  refuses, and it has no `chrizefan/<slug>` arm, which the hook admits. The hook is
+  what runs at push time; keep the JSON in sync with the table above if you touch
+  it, so applying it later doesn't reject refs this document calls legal.
 - Force-pushes to `main` or `develop` — blocked server-side.
 
 ## Enforcement gaps (verified 2026-08-19)
