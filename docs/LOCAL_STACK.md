@@ -65,6 +65,10 @@ silently make `make up` — and `make build` — start and build nothing.
 `quant` exists for the backtest path (`digivault`, `digiquant-mcp`); digiquant itself
 and ollama stay always-on with no `profiles:` key, per the constraint above.
 
+`digiquant-mcp` builds from the nautilus image on purpose: it serves the full MCP scope, and the
+backtest/export tools need nautilus. `digiquant-mcp-lite` (profile `quant-lite`, port 8770) is the
+Alpine `digiquant/Dockerfile.mcp` image, read scope only, for exercising that image locally.
+
 Path B (`make stack-local`, services on the host, no Docker) is unchanged and still the
 fastest loop for single-service work.
 
