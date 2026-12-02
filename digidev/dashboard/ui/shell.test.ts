@@ -442,10 +442,8 @@ describe('Playwright — tab order pins design-spec 9, shell behaviour', () => {
     expect(await open('themes')).toBe(false);
     await page.keyboard.press('?');
     expect(await open('help')).toBe(true);
-    // The list documents every mapped key.
-    const dts = await page.evaluate(() => [...document.querySelectorAll('#help dt')].map((d) => d.textContent));
-    expect(dts.join(' ')).not.toContain('1 2 3');
-    for (const k of ['t', 'T', 'j k', '[ ]', 'a', '/', '?']) expect(dts.join(' ')).toContain(k);
+    const keys = await page.locator('#help dt').allTextContents();
+    expect(keys).toEqual(['t', 'T', '?', 'Esc']);
     await page.keyboard.press('Escape');
     expect(await open('help')).toBe(false);
     await page.context().close();
