@@ -4,10 +4,10 @@
 REF-1589, implementing the control designed in § 7 of the restart root-cause
 write-up (2026-10-06, d8c5). The finding was that the branch-hygiene rule
 "abandon the existing branch with a written reason rather than forking again"
-had no lookup and no gate, so it shipped as a reminder to be careful. This module is the lookup; the gate was
-``scripts/hooks/pre-push.sh``, which is not in this repository any more, so
-nothing refuses a restart branch today — the lookup still answers when you ask
-it directly.
+had no lookup and no gate, so it shipped as a reminder to be careful. This module
+is the lookup; the gate is the tracked ``scripts/hooks/pre-push``, which runs it
+on every ``refs/heads/`` push and refuses when it exits non-zero. It also answers
+when you ask it directly.
 
 The lookup is git itself rather than a registry of in-flight branches: a registry
 is a second source of truth that drifts and needs an owner, whereas patch-ids on
