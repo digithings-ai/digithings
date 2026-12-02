@@ -1,5 +1,4 @@
-// L5 meter + milestone strip — from the repo root:
-//   npx vitest run digidev/dashboard/ui/meter.test.ts
+// Dashboard meter tests — from digidev, run npm test.
 //
 // Contract (leaves.md L5, design-spec §3 snapshot, §4.2, §7 Meter and Milestone strip):
 //   - fill = closed / (open + closed); tick = time used, clamped to 0..1
@@ -33,7 +32,6 @@
 // 06:00 clock has used 6/24 of the day, so time used is exactly 0.25 (25%).
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -401,19 +399,6 @@ describe('text contrast 4.6:1 across all 64 modes', () => {
 });
 
 describe('Playwright — layout, edges, screenshots', () => {
-  const CACHE = path.join(os.homedir(), 'Library/Caches/ms-playwright');
-  const discoverExec = (): string => {
-    const found = fs
-      .readdirSync(CACHE)
-      .filter((d) => d.startsWith('chromium_headless_shell-'))
-      .map((d) => path.join(CACHE, d, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'))
-      .filter((p) => fs.existsSync(p))
-      .sort();
-    return found.length
-      ? found[found.length - 1]
-      : path.join(CACHE, 'chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell');
-  };
-  const EXEC = discoverExec();
   const METER_URL = pathToFileURL(METER_HTML).href;
   const STRIP_URL = pathToFileURL(STRIP_HTML).href;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -439,7 +424,7 @@ describe('Playwright — layout, edges, screenshots', () => {
     expect(read(METER_HTML), 'meter.html must exist').not.toBe('');
     expect(read(STRIP_HTML), 'milestone-strip.html must exist').not.toBe('');
     const { chromium } = await import('playwright');
-    browser = await chromium.launch({ executablePath: EXEC, headless: true });
+    browser = await chromium.launch();
   }, 60000);
   afterAll(async () => {
     await browser?.close();
@@ -596,7 +581,7 @@ describe('Playwright — layout, edges, screenshots', () => {
     await narrow.context().close();
   }, 30000);
 
-  it('writes strip screenshots: default dark, default light, 390px, zero-issue article', async () => {
+  it.runIf(import.meta.env.MODE === 'screenshots')('writes strip screenshots: default dark, default light, 390px, zero-issue article', async () => {
     fs.mkdirSync(SHOTS, { recursive: true });
     const shoot = async (
       file: string,

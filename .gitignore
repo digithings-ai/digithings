@@ -53,6 +53,9 @@ venv/
 projects/*/.env
 # Agent-local secrets / scratch (vault keys, signup drafts) — never commit
 .local/
+# Real end-of-day report copied for local viewing (AUT-04a). It carries private
+# priorities, so it must never be committed; see digidev/dashboard/README.md.
+digidev/dashboard/ui/reports.local.html
 config/dogfood-digiproject.local.yaml
 docker-compose.override.yml
 # Confidential: project configs and deployments (never share)

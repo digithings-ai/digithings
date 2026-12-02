@@ -12,6 +12,11 @@
   "bin": {
     "digidev": "bin/digidev.js"
   },
+  "scripts": {
+    "test": "vitest run && node dashboard/theme/contrast.test.mjs",
+    "screenshots": "vitest run dashboard/ui/meter.test.ts --mode screenshots -t \"writes strip screenshots\"",
+    "reports:sync": "node dashboard/ui/reports.build.mjs"
+  },
   "files": [
     "bin",
     "lib",
@@ -32,6 +37,12 @@
   ],
   "engines": {
     "node": ">=18"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "happy-dom": "^21.0.4",
+    "playwright": "^1.65.2",
+    "vitest": "^4.1.0"
   },
   "publishConfig": {
     "access": "public"

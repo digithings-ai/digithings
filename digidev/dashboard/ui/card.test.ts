@@ -12,7 +12,6 @@
 //   - no storage, no network on the page
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import fs from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
@@ -226,24 +225,6 @@ describe('text contrast 4.6:1 across all 64 modes', () => {
 });
 
 describe('Playwright — six states, shapes under desaturation, keyboard, height', () => {
-  const CACHE = path.join(os.homedir(), 'Library/Caches/ms-playwright');
-  const discoverExec = (): string => {
-    const found = fs
-      .readdirSync(CACHE)
-      .filter((d) => d.startsWith('chromium_headless_shell-'))
-      .map((d) =>
-        path.join(CACHE, d, 'chrome-headless-shell-mac-arm64', 'chrome-headless-shell'),
-      )
-      .filter((p) => fs.existsSync(p))
-      .sort();
-    return found.length
-      ? found[found.length - 1]
-      : path.join(
-          CACHE,
-          'chromium_headless_shell-1254/chrome-headless-shell-mac-arm64/chrome-headless-shell',
-        );
-  };
-  const EXEC = discoverExec();
   const URL = pathToFileURL(CARD_HTML).href;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let browser: any;
@@ -266,7 +247,7 @@ describe('Playwright — six states, shapes under desaturation, keyboard, height
   beforeAll(async () => {
     expect(read(CARD_HTML), 'card.html must exist for Playwright tests').not.toBe('');
     const { chromium } = await import('playwright');
-    browser = await chromium.launch({ executablePath: EXEC, headless: true });
+    browser = await chromium.launch();
   }, 60000);
   afterAll(async () => {
     await browser?.close();
