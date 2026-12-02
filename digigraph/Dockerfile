@@ -2,10 +2,20 @@
 # Build from repo root: docker compose build digigraph (context: .)
 # See digigraph/ARCHITECTURE.md and root SECURITY.md. Bind to 127.0.0.1 in production.
 
+# Node comes from the official image, not apt: on the current Debian base
+# `apt install npm` drags in node-gyp -> python3 -> media-types, whose dpkg
+# conffile prompt and python3 post-install hook fail in a rootless kaniko build
+# (no stdin, `Image build check`). The ECharts step only needs node + npm.
+FROM node:22-bookworm-slim AS node
+
 FROM python:3.12-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends curl nodejs npm \
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx
 
 WORKDIR /app
 
