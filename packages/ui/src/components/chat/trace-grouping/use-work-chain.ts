@@ -46,8 +46,8 @@ export type WorkChainState = {
  * open, it is the plain "Working" / "Worked" title, because the rows are
  * right underneath. The first manual toggle wins.
  *
- * A turn that was stopped or failed before any text is over too: the marker
- * stops and the title says how it ended.
+ * Once the turn ends, even a trailing chain settles. If the turn was stopped
+ * or failed before the chain had an answer, the title says how it ended.
  */
 export function useWorkChain({
   indices,
@@ -59,8 +59,9 @@ export function useWorkChain({
   const [settled, setSettled] = useState(false);
 
   const outcome = useTurnOutcome();
+  const live = outcome === "running";
   const cutShort = !followedByText && turnCutShort(outcome);
-  const working = !followedByText && !cutShort;
+  const working = !followedByText && live;
 
   useEffect(() => {
     if (working) {
@@ -75,7 +76,7 @@ export function useWorkChain({
 
   const parts = useAuiState((s) => s.message.parts);
   const tr = useTraceT();
-  const status = !open && indices ? workStatusText(parts, indices, tr) : undefined;
+  const status = !open && indices ? workStatusText(parts, indices, tr, live) : undefined;
   const endedTitle = outcome === "failed" ? tr.t("failed") : tr.t("stopped");
   const title = cutShort
     ? endedTitle

@@ -312,6 +312,10 @@ and the levels above decide only *how much* work is disclosed — none of them
 switches the reasoning off while it is still streaming. Display-only: the parts
 are still produced upstream and still reach the model; generation is unchanged.
 
+**Turn completion.** A completed assistant turn settles its work-chain header
+even when the chain is the last message part. A stopped or failed turn shows
+that outcome on a chain without a following answer.
+
 **Spacing.** The chain's vertical rhythm is the `--trace-space-1` … `--trace-space-7` scale
 and the `--trace-*` tokens, declared once on `.digichat-thread, .digichat-launcher` in
 `src/styles/chat-aui.css` (the skin, `chat-digichat.css`, only reads them). The scale is

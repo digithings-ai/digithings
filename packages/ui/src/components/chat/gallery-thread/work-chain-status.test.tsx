@@ -104,6 +104,7 @@ describe("workStatusText", () => {
 
 describe("WorkChain header", () => {
   it("is a live status line while the chain is folded", () => {
+    aui.status = { type: "running" };
     aui.parts = [runningTool("digisearch"), answer];
     const { container } = render(
       <WorkChain indices={[0, 1]} followedByText>
@@ -124,6 +125,7 @@ describe("WorkChain header", () => {
   });
 
   it("keeps the plain title while the chain is expanded", () => {
+    aui.status = { type: "running" };
     aui.parts = [runningTool("digisearch")];
     const expanded = render(
       <WorkChain indices={[0]} openAtRest>

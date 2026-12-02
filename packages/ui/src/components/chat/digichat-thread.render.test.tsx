@@ -127,8 +127,8 @@ const TWO_TOOL_RUNS_MESSAGES: ThreadMessageLike[] = [
 ];
 
 /**
- * The model explained itself, then went back to work: the first block is
- * finished, the second one is still working.
+ * The model explained itself, then finished a second tool call. This is
+ * a settled transcript with no text after the second call.
  */
 const TEXT_THEN_WORK_MESSAGES: ThreadMessageLike[] = [
   {
@@ -670,7 +670,7 @@ describe("DigichatThread", () => {
     unmount();
   });
 
-  it("closes the finished block and keeps the new one working", async () => {
+  it("settles both work blocks in a completed transcript", async () => {
     const { host, unmount } = await mount({
       initialMessages: TEXT_THEN_WORK_MESSAGES,
     });
@@ -678,9 +678,7 @@ describe("DigichatThread", () => {
     const labels = Array.from(
       host.querySelectorAll('[data-slot="aui_work-status-label"]'),
     ).map((el) => el.textContent);
-    // The block before the text is done — its folded title follows the last
-    // step it took; the block after it is still working.
-    expect(labels).toEqual(["Used 1 tool", "Working"]);
+    expect(labels).toEqual(["Used 1 tool", "Used 1 tool"]);
     unmount();
   });
 

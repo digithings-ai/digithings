@@ -1164,7 +1164,9 @@ tool / `source-*` / `data-status` parts. Generic MCP tools map the same way
 completed item carries the output as `toolResult`, rendered as JSON in the
 standard tool Result pane with mid-stream completion — display parity with a
 directly-plugged tool, no per-tool UI. `mcp_approval_request` is unmapped by
-design: trial agents auto-approve server-side.
+design: trial agents auto-approve server-side. When Foundry opens a new
+message or tool phase, subsequent text gets a new UI part so the final
+answer follows the tool chain.
 
 **Limits (`limits`).** The canonical gate block. Omit it and every gate is
 off. Paths, the backend matrix, and the digithings.ai, tenantb, and Foundry
