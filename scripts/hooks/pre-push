@@ -47,6 +47,12 @@
 # admitted one. The restart check and the age warning keep their old behaviour of
 # a loud skip, since neither ever refused a push by itself.
 #
+# That fail-closed choice has one consequence worth stating: with python3 absent,
+# a push to `main` or `develop` is refused *even with* ALLOW_MAIN_PUSH=1 /
+# ALLOW_DEVELOP_PUSH=1, because the name check is what admits a `protected_exact`
+# name and it cannot read the taxonomy without python3. Deleting either is still
+# allowed with its opt-in, since a deletion never reaches the name check.
+#
 # bash, not sh: the arms below are `[[ =~ ]]` regexes, and the old hook was bash
 # 3.2 compatible (no associative arrays, no `${var,,}`), which this stays. The
 # installer's wrapper is `#!/bin/sh` and only `exec`s this file, so the shell that
@@ -156,8 +162,21 @@ name_refusals=0
 gitleaks_skip_noted=0
 
 while read -r local_ref local_sha remote_ref remote_sha; do
-    [ -n "${remote_ref:-}" ] || continue
-    [ -n "${local_sha:-}" ] || continue
+    # git always sends four fields. Only a truly empty line is skipped, as the old
+    # hook's `[ -z "$local_ref" ]` did. A line that carries anything but four
+    # fields is input nothing can judge — no remote ref to name-check, no sha to
+    # diff — and skipping it let a gate that is otherwise fail-closed read as
+    # clean: the live-trading and gitleaks scans simply never ran for that ref.
+    # The old hook refused such a line; so does this one, on sight.
+    [ -n "${local_ref:-}" ] || continue
+    if [ -z "${local_sha:-}" ] || [ -z "${remote_ref:-}" ]; then
+        printf 'pre-push: malformed ref line (local ref %s, local sha %s, remote ref %s) — refusing the push.\n' \
+            "${local_ref:-?}" "${local_sha:-?}" "${remote_ref:-?}" >&2
+        echo "         git sends '<local ref> <local sha> <remote ref> <remote sha>'; a ref with no" >&2
+        echo "         sha or no remote ref cannot be named, diffed or scanned, so nothing covers it." >&2
+        failed=1
+        continue
+    fi
 
     # Deletions are exempt from the taxonomy: a branch created outside it — a
     # leftover `bot/*` ref from a workflow that no longer exists, or anything
@@ -171,13 +190,20 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     fi
 
     branch_name=''
+    is_branch=0
     case $remote_ref in
-        refs/heads/*) branch_name=${remote_ref#refs/heads/} ;;
+        refs/heads/*)
+            is_branch=1
+            branch_name=${remote_ref#refs/heads/}
+            ;;
     esac
 
     # Branch name validation — only for refs/heads/; tags, notes and deletions
-    # are exempt.
-    if [ "$is_deletion" -eq 0 ] && [ -n "$branch_name" ]; then
+    # are exempt. The case arm decides "this is a branch", never `-n
+    # "$branch_name"`: `refs/heads/` with an empty name *is* a branch ref, one
+    # whose name nothing can admit, and the old hook refused it. Reading an empty
+    # name as "not a branch" admitted it instead.
+    if [ "$is_deletion" -eq 0 ] && [ "$is_branch" -eq 1 ]; then
         if [ "$is_origin_local" -eq 1 ]; then
             if ! [[ "$branch_name" =~ $origin_draft_regex ]]; then
                 echo "pre-push: '$branch_name' cannot go to the Origin-only endpoint." >&2
