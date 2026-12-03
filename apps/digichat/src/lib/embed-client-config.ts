@@ -17,7 +17,7 @@ import { mcpSubTools } from "@/lib/deploy-config/client-projection";
 
 import { isFirstPartyEmbedHost } from "@/lib/embed-first-party";
 import { getTenantSuggestionPool } from "@/lib/embed-suggestion-pools";
-import type { PageContextMode } from "@/lib/deploy-config/schema";
+import type { BootLoading, PageContextMode } from "@/lib/deploy-config/schema";
 import type { ThinkingMode, ViewMode } from "@/lib/view-modes";
 import {
   resolveEmbedTenantByHost,
@@ -48,6 +48,8 @@ export type EmbedTenantClientConfig = {
   /** Tenant light/dark colour sets (src/lib/tenant-colors.ts); null when unset. */
   colors: TenantColors | null;
   attribution: boolean;
+  /** Boot animation variant; omit keeps the deployment default (`banner`). */
+  loading?: BootLoading;
   title?: string;
   welcome?: string;
   welcomeBody?: string[];
@@ -196,6 +198,7 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     accent: cfg.accent ?? null,
     colors: cfg.colors ?? null,
     attribution: cfg.attribution,
+    ...(cfg.loading ? { loading: cfg.loading } : {}),
     title: cfg.title,
     welcome: cfg.welcome,
     welcomeBody: cfg.welcomeBody?.length ? cfg.welcomeBody : undefined,

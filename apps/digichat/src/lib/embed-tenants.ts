@@ -16,10 +16,12 @@ import type { ActivityDetail } from "@/lib/chat-activity";
 import { parseTenantLocales, type TenantLocales } from "@/lib/tenant-locales";
 import { parseTenantColors, type TenantColors } from "@/lib/tenant-colors";
 import {
+  BootLoadingSchema,
   GuardrailsSchema,
   SEARCH_ENGINES,
   productChatTpmIssue,
   toolCallCapIssue,
+  type BootLoading,
   type GuardrailsConfig,
   type ModelOffer,
   type PageContextMode,
@@ -188,7 +190,19 @@ export type EmbedTenantConfig = {
   accent?: { color: string; foreground: string };
   /** Light and dark colour sets, validated hex only (src/lib/tenant-colors.ts). */
   colors?: TenantColors;
+  /**
+   * The "powered by digichat" credit. `false` hides it; omitted or `true` keeps
+   * it (default on). The record parser folds omission into `true`, so when a
+   * record and a YAML host describe the same host only an explicit `false` is
+   * an opt-out the merge can see (see `mergeEmbedTenantIntoDeployment`).
+   */
   attribution: boolean;
+  /**
+   * Boot animation shown before the chat is ready (`none` = no cover, `brand` =
+   * the deployment's own icon and title). Omit keeps the deployment value, which
+   * defaults to `banner`. Config-only: no image variant changes it.
+   */
+  loading?: BootLoading;
   /** Branded embed header title (e.g. "Chat for Help"). */
   title?: string;
   /** Default welcome intro when the iframe URL has no ?welcome= */
@@ -819,6 +833,14 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
   if (v.scrollbars !== undefined && v.scrollbars !== "always" && v.scrollbars !== "auto") {
     throw new Error(`${ctx}: scrollbars must be "always" or "auto"`);
   }
+  let loading: BootLoading | undefined;
+  if (v.loading !== undefined) {
+    const parsedLoading = BootLoadingSchema.safeParse(v.loading);
+    if (!parsedLoading.success) {
+      throw new Error(`${ctx}: loading must be one of ${BootLoadingSchema.options.join(", ")}`);
+    }
+    loading = parsedLoading.data;
+  }
   const scrollMode = (v.scroll as { mode?: unknown } | undefined)?.mode;
   if (v.scroll !== undefined && scrollMode !== "follow" && scrollMode !== "free") {
     throw new Error(`${ctx}: scroll.mode must be "follow" or "free"`);
@@ -1088,6 +1110,7 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     accent,
     ...(colors ? { colors } : {}),
     attribution: v.attribution !== false,
+    ...(loading ? { loading } : {}),
     token: v.token,
     title: typeof v.title === "string" ? v.title : undefined,
     welcome: typeof v.welcome === "string" ? v.welcome : undefined,
