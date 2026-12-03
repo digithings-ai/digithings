@@ -22,7 +22,7 @@
 | Artifact | Value |
 |---|---|
 | Git tag | `digichat-v0.1.0` (moving; re-cut at every release, not signed yet) |
-| Published image | `ghcr.io/digithings-ai/digichat:v0.1.0-<short sha>` (immutable, published once — the deploy pin) and `ghcr.io/digithings-ai/digichat:v0.1.0` (moving, replaced by the next cut); the GHCR module publish on `main` also pushes `…:0.1.0` (no `v`). Deploy the suffixed name or the digest recorded in `docs/release/v0.1.0.md`, never the bare moving tag; the earlier `v2.x` images stay in GHCR for clients already pinned to them — or build locally, or import to your own registry |
+| Published image | `ghcr.io/digithings-ai/digichat:v0.1.0-<short sha>` (immutable, published once — the deploy pin) and `ghcr.io/digithings-ai/digichat:v0.1.0` (moving pointer, replaced by the next cut). `v0.1.0` is the one canonical digichat spelling; the bare `ghcr.io/digithings-ai/digichat:0.1.0` that `.github/workflows/publish-ghcr-images.yml` pushes for every module on `main` is **legacy** for digichat, kept only for parity with the other modules. Deploy the suffixed name or the digest recorded in `docs/release/v0.1.0.md`, never the moving pointer; the earlier `v2.x` images stay in GHCR for clients already pinned to them — or build locally, or import to your own registry |
 | Changelog | `apps/digichat/CHANGELOG.md` |
 | Install unit | **a built image** — not npm (`private: true`) |
 | Current app version | `0.1.0` (`apps/digichat/package.json` on `develop`) |

@@ -10,7 +10,9 @@
 > cut also publishes the immutable image name `v0.1.0-<short sha>`, and the
 > release operator records its digest in the cut's release doc,
 > `docs/release/v0.1.0.md` (created on `release/v0.1.0`); deploys pin that name
-> or the digest, never the moving tag.
+> or the digest, never the moving `v0.1.0` pointer. `v0.1.0` is the canonical
+> digichat image spelling; the bare `:0.1.0` from the GHCR module publish on
+> `main` is legacy for this component.
 > Health and the license
 > heartbeat read `DIGICHAT_VERSION` when that env is set and non-empty, otherwise
 > the package version (`resolveDigichatVersion()` in
