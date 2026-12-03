@@ -174,7 +174,7 @@ def _verify(repo: Path, signers: Path, tag: str) -> subprocess.CompletedProcess[
 @pytest.mark.unit
 def test_allowed_signers_has_a_release_key() -> None:
     lines = _key_lines()
-    assert len(lines) == 2, f"expected K1 and K2 release keys, found {len(lines)}"
+    assert len(lines) == 3, f"expected K1, K2 and K3 release keys, found {len(lines)}"
     for line in lines:
         principal, options, key_type, _ = _split(line)
         assert principal == "release@digithings", "unexpected release principal"
@@ -294,11 +294,12 @@ def test_software_key_has_valid_before() -> None:
 
 @pytest.mark.unit
 def test_key_bounds_are_the_reviewed_set() -> None:
-    bounds = []
-    for line in _key_lines():
-        _, options, _, _ = _split(line)
-        bounds.append(_as_date(options["valid-before"]))
-    assert sorted(bounds) == sorted([_as_date(VALID_BEFORE), _as_date(NEW_VALID_BEFORE)])
+    options = [_split(line)[1] for line in _key_lines()]
+    assert [(key.get("valid-after"), key["valid-before"]) for key in options] == [
+        (None, VALID_BEFORE),
+        (None, NEW_VALID_BEFORE),
+        ("202612031203Z", NEW_VALID_BEFORE),
+    ]
 
 
 @pytest.mark.unit
