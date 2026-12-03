@@ -13,8 +13,8 @@ from digigraph.vertical_orchestrator.digivault_hub import (
 
 # L2 of the r3 licence SPLIT PLAN: the digiquant hub symbols resolve lazily via
 # PEP 562 so ``import digigraph.vertical_orchestrator`` does not pull the
-# commercial digiquant_hub module. L4 moves that module into
-# digigraph.commercial and retargets this shim; L9 deletes it. The digisearch
+# commercial digiquant_hub module. L4 moved that module into
+# digigraph.commercial and retargeted this shim; L9 deletes it. The digisearch
 # and digivault re-exports stay eager -- those hubs are MIT.
 _DIGIQUANT_EXPORTS = frozenset({"fetch_digiquant_tool_dicts", "invoke_digiquant_tool"})
 
@@ -31,7 +31,7 @@ __all__ = [
 def __getattr__(name: str) -> Any:  # PEP 562 lazy re-export shim
     """Resolve the digiquant hub re-exports on first access (PEP 562)."""
     if name in _DIGIQUANT_EXPORTS:
-        from digigraph.vertical_orchestrator import digiquant_hub
+        from digigraph.commercial import digiquant_hub
 
         value = getattr(digiquant_hub, name)
         globals()[name] = value  # cache so subsequent lookups skip this shim

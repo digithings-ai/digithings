@@ -84,11 +84,10 @@ digi = "digigraph.cli:main"
 dev = ["pytest>=8,<10", "pytest-cov>=4,<8", "ruff>=0.16,<0.17", "import-linter>=2,<3"]
 
 # L1 of the licence SPLIT PLAN (r3): the MIT→commercial import contract.
-# forbidden_modules names what EXISTS at L1 — the current commercial module
-# paths from the applied table plus the List C packages. Each current path is
-# retargeted to digigraph.commercial.* by the leaf that moves the module
-# (L4-L8); digigraph.commercial may only be added to forbidden_modules once it
-# exists (import-linter errors on a forbidden module missing from the graph).
+# forbidden_modules names the commercial modules that still sit under an MIT
+# path plus the List C packages. digigraph.commercial is forbidden with ** : it
+# exists since L3, and every leaf that moves a module into it (L4-L8) drops the
+# module's old exact path from this list rather than adding a new entry.
 # digikey/digiquant are external packages: grimp squashes them to their root
 # module in the graph, so listing the top-level name covers every digikey.* /
 # digiquant.* import; include_external_packages=true puts them in the graph.
@@ -101,11 +100,13 @@ name = "mit-never-imports-commercial"
 type = "forbidden"
 source_modules = ["digigraph", "digigraph.**"]
 forbidden_modules = [
+    # Both entries are needed. `**` matches descendants, not the package itself,
+    # and since L4 the commercial package's __init__ re-exports the 13 public
+    # names — so the root is a real import surface an MIT module could reach
+    # without ever naming a submodule. tests/contracts/test_licence_imports.py
+    # asserts the root stays listed.
+    "digigraph.commercial",
     "digigraph.commercial.**",
-    "digigraph.graph.product_graphs",
-    "digigraph.vertical_orchestrator.digiquant_hub",
-    "digigraph.orchestration.federated_tools",
-    "digigraph.trading_profile",
     "digigraph.graph.nodes",
     "digigraph.http_api.license_gate",
     "digigraph.corpus_routing",
@@ -119,8 +120,8 @@ unmatched_ignore_imports_alerting = "error"
 # as_packages=false so every module (incl. package __init__ files) is an exact
 # source: with the default true, a source package that CONTAINS a forbidden
 # module is skipped as overlapping, which would hide the __init__ re-export
-# sites (#1, #2). Forbidden paths stay exact at L1; the leaf that moves a module
-# retargets its entry to digigraph.commercial.**.
+# sites (#1, #2). digigraph.commercial.** covers every module already moved into
+# the commercial package; a leaf that moves one drops its old exact path here.
 as_packages = false
 ignore_imports = [
     # Pinned known violation sites (applied table r3, 12 sites). Each entry is
@@ -128,41 +129,46 @@ ignore_imports = [
     # The ten L3 sites are gone: every one of them now calls a hook in
     # digigraph/hooks.py (registry + refuse-closed/no-op defaults) instead of
     # importing its commercial target, so these are the pins later leaves still
-    # own.
+    # own. L4 moved cluster A into the commercial package and repointed the
+    # seams' pins that pointed at those old paths.
     #
     # L3 also introduced digigraph.commercial, the proprietary subpackage. The
     # contract's sources include it (source_modules covers digigraph.**), so its
     # commercial→MIT edges — legal by design, MIT never imports commercial — are
-    # pinned here and dropped as L4-L7 move each module into that package. The
-    # digikey pin is permanent: licence and auth enforcement legitimately live in
-    # the commercial package.
+    # pinned here and dropped as L5-L7 move each module into that package. The
+    # digikey and commercial→commercial pins are permanent: licence and auth
+    # enforcement legitimately live in the commercial package.
     "digigraph.commercial.* -> digikey",
+    # commercial -> commercial is legal: the proprietary package is one unit.
+    # source_modules has to include it (as_packages=false needs exact __init__
+    # sources for #1/#2), so every intra-package edge would otherwise be a
+    # violation. One wildcard both ways, permanent like the digikey pin.
+    "digigraph.commercial.** -> digigraph.commercial.**",
     "digigraph.commercial.* -> digigraph.graph.nodes",  # L5 move
-    "digigraph.commercial.* -> digigraph.graph.product_graphs",  # L4 move
     "digigraph.commercial.* -> digigraph.http_api.license_gate",  # L6 move
     "digigraph.commercial.* -> digigraph.corpus_routing",  # L6 move
-    "digigraph.commercial.* -> digigraph.trading_profile",  # L4 move
-    "digigraph.commercial.* -> digigraph.orchestration.federated_tools",  # L4 move
-    # #1 graph/__init__.py:44 — the product_graphs import now sits inside the L2
+    # #1 graph/__init__.py:44 — the product_graphs import sits inside the L2
     # PEP 562 module __getattr__ (it serves the 8 __all__ names) and is still the
-    # package's only edge to that module, so this pin stays exact rather than
-    # going stale. Module moves in L4:
-    "digigraph.graph -> digigraph.graph.product_graphs",
-    # #2 vertical_orchestrator/__init__.py:34 — the digiquant_hub import now sits
+    # package's only edge to that module. L4 moved the module into
+    # digigraph.commercial and repointed this pin at it; L9 deletes the shim:
+    "digigraph.graph -> digigraph.commercial.product_graphs",
+    # #2 vertical_orchestrator/__init__.py:34 — the digiquant_hub import sits
     # inside the L2 PEP 562 module __getattr__ (the two digiquant symbols; the
     # digisearch/digivault re-exports stay eager, those hubs are MIT). L4 move:
-    "digigraph.vertical_orchestrator -> digigraph.vertical_orchestrator.digiquant_hub",
-    # #3 builtin.py:93 eager digisearch/digivault re-export from the vo package plus
-    # builtin.py:115 the L2 PEP 562 module __getattr__ resolving the two digiquant
-    # symbols through it — one edge, pinned once. L4 retarget:
-    "digigraph.orchestration.builtin -> digigraph.vertical_orchestrator",
-    # #6 nodes.py:18 imports trading_profile (moot once nodes.py is whole-file commercial) — L4 retarget, L5:
-    "digigraph.graph.nodes -> digigraph.trading_profile",
+    "digigraph.vertical_orchestrator -> digigraph.commercial.digiquant_hub",
+    # #3 builtin.py:113 — `from digigraph.commercial import digiquant_hub`
+    # inside the L2 PEP 562 module __getattr__, retargeted at the commercial
+    # package in L4. The separate builtin -> vertical_orchestrator pin is gone:
+    # builtin still imports that package for the digisearch/digivault
+    # re-exports, but the vo shim is lazy, so the edge stops there and the only
+    # vo -> hub edge is the one pinned on the vertical_orchestrator entry above.
+    "digigraph.orchestration.builtin -> digigraph.commercial.digiquant_hub",
+    # #6 nodes.py:21 imports trading_profile (moot once nodes.py is whole-file
+    # commercial) — L4 retarget, L5:
+    "digigraph.graph.nodes -> digigraph.commercial.trading_profile",
     # Re-check C.1 fix (a): license_gate.py:26 -> digikey.license_edge exists TODAY — L6 move; the
     # permanent digigraph.commercial.* -> digikey.* ignore takes over there:
     "digigraph.http_api.license_gate -> digikey",  # the license_gate.py:26 -> digikey.license_edge edge, squashed to the root package by grimp
-    # product_graphs.py:20 imports digiquant_hub (commercial→commercial) — retargeted in the same L4 commit:
-    "digigraph.graph.product_graphs -> digigraph.vertical_orchestrator.digiquant_hub",
 ]
 
 

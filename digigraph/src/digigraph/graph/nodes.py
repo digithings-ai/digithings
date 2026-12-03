@@ -11,6 +11,7 @@ import httpx
 from digibase.http import outbound_service_headers
 from digibase.http_client import sync_client
 
+from digigraph.commercial.trading_profile import optimization_constraints_dict_from_profile
 from digigraph.graph.research import _safe_stream_writer, research_node
 from digigraph.graph.state import WorkflowState
 
@@ -18,7 +19,6 @@ from digigraph.graph.state import WorkflowState
 # keeps its public surface; nodes.py itself moves in L5.
 from digigraph.graph.supervisor import supervisor_node
 from digigraph.trace_events import TraceEventV1
-from digigraph.trading_profile import optimization_constraints_dict_from_profile
 
 logger = logging.getLogger(__name__)
 

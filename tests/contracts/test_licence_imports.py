@@ -41,6 +41,7 @@ import ast
 import shutil
 import subprocess
 import sys
+import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -82,11 +83,7 @@ LIST_X_SYMBOLS = frozenset(
 # move). Mixed files are pinned until their List X defs move. Pure data-model
 # fields the applied table ruled MIT stay pinned permanently.
 ALLOW_LIST: dict[str, str] = {
-    # whole-file commercial (applied table r3) — moves to digigraph.commercial in L4/L5:
-    "digigraph/graph/product_graphs.py": (
-        "commercial; PRODUCT_GRAPH_SPECS Names at :36, :98, :102, :174 — moves in L4"
-    ),
-    "digigraph/trading_profile.py": "commercial (List X constraint vocabulary) — moves in L4",
+    # whole-file commercial (applied table r3) — moves to digigraph.commercial in L5:
     "digigraph/graph/nodes.py": "whole-file commercial (53% share) — moves in L5",
     # mixed → split (plan-listed at r3 start) — List X defs move in L7:
     "digigraph/graph/research.py": "mixed; quant defs move to commercial/research_quant.py in L7",
@@ -145,6 +142,27 @@ def test_mit_paths_have_no_list_x_symbol_references() -> None:
     )
 
 
+def test_the_commercial_package_root_is_forbidden() -> None:
+    """``digigraph.commercial`` must be forbidden, not only ``commercial.**``.
+
+    import-linter's ``**`` matches descendants, so a forbidden ``**`` alone leaves
+    the package object itself importable. Since L4 the commercial package's
+    ``__init__`` lazily re-exports the 13 public names, which makes the root a
+    real surface: an MIT module could ``import digigraph.commercial`` and reach
+    them without ever naming a submodule. Proven by probe before this test
+    existed — the edge was accepted with ``**`` alone and rejected once the root
+    was listed.
+    """
+    config = tomllib.loads((REPO_ROOT / "digigraph" / "pyproject.toml").read_text(encoding="utf-8"))
+    contracts = config["tool"]["importlinter"]["contracts"]
+    forbidden = next(c["forbidden_modules"] for c in contracts if c["name"] == "mit-never-imports-commercial")
+    assert "digigraph.commercial" in forbidden, (
+        "forbidden_modules must list digigraph.commercial itself: `digigraph.commercial.**` "
+        "matches descendants only, and the package root re-exports the commercial names"
+    )
+    assert "digigraph.commercial.**" in forbidden
+
+
 def _lint_imports_binary() -> str:
     candidate = Path(sys.executable).parent / "lint-imports"
     if candidate.exists():
@@ -179,17 +197,17 @@ def test_lint_imports_contract_kept(package: str) -> None:
 LAZY_REEXPORT_CASES = (
     (
         "digigraph.graph",
-        "digigraph.graph.product_graphs",
+        "digigraph.commercial.product_graphs",
         ("ProductGraphRunRequest", "list_product_graphs", "run_product_graph"),
     ),
     (
         "digigraph.vertical_orchestrator",
-        "digigraph.vertical_orchestrator.digiquant_hub",
+        "digigraph.commercial.digiquant_hub",
         ("fetch_digiquant_tool_dicts", "invoke_digiquant_tool"),
     ),
     (
         "digigraph.orchestration.builtin",
-        "digigraph.vertical_orchestrator.digiquant_hub",
+        "digigraph.commercial.digiquant_hub",
         ("fetch_digiquant_tool_dicts", "invoke_digiquant_tool"),
     ),
 )
@@ -247,10 +265,11 @@ def test_reexport_seams_are_lazy(
 def mit_build() -> Iterator[None]:
     """Run with every hook unregistered — the MIT build's own defaults.
 
-    The suite registers the real implementations (``tests/commercial_hooks.py``)
-    so the rest of the tree behaves as it does in a commercial install; this
-    fixture is what makes "hooks unset" observable, and it restores the
-    registered set afterwards so the session is unchanged for other tests.
+    The suite registers the real implementations (``_register_commercial_hooks``
+    in ``tests/conftest.py``, which loads the entry points) so the rest of the
+    tree behaves as it does in a commercial install; this fixture is what makes
+    "hooks unset" observable, and it restores the registered set afterwards so
+    the session is unchanged for other tests.
     """
     from digigraph import hooks as graph_hooks
     from digivault import hooks as vault_hooks
