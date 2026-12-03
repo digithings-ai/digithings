@@ -144,12 +144,36 @@ export type StandardActivityContext = {
    */
   seenSources?: Set<string>;
   /**
-   * `durationMs` first reported per row. A later output for the same row (a
-   * citation that arrives after the answer streamed) re-sends the output, and
-   * re-measuring would stamp the row with the whole turn's elapsed time.
+   * `durationMs` first reported per native `file_search` row. A later output
+   * for that row (a citation that arrives after the answer streamed) re-sends
+   * the output, and re-measuring would stamp the row with the whole turn's
+   * elapsed time. Other tools keep re-measuring: azure_ai_search's output
+   * item legitimately lands after its call settled.
    */
   durationById?: Map<string, number>;
+  /**
+   * Documents already attached to a row. A later output for the same row
+   * (a second citation set, or the call's own completion landing after its
+   * citations) merges with these instead of replacing them.
+   */
+  retrievedById?: Map<string, { documents: ActivityDocument[]; hitCount: number }>;
 };
+
+/** Foundry's native file search, whose citations arrive after the answer. */
+const NATIVE_FILE_SEARCH = "file_search";
+
+/** `held` plus the documents of `incoming` that are not already in it. */
+function mergeDocuments(held: ActivityDocument[], incoming: ActivityDocument[]): ActivityDocument[] {
+  const seen = new Set(held.flatMap(documentIdentityKeys));
+  const merged = [...held];
+  for (const doc of incoming) {
+    const keys = documentIdentityKeys(doc);
+    if (keys.some((key) => seen.has(key))) continue;
+    for (const key of keys) seen.add(key);
+    merged.push(doc);
+  }
+  return merged;
+}
 
 export function createActivityWriteContext(): StandardActivityContext {
   return {
@@ -350,14 +374,23 @@ function writeToolOutput(
     ...rememberInput(ctx, id, span),
     ...extra,
   };
+  // Keep what was already attached to the row when its completion lands later.
+  const held = ctx.retrievedById?.get(id);
+  if (held && output.documents === undefined) {
+    output.documents = held.documents;
+    output.hitCount ??= held.hitCount;
+  }
   // Generic tool result (e.g. MCP payload): the row's Result pane renders
   // this as JSON, and its arrival is what flips the row to completed.
   if (span.toolResult !== undefined) output.result = span.toolResult;
   const started = ctx.startedAt.get(id);
   if (started !== undefined) {
-    const durations = (ctx.durationById ??= new Map());
-    const durationMs = durations.get(id) ?? Math.max(0, Date.now() - started);
-    durations.set(id, durationMs);
+    let durationMs = Math.max(0, Date.now() - started);
+    if (span.toolName === NATIVE_FILE_SEARCH) {
+      const durations = (ctx.durationById ??= new Map());
+      durationMs = durations.get(id) ?? durationMs;
+      durations.set(id, durationMs);
+    }
     output.durationMs = durationMs;
   }
   writer.write({
@@ -522,7 +555,14 @@ export function writeStandardActivity(
     const hitCount = typeof span.hitCount === "number" ? span.hitCount : docs.length;
     const extra: Record<string, unknown> = { hitCount };
     if (withheld) extra.documentsWithheld = true;
-    else if (docs.length) extra.documents = docs;
+    else if (docs.length) {
+      const held = ctx.retrievedById?.get(id);
+      const merged = held ? mergeDocuments(held.documents, docs) : docs;
+      const count = held ? Math.max(hitCount, held.hitCount, merged.length) : hitCount;
+      (ctx.retrievedById ??= new Map()).set(id, { documents: merged, hitCount: count });
+      extra.documents = merged;
+      extra.hitCount = count;
+    }
     writeToolOutput(writer, ctx, id, span, extra);
     if (!withheld) {
       for (const doc of docs) writeSource(writer, ctx, doc);

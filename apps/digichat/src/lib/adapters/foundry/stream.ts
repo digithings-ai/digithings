@@ -1329,28 +1329,71 @@ function rememberFileSearch(state: FoundryMapState | undefined, callId: string |
   if (!ids.includes(callId)) ids.push(callId);
 }
 
+type FoundryMessageItem = NonNullable<OutputItemDoneEvent["item"]>;
+
+/** A native file citation names a file; `url_citation` is web / azure grounding. */
+function isFileCitation(annotation: { type?: string; filename?: string }): boolean {
+  return annotation.type !== "url_citation" && Boolean(cleanText(annotation.filename));
+}
+
 /**
  * Native `file_search` citations land on the message item, after the answer
- * text, with no call id of their own. They enrich the search row(s) already
- * on screen so the writer never opens a second tool row below the answer:
+ * text, with no call id of their own. They are settled here, before and apart
+ * from the web / azure handling below, so those paths neither swallow them nor
+ * are swallowed by them. They enrich the search row(s) already on screen so
+ * the writer never opens a second tool row below the answer:
  *
  * - an annotation naming a known call (`call_id`) goes to that call's row;
  * - every other annotation goes to the turn's LAST file_search call (the same
  *   rule web search uses for unattributed citations);
- * - with no call recorded this turn (a citation-only response, or a provider
- *   that sends no ids) there is nothing to enrich: one id-less "Sources" row.
+ * - with no file_search call recorded this turn (a citation-only response, or
+ *   a provider that sends no ids) nothing is taken: the annotations fall
+ *   through to the single id-less "Sources" row below.
+ *
+ * Returns the spans plus the message with those annotations removed.
  */
-function fileSearchCitationSpans(
-  documentsByCall: Map<string | undefined, ActivityDocument[]>,
-): FoundryServerEvent {
+function takeNativeFileCitations(
+  item: FoundryMessageItem,
+  state: FoundryMapState | undefined,
+): { spans: ActivitySpan[]; rest: FoundryMessageItem } {
+  const searchIds = state?.fileSearchCallIds;
+  const lastSearch = searchIds?.[searchIds.length - 1];
+  if (!lastSearch) return { spans: [], rest: item };
+  const documentsByCall = new Map<string, ActivityDocument[]>();
+  const seen = new Set<string>();
+  for (const content of item.content ?? []) {
+    for (const annotation of content.annotations ?? []) {
+      if (!isFileCitation(annotation)) continue;
+      const path = cleanText(annotation.filename) as string;
+      if (seen.has(path)) continue;
+      seen.add(path);
+      const named = cleanText(annotation.call_id);
+      const owner = named && searchIds.includes(named) ? named : lastSearch;
+      documentsByCall.set(owner, [...(documentsByCall.get(owner) ?? []), { title: path, path }]);
+    }
+  }
+  if (!documentsByCall.size) return { spans: [], rest: item };
   const spans = [...documentsByCall].map(([callId, documents]) => ({
     operation: "retrieve" as const,
     toolName: "file_search",
     status: "completed" as const,
     label: "Sources",
     documents,
-    ...(callId ? { callId } : {}),
+    callId,
   }));
+  const rest = {
+    ...item,
+    content: (item.content ?? []).map((content) => ({
+      ...content,
+      annotations: (content.annotations ?? []).filter((a) => !isFileCitation(a)),
+    })),
+  };
+  return { spans, rest };
+}
+
+/** One activity event for a list of spans (none → null). */
+function activityEvent(spans: ActivitySpan[]): FoundryServerEvent | null {
+  if (!spans.length) return null;
   return spans.length === 1
     ? { type: "activity", span: spans[0] }
     : { type: "activities", spans };
@@ -1504,83 +1547,87 @@ function mapOutputItemDone(
     };
   }
   if (item?.type === "message") {
-    if (state?.webSearches?.length) {
-      const settled = webSearchMessageSpan(item, state);
-      if (settled) return settled;
-      // The web search already owns this turn's url citations. A second
-      // file_search row would be the same pages under the wrong tool.
-      if (state.sawSearchOutput) return null;
-      const files: ActivityDocument[] = [];
-      const seenFiles = new Set<string>();
-      for (const content of item.content ?? []) {
-        for (const annotation of content.annotations ?? []) {
-          if (annotation.type === "url_citation") continue;
-          const path = annotation.filename;
-          if (!path || seenFiles.has(path)) continue;
-          seenFiles.add(path);
-          files.push({ title: annotation.filename || path, path });
-        }
-      }
-      if (!files.length) return null;
-      return {
-        type: "activity",
-        span: {
-          operation: "retrieve",
-          toolName: "file_search",
-          status: "completed",
-          label: "Sources",
-          documents: files,
-        },
-      };
-    }
-    // Two citation shapes share this event: Foundry's native file_search tool
-    // annotates with `filename`, while the azure_ai_search tool emits
-    // `{type: "url_citation", url, title}` with no filename at all. Handle both
-    // so sources show up regardless of which grounding tool an agent uses.
-    //
-    // Skip the opaque azure_ai_search citation shape: title `doc_0`/`doc_3`
-    // and url `*.search.windows.net/` — no chunk body, nothing a reader can
-    // open. Real chunks already arrived on `azure_ai_search_call_output` with
-    // id + content (see searchOutputDocuments). Surfacing these as a second
-    // `file_search` row was the empty `doc_0` + search-service-root hit.
-    const documents: ActivityDocument[] = [];
-    const documentsByCall = new Map<string | undefined, ActivityDocument[]>();
-    const searchIds = state?.fileSearchCallIds;
-    const lastSearch = searchIds?.[searchIds.length - 1];
-    const seen = new Set<string>();
+    const native = takeNativeFileCitations(item, state);
+    const other = mapMessageSources(native.rest, state);
+    const otherSpans =
+      other?.type === "activity" ? [other.span] : other?.type === "activities" ? other.spans : [];
+    return activityEvent([...native.spans, ...otherSpans]);
+  }
+  return null;
+}
+
+/** Web, azure and (with no file_search call to enrich) file citations. */
+function mapMessageSources(
+  item: FoundryMessageItem,
+  state: FoundryMapState | undefined,
+): FoundryServerEvent | null {
+  if (state?.webSearches?.length) {
+    const settled = webSearchMessageSpan(item, state);
+    if (settled) return settled;
+    // The web search already owns this turn's url citations. A second
+    // file_search row would be the same pages under the wrong tool.
+    if (state.sawSearchOutput) return null;
+    const files: ActivityDocument[] = [];
+    const seenFiles = new Set<string>();
     for (const content of item.content ?? []) {
       for (const annotation of content.annotations ?? []) {
-        const path = annotation.type === "url_citation" ? annotation.url : annotation.filename;
-        if (!path || seen.has(path)) continue;
-        const title =
-          (annotation.type === "url_citation" ? annotation.title : annotation.filename) || path;
-        if (isOpaqueSearchCitation(title, path)) continue;
-        seen.add(path);
-        const doc = { title, path };
-        documents.push(doc);
-        const named = cleanText(annotation.call_id);
-        const owner = named && searchIds?.includes(named) ? named : lastSearch;
-        documentsByCall.set(owner, [...(documentsByCall.get(owner) ?? []), doc]);
+        if (annotation.type === "url_citation") continue;
+        const path = annotation.filename;
+        if (!path || seenFiles.has(path)) continue;
+        seenFiles.add(path);
+        files.push({ title: annotation.filename || path, path });
       }
     }
-    if (documents.length > 0) {
-      // The message item is the turn's LAST event. When the search output item
-      // already streamed these chunks into the search row's result, emitting a
-      // second `file_search` row here appended it after the answer; suppress.
-      if (state?.sawSearchOutput) return null;
-      // Native file_search: settle the row(s) already on screen.
-      if (lastSearch) return fileSearchCitationSpans(documentsByCall);
-      return {
-        type: "activity",
-        span: {
-          operation: "retrieve",
-          toolName: "file_search",
-          status: "completed",
-          label: "Sources",
-          documents,
-        },
-      };
+    if (!files.length) return null;
+    return {
+      type: "activity",
+      span: {
+        operation: "retrieve",
+        toolName: "file_search",
+        status: "completed",
+        label: "Sources",
+        documents: files,
+      },
+    };
+  }
+  // Two citation shapes share this event: Foundry's native file_search tool
+  // annotates with `filename`, while the azure_ai_search tool emits
+  // `{type: "url_citation", url, title}` with no filename at all. Handle both
+  // so sources show up regardless of which grounding tool an agent uses.
+  //
+  // Skip the opaque azure_ai_search citation shape: title `doc_0`/`doc_3`
+  // and url `*.search.windows.net/` — no chunk body, nothing a reader can
+  // open. Real chunks already arrived on `azure_ai_search_call_output` with
+  // id + content (see searchOutputDocuments). Surfacing these as a second
+  // `file_search` row was the empty `doc_0` + search-service-root hit.
+  const documents: ActivityDocument[] = [];
+  const seen = new Set<string>();
+  for (const content of item.content ?? []) {
+    for (const annotation of content.annotations ?? []) {
+      const path = annotation.type === "url_citation" ? annotation.url : annotation.filename;
+      if (!path || seen.has(path)) continue;
+      const title =
+        (annotation.type === "url_citation" ? annotation.title : annotation.filename) || path;
+      if (isOpaqueSearchCitation(title, path)) continue;
+      seen.add(path);
+      documents.push({ title, path });
     }
+  }
+  if (documents.length > 0) {
+    // The message item is the turn's LAST event. When the search output item
+    // already streamed these chunks into the search row's result, emitting a
+    // second `file_search` row here appended it after the answer; suppress.
+    if (state?.sawSearchOutput) return null;
+    return {
+      type: "activity",
+      span: {
+        operation: "retrieve",
+        toolName: "file_search",
+        status: "completed",
+        label: "Sources",
+        documents,
+      },
+    };
   }
   return null;
 }
