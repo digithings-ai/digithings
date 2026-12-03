@@ -94,8 +94,10 @@ export function buildGatedMessage(
 }
 
 /**
- * Fallback timeout (design spec, "Error handling & fallbacks"): once the embed
- * has posted `<namespace>:gated` to a parent, a healthy parent immediately
+ * Fallback timeout (design spec, "Error handling & fallbacks"): from the moment
+ * the embed posts `<namespace>:gated` to a parent — which is when the visitor
+ * asks for the form, or when the server gates a turn, never merely because a
+ * reload restored the notice — a healthy parent immediately
  * covers the whole iframe with its own full-bleed overlay
  * (`position:absolute; inset:0; z-index:20`) and shows the trial form there.
  * If no `<namespace>:unlocked` reply arrives within this window — parent on an
@@ -111,7 +113,7 @@ export type GateFallbackInputs = {
   /** No channel to a parent exists at all (standalone, or embed missing `?host=`). */
   noParentChannel: boolean;
   /**
-   * PARENT_GATE_TIMEOUT_MS elapsed after posting `<namespace>:gated` with no
+   * PARENT_GATE_TIMEOUT_MS elapsed after the gate request was posted with no
    * unlock reply. Kept as an input because the placeholder uses it to offer a contact
    * address; it must not route to the paywall card (see below).
    */

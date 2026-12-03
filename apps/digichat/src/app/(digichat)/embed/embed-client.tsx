@@ -820,11 +820,10 @@ function EmbedChat({
   // writeTrialUnlocked). `host` can change when the iframe URL updates, so this
   // can't be a one-shot lazy useState initializer: it must react to
   // resolvedHost changing, exactly like useEmbedGate's own turnsFor pattern
-  // below. Adjusting state DURING RENDER (rather than in a useEffect) means
-  // the corrected value is already in place before the gated-postMessage
-  // effect ever runs — an effect-based fix would still let one wrong
-  // postMessage go out on the initial mount's effect flush, using the stale
-  // (false) value.
+  // below. Adjusting state DURING RENDER (rather than in a useEffect) means a
+  // host that arrives unlocked settles before that host is announced or
+  // rendered — an effect-based fix would leave one render on the stale (false)
+  // value for the new host.
   const [trialUnlockedFor, setTrialUnlockedFor] = useState<{ host: string; unlocked: boolean }>(
     () => ({ host: resolvedHost, unlocked: readTrialUnlocked(resolvedHost) }),
   );
@@ -944,6 +943,23 @@ function EmbedChat({
 
   const serverGatedOrAsked = serverGated || gateRequest.requested || restoredGate;
   const trialLocked = isTrialForm && !trialUnlocked && serverGatedOrAsked;
+
+  /**
+   * Raising the notice locally and telling the parent are two different things,
+   * and only the second one opens the host's dialog.
+   *
+   * `restoredGate` exists so a reload at 3/3 paints the warning instead of a
+   * composer — the warning, not the form. A gated post is what makes the parent
+   * cover the iframe with its own `role="dialog" aria-modal="true"` overlay,
+   * move focus into it and mark the chat inert; doing that unasked on every
+   * reload turns a warning into a paywall shove, on a marketing page, for every
+   * returning visitor. So the restored gate is deliberately absent here: both
+   * controls on the notice set `gateRequest`, and that is what posts.
+   *
+   * `serverGated` stays in: it is not a restore but an answer from this session
+   * (the localStorage-bypass path), and the visitor did ask for that turn.
+   */
+  const announceGate = isTrialForm && !trialUnlocked && (serverGated || gateRequest.requested);
 
   // Standalone (top-level, not embedded) => no parent will show a form. Fall back
   // to the lockedContact card so a visitor is never dead-ended (design spec).
@@ -1216,15 +1232,19 @@ function EmbedChat({
   // The upstream conversation id is the useful handle (it maps to the real backend
   // conversation); fall back to nothing rather than blocking the gate.
   //
-  // chat.messages gets a new identity on every streaming chunk, and trialLocked
-  // flips true while the gating question's answer is still streaming — so guard on
+  // chat.messages gets a new identity on every streaming chunk, and the gate can
+  // flip true while the gating question's answer is still streaming — so guard on
   // the payload itself, or the parent gets a repost per chunk (and an overlay the
   // visitor dismissed would pop back open). `!chat.busy` additionally holds the
   // post until the 3rd answer has fully streamed in, so the parent's full-bleed
   // overlay doesn't cover the answer from its first token.
+  //
+  // The guard is `announceGate`, not `trialLocked`: a gate restored from the
+  // persisted counter raises the notice on load but must not open the parent's
+  // dialog until the visitor clicks one of the two controls.
   const lastGatedPost = useRef<string | null>(null);
   useEffect(() => {
-    if (!trialLocked || isStandalone || !host || chat.busy) return;
+    if (!announceGate || isStandalone || !host || chat.busy) return;
     const payload = buildGatedMessage(
       readEmbedConversationId(gate.host),
       chat.messages,
@@ -1239,7 +1259,7 @@ function EmbedChat({
     // swallow the repost. The re-open handler clears the ref AND bumps the
     // nonce so this effect runs again and the parent actually hears about it.
   }, [
-    trialLocked,
+    announceGate,
     isStandalone,
     host,
     gate.host,
@@ -1289,16 +1309,19 @@ function EmbedChat({
 
   // Fallback for a parent that never answers the gated postMessage (design
   // spec, "Error handling & fallbacks") — see PARENT_GATE_TIMEOUT_MS for the
-  // reasoning. "Armed" only when a gated message actually has a parent to
-  // reach (trialLocked && !noParentChannel); the standalone/no-host case
-  // already renders PaywallCard immediately via noParentChannel, no timer
-  // needed. Reset happens during render (same pattern as trialUnlockedFor
-  // above) rather than as a synchronous setState in the effect body, per
-  // react-hooks/set-state-in-effect. Since trialLocked's own definition
-  // (`!trialUnlocked && …`) already flips false the instant trialUnlocked
-  // becomes true, `armed` going false also covers the visitor unlocking — so
-  // an unlocked visitor can never see the fallback card afterwards.
-  const gateTimeoutArmed = trialLocked && !noParentChannel;
+  // reasoning. "Armed" from the moment the gate is actually ANNOUNCED, not from
+  // the notice: it times out a post nobody answered, so a gate restored on load
+  // (which posts nothing until a control is clicked) must not start the clock.
+  // `!noParentChannel` because a gated message needs a parent to reach; the
+  // standalone/no-host case already renders PaywallCard immediately via
+  // noParentChannel, no timer needed. Reset happens during render (same pattern
+  // as trialUnlockedFor above) rather than as a synchronous setState in the
+  // effect body, per react-hooks/set-state-in-effect. Since announceGate's own
+  // definition (`!trialUnlocked && …`) already flips false the instant
+  // trialUnlocked becomes true, `armed` going false also covers the visitor
+  // unlocking — so an unlocked visitor can never see the fallback card
+  // afterwards.
+  const gateTimeoutArmed = announceGate && !noParentChannel;
   const [gateTimeoutState, setGateTimeoutState] = useState<{
     armed: boolean;
     parentUnresponsive: boolean;

@@ -7,7 +7,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
 import type { EmbedTenantClientConfig } from "@/lib/embed-client-config";
 import { EMBED_FREE_TURN_LIMIT, resolveEmbedHost, writeTurns } from "@/lib/embed-gate";
-import { DEFAULT_GATE_NAMESPACE } from "@/lib/embed-trial-messages";
+import {
+  DEFAULT_GATE_NAMESPACE,
+  gatedMessageType,
+  PARENT_GATE_TIMEOUT_MS,
+} from "@/lib/embed-trial-messages";
 import EmbedClient, {
   embedParentOrigin,
   readTrialProofMessage,
@@ -574,6 +578,7 @@ describe("a reload with the free turns already spent", () => {
     ...HOUSE_TENANT,
     gateMode: "trial_form",
     attribution: false,
+    lockedContact: "trial@example.com",
   };
 
   /**
@@ -677,6 +682,143 @@ describe("a reload with the free turns already spent", () => {
     // A key saved after the snapshot lowers the gate; the snapshot itself must
     // not be the only place BYOK is consulted.
     expect(code).toMatch(/restoredGateFor\.active && !byokIsSet && !ungated/);
+  });
+
+  /**
+   * The warning is wanted on load; the form is not.
+   *
+   * A gated post is what makes the embedding site cover the iframe with its own
+   * `role="dialog" aria-modal="true"` overlay, move focus into it and mark the
+   * chat inert. Firing that at mount spends all of it on a visitor who only
+   * reloaded a page and asked for nothing — while the notice underneath already
+   * carries the whole path. So the restored gate must not announce, and both of
+   * its controls must.
+   */
+  it("warns on load without opening the host form, then opens it from either control", async () => {
+    const parentPost = vi.fn();
+    // happy-dom reports a document as top-level (`parent === self`), which the
+    // client correctly treats as standalone. Give it a parent browsing context
+    // so the embedded path — the one with the two controls — is the one tested.
+    const parentDescriptor = Object.getOwnPropertyDescriptor(window, "parent");
+    Object.defineProperty(window, "parent", {
+      configurable: true,
+      get: () => ({ postMessage: parentPost }),
+    });
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT);
+
+    const gatedPosts = () =>
+      parentPost.mock.calls.filter(
+        ([message]) => (message as { type?: string }).type === gatedMessageType(),
+      );
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          createElement(EmbedClient, {
+            initialTenantCfg: TRIAL_FORM_TENANT,
+            initialHost: HOST,
+          }),
+        );
+      });
+
+      expect(container.textContent ?? "").toMatch(
+        new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
+      );
+      expect(gatedPosts()).toHaveLength(0);
+
+      const button = (label: string) =>
+        Array.from(container.querySelectorAll("button")).find(
+          (el) => (el.textContent ?? "").trim() === label,
+        );
+      const openControl = button("the trial form");
+      const retryControl = button("Retry");
+      expect(openControl).toBeTruthy();
+      expect(retryControl).toBeTruthy();
+
+      await act(async () => {
+        openControl!.click();
+      });
+      expect(gatedPosts()).toHaveLength(1);
+      // The convo context rides along, and the target origin is the tenant —
+      // never "*".
+      expect(gatedPosts()[0][0]).toMatchObject({ type: gatedMessageType() });
+      expect(gatedPosts()[0][1]).toBe(HOST);
+
+      await act(async () => {
+        retryControl!.click();
+      });
+      expect(gatedPosts()).toHaveLength(2);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      if (parentDescriptor) Object.defineProperty(window, "parent", parentDescriptor);
+    }
+  });
+
+  /**
+   * The 8s unanswered-parent wait is a wait for a post. A gate restored on load
+   * posts nothing, so the clock must not start: otherwise the "get in touch at"
+   * line appears eight seconds after a reload the visitor has not touched, and
+   * is already stale by the time they click.
+   */
+  it("never claims an unanswered parent before the form was actually asked for", async () => {
+    const parentPost = vi.fn();
+    const parentDescriptor = Object.getOwnPropertyDescriptor(window, "parent");
+    Object.defineProperty(window, "parent", {
+      configurable: true,
+      get: () => ({ postMessage: parentPost }),
+    });
+    vi.useFakeTimers();
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT);
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const contactLine = () => /get in touch at/i.test(container.textContent ?? "");
+    try {
+      await act(async () => {
+        root.render(
+          createElement(EmbedClient, {
+            initialTenantCfg: TRIAL_FORM_TENANT,
+            initialHost: HOST,
+          }),
+        );
+      });
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PARENT_GATE_TIMEOUT_MS + 500);
+      });
+      expect(contactLine()).toBe(false);
+      expect(
+        parentPost.mock.calls.filter(
+          ([message]) => (message as { type?: string }).type === gatedMessageType(),
+        ),
+      ).toHaveLength(0);
+
+      const openControl = Array.from(container.querySelectorAll("button")).find(
+        (el) => (el.textContent ?? "").trim() === "the trial form",
+      );
+      expect(openControl).toBeTruthy();
+      await act(async () => {
+        openControl!.click();
+      });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(PARENT_GATE_TIMEOUT_MS + 500);
+      });
+      expect(contactLine()).toBe(true);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      vi.useRealTimers();
+      if (parentDescriptor) Object.defineProperty(window, "parent", parentDescriptor);
+    }
   });
 });
 
