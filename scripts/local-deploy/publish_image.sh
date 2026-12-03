@@ -137,14 +137,21 @@ if [ "$IMAGE" = "digillm" ]; then
   probe_container="${IMAGE}-probe-$$"
   probe_cleanup() { docker rm --force "$probe_container" >/dev/null 2>&1 || true; }
 else
-  # The probe boots the image BARE, the way the CI lane does: no environment,
-  # no secret. Production supplies secretRefs this container cannot have, so
-  # the image has to serve with no environment at all, and a rehearsal that
-  # hands the container an environment proves a configuration the release
-  # never runs. A bare container has no digigraph/digisearch/digiquant/
-  # digitrace to reach, so /api/health answers 503; the check below reads the
-  # status and the body instead of demanding a 200.
-  probe_container="$(docker run --detach --rm --publish 127.0.0.1::3000 "$NAME")"
+  # The probe boots the image with ONLY its required secret: a fresh
+  # AUTH_SECRET, generated here and never logged or echoed, and nothing else.
+  # AUTH_SECRET is the one variable the release always supplies by secretRef, so
+  # it is the one the probe may supply too (Chris, 3 Dec 2026). Everything else
+  # stays absent on purpose: production supplies the rest by secretRef as well,
+  # and a rehearsal that hands the container a wider environment proves a
+  # configuration the release never runs. Without this the boot never reaches
+  # /healthz at all — apps/digichat/src/instrumentation.ts fails closed with
+  # "digichat refused to start: AUTH_SECRET is not set", so the probe tested
+  # the guard instead of the image. A container with only its required secret
+  # has no digigraph/digisearch/digiquant/digitrace to reach, so /api/health
+  # answers 503; the check below reads the status and the body instead of
+  # demanding a 200.
+  probe_container="$(docker run --detach --rm --publish 127.0.0.1::3000 \
+    -e AUTH_SECRET="$(openssl rand -base64 32)" "$NAME")"
   probe_cleanup() { docker rm --force "$probe_container" >/dev/null 2>&1 || true; }
 fi
 trap probe_cleanup EXIT
