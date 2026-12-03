@@ -218,6 +218,14 @@ https://digithings.ai. It is a watermark, not a disclaimer: always visible,
 empty thread included. It returns null only when the host opted out
 (`chrome.attribution: false` / embed `attribution: false`).
 
+Config alone decides it, and the default is ON: a deployment that omits
+`attribution` shows the credit, and `attribution: false` hides it. One image
+serves both the public deployment and an OEM shell (DataTap), which sets
+`false` in its config. The 2.8.0 `DIGICHAT_EDITION=oss` build-time lock —
+which pinned the credit on and rejected `chrome.loading: none` at parse time
+— is retired (#489 reversed, 3 Dec 2026); old images that still carry the
+variable behave the same as any other image.
+
 Placement rule: in-flow inside the sticky viewport footer once messages
 exist; a click-transparent absolute bottom pin in empty states whose
 composer floats mid-page (the clones, stock Thread, base). The gallery
