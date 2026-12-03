@@ -119,8 +119,11 @@ Two images are in the contract but **opt-in** (`workflow_dispatch` with `include
 their dependency closure does not fit the light runner's job clock and would hold one of its two
 slots: `digisearch` (chromadb + onnxruntime + the minilm extras) and `digiquant` (nautilus-trader).
 
-The trigger is path-filtered to the Dockerfiles, `pyproject.toml`/`uv.lock` (the shared workspace
-inputs every service image installs from), and this workflow and its script. A change confined to
+On a **pull request** the workflow is deliberately unfiltered: `dockerfile-static` and `affected`
+(~3 s each) run on every head so the two contexts always exist, and `affected` then decides which
+legs build — count 0 skips the build job entirely. A **develop push** stays path-filtered to the
+Dockerfiles, `pyproject.toml`/`uv.lock` (the shared workspace inputs every service image installs
+from), and this workflow and its script. A change confined to
 a package's `src/**` does **not** trigger a rebuild: with two runner slots, seven image builds per
 PR would queue the light gate out. That gap is deliberate, and it is why `dockerfile-static` runs
 first — the failure it catches (a `COPY` source that no longer exists) is the one a package

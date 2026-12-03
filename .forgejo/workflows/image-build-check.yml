@@ -86,9 +86,10 @@ jobs:
       - name: Parse every contract Dockerfile
         run: python3 scripts/ci/image_build_check.py static
 
-  # Which of the matrix images this change set affects. The workflow-level
-  # `paths:` filter decides whether the workflow runs; this decides which legs
-  # do work, so a one-Dockerfile PR builds one image and not nine.
+  # Which of the matrix images this change set affects. On a pull request the
+  # workflow runs unfiltered (see `on:` above), so this job is what decides
+  # whether anything builds at all: count 0 skips the build job outright, and a
+  # one-Dockerfile PR builds one image and not nine.
   affected:
     name: affected
     runs-on: ubuntu-latest
