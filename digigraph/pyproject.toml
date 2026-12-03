@@ -156,11 +156,12 @@ ignore_imports = [
     # inside the L2 PEP 562 module __getattr__ (the two digiquant symbols; the
     # digisearch/digivault re-exports stay eager, those hubs are MIT). L4 move:
     "digigraph.vertical_orchestrator -> digigraph.commercial.digiquant_hub",
-    # #3 builtin.py:116 — the L2 PEP 562 module __getattr__ retargeted at
-    # digigraph.commercial in L4, its own direct edge. The separate
-    # builtin -> vertical_orchestrator pin is gone: the vo shim is lazy now, so
-    # that import reaches the hub without an eager edge to it, and the pin no
-    # longer covered a violation.
+    # #3 builtin.py:113 — `from digigraph.commercial import digiquant_hub`
+    # inside the L2 PEP 562 module __getattr__, retargeted at the commercial
+    # package in L4. The separate builtin -> vertical_orchestrator pin is gone:
+    # builtin still imports that package for the digisearch/digivault
+    # re-exports, but the vo shim is lazy, so the edge stops there and the only
+    # vo -> hub edge is the one pinned on the vertical_orchestrator entry above.
     "digigraph.orchestration.builtin -> digigraph.commercial.digiquant_hub",
     # #6 nodes.py:21 imports trading_profile (moot once nodes.py is whole-file
     # commercial) — L4 retarget, L5:

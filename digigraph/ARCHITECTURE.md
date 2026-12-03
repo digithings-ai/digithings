@@ -454,12 +454,12 @@ digigraph/src/digigraph/
 │   ├── digisearch_hub.py        fetch_digisearch_tool_dicts, invoke_digisearch_tool
 │   └── digivault_hub.py         fetch_digivault_tool_dicts, invoke_digivault_tool
 ├── commercial/                 Proprietary (license-gated); MIT code reaches it only through hooks
-    ├── __init__.py               Lazy re-exports of the 13 commercial public names
-    ├── hooks.py                  The digigraph.commercial_hooks entry points
-    ├── product_graphs.py         digigraph product graphs (#3415) — research-portfolio-chain dry path (moved L4)
-    ├── digiquant_hub.py          fetch_digiquant_tool_dicts, invoke_digiquant_tool (moved L4)
-    ├── federated_tools.py        digiquant_pipeline_delegate (moved L4)
-    └── trading_profile.py        optimization_constraints_dict_from_profile (moved L4)
+│   ├── __init__.py               Lazy re-exports of the 13 commercial public names
+│   ├── hooks.py                  The digigraph.commercial_hooks entry points
+│   ├── product_graphs.py         digigraph product graphs (#3415) — research-portfolio-chain dry path (moved L4)
+│   ├── digiquant_hub.py          fetch_digiquant_tool_dicts, invoke_digiquant_tool (moved L4)
+│   ├── federated_tools.py        digiquant_pipeline_delegate (moved L4)
+│   └── trading_profile.py        optimization_constraints_dict_from_profile (moved L4)
 ├── agents/
 │   ├── analysis/                run_analysis_agent, ANALYSIS_AGENT_TOOL
 │   ├── data_engineer/           run_data_engineer_agent, DATA_ENGINEER_AGENT_TOOL
