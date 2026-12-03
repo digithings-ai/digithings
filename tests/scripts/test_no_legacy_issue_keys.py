@@ -12,7 +12,9 @@ an identifier the repository does not own:
 - the names of private deploy files that are not in this repo
   (`infra/digichat-release/...`), quoted by two tests and one architecture note;
 - the harness's own execution-workspace naming, which the harness emits and we
-  do not rename, documented in ``BRANCHING.md``;
+  do not rename, documented in ``BRANCHING.md`` and spelled out as a taxonomy arm
+  in ``config/branch-taxonomy.json``, with its tests in
+  ``tests/scripts/test_branch_taxonomy.py``;
 - one measured branch name, cited as measured in
   ``docs/local-stack-ui-target-inventory.md``.
 
@@ -42,11 +44,17 @@ ALLOWED_LINES: tuple[tuple[str, str], ...] = (
     ("apps/digichat/src/lib/mcp-surface.contract.test.ts", r"[D]IG-\d+-[a-z0-9-]*\.json"),
     ("digigraph/ARCHITECTURE.md", r"infra/digichat-release/[D]IG-"),
     ("BRANCHING.md", r"[D]IG-<n>-<slug>"),
+    # The taxonomy arm those workspace branches match, plus the names its tests
+    # must accept verbatim: renaming either would leave the arm untested.
+    ("config/branch-taxonomy.json", r'"example": "[D]IG-\d+-'),
+    ("tests/scripts/test_branch_taxonomy.py", r"[D]IG-\d+-"),
     ("docs/local-stack-ui-target-inventory.md", r"[D]IG-" + "2776-"),
 )
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "__pycache__", "dist", "build"}
-MAX_BYTES = 2_000_000
+# 4 MB: the four vendored OpenMono Nerd TTFs in packages/digifonts/fonts/openmono-nerd/ttf/
+# are ~3.30–3.35 MB each (added in #531). Binary files are skipped on NUL check after stat.
+MAX_BYTES = 4_000_000
 
 
 def tracked_files() -> list[str]:

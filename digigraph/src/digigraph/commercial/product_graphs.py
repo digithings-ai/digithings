@@ -11,13 +11,15 @@ same issues (#3415 / #3424).
 
 from __future__ import annotations
 
+import os
 from datetime import date, datetime, timezone
 from typing import Any, Callable, Literal  # score:allow untyped any — digiquant hub JSON bodies
 
+from fastapi import APIRouter, HTTPException, Request
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from digigraph.vertical_orchestrator.digiquant_hub import invoke_digiquant_tool
+from digigraph.commercial.digiquant_hub import invoke_digiquant_tool
 
 ProductGraphName = Literal["research-portfolio-chain"]
 
@@ -233,3 +235,52 @@ def run_product_graph(
     if isinstance(result, ProductGraphRunState):
         return result
     return ProductGraphRunState.model_validate(result)
+
+
+def build_router() -> APIRouter:
+    """The ``/v1/product_graphs`` routes, for the ``product_graphs_router`` hook.
+
+    Lives beside the graphs they run rather than in ``server.py``: the routes are
+    the digiquant-facing half of the product-graph chain, so when this module
+    moves into ``digigraph.commercial`` (L4) its HTTP surface moves with it and
+    the MIT server only ever sees the hook.
+    """
+    # The tag reproduces the v1 router's, so moving these routes behind the
+    # hook changes no byte of docs/openapi/digigraph.json.
+    router = APIRouter(prefix="/v1", tags=["openai-compatible"])
+
+    @router.get("/product_graphs")
+    def v1_list_product_graphs() -> dict:
+        """List digigraph product graphs (digiquant research/portfolio scheduled path, #3415)."""
+        return {
+            "graphs": [s.model_dump(mode="json") for s in list_product_graphs()],
+            "version": 1,
+        }
+
+    @router.post("/product_graphs/{graph_name}/runs")
+    def v1_run_product_graph(
+        graph_name: str, req: ProductGraphRunRequest, request: Request
+    ) -> dict:
+        """Start one product-graph run (dry compile by default).
+
+        digigraph owns the LangGraph entry; digiquant owns domain compile/apply via
+        ``POST /v1/orchestrator_invoke``. Full apply is refused until cutover.
+        """
+        digiquant_url = (os.environ.get("DIGIQUANT_URL") or "").strip() or None
+        bearer = getattr(request.state, "digi_bearer", None)
+        request_id = getattr(request.state, "request_id", None)
+        result = run_product_graph(
+            graph_name,
+            req,
+            digiquant_base_url=digiquant_url,
+            digi_bearer=bearer,
+            request_id=request_id,
+        )
+        if result.error and result.error.startswith("unknown product graph"):
+            raise HTTPException(status_code=404, detail=result.error)
+        payload = result.model_dump(mode="json")
+        if result.status == "error":
+            raise HTTPException(status_code=502, detail=payload)
+        return payload
+
+    return router

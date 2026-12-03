@@ -8,15 +8,11 @@ import threading
 
 from langgraph.graph import END, START, StateGraph
 
+from digigraph import hooks
 from digigraph.graph.mcp_checkpoint_redact import McpTokenRedactingCheckpointer
-from digigraph.graph.nodes import (
-    backtest_node,
-    optimize_node,
-    strategy_validator_node,
-    supervisor_node,
-)
 from digigraph.graph.research_subgraph import build_research_subgraph
 from digigraph.graph.state import WorkflowState
+from digigraph.graph.supervisor import supervisor_node
 from digigraph.project_config import DigiProjectConfig
 from digigraph.tracing import trace_node
 
@@ -407,9 +403,14 @@ def build_workflow_graph():
     # graph.stream(..., subgraphs=True) custom events keep flowing; its spans
     # come from LangSmith auto-instrumentation (configure_langgraph_tracing).
     builder.add_node("research", research_sg)
-    builder.add_node("validate_strategy", trace_node("validate_strategy")(strategy_validator_node))
-    builder.add_node("backtest", trace_node("backtest")(backtest_node))
-    builder.add_node("optimize", trace_node("optimize")(optimize_node))
+    # L3: the three quant nodes are digiquant-bound, so they run behind the hook
+    # layer (refuse-closed without the commercial package) instead of being
+    # imported from the commercial graph/nodes.py at graph-build time.
+    builder.add_node(
+        "validate_strategy", trace_node("validate_strategy")(hooks.strategy_validator_node)
+    )
+    builder.add_node("backtest", trace_node("backtest")(hooks.backtest_node))
+    builder.add_node("optimize", trace_node("optimize")(hooks.optimize_node))
     if supervisor_on:
         builder.add_edge(START, "supervisor")
         builder.add_conditional_edges("supervisor", _route_after_supervisor)

@@ -18,7 +18,7 @@
 --s1:2px;--s2:4px;--s3:8px;--s4:12px;--s5:16px;--s6:24px;--s7:32px;--s8:48px;
 --fs-0:.75rem;--fs-1:.8125rem;--fs-2:.875rem;--fs-3:1rem;
 --lh-0:1rem;--lh-1:1.125rem;--lh-2:1.25rem;--lh-3:1.5rem;
---font:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
+--font:"OpenMono",ui-monospace,"SF Mono",Menlo,Consolas,"DejaVu Sans Mono",monospace;
 --bar:44px;--gut:var(--s5)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -35,10 +35,8 @@ button{font:inherit;color:inherit}
 .bar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:var(--s5);height:var(--bar);padding:0 var(--gut);background:var(--bg);border-bottom:1px solid var(--hair)}
 .brand{display:inline-flex;align-items:center;min-height:32px;color:var(--ink);text-decoration:none}
 .brand svg{display:block;height:16px;width:auto}
-.tabs{display:flex;height:100%}
-.tabs a{display:flex;align-items:center;height:100%;padding:0 var(--s4);color:var(--soft);text-decoration:none;border-bottom:2px solid transparent;margin-bottom:-1px}
-.tabs a:hover{color:var(--ink)}
-.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.tab{display:inline-flex;align-items:center;height:32px;padding:0 var(--s3);color:var(--soft);text-decoration:none}
+.tab:hover{color:var(--ink)}
 .grow{flex:1}
 .await-link{display:inline-flex;align-items:center;gap:var(--s3);min-height:32px;padding:0 var(--s3);color:var(--warn);text-decoration:none;border:1px solid var(--warn);white-space:nowrap}
 .asof{color:var(--mute);font-size:var(--fs-0);white-space:nowrap}
@@ -63,23 +61,22 @@ kbd{font:inherit}
 .pop-h b{font-size:var(--fs-2)}
 dl.keys{display:grid;grid-template-columns:5rem 1fr;gap:var(--s2) var(--s3);font-size:var(--fs-1)}
 dl.keys dt{color:var(--accent-text);font-weight:700}
-/* narrow: row one = wordmark, badge, theme swatch; row two = full-width tabs */
+/* narrow: one row = wordmark, Reports, badge, theme swatch */
 @media (max-width:760px){
-:root{--gut:var(--s4);--bar:85px}
+:root{--gut:var(--s4)}
 .bar{flex-wrap:wrap;height:auto;gap:0 var(--s3);padding:var(--s2) var(--s3) 0}
 .grow{display:none}
 .brand{order:1}
 .brand svg{height:12px}
-.await-link{order:2;margin-left:auto}
-.theme-btn{order:3;margin-left:var(--s3)}
+.tab{order:2;padding:0 var(--s2)}
+.await-link{order:3;margin-left:auto;padding:0 var(--s2)}
+.theme-btn{order:4;margin-left:var(--s3)}
 .asof{display:none}
 #tname{display:none}
 .sw{width:32px}
-.tabs{order:4;width:100%;height:44px;margin-top:var(--s2)}
-.tabs a{flex:1;justify-content:center;padding:0}
 #themes,#help{inset:calc(var(--bar) + 4px) var(--s3) auto var(--s3);width:auto}
 }
-@media (prefers-reduced-motion:no-preference){.theme-btn,.tabs a{transition:background-color .12s,border-color .12s,color .12s}}
+@media (prefers-reduced-motion:no-preference){.theme-btn,.tab{transition:background-color .12s,border-color .12s,color .12s}}
 @media (forced-colors:active){.dot{forced-color-adjust:none}}
 </style>
 <script id="palette-data" type="application/json">{"t":{"default-dark":"00000010121416181C1f1f1f6a6b6cECEEF09AA0A67D8389ECEEF0ECEEF00000001EC98AE0B3415AD4F0E94959","default-light":"FFFFFFF5F5F7EDEDF0e6e6e6898b8c14181B5C636A666C7314181B14181BFFFFFF177954895e1f1a7488C32232","aura-dark":"15141b201f2628272e38373d76757aedeceebdbcc0929195a277ffa277ff0000001EC98AE0B3415AD4F0ed6674","aura-light":"f5f0ffebe6f5e3deeec9c4d5827d8e2d264059526a676273906ae37153b2000000156f4d845a1d186a7dbb2130","ayu-dark":"0f1419191e2321262b31363b696d73d6dae0aaaeb482878c3fb7e33fb7e30000001EC98AE0B3415AD4F0ec5f6d","ayu-light":"fdfaf4f3f0ebeceae6cecfcd8587884f5964646b7265686c3f90ab327086000000167451895e1f196f83c32232","catppuccin-dark":"1e1e2e2727382e2f403c3d5073778ccdd6f4a6aec88e92a9b4befeb4befe0000001EC98AE0B3415AD4F0ee7581","catppuccin-light":"f5e0dcebd7d5e4d2d0c6b7bc7a72794c4f695c5b6f605c685f70d24a58a400000013654678521b166172ac1e2c","catppuccin-frappe-dark":"303446373c4f3e42564a4f64858aa2c6d0f5a5aecea4a9c08da4e292a8e30000001EC98AE0B3415AD4F0f399a2","catppuccin-macchiato-dark":"24273a2c304333364b3f43587b7f97cad3f5a5adcc9399b18aadf48aadf40000001EC98AE0B3415AD4F0f0838e","cobalt2-dark":"193549243f522e47593e556681909bffffffccd3d79eaab30088ff52aeff00000027cb8fE0B3415AD4F0f4a0a9","cobalt2-light":"fffffff4f5f6eaedefccd3d7808a911935494c6171626e770066cc0066ccFFFFFF167451895e1f196f83c32232","cursor-dark":"1818182222222a2a2a393939747474e4e4e4b7b7b78e8e8e88c0d088c0d00000001EC98AE0B3415AD4F0ed6674","cursor-light":"fcfcfcf0f0f0e7e7e7d0d0d08888881414144747476c6c6c658d974f6e76000000167451895e1f196f83c32232","dracula-dark":"1d1e2828293231323a404148808083f8f8f2c8c8c69c9c9dbd93f9bd93f90000001EC98AE0B3415AD4F0ef7c87","dracula-light":"f8f8f2edede8e4e4e0cacac98484881f1f2f4f4f5a66666c7c6bf56356c4000000156f4d845a1d186a7dbb2130","everforest-dark":"2d353b353c413c42454b4f4f8e8c84d3c6aaaea692adaaa0a7c080a7c0800000001EC98AE0B3415AD4F0f399a2","everforest-light":"fdf6e3f2ecdbebe7d7cbcbc082847f5c6a725e696f6168687a8b01606d01000000167451845a1d196f83c32232","flexoki-dark":"100F0F1a181821201f3433316c6b66cecdc3a4a39b888782da702cda702c0000001EC98AE0B3415AD4F0eb5866","flexoki-light":"FFFCF0f3f0e5e9e7dcd2cfc5878580100f0f4543406b6a65205ea6205ea6FFFFFF167451845a1d196f83c32232","github-dark":"0d1117161b211e22282f343a686d74c9d1d9a0a7ae7f858d58a6ff58a6ff0000001EC98AE0B3415AD4F0eb5866","github-light":"fffffff4f4f5ebececd1d2d383868724292f54585d6c6e710969da0969daFFFFFF167451895e1f196f83c32232","gruvbox-dark":"28282832312f3a383447453e857e6cebdbb2c0b494a59d8883a59883a5980000001EC98AE0B3415AD4F0f0838e","gruvbox-light":"fbf1c7f1e8c0eae0bacfc6a6847e6b3c38366661566a6657076678076678FFFFFF156f4d7e561c186a7dbb2130","kanagawa-dark":"1F1F2828282f3030353f3e417a7870dcd7bab2af9a9693877e9cd87e9cd80000001EC98AE0B3415AD4F0ee7581","kanagawa-light":"F2E9DEe9dfd4e2d8cec9beb382787054433a6c5e55695f582d4f672d4f67FFFFFF146a4a7e561c176677b31f2e","material-dark":"263238303c4238444a465358808e92eeffffc2d2d39aa9ab82aaff82aaff0000001EC98AE0B3415AD4F0f399a2","material-light":"fafafaeff0f0e7e8e9cbcecf828689263238555e63666b6e6182b84e6893000000167451895e1f196f83c32232","matrix-dark":"0a0e0a0e1a111224161a3923327a4862ff944fca763d9a5a2eff6a2eff6a0000001EC98AE0B3415AD4F0eb5866","matrix-light":"eef3eae4e9e0dbe1d8c1c8be7a82792030224d5b4e5f685e15943911742d000000156f4d7e561c186a7dbb2130","mercury-dark":"17172121212b292933373740707079dddde5b1b1ba8a8a938da4f58da4f50000001EC98AE0B3415AD4F0ed6674","mercury-light":"fffffff5f5f6ededeed1d1d48b8b9036364462626d6e6e765266eb4f62e2FFFFFF177954895e1f1a7488c32232","monokai-dark":"27282231322c3a3b35484943858680f8f8f2cacac4a0a19bae81ffb186ff0000001EC98AE0B3415AD4F0f18b95","monokai-light":"fdf8ecf2ede1eae5d9d0cbbf8580762923185852476d685fa469da8052ab000000156f4d845a1d186a7dc32232","nightowl-dark":"0116270c203114283925384861707fd6deeba7b2c07d8a9982aaff82aaff0000001EC98AE0B3415AD4F0ec5f6d","nightowl-light":"f0f0f0e7e7e8e0e0e2c4c4c9818087403f5363627163636b4876d63c63b4000000156f4d845a1d186a7dbb2130","nord-dark":"2e3440373d493e44504b515c858a93e5e9f0bdc1c9a4a9b188c0d088c0d000000027cb8fE0B3415AD4F0f399a2","nord-light":"eceff4e2e6ebdbdee4c0c4cb797c822e3440585d6860646a5e81ac4b678a000000146a4a7e561c176677bb2130","one-dark-dark":"282c342f333b3438414448517c8089abb2bf979da89b9fa761afef61afef0000001EC98AE0B3415AD4F0f0838e","one-dark-light":"fafafaf0f0f1e9e9e9cdced0828386383a4263646a686a6d4078f23665cb000000167451895e1f196f83c32232","osaka-jade-dark":"111c181a241e212b23323c306d745fc1c4979a9f7b878d752dd5b72dd5b70000001EC98AE0B3415AD4F0ed6674","osaka-jade-light":"F6F5DDebead3e1e1cbc8cab67e8174111c18434c4363695e1b917b157260000000156f4d7e561c186a7dbb2130","orng-dark":"0a0a0a1515151f1f1f313131717171eeeeeebcbcbc8e8e8eec5b2bec5b2b0000001EC98AE0B3415AD4F0eb5866","orng-light":"fffffff4f4f4eaeaead1d1d18686861a1a1a4c4c4c6b6b6bec5b2bbd4922000000167451895e1f196f83c32232","lucent-orng-dark":"2a1a153425203c2d29493c38827977eeeeeec3bfbe9c9593ec5b2bee683c0000001EC98AE0B3415AD4F0ee7581","lucent-orng-light":"fff5f0f4eae5eae1ddd1c9c586807f1a1a1a4c4a496b6866e35729b34521000000156f4d845a1d186a7dbb2130","palenight-dark":"292d3e2f334534384b43485c7a7e93a6accd9ba0b9999db082aaff82aaff0000001EC98AE0B3415AD4F0f0838e","palenight-light":"fafafaf0f0f1e7e8e9cccdd183858b292d3e575a676769714976eb3d63c5000000167451895e1f196f83c32232","rosepine-dark":"19172423212e2b2937393745737182e0def4b4b2c68c8a9d9ccfd89ccfd80000001EC98AE0B3415AD4F0ed6d7a","rosepine-light":"faf4edf0eae6eae4e1cec8ce87828d57527968638168647531748f2f6f89FFFFFF156f4d845a1d186a7dc32232","solarized-dark":"002b3607313b0d364025485168808593a1a18a9b9c899b9e6c71c48f93d20000001EC98AE0B3415AD4F0ee7581","solarized-light":"fdf6e3f1ecdbebe7d7caccc1818580546a70586c705e6869268bd21d6aa0000000167451845a1d196f83c32232","synthwave84-dark":"262335312e3f3a3747494655888690ffffffcfcfd3a4a3aa36f9f636f9f60000001EC98AE0B3415AD4F0f18b95","synthwave84-light":"fafafaefeff0e7e7e8cdcdd18281872623355552606b69720093a6007382000000167451895e1f196f83c32232","tokyonight-dark":"1a1b26222430292b39383a4b6b7088c0caf59ba4c78a8faa7aa2f77aa2f70000001EC98AE0B3415AD4F0ed6d7a","tokyonight-light":"e1e2e7d8d9e0d0d2dab6b9c5717583273153505874595d6e2a73d6215aa8FFFFFF13654678521b166172ac1e2c","vesper-dark":"1010101c1c1c2626263636367c7c7cffffffcacaca9b9b9bffc799ffc7990000001EC98AE0B3415AD4F0ec5f6d","vesper-light":"F0F0F0e5e5e5dcdcdcc5c5c58080801010104141416565659b795d795e49000000146a4a7e561c176677b31f2e","vercel-dark":"0000000e0e0e1818182d2d2d6b6b6bedededb9b9b98989890070f3147bf40000001EC98AE0B3415AD4F0e94959","vercel-light":"FFFFFFf3f3f3eaeaead1d1d18585851717174a4a4a6a6a6a0070f30067e0000000167451895e1f196f83c32232","zenburn-dark":"3f3f3f4747464d4d4c5a5a57999993dcdcccb9b9adbabab48cd0d38cd0d300000054d6a6e4bc585AD4F0f5aeb5","zenburn-light":"ffffeff5f5e6eeeedfd1d1c58787803f3f3f6969666d6d685f7f8f54707e000000167451895e1f1a7488c32232","carbonfox-dark":"3939394242434a4a4a575758919293f2f4f8c9cbceafb0b233b1ff4bbaff00000042d29de1b6495AD4F0f4a8af","carbonfox-light":"8e8e8e8888888383837070703c3c3c1616161e1e1e1d1d1d003c67002138FFFFFF05191222180805181c34090e"},"n":{"default-dark":0,"default-light":3,"aura-dark":1,"aura-light":7,"ayu-dark":1,"ayu-light":7,"catppuccin-dark":2,"catppuccin-light":8,"catppuccin-frappe-dark":3,"catppuccin-macchiato-dark":2,"cobalt2-dark":3,"cobalt2-light":4,"cursor-dark":1,"cursor-light":6,"dracula-dark":1,"dracula-light":6,"everforest-dark":2,"everforest-light":7,"flexoki-dark":2,"flexoki-light":4,"github-dark":2,"github-light":4,"gruvbox-dark":2,"gruvbox-light":5,"kanagawa-dark":2,"kanagawa-light":6,"material-dark":1,"material-light":5,"matrix-dark":1,"matrix-light":7,"mercury-dark":1,"mercury-light":5,"monokai-dark":2,"monokai-light":6,"nightowl-dark":1,"nightowl-light":7,"nord-dark":3,"nord-light":6,"one-dark-dark":3,"one-dark-light":5,"osaka-jade-dark":2,"osaka-jade-light":7,"orng-dark":1,"orng-light":5,"lucent-orng-dark":2,"lucent-orng-light":7,"palenight-dark":3,"palenight-light":5,"rosepine-dark":1,"rosepine-light":6,"solarized-dark":4,"solarized-light":7,"synthwave84-dark":1,"synthwave84-light":6,"tokyonight-dark":2,"tokyonight-light":7,"vesper-dark":1,"vesper-light":7,"vercel-dark":1,"vercel-light":5,"zenburn-dark":4,"zenburn-light":5,"carbonfox-dark":5,"carbonfox-light":8}}</script>
@@ -150,20 +147,16 @@ applyTheme(new URLSearchParams(location.search).get("theme") ?? defaultTheme(), 
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar">
-<a class="brand" data-nav href="board.html" aria-label="digidev"><svg viewBox="0 0 61 10" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M0 0h6v1h-6zM9 0h7v1h-7zM19 0h5v1h-5zM27 0h7v1h-7zM36 0h6v1h-6zM45 0h7v1h-7zM54 0h2v1h-2zM59 0h2v1h-2zM0 1h7v1h-7zM9 1h7v1h-7zM18 1h7v1h-7zM27 1h7v1h-7zM36 1h7v1h-7zM45 1h7v1h-7zM54 1h2v1h-2zM59 1h2v1h-2zM0 2h2v1h-2zM5 2h2v1h-2zM11 2h2v1h-2zM18 2h2v1h-2zM29 2h2v1h-2zM36 2h2v1h-2zM41 2h2v1h-2zM45 2h2v1h-2zM54 2h2v1h-2zM59 2h2v1h-2zM0 3h2v1h-2zM5 3h2v1h-2zM11 3h2v1h-2zM18 3h2v1h-2zM29 3h2v1h-2zM36 3h2v1h-2zM41 3h2v1h-2zM45 3h2v1h-2zM54 3h2v1h-2zM59 3h2v1h-2zM0 4h2v1h-2zM5 4h2v1h-2zM11 4h2v1h-2zM18 4h2v1h-2zM22 4h3v1h-3zM29 4h2v1h-2zM36 4h2v1h-2zM41 4h2v1h-2zM45 4h6v1h-6zM54 4h2v1h-2zM59 4h2v1h-2zM0 5h2v1h-2zM5 5h2v1h-2zM11 5h2v1h-2zM18 5h2v1h-2zM22 5h3v1h-3zM29 5h2v1h-2zM36 5h2v1h-2zM41 5h2v1h-2zM45 5h6v1h-6zM54 5h2v1h-2zM59 5h2v1h-2zM0 6h2v1h-2zM5 6h2v1h-2zM11 6h2v1h-2zM18 6h2v1h-2zM23 6h2v1h-2zM29 6h2v1h-2zM36 6h2v1h-2zM41 6h2v1h-2zM45 6h2v1h-2zM54 6h2v1h-2zM59 6h2v1h-2zM0 7h2v1h-2zM5 7h2v1h-2zM11 7h2v1h-2zM18 7h2v1h-2zM23 7h2v1h-2zM29 7h2v1h-2zM36 7h2v1h-2zM41 7h2v1h-2zM45 7h2v1h-2zM54 7h2v1h-2zM59 7h2v1h-2zM0 8h7v1h-7zM9 8h7v1h-7zM18 8h7v1h-7zM27 8h7v1h-7zM36 8h7v1h-7zM45 8h7v1h-7zM55 8h5v1h-5zM0 9h6v1h-6zM9 9h7v1h-7zM19 9h5v1h-5zM27 9h7v1h-7zM36 9h6v1h-6zM45 9h7v1h-7zM56 9h3v1h-3z" fill="currentColor"/></svg></a>
-<nav class="tabs" aria-label="Pages">
-<a data-nav href="board.html">Board</a>
-<a data-nav href="lane.html">Lane</a>
-<a data-nav href="open-items.html">Open items</a>
-</nav>
+<a class="brand" data-nav href="shell.html" aria-label="digidev"><svg viewBox="0 0 61 10" shape-rendering="crispEdges" aria-hidden="true" focusable="false"><path d="M0 0h6v1h-6zM9 0h7v1h-7zM19 0h5v1h-5zM27 0h7v1h-7zM36 0h6v1h-6zM45 0h7v1h-7zM54 0h2v1h-2zM59 0h2v1h-2zM0 1h7v1h-7zM9 1h7v1h-7zM18 1h7v1h-7zM27 1h7v1h-7zM36 1h7v1h-7zM45 1h7v1h-7zM54 1h2v1h-2zM59 1h2v1h-2zM0 2h2v1h-2zM5 2h2v1h-2zM11 2h2v1h-2zM18 2h2v1h-2zM29 2h2v1h-2zM36 2h2v1h-2zM41 2h2v1h-2zM45 2h2v1h-2zM54 2h2v1h-2zM59 2h2v1h-2zM0 3h2v1h-2zM5 3h2v1h-2zM11 3h2v1h-2zM18 3h2v1h-2zM29 3h2v1h-2zM36 3h2v1h-2zM41 3h2v1h-2zM45 3h2v1h-2zM54 3h2v1h-2zM59 3h2v1h-2zM0 4h2v1h-2zM5 4h2v1h-2zM11 4h2v1h-2zM18 4h2v1h-2zM22 4h3v1h-3zM29 4h2v1h-2zM36 4h2v1h-2zM41 4h2v1h-2zM45 4h6v1h-6zM54 4h2v1h-2zM59 4h2v1h-2zM0 5h2v1h-2zM5 5h2v1h-2zM11 5h2v1h-2zM18 5h2v1h-2zM22 5h3v1h-3zM29 5h2v1h-2zM36 5h2v1h-2zM41 5h2v1h-2zM45 5h6v1h-6zM54 5h2v1h-2zM59 5h2v1h-2zM0 6h2v1h-2zM5 6h2v1h-2zM11 6h2v1h-2zM18 6h2v1h-2zM23 6h2v1h-2zM29 6h2v1h-2zM36 6h2v1h-2zM41 6h2v1h-2zM45 6h2v1h-2zM54 6h2v1h-2zM59 6h2v1h-2zM0 7h2v1h-2zM5 7h2v1h-2zM11 7h2v1h-2zM18 7h2v1h-2zM23 7h2v1h-2zM29 7h2v1h-2zM36 7h2v1h-2zM41 7h2v1h-2zM45 7h2v1h-2zM54 7h2v1h-2zM59 7h2v1h-2zM0 8h7v1h-7zM9 8h7v1h-7zM18 8h7v1h-7zM27 8h7v1h-7zM36 8h7v1h-7zM45 8h7v1h-7zM55 8h5v1h-5zM0 9h6v1h-6zM9 9h7v1h-7zM19 9h5v1h-5zM27 9h7v1h-7zM36 9h6v1h-6zM45 9h7v1h-7zM56 9h3v1h-3z" fill="currentColor"/></svg></a>
+<a class="tab" data-nav href="reports.html">Reports</a>
 <span class="grow"></span>
-<a class="await-link" data-nav href="open-items.html"><i class="dot await" aria-hidden="true"></i>4 awaiting you</a>
+<span class="await-link"><i class="dot await" aria-hidden="true"></i>4 awaiting you</span>
 <span class="asof">fixture · 19 Nov 06:00</span>
 <button class="theme-btn" popovertarget="themes" aria-label="Theme: change palette" title="Theme (t)"><span class="sw" aria-hidden="true"><i></i><i></i><i></i></span><span id="tname">default · dark</span></button>
 </header>
 <main id="main" tabindex="-1">
 <h1 class="sr">digidev dashboard shell</h1>
-<p class="soft">Shell preview — the board, lane and open items pages are not built yet.</p>
+<p class="soft">Shell preview of the top bar, theme palette and keyboard shortcuts.</p>
 <p class="muted small">Press <kbd>?</kbd> for keyboard shortcuts.</p>
 </main>
 <div id="themes" popover aria-label="Theme palette">
@@ -172,21 +165,13 @@ applyTheme(new URLSearchParams(location.search).get("theme") ?? defaultTheme(), 
 <div id="help" popover aria-label="Keyboard shortcuts">
 <div class="pop-h"><b>Keyboard</b></div>
 <dl class="keys">
-<dt>1 2 3</dt><dd>Board, Lane, Open items</dd>
 <dt>t</dt><dd>Open the theme palette</dd>
 <dt>T</dt><dd>Next theme (Shift+t)</dd>
-<dt>j k</dt><dd>Next, previous card</dd>
-<dt>[ ]</dt><dd>Previous, next lane (lane page)</dd>
-<dt>a</dt><dd>Only awaiting you (board)</dd>
-<dt>/</dt><dd>Search cards (board)</dd>
 <dt>?</dt><dd>This list</dd>
-<dt>Esc</dt><dd>Close popovers, leave search</dd>
+<dt>Esc</dt><dd>Close popovers</dd>
 </dl>
 </div>
 <script id="shell-body">const KEY_ACTIONS = {
-  "1": "page:board",
-  "2": "page:lane",
-  "3": "page:open-items",
   "t": "theme:open",
   "T": "theme:next",
   "j": "card:next",
@@ -236,14 +221,6 @@ function createKeyDispatcher() {
 const themesPop = document.getElementById("themes");
 const helpPop = document.getElementById("help");
 const keys = createKeyDispatcher();
-function navigate(page) {
-  const u = new URL(page, location.href);
-  u.searchParams.set("theme", cur);
-  location.href = u.pathname.split("/").pop() + u.search + u.hash;
-}
-keys.register("page:board", () => navigate("board.html"));
-keys.register("page:lane", () => navigate("lane.html"));
-keys.register("page:open-items", () => navigate("open-items.html"));
 keys.register("theme:open", () => themesPop.togglePopover());
 keys.register("theme:next", () => cycleTheme(1));
 keys.register("help:toggle", () => helpPop.togglePopover());

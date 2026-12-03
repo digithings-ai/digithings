@@ -25,13 +25,11 @@ from digibase.errors import json_error_response, register_fastapi_error_handlers
 from digibase.http import install_request_id_logging, install_request_id_middleware
 from digibase.metrics import install_metrics
 from digibase.otel import setup_otel_fastapi
-from digikey.integrations.service_middleware import DigiAuthMiddleware
-from digikey.scopes import scope_grants_required
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from digivault import __version__
+from digivault import __version__, hooks
 from digivault.d1_errors import D1StoreError
 from digivault.d1_store import D1Store, normalize_vault_path, resolve_path_prefix
 from digivault.local_search import search_local_vault
@@ -46,10 +44,9 @@ from digivault.orchestrator_tools import (
     OpenAIToolDict,
     build_orchestrator_tool_manifest,
 )
-from digivault.path_scopes import SCOPE_WRITE, digivault_path_scopes
+from digivault.path_scopes import SCOPE_WRITE
 from digivault.store_helpers import first_env
 from digivault.supabase_store import SupabaseStore, SupabaseStoreError
-from digivault.tenant_scope import enforce_tenant_path_prefix, mapped_tenant_path_prefix
 from digivault.tool_dispatch import (
     ART9_REFUSED,
     VAULT_HANDLERS,
@@ -80,7 +77,14 @@ app = FastAPI(
 )
 install_metrics(app, service="digivault", version=__version__)
 install_cors(app, service="digivault")
-app.add_middleware(DigiAuthMiddleware, service="digivault", path_scopes=digivault_path_scopes)
+# L3: a commercial install declares its implementations in the
+# `digivault.commercial_hooks` entry-point group — data, not an import — so load
+# them before the first hook below is used.
+hooks.ensure_entrypoint_hooks()
+# L3: the digikey auth middleware is a commercial hook. The MIT default is
+# refuse-closed (only the liveness probe answers), so a build without the
+# commercial package never serves a request it cannot authorize.
+hooks.digi_auth_middleware(app)
 
 # ── rate limiting (per-IP sliding window; mirrors digisearch/server.py) ──────
 _rl_windows: dict[str, _deque] = {}
@@ -378,7 +382,7 @@ def _fetch_note_by_path(
         prefix = resolve_path_prefix(path_prefix)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
-    enforce_tenant_path_prefix(tenant_slug, prefix)
+    hooks.enforce_tenant_path_prefix(tenant_slug, prefix)
     if prefix and path != prefix and not path.startswith(prefix + "/"):
         raise HTTPException(status_code=403, detail="vault_path is outside the caller's prefix")
     store = _open_d1_store_or_503(prefix or None)
@@ -401,7 +405,7 @@ def _require_tool_scope(request: Request, tool: str) -> None:
     if required is None:
         return
     auth = request.state.digi_auth
-    if not scope_grants_required(auth.scopes, [required]):
+    if not hooks.scope_grants_required(auth.scopes, [required]):
         raise HTTPException(
             status_code=403,
             detail=f"insufficient_scope: {required} required for {tool!r}",
@@ -453,7 +457,7 @@ def _open_scoped_vault(request: Request) -> Vault:
     returns ``None`` and this is ``_open_vault()`` over the shared root — every
     single-tenant deployment (local dev, a self-hosted single vault) is unchanged.
     """
-    prefix = mapped_tenant_path_prefix(_tenant_slug(request))
+    prefix = hooks.mapped_tenant_path_prefix(_tenant_slug(request))
     return _open_vault(_tenant_scoped_vault_root(_vault_root(), prefix))
 
 
@@ -814,7 +818,7 @@ def orchestrator_invoke(
         # for multi-tenant deployments without D1). Resolve the caller's mapped
         # prefix before backend selection (#2327 CodeRabbit).
         if path_prefix is None:
-            mapped = mapped_tenant_path_prefix(tenant_slug)
+            mapped = hooks.mapped_tenant_path_prefix(tenant_slug)
             if mapped is not None:
                 path_prefix = mapped
 
@@ -828,7 +832,7 @@ def orchestrator_invoke(
         # digigraph leg — see tenant_scope.py). No-op when `path_prefix` is still
         # `None` (map unset; each backend's own "prefix required" handling still
         # applies) or when `DIGI_TENANT_CORPUS_MAP` is unset.
-        enforce_tenant_path_prefix(tenant_slug, path_prefix)
+        hooks.enforce_tenant_path_prefix(tenant_slug, path_prefix)
 
         # D1 first: when the remote corpus is configured it is authoritative, and the
         # baked /data/vault seed must not shadow it (the #2239 production bug — prod
@@ -1057,7 +1061,7 @@ def orchestrator_invoke(
                 tool=tool,
                 error="path_prefix is required when the D1 backend is configured",
             )
-        enforce_tenant_path_prefix(_tenant_slug(request), prefix)
+        hooks.enforce_tenant_path_prefix(_tenant_slug(request), prefix)
         store = _open_d1_store_or_503(prefix)
         try:
             if tool == TOOL_VAULT_SEARCH_TAG:
@@ -1122,4 +1126,22 @@ register_runtime_handler(TOOL_VAULT_SEARCH_NOTES, _runtime_tool_claimed(TOOL_VAU
 register_runtime_handler(TOOL_VAULT_GET_NOTE, _runtime_tool_claimed(TOOL_VAULT_GET_NOTE))
 
 register_fastapi_error_handlers(app, service="digivault")
+
+
+@app.exception_handler(hooks.TenantScopeDenied)
+async def _tenant_scope_denied_handler(
+    _request: Request, exc: hooks.TenantScopeDenied
+) -> JSONResponse:
+    """A tenant prefix this build cannot verify is refused with 403, never served.
+
+    ``hooks.TenantScopeDenied`` is only raised by the MIT default (a deployment
+    that claims tenant binding — ``DIGI_TENANT_CORPUS_MAP`` or
+    ``DIGIVAULT_REQUIRE_TENANT_MAP=1`` — in a build without the commercial
+    package). The commercial implementation raises ``HTTPException`` itself, so
+    this handler exists so the unregistered build fails *closed with the right
+    status* instead of surfacing a 500.
+    """
+    return JSONResponse(status_code=403, content={"detail": str(exc)})
+
+
 setup_otel_fastapi(app, service_name="digivault", service_version=__version__)

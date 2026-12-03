@@ -1,3 +1,30 @@
+## [0.1.0](https://github.com/digithings-ai/digithings/compare/digichat-v2.8.0...digichat-v0.1.0) (2026-12-02)
+
+The version is pinned at `0.1.0` until the public release: every cut replaces the
+moving `release/v0.1.0` branch and the moving `digichat-v0.1.0` tag, and no
+numbered bump is made (Chris, 2 Dec 2026). This first moving cut carries what the
+`2.8.1` cut held.
+
+Chat text now stays in the order it arrived around tool calls, and a finished
+tool chain stops animating. An embedded chat that fails to boot now fails open
+instead of blocking the page.
+
+Every cut also publishes an immutable `v0.1.0-<short sha>` image name next to the
+moving `v0.1.0`, and the release operator records its digest in the cut's release
+doc (`docs/release/v0.1.0.md` on `release/v0.1.0`); a deploy
+pins that name or the digest, so a replaced moving tag can neither hide a stale
+image nor take the rollback target with it.
+
+### Bug Fixes
+
+* **digichat:** keep chat text in order around tool calls: each tool phase and each new message item gets a fresh text slot, so text that arrives after a tool no longer lands in an earlier block above that tool's row, and the final answer can no longer render above the tool rows
+* **digichat:** settle a finished work chain: the chain animation follows the turn outcome, so a completed trailing chain no longer keeps spinning, while orphaned tools still finalize
+* **digichat:** fail open when an embedded boot fails
+
+### Build
+
+* **digichat:** pack `@digithings-ai/digifonts` into the image inputs; `digifonts` now ships OpenMono as its one mono face
+
 ## [2.8.0](https://github.com/digithings-ai/digithings/compare/digichat-v2.7.2...digichat-v2.8.0) (2026-11-26)
 
 Trial chats now wait behind a branded landing screen until the backend agent is

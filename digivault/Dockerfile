@@ -18,16 +18,16 @@ RUN pip install --upgrade pip && pip install uv
 
 COPY digibase/pyproject.toml digibase/README.md ./digibase/
 COPY digibase/src ./digibase/src
-RUN uv pip install --system -e "./digibase"
+RUN uv pip install --system --no-build -e "./digibase"
 
 COPY digikey/pyproject.toml digikey/README.md ./digikey/
 COPY digikey/src ./digikey/src
-RUN uv pip install --system -e "./digikey"
+RUN uv pip install --system --no-build -e "./digikey"
 
 COPY digivault/pyproject.toml digivault/ARCHITECTURE.md ./digivault/
 COPY digivault/src ./digivault/src
 WORKDIR /app/digivault
-RUN uv pip install --system -e ".[service,supabase]"
+RUN uv pip install --system --no-build -e ".[service,supabase]"
 
 WORKDIR /app
 EXPOSE 8004

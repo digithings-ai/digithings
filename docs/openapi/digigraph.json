@@ -557,6 +557,20 @@
             "title": "Lock Session Controls",
             "type": "boolean"
           },
+          "max_tool_calls": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Hard cap on executed tool calls for this turn (X-Digi-Max-Tool-Calls), sent by digichat from the deployment's guardrails.maxToolCallsPerTurn. Counts calls, not rounds; the loop stops at the cap and answers tool-free. Out-of-range or non-integer values are ignored. Always overwritten from the header on HTTP.",
+            "title": "Max Tool Calls"
+          },
           "mcp_servers": {
             "anyOf": [
               {
@@ -665,6 +679,33 @@
             "description": "Optional session for checkpointing (Phase 1)",
             "title": "Session Id"
           },
+          "skill_pack": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tenant skill pack (REF-2637): the tenant slug whose directory under skill_library/ holds this tenant's skill documents. Overwritten server-side, never trusted from the client.",
+            "title": "Skill Pack"
+          },
+          "skills": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tenant skill document ids (REF-2637) this request may read. Resolved server-side from the tenant's corpus-map entry (and its own pack), never trusted from the client. None means no skills.",
+            "title": "Skills"
+          },
           "strategy_params": {
             "anyOf": [
               {
@@ -714,6 +755,45 @@
             ],
             "description": "Per-request digivault path prefix. Same trust rule as digisearch_index: map is authoritative when configured; otherwise X-Digi-Vault-Prefix may set it. digivault also enforces tenant\u2192prefix server-side.",
             "title": "Vault Path Prefix"
+          },
+          "web_search_domains": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tenant map webSearchDomains: hostnames web_search is pinned to. Overwritten server-side from the tenant map, never trusted from the client.",
+            "title": "Web Search Domains"
+          },
+          "web_search_page_corpus": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Tenant map webSearchPageCorpus: page-corpus id digisearch falls back to when a pinned page is a bot challenge. Overwritten server-side from the tenant map, never trusted from the client.",
+            "title": "Web Search Page Corpus"
+          },
+          "web_search_site": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Id of the site graph (DIGIGRAPH_WEB_SEARCH_SITES_DIR) for this tenant's web_search tool description. Overwritten server-side from the tenant map, never trusted from the client.",
+            "title": "Web Search Site"
           }
         },
         "required": [

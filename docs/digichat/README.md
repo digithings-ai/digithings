@@ -1,7 +1,10 @@
 # digichat docs — index
 
-Start here. Single version source: `apps/digichat/package.json` (currently `2.3.2`,
+Start here. Single version source: `apps/digichat/package.json` (currently `0.1.0`,
 corroborated by `.release-please-manifest.json` and `apps/digichat/CHANGELOG.md`).
+The version is pinned at `0.1.0` until the public release: each cut replaces the
+moving `release/v0.1.0` branch and the moving `digichat-v0.1.0` tag, with no
+numbered bump (Chris, 2 Dec 2026).
 Any other version number in these guides is drift — fix it, don't work around it.
 
 ## In this folder

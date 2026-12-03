@@ -3,7 +3,7 @@
 
 from __future__ import annotations
 
-from digiquant.fonts import GOOGLE_FONTS_HREF, MONO_FONT_STACK
+from digiquant.fonts import GOOGLE_FONTS_HREF, MONO_FONT_FACE_CSS, MONO_FONT_STACK
 from digiquant.models import BacktestResult
 from digiquant.stats.honesty import DISCLAIMER, wilson
 from digiquant.tearsheet_stats import resolve_win_rate
@@ -121,6 +121,7 @@ def _build_page(
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="{GOOGLE_FONTS_HREF}" rel="stylesheet">
+  <style>{MONO_FONT_FACE_CSS}</style>
   <style>
     /* ── Reset & Root ────────────────────────────────────── */
     *, *::before, *::after {{ box-sizing: border-box; margin: 0; padding: 0; }}

@@ -207,6 +207,43 @@ describe("a stopped or failed turn stops its animations", () => {
     unmount();
   });
 
+  it("settles a completed turn even when its tool chain is the last part", async () => {
+    const s = mockStream();
+    const { host, unmount } = await mount(s.fetchImpl as typeof fetch);
+    openToolCall(s);
+    s.send({ type: "tool-output-available", toolCallId: "c1", output: { hits: 1 } });
+    s.send({ type: "reasoning-end", id: "r1" });
+    s.send({ type: "finish-step" });
+    s.send({ type: "finish" });
+    s.end();
+    await settle(800);
+    const turn = assistant(host);
+    expect(chainHeader(turn).outcome).toBe("done");
+    expect(liveAnimations(turn)).toEqual([]);
+    unmount();
+  });
+
+  it("stops a tool chain when the turn ends without a tool result", async () => {
+    const s = mockStream();
+    const { host, unmount } = await mount(s.fetchImpl as typeof fetch);
+    openToolCall(s);
+    s.send({ type: "reasoning-end", id: "r1" });
+    await settle();
+    expect(liveAnimations(assistant(host)).length).toBeGreaterThan(0);
+
+    s.send({ type: "text-start", id: "t1" });
+    s.send({ type: "text-delta", id: "t1", delta: "No result was returned." });
+    s.send({ type: "text-end", id: "t1" });
+    s.send({ type: "finish-step" });
+    s.send({ type: "finish" });
+    s.end();
+    await settle(800);
+    const turn = assistant(host);
+    expect(liveAnimations(turn)).toEqual([]);
+    expect(turn?.textContent).toContain("No result was returned.");
+    unmount();
+  });
+
   it("a finished turn still reads Worked", async () => {
     const s = mockStream();
     const { host, unmount } = await mount(s.fetchImpl as typeof fetch);

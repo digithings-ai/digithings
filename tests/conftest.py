@@ -32,12 +32,38 @@ def _load_paid_llm_guard():
     return module
 
 
+def _register_commercial_hooks() -> None:
+    """Register the commercial hook implementations for the whole run (L3).
+
+    The MIT defaults are no-op or refuse-closed — the right production posture
+    for a build without the commercial package, but not the behaviour the
+    existing suite describes. The registrations come from the installed
+    ``digigraph.commercial_hooks`` / ``digivault.commercial_hooks`` entry points,
+    exactly as they do at server startup, so the suite exercises the same wiring
+    a deployment does rather than a test-only stand-in.
+
+    This runs in ``pytest_configure``, not a fixture, because both apps apply
+    their middleware at *import* time and test modules import them during
+    collection — a fixture would be too late. A minimal environment degrades the
+    same way the JWT setup below does, so unrelated suites still run.
+    """
+    try:
+        from digigraph import hooks as graph_hooks
+        from digivault import hooks as vault_hooks
+    except ImportError as exc:  # pragma: no cover - minimal installs only
+        print(f"SKIP: commercial hook registration ({exc})", file=sys.stderr)
+        return
+    graph_hooks.load_entrypoint_hooks()
+    vault_hooks.load_entrypoint_hooks()
+
+
 @pytest.hookimpl(tryfirst=True)
 def pytest_configure(config: pytest.Config) -> None:
     """Install the paid-LLM guard, then mint local JWT settings for fail-closed services."""
     message = _load_paid_llm_guard().install()
     if message:
         pytest.exit(message, returncode=4)
+    _register_commercial_hooks()
     if os.environ.get("DIGI_STRICT_BACKEND_TESTS") == "1":
         os.environ.pop("DIGISEARCH_ALLOW_STUB", None)
     else:

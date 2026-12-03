@@ -6,7 +6,16 @@ from collections.abc import Generator
 
 import pytest
 
+# L3 of the r3 licence SPLIT PLAN: the hook layer. Each digivault violation site
+# now calls ``digivault.hooks``, whose default is no-op or refuse-closed; the
+# implementations arrive through the ``digivault.commercial_hooks`` entry points
+# the installed distribution declares. Idempotent, and the repo-root
+# ``tests/conftest.py`` registers both packages' hooks for the suites outside
+# this directory.
+from digivault import hooks as _hooks
 from tests.digi_test_env import CLOUDFLARE_CREDENTIAL_ENV_VARS as _SHARED_CF_ENV_VARS
+
+_hooks.load_entrypoint_hooks()
 
 #: Every name in the CLOUDFLARE_*/VECTORIZE_*/D1_* credential fallback chain
 #: (digivault.server._d1_credentials, via digivault.store_helpers.first_env),

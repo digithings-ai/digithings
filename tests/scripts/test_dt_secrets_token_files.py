@@ -199,3 +199,40 @@ def test_mode_bits_ignore_the_file_type(tokens, capsys):
     assert stat.S_IMODE(mode) == 0o600
     assert mod.read_token(_REVIEWER) == _VALUE
     assert _VALUE not in _captured(capsys)
+
+
+# Author identities (overlay#174 AUTHOR_TOKEN_FILES): each opens its own pull
+# request through its own file, and an identity that is not mapped fails closed.
+_AUTHOR_TOKEN_FILES = {
+    "FORGEJO_T3_CODE_TOKEN": "forgejo-tokens/t3-code.token",
+    "FORGEJO_CLAUDE_AGENT_TOKEN": "forgejo-tokens/claude-agent.token",
+    "FORGEJO_CURSOR_AGENT_TOKEN": "forgejo-tokens/cursor-agent.token",
+}
+
+
+@pytest.mark.parametrize(("name", "relative"), sorted(_AUTHOR_TOKEN_FILES.items()))
+def test_author_identity_resolves_from_its_own_token_file(tokens, capsys, name, relative):
+    mod, _home, root = tokens
+    assert mod.TOKEN_FILES[name] == relative
+    _write(root, relative, _VALUE)
+    assert mod.read_token(name) == _VALUE
+    captured = _captured(capsys)
+    assert _VALUE not in captured
+    assert relative not in captured
+
+
+def test_no_author_identity_reads_the_reviewer_bot_file(tokens):
+    mod, _home, _root = tokens
+    relatives = [mod.TOKEN_FILES[name] for name in _AUTHOR_TOKEN_FILES]
+    assert _REVIEWER_REL not in relatives
+    assert len(set(relatives)) == len(relatives)
+
+
+def test_unmapped_author_identity_fails_closed_with_its_name(tokens, capsys):
+    mod, _home, root = tokens
+    _write(root, "forgejo-tokens/teamcity-agent.token", _VALUE)
+    with pytest.raises(mod.TokenError, match="unknown token FORGEJO_TEAMCITY_AGENT_TOKEN"):
+        mod.read_token("FORGEJO_TEAMCITY_AGENT_TOKEN")
+    captured = _captured(capsys)
+    assert _VALUE not in captured
+    assert "teamcity-agent.token" not in captured

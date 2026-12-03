@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from digigraph.trading_profile import optimization_constraints_dict_from_profile
+from digigraph.commercial.trading_profile import optimization_constraints_dict_from_profile
 
 
 @pytest.mark.unit

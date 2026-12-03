@@ -12,6 +12,7 @@ COPY apps/digichat/package.json apps/digichat/
 COPY image-packages/digichat/manifests/ui/package.json packages/ui/package.json
 COPY image-packages/digichat/manifests/catalog/package.json packages/catalog/package.json
 COPY image-packages/digichat/manifests/perf-math/package.json packages/perf-math/package.json
+COPY image-packages/digichat/manifests/digifonts/package.json packages/digifonts/package.json
 COPY image-packages/digichat/manifests/dashboard/package.json /tmp/dashboard-package.json
 # R0's lockfile has no dashboard workspace, so installing the copied manifest
 # there would make npm ci refuse an out-of-sync tree. Keep it for the monorepo
@@ -35,7 +36,8 @@ COPY image-packages/digichat/npm/ /tmp/digi-npm/
 # packages/ui, so no gallery COPY is needed anymore (#3717 closed).
 RUN tar -xzf /tmp/digi-npm/digithings-ai-ui-*.tgz -C packages/ui --strip-components=1 \
  && tar -xzf /tmp/digi-npm/digithings-ai-catalog-*.tgz -C packages/catalog --strip-components=1 \
- && tar -xzf /tmp/digi-npm/digithings-ai-perf-math-*.tgz -C packages/perf-math --strip-components=1
+ && tar -xzf /tmp/digi-npm/digithings-ai-perf-math-*.tgz -C packages/perf-math --strip-components=1 \
+ && tar -xzf /tmp/digi-npm/digithings-ai-digifonts-*.tgz -C packages/digifonts --strip-components=1
 COPY apps/digichat ./apps/digichat
 COPY tsconfig.base.json ./tsconfig.base.json
 # BYOK provider pins are imported from the repo-root config (#5020).

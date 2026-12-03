@@ -43,14 +43,15 @@ export function workStatusText(
   parts: readonly WorkStatusPart[],
   indices: readonly number[],
   tr: TraceT = EN_TRACE_T,
+  live = true,
 ): WorkStatus {
   const chain = indices
     .map((index) => parts[index])
     .filter((part): part is WorkStatusPart => part !== undefined);
 
   const tools = chain.filter((part) => part.type === "tool-call");
-  const running = tools.find((part) => part.status?.type === "running");
-  const thinking = chain.some(
+  const running = live ? tools.find((part) => part.status?.type === "running") : undefined;
+  const thinking = live && chain.some(
     (part) => part.type === "reasoning" && part.status?.type === "running",
   );
 

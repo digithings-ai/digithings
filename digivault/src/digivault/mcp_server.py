@@ -15,8 +15,14 @@ import os
 
 from mcp.server.fastmcp import FastMCP
 
+from digivault import hooks
 from digivault.tool_dispatch import register_mcp_tools
 from digivault.vault import Vault, VaultError
+
+# L3: the tenant binding and scope check are commercial hooks, so they must be
+# registered before the first tool call — including when this module is imported
+# without `run_mcp`. `ensure_entrypoint_hooks` is the once-only latch.
+hooks.ensure_entrypoint_hooks()
 
 logger = logging.getLogger(__name__)
 

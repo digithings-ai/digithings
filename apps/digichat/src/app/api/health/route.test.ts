@@ -95,7 +95,7 @@ describe("GET /api/health", () => {
     const res = await GET();
     const body = await res.json();
     expect(body.version).toBe(packageVersion);
-    expect(body.version).not.toBe("0.1.0");
+    expect(packageVersion).toMatch(/^\d+\.\d+\.\d+$/);
   });
 
   it("always reports license_status and never feeds it into ok", async () => {

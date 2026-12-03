@@ -2,15 +2,13 @@
 // Single keys, no chords; ignored while typing and with meta/ctrl/alt held.
 // Shift is not a modifier: T and ? need it. Esc closes popovers (native) or
 // leaves a search field (blur). Page leaves register their own actions on
-// the dispatcher the shell exposes as window.digidevKeys.
+// the dispatcher the shell exposes as window.digidevKeys. There are no
+// page-switch keys until a page target actually exists (D3).
 //
 // This module is unit-tested directly and inlined into shell.html's
 // shell-body script by the L1 build (pinned by shell.test.ts).
 
 export const KEY_ACTIONS = {
-  '1': 'page:board',
-  '2': 'page:lane',
-  '3': 'page:open-items',
   't': 'theme:open',
   'T': 'theme:next',
   'j': 'card:next',

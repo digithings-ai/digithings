@@ -855,6 +855,9 @@
                 "$ref": "#/components/schemas/WebsetExportData"
               },
               {
+                "$ref": "#/components/schemas/WebFetchData"
+              },
+              {
                 "type": "null"
               }
             ],
@@ -2077,6 +2080,57 @@
         "title": "WebContentsRequest",
         "type": "object"
       },
+      "WebFetchData": {
+        "description": "One opened page (the ``data`` of an open-page ``web_search`` call).",
+        "properties": {
+          "content": {
+            "default": "",
+            "title": "Content",
+            "type": "string"
+          },
+          "final_url": {
+            "title": "Final Url",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "source": {
+            "default": "live",
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          },
+          "truncated": {
+            "default": false,
+            "title": "Truncated",
+            "type": "boolean"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "final_url"
+        ],
+        "title": "WebFetchData",
+        "type": "object"
+      },
       "WebSearchErrorResponse": {
         "description": "Soft error envelope for provider failures on POST /v1/web_search (#4192).\n\nProvider 429/5xx/connection/timeout failures come back as HTTP 200 with\nthis shape (never a 500). ``retryable``/``status_code`` let callers such as\ndigiquant back off on throttling instead of failing the run hard.",
         "properties": {
@@ -2138,6 +2192,21 @@
             "title": "Exclude Domains",
             "type": "array"
           },
+          "fence": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fence"
+          },
           "include_domains": {
             "items": {
               "type": "string"
@@ -2158,6 +2227,19 @@
             "minimum": 0.0,
             "title": "Offset",
             "type": "integer"
+          },
+          "page_corpus": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Corpus"
           },
           "provider": {
             "default": "auto",
@@ -3389,7 +3471,7 @@
     },
     "/v1/monitors/exa_webhook": {
       "post": {
-        "description": "Auth-exempt but per-watch-secret-gated EXA delivery webhook (R1, \u00a74.6).\n\nEXA cannot present a digikey JWT, so the route is exempted in\n:func:`_digisearch_path_scopes` and authenticates each delivery with the\nWATCH's own stored secret (``MonitorStore.get_delivery_secret``) against the\nlive-pinned ``exa-signature: t=<unix>,v1=<hex>`` header\n(``HMAC-SHA256(secret, f\"{t}.{body}\")``, #4123). There is deliberately no\nstatic shared-secret fallback: a missing stored secret, a missing header,\nor a mismatch fails closed with 401 ``exa_bad_signature``; the presented\nvalue is never logged or echoed.\n\nThe target watch is resolved by matching the NESTED event envelope's\n``data.monitorId`` against stored ``Watch.exa_monitor_id`` values \u2014 the\nminimal derivation that needs no new store API; tenanta-scoped watches\nnever match (\u00a75). Signature verification happens before any translation or\npersistence, and the resolved watch must be ``backend=\"exa\"`` (a mismatch\nis a misconfiguration: 409 ``watch_backend_mismatch``, nothing persisted).\n\nNon-terminal deliveries are acked 200 ``{\"acknowledged\": true}`` without\npersisting. That set is defined by exclusion in the adapter: ``running``,\n``cancelled``, ``queued``, and any future parseable status that is neither\n``completed`` nor ``failed``/``error`` (EXA retries non-2xx indefinitely, so\nanswering anything but 2xx for an unknown non-terminal status retries\nforever); a malformed envelope or missing/blank run status still fails\nclosed 422. Terminal deliveries translate (Task 8c adapter) into the\ncanonical ``MonitorRun`` and persist it \u2014 201 on first store, and an\nidempotent 200 with the stored run on redelivery (``run_exists`` must never\nanswer 409). Translation and store failures use the shared fail-closed\nenvelope.",
+        "description": "Auth-exempt but per-watch-secret-gated EXA delivery webhook (R1, \u00a74.6).\n\nEXA cannot present a digikey JWT, so the route is exempted in\n:func:`_digisearch_path_scopes` and authenticates each delivery with the\nWATCH's own stored secret (``MonitorStore.get_delivery_secret``) against the\nlive-pinned ``exa-signature: t=<unix>,v1=<hex>`` header\n(``HMAC-SHA256(secret, f\"{t}.{body}\")``, #4123). There is deliberately no\nstatic shared-secret fallback: a missing stored secret, a missing header,\nor a mismatch fails closed with 401 ``exa_bad_signature``; the presented\nvalue is never logged or echoed.\n\nThe target watch is resolved by matching the NESTED event envelope's\n``data.monitorId`` against stored ``Watch.exa_monitor_id`` values \u2014 the\nminimal derivation that needs no new store API; tenanta-scoped watches\nnever match (\u00a75). Signature verification happens before the lookup result\nis returned (DS-04) and before any translation or persistence, and the\nresolved watch must be ``backend=\"exa\"`` (a mismatch is a misconfiguration:\n409 ``watch_backend_mismatch``, nothing persisted).\n\nNon-terminal deliveries are acked 200 ``{\"acknowledged\": true}`` without\npersisting. That set is defined by exclusion in the adapter: ``running``,\n``cancelled``, ``queued``, and any future parseable status that is neither\n``completed`` nor ``failed``/``error`` (EXA retries non-2xx indefinitely, so\nanswering anything but 2xx for an unknown non-terminal status retries\nforever); a malformed envelope or missing/blank run status still fails\nclosed 422. Terminal deliveries translate (Task 8c adapter) into the\ncanonical ``MonitorRun`` and persist it \u2014 201 on first store, and an\nidempotent 200 with the stored run on redelivery (``run_exists`` must never\nanswer 409). Translation and store failures use the shared fail-closed\nenvelope.",
         "operationId": "api_exa_webhook_v1_monitors_exa_webhook_post",
         "responses": {
           "200": {
@@ -3708,7 +3790,7 @@
     },
     "/v1/orchestrator_invoke": {
       "post": {
-        "description": "Execute one digisearch orchestrator tool by name (hub dispatch).",
+        "description": "Execute one digisearch orchestrator tool by name (hub dispatch).\n\nEvery corpus tool checks its resolved index against the caller's verified\ntenant before it runs (REF-3585): this is the path digigraph uses for a\ntenant chat, so the tenant's own JWT is what opens its indexes.",
         "operationId": "api_orchestrator_invoke_v1_orchestrator_invoke_post",
         "requestBody": {
           "content": {

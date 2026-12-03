@@ -16,7 +16,7 @@ from digivault.d1_errors import D1StoreError
 from digivault.d1_store import D1Store
 from digivault.models import NoteDetail
 from digivault.orchestrator_tools import ORCHESTRATOR_TOOL_NAMES
-from digivault.path_scopes import SCOPE_READ, SCOPE_WRITE
+from digivault.path_scopes import SCOPE_READ, SCOPE_WRITE, digivault_path_scopes
 from digivault.supabase_store import SupabaseStore
 from digivault.vault import Vault
 from fastapi import HTTPException
@@ -1175,15 +1175,15 @@ def test_get_note_by_path_wraps_runtime_d1_error_as_503(monkeypatch: pytest.Monk
 
 def test_note_by_path_route_is_read_scoped_despite_being_post() -> None:
     """POST /v1/notes/by-path is a read (fetch), not a mutation — must not require write."""
-    assert server.digivault_path_scopes("POST", "/v1/notes/by-path") == [SCOPE_READ]
+    assert digivault_path_scopes("POST", "/v1/notes/by-path") == [SCOPE_READ]
 
 
 def test_note_by_path_carve_out_is_method_aware() -> None:
     """Minor #2239 review finding: the carve-out matched on path alone, ignoring
     method — only POST is registered today (everything else 405s), but a bare path
     match would silently read-scope a future DELETE/PUT on the same literal path."""
-    assert server.digivault_path_scopes("DELETE", "/v1/notes/by-path") == [SCOPE_WRITE]
-    assert server.digivault_path_scopes("PUT", "/v1/notes/by-path") == [SCOPE_WRITE]
+    assert digivault_path_scopes("DELETE", "/v1/notes/by-path") == [SCOPE_WRITE]
+    assert digivault_path_scopes("PUT", "/v1/notes/by-path") == [SCOPE_WRITE]
 
 
 # ── tenant-bound path_prefix (CodeRabbit review of promotion PR #2293) ──────────

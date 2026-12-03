@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+from typing import Any
+
+from digigraph import hooks
+
 # Agent runners re-exported for test patches on builtin.run_*_agent
 from digigraph.agents.analysis.runner import run_analysis_agent  # noqa: F401
 from digigraph.agents.analysis.schema import ANALYSIS_AGENT_TOOL
@@ -42,10 +46,6 @@ from digigraph.orchestration.digivault_tools import (  # noqa: F401
     _handle_digivault_search_tag,
     _note_to_result_and_payload,
     _schema_from_digivault_manifest,
-)
-from digigraph.orchestration.federated_tools import (
-    _handle_digiquant_pipeline_delegate,
-    _schema_digiquant_pipeline_delegate,
 )
 from digigraph.orchestration.planning_tools import (
     CREATE_PLAN_TOOL,
@@ -89,13 +89,34 @@ from digigraph.skill_library.tools import (
 # their own modules, so prefer patching digisearch_tools / digivault_tools /
 # federated_tools. These aliases keep older import paths working.
 from digigraph.vertical_orchestrator import (  # noqa: F401
-    fetch_digiquant_tool_dicts,
     fetch_digisearch_tool_dicts,
     fetch_digivault_tool_dicts,
-    invoke_digiquant_tool,
     invoke_digisearch_tool,
     invoke_digivault_tool,
 )
+
+# L2 of the r3 licence SPLIT PLAN: the two digiquant symbols resolve lazily via
+# PEP 562 so populating the tool registry does not pull the commercial
+# digiquant hub through the vertical_orchestrator package. L4 moved that module
+# into digigraph.commercial and retargeted this shim at it directly, so it does
+# not depend on the vertical_orchestrator seam L9 deletes.
+_DIGIQUANT_HUB_REEXPORTS = frozenset({"fetch_digiquant_tool_dicts", "invoke_digiquant_tool"})
+
+
+def __getattr__(name: str) -> Any:  # PEP 562 lazy re-export shim
+    """Resolve the digiquant hub re-exports on first access (PEP 562).
+
+    Resolves from ``digigraph.commercial`` -- the hub's home since L4 -- so this
+    shim outlives the ``digigraph.vertical_orchestrator`` seam it used to borrow.
+    """
+    if name in _DIGIQUANT_HUB_REEXPORTS:
+        from digigraph.commercial import digiquant_hub
+
+        value = getattr(digiquant_hub, name)
+        globals()[name] = value  # cache so subsequent lookups skip this shim
+        return value
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 DELEGATE_TAGS = {"delegate", "parallel_safe"}
 
@@ -216,13 +237,10 @@ def _register_tools() -> None:
             tags=DELEGATE_TAGS,
             schema_factory=_schema_digisearch_research_delegate,
         )
-        register_tool(
-            "digiquant_pipeline_delegate",
-            None,
-            _handle_digiquant_pipeline_delegate,
-            tags=DELEGATE_TAGS,
-            schema_factory=_schema_digiquant_pipeline_delegate,
-        )
+        # L3: the digiquant delegate tool is commercial. The MIT default
+        # registers nothing, and L5's commercial package registers the real
+        # handler through the same hook.
+        hooks.register_delegate_tools(register_tool)
 
 
 def _project_rag_tool_names() -> list[str]:
@@ -286,6 +304,12 @@ def _register_skills() -> None:
         when=lambda ctx: ctx.has_skills,
     )
 
+
+# L3: register the commercial hook implementations before the tool registry is
+# populated — `register_delegate_tools` is called from `_register_tools` below,
+# and a non-server import of this module (a CLI, a test, a worker) never reaches
+# digigraph.server to do it. `ensure_entrypoint_hooks` is the once-only latch.
+hooks.ensure_entrypoint_hooks()
 
 _register_tools()
 _register_skills()

@@ -6,7 +6,7 @@
  * that ground can be black or white, each tone has a dark-ground and a
  * light-ground value (the `dark` and `light` blocks of
  * `packages/ui/design/tokens.css`) and `detectGround()` picks one. One font
- * config: Geist Mono.
+ * config: OpenMono.
  */
 export type Ground = "dark" | "light";
 

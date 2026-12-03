@@ -6,7 +6,7 @@ from datetime import date
 from typing import Any  # score:allow untyped any — fake digiquant invoker payloads
 
 import pytest
-from digigraph.graph.product_graphs import (
+from digigraph.commercial.product_graphs import (
     ProductGraphRunRequest,
     ProductGraphRunState,
     build_research_portfolio_product_graph,

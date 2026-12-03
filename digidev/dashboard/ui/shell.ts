@@ -87,14 +87,6 @@ applyTheme(new URLSearchParams(location.search).get('theme') ?? defaultTheme(), 
 const themesPop = document.getElementById('themes')!;
 const helpPop = document.getElementById('help')!;
 const keys = createKeyDispatcher();
-function navigate(page: string): void {
-  const u = new URL(page, location.href);
-  u.searchParams.set('theme', cur);
-  location.href = u.pathname.split('/').pop() + u.search + u.hash;
-}
-keys.register('page:board', () => navigate('board.html'));
-keys.register('page:lane', () => navigate('lane.html'));
-keys.register('page:open-items', () => navigate('open-items.html'));
 keys.register('theme:open', () => themesPop.togglePopover());
 keys.register('theme:next', () => cycleTheme(1));
 keys.register('help:toggle', () => helpPop.togglePopover());

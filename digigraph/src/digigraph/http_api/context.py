@@ -7,6 +7,7 @@ from typing import Any  # score:allow untyped any — Starlette headers / reques
 
 from fastapi import HTTPException, Request
 
+from digigraph import hooks
 from digigraph.models import (
     MAX_MCP_TOOL_ENTRIES,
     MAX_MCP_TOOL_NAME_LENGTH,
@@ -100,9 +101,7 @@ def _tenant_skills(
     are what its corpus-map entry allows. Never "all": an unmapped, empty or
     unauthenticated tenant gets ``(None, [])`` and therefore no skill tools.
     """
-    from digigraph.corpus_routing import tenant_skill_ids
-
-    ids = list(tenant_skill_ids(tenant_slug, corpus_map))
+    ids = list(hooks.tenant_skill_ids(tenant_slug, corpus_map))
     slug = (tenant_slug or "").strip().lower()
     if not ids or not slug:
         return None, []
@@ -110,12 +109,6 @@ def _tenant_skills(
 
 
 def _digi_fields_from_request(http_request: Request) -> dict[str, Any]:
-    from digigraph.corpus_routing import (
-        TenantCorpusMapError,
-        load_tenant_corpus_map,
-        resolve_corpus_override,
-    )
-
     bearer = getattr(http_request.state, "digi_bearer", None)
     auth = getattr(http_request.state, "digi_auth", None)
     updates: dict[str, Any] = {"digi_bearer": bearer}
@@ -149,15 +142,10 @@ def _digi_fields_from_request(http_request: Request) -> dict[str, Any]:
     # Mirror digivault tenant_scope: set-but-broken DIGI_TENANT_CORPUS_MAP is 503,
     # never silently treated as unset (which would re-enable client corpus headers).
     try:
-        corpus_map = load_tenant_corpus_map()
-    except TenantCorpusMapError as exc:
+        corpus = hooks.corpus_map_load(http_request.headers, tenant_from_auth)
+    except hooks.CorpusMapError as exc:
         raise HTTPException(status_code=503, detail=str(exc)) from exc
-    corpus = resolve_corpus_override(
-        headers=http_request.headers,
-        tenant_slug=tenant_from_auth,
-        corpus_map=corpus_map,
-    )
-    # The effective tenant slug, resolved exactly as resolve_corpus_override does
+    # The effective tenant slug, resolved exactly as the map resolution does
     # (the verified auth tenant only; no unsigned header) so corpus and skills
     # can never resolve to two different tenants.
     tenant_slug = tenant_from_auth
@@ -183,7 +171,7 @@ def _digi_fields_from_request(http_request: Request) -> dict[str, Any]:
     # Both keys are written unconditionally, so a client body value cannot select
     # a pack and a prior turn's set cannot survive: unmapped / unauthenticated
     # means no pack and no ids, and `context.has_skills` stays false.
-    update_pack, update_skill_ids = _tenant_skills(tenant_slug, corpus_map)
+    update_pack, update_skill_ids = _tenant_skills(tenant_slug, corpus.corpus_map)
     updates["skill_pack"] = update_pack
     updates["skills"] = update_skill_ids
     # Hosted license gate (spec §7): corpus/vault headers request the hosted
@@ -194,10 +182,8 @@ def _digi_fields_from_request(http_request: Request) -> dict[str, Any]:
     # fire there either). It can only narrow header-driven selection, never
     # widen or disturb mapped selection. Requests without corpus headers never
     # touch license code (plain open).
-    from digigraph.http_api.license_gate import enforce_corpus_license
-
-    enforce_corpus_license(http_request.headers, headers_effective=not corpus_map)
-    if corpus_map:
+    hooks.enforce_corpus_license(http_request.headers, headers_effective=not corpus.map_configured)
+    if corpus.map_configured:
         updates["digisearch_index"] = corpus.digisearch_index
         updates["vault_path_prefix"] = corpus.vault_path_prefix
     else:

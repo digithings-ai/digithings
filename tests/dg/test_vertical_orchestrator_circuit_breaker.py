@@ -18,7 +18,8 @@ def _reset_all_hub_breakers() -> Iterator[None]:
     """Each hub's CircuitBreaker is a module-level singleton shared across the whole
     test session -- reset state before AND after every test in this file so test order
     can't leak an OPEN circuit into an unrelated test."""
-    from digigraph.vertical_orchestrator import digiquant_hub, digisearch_hub, digivault_hub
+    from digigraph.commercial import digiquant_hub
+    from digigraph.vertical_orchestrator import digisearch_hub, digivault_hub
 
     def _reset() -> None:
         for mod in (digisearch_hub, digiquant_hub, digivault_hub):
@@ -62,7 +63,7 @@ def _failing_client() -> Callable[..., httpx.Client]:
             "digisearch",
         ),
         (
-            "digigraph.vertical_orchestrator.digiquant_hub",
+            "digigraph.commercial.digiquant_hub",
             "invoke_digiquant_tool",
             {},
             "digiquant",
@@ -133,7 +134,7 @@ def _client_error_client(status: int = 422) -> Callable[..., httpx.Client]:
             {"default_index_name": "default"},
         ),
         (
-            "digigraph.vertical_orchestrator.digiquant_hub",
+            "digigraph.commercial.digiquant_hub",
             "invoke_digiquant_tool",
             {},
         ),
