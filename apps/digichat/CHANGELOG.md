@@ -26,6 +26,7 @@ image nor take the rollback target with it.
 * **digichat:** keep chat text in order around tool calls: each tool phase and each new message item gets a fresh text slot, so text that arrives after a tool no longer lands in an earlier block above that tool's row, and the final answer can no longer render above the tool rows
 * **digichat:** settle a finished work chain: the chain animation follows the turn outcome, so a completed trailing chain no longer keeps spinning, while orphaned tools still finalize
 * **digichat:** fail open when an embedded boot fails
+* **digichat:** keep a Foundry native `file_search` turn to one tool row: the citations that arrive on the final message, after the answer, now fill in the search row that is already on screen instead of opening a second "used 1 tool" row below the answer. Citations are matched to a search by call id when the provider names one, otherwise they go to the turn's last search; a turn whose provider sends no call id still gets its old behaviour
 
 ### Build
 

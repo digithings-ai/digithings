@@ -548,7 +548,14 @@ interface OutputItemDoneEvent extends FoundryStreamEvent {
      */
     action?: FoundryWebSearchAction;
     content?: Array<{
-      annotations?: Array<{ type?: string; filename?: string; url?: string; title?: string }>;
+      annotations?: Array<{
+        type?: string;
+        filename?: string;
+        url?: string;
+        title?: string;
+        /** Not sent today; when a provider names the search call, honour it. */
+        call_id?: string;
+      }>;
     }>;
   };
 }
@@ -1053,8 +1060,11 @@ function callIdOf(item: { call_id?: string }): string | undefined {
   return typeof item.call_id === "string" && item.call_id.trim() ? item.call_id.trim() : undefined;
 }
 
-/** `web_search_call` correlates on its item `id` (`ws_…`); `call_id` is often absent. */
-function webSearchCallId(item: { id?: string; call_id?: string }): string | undefined {
+/**
+ * `web_search_call` / `file_search_call` correlate on their item `id`
+ * (`ws_…` / `fs_…`); `call_id` is often absent.
+ */
+function itemCallId(item: { id?: string; call_id?: string }): string | undefined {
   return (
     callIdOf(item) ?? (typeof item.id === "string" && item.id.trim() ? item.id.trim() : undefined)
   );
@@ -1249,6 +1259,13 @@ export interface FoundryMapState {
    * shape of that.
    */
   webSearches?: FoundryWebSearchPending[];
+  /**
+   * Native `file_search` call ids this turn, in order. The citations arrive
+   * on the final message, after the answer, and name no call: they settle the
+   * rows these ids opened (see `fileSearchCitationSpans`) rather than opening
+   * a new one below the answer.
+   */
+  fileSearchCallIds?: string[];
 }
 
 interface FoundryWebSearchPending {
@@ -1304,6 +1321,39 @@ function takeStreamedMcpArguments(
   const entry = state.mcpArguments.get(itemId);
   state.mcpArguments.delete(itemId);
   return entry ? parseJsonObject(entry.text) : null;
+}
+
+function rememberFileSearch(state: FoundryMapState | undefined, callId: string | undefined): void {
+  if (!state || !callId) return;
+  const ids = (state.fileSearchCallIds ??= []);
+  if (!ids.includes(callId)) ids.push(callId);
+}
+
+/**
+ * Native `file_search` citations land on the message item, after the answer
+ * text, with no call id of their own. They enrich the search row(s) already
+ * on screen so the writer never opens a second tool row below the answer:
+ *
+ * - an annotation naming a known call (`call_id`) goes to that call's row;
+ * - every other annotation goes to the turn's LAST file_search call (the same
+ *   rule web search uses for unattributed citations);
+ * - with no call recorded this turn (a citation-only response, or a provider
+ *   that sends no ids) there is nothing to enrich: one id-less "Sources" row.
+ */
+function fileSearchCitationSpans(
+  documentsByCall: Map<string | undefined, ActivityDocument[]>,
+): FoundryServerEvent {
+  const spans = [...documentsByCall].map(([callId, documents]) => ({
+    operation: "retrieve" as const,
+    toolName: "file_search",
+    status: "completed" as const,
+    label: "Sources",
+    documents,
+    ...(callId ? { callId } : {}),
+  }));
+  return spans.length === 1
+    ? { type: "activity", span: spans[0] }
+    : { type: "activities", spans };
 }
 
 function mapOutputItemDone(
@@ -1411,7 +1461,7 @@ function mapOutputItemDone(
   if (item?.type === "web_search_call") {
     const query = webSearchQuery(item.action);
     const pending: FoundryWebSearchPending = {
-      callId: webSearchCallId(item),
+      callId: itemCallId(item),
       query,
       toolInput: webSearchToolInput(item.action, query),
       sources: webSearchSourceDocuments(item.action),
@@ -1439,6 +1489,8 @@ function mapOutputItemDone(
     const label = query
       ? `Searched for: ${queries.map((q) => `"${q}"`).join(", ")}`
       : FILE_SEARCH_LABEL;
+    const callId = itemCallId(item);
+    rememberFileSearch(state, callId);
     return {
       type: "activity",
       span: {
@@ -1446,6 +1498,7 @@ function mapOutputItemDone(
         toolName: "file_search",
         status: "completed",
         ...(query ? { query } : {}),
+        ...(callId ? { callId } : {}),
         label,
       },
     };
@@ -1491,6 +1544,9 @@ function mapOutputItemDone(
     // id + content (see searchOutputDocuments). Surfacing these as a second
     // `file_search` row was the empty `doc_0` + search-service-root hit.
     const documents: ActivityDocument[] = [];
+    const documentsByCall = new Map<string | undefined, ActivityDocument[]>();
+    const searchIds = state?.fileSearchCallIds;
+    const lastSearch = searchIds?.[searchIds.length - 1];
     const seen = new Set<string>();
     for (const content of item.content ?? []) {
       for (const annotation of content.annotations ?? []) {
@@ -1500,7 +1556,11 @@ function mapOutputItemDone(
           (annotation.type === "url_citation" ? annotation.title : annotation.filename) || path;
         if (isOpaqueSearchCitation(title, path)) continue;
         seen.add(path);
-        documents.push({ title, path });
+        const doc = { title, path };
+        documents.push(doc);
+        const named = cleanText(annotation.call_id);
+        const owner = named && searchIds?.includes(named) ? named : lastSearch;
+        documentsByCall.set(owner, [...(documentsByCall.get(owner) ?? []), doc]);
       }
     }
     if (documents.length > 0) {
@@ -1508,6 +1568,8 @@ function mapOutputItemDone(
       // already streamed these chunks into the search row's result, emitting a
       // second `file_search` row here appended it after the answer; suppress.
       if (state?.sawSearchOutput) return null;
+      // Native file_search: settle the row(s) already on screen.
+      if (lastSearch) return fileSearchCitationSpans(documentsByCall);
       return {
         type: "activity",
         span: {
@@ -1545,16 +1607,20 @@ export function mapFoundryEvent(
         ...(typeof rawItemId === "string" && rawItemId ? { itemId: rawItemId } : {}),
       };
     }
-    case "response.file_search_call.in_progress":
+    case "response.file_search_call.in_progress": {
+      const callId = cleanText((event as { item_id?: unknown }).item_id);
+      rememberFileSearch(state, callId);
       return {
         type: "activity",
         span: {
           operation: "execute_tool",
           toolName: "file_search",
           status: "started",
+          ...(callId ? { callId } : {}),
           label: FILE_SEARCH_LABEL,
         },
       };
+    }
     // The live half. At `.added` the call exists but `arguments` is still ""
     // (observed), so a started span can name the tool but not yet the query —
     // which is precisely the contract toDigiChatActivity's `pendingRow`
@@ -1594,7 +1660,7 @@ export function mapFoundryEvent(
         };
       }
       if (item?.type === "web_search_call") {
-        return webSearchToolSpan("started", { callId: webSearchCallId(item) });
+        return webSearchToolSpan("started", { callId: itemCallId(item) });
       }
       // Reasoning is deliberately NOT opened here. At `.added` its text is
       // never present (it is not present at `.done` either, today), and an

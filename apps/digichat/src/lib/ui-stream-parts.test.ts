@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
 import type { ActivitySpan } from "@/lib/chat-activity";
 import {
@@ -706,6 +706,51 @@ describe("callId row correlation", () => {
     expect(outputs[0]?.output).toMatchObject({
       documents: [{ title: "A", path: "a.md" }],
     });
+  });
+});
+
+describe("a settled row stays addressable by call id", () => {
+  const started: ActivitySpan = {
+    operation: "execute_tool",
+    status: "started",
+    label: "file_search",
+    toolName: "file_search",
+  };
+  const completed: ActivitySpan = { ...started, status: "completed", callId: "fs_1" };
+  const lateSources: ActivitySpan = {
+    operation: "retrieve",
+    status: "completed",
+    label: "Sources",
+    toolName: "file_search",
+    callId: "fs_1",
+    documents: [{ title: "A", path: "a.md" }],
+  };
+
+  it("lets a later span update a row the id first arrived on at completion", () => {
+    // The start carried no id; the completion did. Without remembering that,
+    // a citation arriving after the answer opened a second row.
+    const chunks = collect([started, completed, lateSources]);
+    const starts = chunks.filter((c) => c.type === "tool-input-start");
+    const outputs = chunks.filter((c) => c.type === "tool-output-available");
+    expect(starts).toHaveLength(1);
+    expect(outputs.map((c) => c.toolCallId)).toEqual([starts[0]?.toolCallId, starts[0]?.toolCallId]);
+    expect(outputs[1]?.output).toMatchObject({ documents: [{ title: "A", path: "a.md" }] });
+  });
+
+  it("keeps the duration measured at completion when a late update lands", () => {
+    const now = vi.spyOn(Date, "now");
+    try {
+      now.mockReturnValueOnce(1_000); // row start
+      now.mockReturnValueOnce(1_250); // completion
+      now.mockReturnValue(9_000); // late citation, after the answer streamed
+      const chunks = collect([started, completed, lateSources]);
+      const durations = chunks
+        .filter((c) => c.type === "tool-output-available")
+        .map((c) => (c.output as { durationMs?: number }).durationMs);
+      expect(durations).toEqual([250, 250]);
+    } finally {
+      now.mockRestore();
+    }
   });
 });
 

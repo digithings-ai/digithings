@@ -143,6 +143,12 @@ export type StandardActivityContext = {
    * that merely share a title are both written.
    */
   seenSources?: Set<string>;
+  /**
+   * `durationMs` first reported per row. A later output for the same row (a
+   * citation that arrives after the answer streamed) re-sends the output, and
+   * re-measuring would stamp the row with the whole turn's elapsed time.
+   */
+  durationById?: Map<string, number>;
 };
 
 export function createActivityWriteContext(): StandardActivityContext {
@@ -261,8 +267,11 @@ function completeToolCall(
     }
   }
   const q = ctx.pendingByName.get(name);
-  if (q && q.length) return q.shift() as string;
-  return writeToolStart(writer, ctx, name, title);
+  const id = q && q.length ? (q.shift() as string) : writeToolStart(writer, ctx, name, title);
+  // The id may first arrive on the completion (the start event carried none).
+  // Keep it addressable so a later span for the same call updates this row.
+  if (callId) ctx.rowByCallId.set(callId, id);
+  return id;
 }
 
 function writeJsonInputDelta(
@@ -346,7 +355,10 @@ function writeToolOutput(
   if (span.toolResult !== undefined) output.result = span.toolResult;
   const started = ctx.startedAt.get(id);
   if (started !== undefined) {
-    output.durationMs = Math.max(0, Date.now() - started);
+    const durations = (ctx.durationById ??= new Map());
+    const durationMs = durations.get(id) ?? Math.max(0, Date.now() - started);
+    durations.set(id, durationMs);
+    output.durationMs = durationMs;
   }
   writer.write({
     type: "tool-output-available",

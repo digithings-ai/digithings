@@ -2900,6 +2900,22 @@ describe("native file_search late citations", () => {
     expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
   });
 
+  it("still finds the row when only the finished item (not the start event) carries the id", async () => {
+    const chunks = await chunksOf([
+      { type: "response.file_search_call.in_progress" },
+      {
+        type: "response.output_item.done",
+        item: { type: "file_search_call", id: "fs_1", queries: ["q"] },
+      },
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const starts = rowStarts(chunks);
+    expect(starts).toHaveLength(1);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+  });
+
   it("falls back to the old behaviour when the provider sends no call id at all", async () => {
     // No id on the start event or the item: nothing to correlate on. This is
     // the pre-existing shape and must not crash or drop the sources.
