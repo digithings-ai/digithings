@@ -37,7 +37,7 @@ The following is built and functional as of this architecture review (March 2026
 | Supervisor node (opt-in via `DIGI_SUPERVISOR=1`) | Built | `graph/nodes.py` |
 | Orchestrator tool registry | Built | `orchestration/registry.py` |
 | Built-in tools + skills | Built | `orchestration/builtin.py` + `*_tools.py` |
-| Vertical hub clients (digisearch, digiquant, digivault) | Built | `vertical_orchestrator/digisearch_hub.py`, `vertical_orchestrator/digiquant_hub.py`, `vertical_orchestrator/digivault_hub.py` |
+| Vertical hub clients (digisearch, digiquant, digivault) | Built | `vertical_orchestrator/digisearch_hub.py`, `commercial/digiquant_hub.py` (moved in L4), `vertical_orchestrator/digivault_hub.py` |
 | SSE streaming via background thread + queue | Built | `server.py`, `workflow.py` |
 | LLM client (OpenAI SDK, LiteLLM compat) | Built | `digillm` (toolkit) + `llm_client.py` wrappers |
 | In-process LLM response cache (SHA-256, TTL) | Built | `digillm` |
@@ -428,7 +428,6 @@ digigraph/src/digigraph/
 ├── audit.py                     Thin audit_log → digibase.audit.emit_event (workflow_start/end, tool_denied)
 ├── trace_events.py              TraceEventV1, RagSourceItem (optional capped `body` for get_note / #3419), rag_sources_from_results
 ├── tool_policy.py               Allowed tool name resolution (request → project config → env)
-├── trading_profile.py           optimization_constraints_dict_from_profile
 ├── project_config.py            DigiProjectConfig loader (DIGI_PROJECT_CONFIG YAML)
 ├── path_utils.py                assert_safe_path for file serving
 ├── circuit_breaker.py           Circuit breaker utility
@@ -439,7 +438,6 @@ digigraph/src/digigraph/
 │   ├── research.py              research_node, _run_document_rag_path, _run_quant_or_augmented_path
 │   ├── research_subgraph.py     build_research_subgraph() — research_inner + research_brief_builder
 │   ├── research_brief.py        research_brief_builder_node
-│   ├── product_graphs.py        digigraph product graphs (#3415) — research-portfolio-chain dry path
 │   └── pipeline_builder.py      phase-structured StateGraph compiler (digiquant research/portfolio consumer)
 ├── orchestration/
 │   ├── registry.py              ToolContext, register_tool, register_skill, get_tools, execute
@@ -450,13 +448,18 @@ digigraph/src/digigraph/
 │   ├── agent_tools.py           visualization / analysis / data_* handlers
 │   ├── digistore_tools.py       digistore_list / digistore_profile
 │   ├── planning_tools.py        todo / create_plan
-│   ├── federated_tools.py       digiquant_pipeline_delegate
 │   ├── web_search_tools.py      web_search (External evidence)
 │   └── plugins.py               setuptools entry point loader (digigraph.tools)
 ├── vertical_orchestrator/       Canonical hub path for vertical tool invoke
 │   ├── digisearch_hub.py        fetch_digisearch_tool_dicts, invoke_digisearch_tool
-│   ├── digiquant_hub.py         fetch_digiquant_tool_dicts, invoke_digiquant_tool
 │   └── digivault_hub.py         fetch_digivault_tool_dicts, invoke_digivault_tool
+├── commercial/                 Proprietary (license-gated); MIT code reaches it only through hooks
+    ├── __init__.py               Lazy re-exports of the 13 commercial public names
+    ├── hooks.py                  The digigraph.commercial_hooks entry points
+    ├── product_graphs.py         digigraph product graphs (#3415) — research-portfolio-chain dry path (moved L4)
+    ├── digiquant_hub.py          fetch_digiquant_tool_dicts, invoke_digiquant_tool (moved L4)
+    ├── federated_tools.py        digiquant_pipeline_delegate (moved L4)
+    └── trading_profile.py        optimization_constraints_dict_from_profile (moved L4)
 ├── agents/
 │   ├── analysis/                run_analysis_agent, ANALYSIS_AGENT_TOOL
 │   ├── data_engineer/           run_data_engineer_agent, DATA_ENGINEER_AGENT_TOOL
@@ -1409,7 +1412,7 @@ never imports digiquant Python packages.
 |---------|------|
 | `GET /v1/product_graphs` | List registered product graphs |
 | `POST /v1/product_graphs/{name}/runs` | Run one graph (dry compile by default) |
-| `graph/product_graphs.py` | `research-portfolio-chain` LangGraph + registry |
+| `commercial/product_graphs.py` (moved from `graph/` in L4) | `research-portfolio-chain` LangGraph + registry |
 | digiquant tool `digiquant_compile_research_portfolio` | Compile-only topology via `/v1/orchestrator_invoke` |
 
 First slice: dry run only. Full apply remains on `digiquant.portfolio.chain`

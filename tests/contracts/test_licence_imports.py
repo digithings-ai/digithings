@@ -41,6 +41,7 @@ import ast
 import shutil
 import subprocess
 import sys
+import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -139,6 +140,27 @@ def test_mit_paths_have_no_list_x_symbol_references() -> None:
         "List X symbol references outside the pinned allow-list "
         "(see ALLOW_LIST in this file):\n" + "\n".join(offenders)
     )
+
+
+def test_the_commercial_package_root_is_forbidden() -> None:
+    """``digigraph.commercial`` must be forbidden, not only ``commercial.**``.
+
+    import-linter's ``**`` matches descendants, so a forbidden ``**`` alone leaves
+    the package object itself importable. Since L4 the commercial package's
+    ``__init__`` lazily re-exports the 13 public names, which makes the root a
+    real surface: an MIT module could ``import digigraph.commercial`` and reach
+    them without ever naming a submodule. Proven by probe before this test
+    existed — the edge was accepted with ``**`` alone and rejected once the root
+    was listed.
+    """
+    config = tomllib.loads((REPO_ROOT / "digigraph" / "pyproject.toml").read_text(encoding="utf-8"))
+    contracts = config["tool"]["importlinter"]["contracts"]
+    forbidden = next(c["forbidden_modules"] for c in contracts if c["name"] == "mit-never-imports-commercial")
+    assert "digigraph.commercial" in forbidden, (
+        "forbidden_modules must list digigraph.commercial itself: `digigraph.commercial.**` "
+        "matches descendants only, and the package root re-exports the commercial names"
+    )
+    assert "digigraph.commercial.**" in forbidden
 
 
 def _lint_imports_binary() -> str:

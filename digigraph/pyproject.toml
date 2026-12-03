@@ -100,6 +100,12 @@ name = "mit-never-imports-commercial"
 type = "forbidden"
 source_modules = ["digigraph", "digigraph.**"]
 forbidden_modules = [
+    # Both entries are needed. `**` matches descendants, not the package itself,
+    # and since L4 the commercial package's __init__ re-exports the 13 public
+    # names — so the root is a real import surface an MIT module could reach
+    # without ever naming a submodule. tests/contracts/test_licence_imports.py
+    # asserts the root stays listed.
+    "digigraph.commercial",
     "digigraph.commercial.**",
     "digigraph.graph.nodes",
     "digigraph.http_api.license_gate",
@@ -150,11 +156,11 @@ ignore_imports = [
     # inside the L2 PEP 562 module __getattr__ (the two digiquant symbols; the
     # digisearch/digivault re-exports stay eager, those hubs are MIT). L4 move:
     "digigraph.vertical_orchestrator -> digigraph.commercial.digiquant_hub",
-    # #3 builtin.py:93 eager digisearch/digivault re-export from the vo package,
-    # which still reaches the forbidden hub through the vo __init__ shim — one
-    # pin for that chain; plus builtin.py:116 the L2 PEP 562 module __getattr__
-    # retargeted at digigraph.commercial in L4, its own direct edge:
-    "digigraph.orchestration.builtin -> digigraph.vertical_orchestrator",
+    # #3 builtin.py:116 — the L2 PEP 562 module __getattr__ retargeted at
+    # digigraph.commercial in L4, its own direct edge. The separate
+    # builtin -> vertical_orchestrator pin is gone: the vo shim is lazy now, so
+    # that import reaches the hub without an eager edge to it, and the pin no
+    # longer covered a violation.
     "digigraph.orchestration.builtin -> digigraph.commercial.digiquant_hub",
     # #6 nodes.py:21 imports trading_profile (moot once nodes.py is whole-file
     # commercial) — L4 retarget, L5:
