@@ -104,10 +104,14 @@ describe("resolveGateFallbackCard", () => {
     ).toBe("paywall");
   });
 
-  it("shows the paywall contact card once the parent has gone unresponsive", () => {
+  it("keeps the trial-form control once the parent has gone unresponsive", () => {
+    // DataTap DEV, 3 Dec 2026: the 8s downgrade replaced the "the trial form" /
+    // "Retry" controls with a mailto-only card, so a host that was merely slow
+    // left the visitor with no way back to the form. Only a missing parent
+    // channel may remove the control.
     expect(
       resolveGateFallbackCard({ noParentChannel: false, parentUnresponsive: true }),
-    ).toBe("paywall");
+    ).toBe("placeholder");
   });
 
   it("still shows the paywall card if somehow both fallback reasons are true", () => {

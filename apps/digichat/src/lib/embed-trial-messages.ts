@@ -96,19 +96,21 @@ export function buildGatedMessage(
  * the whole iframe with its own full-bleed overlay (`position:absolute;
  * inset:0; z-index:20`) and shows the trial form there. If no `datatap:unlocked`
  * reply arrives within this window — parent on an old build, its JS threw, a
- * CSP or extension blocked the listener — the embed swaps its own
- * "complete the form" placeholder for the lockedContact mailto card so the
- * visitor always has a way to reach out. 8s is long enough that ordinary slow
- * parent JS never causes a visible flash of the fallback (the overlay would
- * already be covering it), short enough that a genuinely unanswered visitor
- * isn't left stuck for long.
+ * CSP or extension blocked the listener — the embed knows the parent did not
+ * answer, and says so in the placeholder (see `resolveGateFallbackCard`).
+ * 8s is long enough that ordinary slow parent JS never causes a visible flash;
+ * short enough that a genuinely unanswered visitor gets a nudge.
  */
 export const PARENT_GATE_TIMEOUT_MS = 8000;
 
 export type GateFallbackInputs = {
   /** No channel to a parent exists at all (standalone, or embed missing `?host=`). */
   noParentChannel: boolean;
-  /** PARENT_GATE_TIMEOUT_MS elapsed after posting `datatap:gated` with no unlock reply. */
+  /**
+   * PARENT_GATE_TIMEOUT_MS elapsed after posting `datatap:gated` with no unlock
+   * reply. Kept as an input because the placeholder uses it to offer a contact
+   * address; it must not route to the paywall card (see below).
+   */
   parentUnresponsive: boolean;
 };
 
@@ -116,14 +118,20 @@ export type GateFallbackCard = "paywall" | "placeholder";
 
 /**
  * Which formReplacement card a locked trial-form embed should render.
- * "paywall" is the lockedContact mailto card — a real, actionable fallback.
- * "placeholder" is "complete the form to keep chatting", which is only safe
- * to show when a working parent is guaranteed to cover it with its own
- * overlay; either reason to distrust that guarantee routes to "paywall".
+ * "paywall" is the lockedContact mailto card — a real, actionable fallback
+ * when there is no parent to talk to at all. "placeholder" is "complete the
+ * form to keep chatting" plus "Retry", both of which post `datatap:gated`
+ * again.
+ *
+ * A parent that has not answered yet stays on "placeholder". The old rule
+ * downgraded it to the mailto card after 8s, which removed the only control
+ * that can re-open the host's form — so a host that was merely slow (or whose
+ * overlay the visitor had dismissed) left the visitor with no way back to the
+ * form. The placeholder still carries the configured contact address once the
+ * wait elapses, so reach-out is not lost.
  */
 export function resolveGateFallbackCard({
   noParentChannel,
-  parentUnresponsive,
 }: GateFallbackInputs): GateFallbackCard {
-  return noParentChannel || parentUnresponsive ? "paywall" : "placeholder";
+  return noParentChannel ? "paywall" : "placeholder";
 }

@@ -1759,7 +1759,11 @@ function EmbedChat({
           initialModel={byokModel}
         />
       ) : (
-        <TrialGatePlaceholder onOpen={reopenTrialForm} />
+        <TrialGatePlaceholder
+          onOpen={reopenTrialForm}
+          parentUnresponsive={parentUnresponsive}
+          lockedContact={tenantCfg.lockedContact}
+        />
       )
     ) : gate.locked && !ungated && !isTrialForm && gateRequest.requested ? (
       <PaywallCard
@@ -1984,7 +1988,15 @@ function PaywallCard({
   );
 }
 
-function TrialGatePlaceholder({ onOpen }: { onOpen: () => void }) {
+function TrialGatePlaceholder({
+  onOpen,
+  parentUnresponsive,
+  lockedContact,
+}: {
+  onOpen: () => void;
+  parentUnresponsive?: boolean;
+  lockedContact?: string;
+}) {
   return (
     <div className="border-t border-border bg-muted/40 p-4">
       <p className="text-sm font-medium">
@@ -2013,6 +2025,18 @@ function TrialGatePlaceholder({ onOpen }: { onOpen: () => void }) {
           Retry
         </Button>
       </p>
+      {parentUnresponsive && lockedContact ? (
+        <p className="mt-2 text-xs text-muted-foreground">
+          If the form does not open, get in touch at{" "}
+          <a
+            href={`mailto:${lockedContact}`}
+            className="underline underline-offset-2 hover:opacity-80"
+          >
+            {lockedContact}
+          </a>
+          .
+        </p>
+      ) : null}
     </div>
   );
 }
