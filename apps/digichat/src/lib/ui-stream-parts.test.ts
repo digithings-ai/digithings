@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
-import type { ActivitySpan } from "@/lib/chat-activity";
+import { MAX_DOCUMENTS, type ActivitySpan } from "@/lib/chat-activity";
 import {
   CONVERSATION_PART_TYPE,
   conversationIdFromParts,
@@ -789,6 +789,36 @@ describe("later outputs for one row keep its documents", () => {
       { operation: "execute_tool", status: "completed", label: "file_search", toolName: "file_search", callId: "fs_1" },
     ]);
     expect(chunks.filter((c) => c.type === "tool-input-start")).toHaveLength(1);
+    expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md"]);
+  });
+
+  it.each(["file_search", "azure_ai_search"])(
+    "bounds a %s row to the document cap across updates and keeps the total",
+    (toolName) => {
+      const set = (from: number) =>
+        Array.from({ length: MAX_DOCUMENTS }, (_, i) => `doc-${from + i}.md`);
+      const chunks = collect([
+        ...search(toolName, "c_1"),
+        sources(toolName, "c_1", ...set(0)),
+        sources(toolName, "c_1", ...set(MAX_DOCUMENTS)),
+      ]);
+      const out = lastOutput(chunks);
+      expect(out.documents?.length).toBeLessThanOrEqual(MAX_DOCUMENTS);
+      expect(out.hitCount).toBe(MAX_DOCUMENTS * 2);
+    },
+  );
+
+  it("keeps the earlier hit count when a later output for the call has no documents", () => {
+    const first: ActivitySpan = { ...sources("file_search", "fs_1", "a.md"), hitCount: 7 };
+    const empty: ActivitySpan = {
+      operation: "retrieve",
+      status: "completed",
+      label: "Sources",
+      toolName: "file_search",
+      callId: "fs_1",
+    };
+    const chunks = collect([...search("file_search", "fs_1"), first, empty]);
+    expect(lastOutput(chunks).hitCount).toBe(7);
     expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md"]);
   });
 

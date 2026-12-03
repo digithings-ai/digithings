@@ -3012,6 +3012,22 @@ describe("native file_search late citations", () => {
     });
   });
 
+  it("gives a file that one message attributes to two searches to both rows", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "pricing"),
+      ...searchCall("fs_2", "security"),
+      answer("Answer."),
+      citationMessage(
+        { filename: "shared.md", call_id: "fs_1" },
+        { filename: "shared.md", call_id: "fs_2" },
+      ),
+      { type: "response.completed" },
+    ]);
+    const [first, second] = rowStarts(chunks);
+    expect(rowDocuments(chunks, first.toolCallId)).toEqual(["shared.md"]);
+    expect(rowDocuments(chunks, second.toolCallId)).toEqual(["shared.md"]);
+  });
+
   it("falls back to the old behaviour when the provider sends no call id at all", async () => {
     // No id on the start event or the item: nothing to correlate on. This is
     // the pre-existing shape and must not crash or drop the sources.
@@ -3181,5 +3197,167 @@ describe("inline citation markers in the answer text", () => {
       .join("");
     expect(savedText).toBe("DataTap is a platform. Done.");
     expect(savedText).not.toMatch(/[\uE200-\uE202]|turn0file/);
+  });
+
+  describe("only real markers are removed", () => {
+    it("removes the exact marker seen live on DataTap DEV at every split point", () => {
+      const live = `${S}filecite${SEP}turn0file1${SEP}turn0file3${E}`;
+      const text = `Answer text. ${live}\n\nNext paragraph.`;
+      const expected = "Answer text. \n\nNext paragraph.";
+      expect(through([text])).toBe(expected);
+      for (let i = 1; i < text.length; i++) {
+        expect(through(chop(text, i)), `split at ${i}`).toBe(expected);
+      }
+      expect(through([...text])).toBe(expected);
+    });
+
+    it("keeps 【】 text with a † that is not an n:m citation", () => {
+      expect(through(["see 【a†b】 and 【x†】 end"])).toBe("see 【a†b】 and 【x†】 end");
+      expect(through(["see 【12:3†notes.md】 end"])).toBe("see  end");
+    });
+
+    it("keeps the prose between an orphan start delimiter and a real marker", () => {
+      const text = `A ${S} prose that is not cited ${searchMarker} B`;
+      expect(through([text])).toBe(`A ${S} prose that is not cited  B`);
+      expect(through([...text])).toBe(`A ${S} prose that is not cited  B`);
+    });
+
+    it("removes a marker inside brackets without eating the brackets", () => {
+      expect(through([`【注意${marker}】 done`])).toBe("【注意】 done");
+    });
+
+    it("leaves a start delimiter followed by something else alone", () => {
+      expect(through([`${S}something else${E}`])).toBe(`${S}something else`);
+    });
+  });
+
+  describe("cost", () => {
+    it("scans a delta of unmatched start delimiters in linear time", () => {
+      const text = S.repeat(100_000);
+      const started = performance.now();
+      const out = through([text]);
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(out).toBe(text);
+    });
+
+    it("scans start delimiters that each almost match in linear time", () => {
+      const text = `${S}cite${SEP}${"a".repeat(40)}`.repeat(10_000);
+      const started = performance.now();
+      const out = through([text]);
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(out).toBe(text);
+    });
+
+    it("scans a delta of unmatched 【 in linear time", () => {
+      const text = "【12:3†".repeat(20_000);
+      const started = performance.now();
+      const out = through([text]);
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(out).toBe(text);
+    });
+  });
+
+  describe("held text at a boundary stays in the part it came from", () => {
+    async function textPartsOf(
+      events: FoundryStreamEvent[],
+      extra: Partial<Parameters<typeof createFoundryStreamResponse>[0]> = {},
+      client = fakeClient(events).client,
+    ) {
+      const res = await createFoundryStreamResponse({
+        projectEndpoint: "https://proj.example.com",
+        agentName: "digichat",
+        messages: [userMessage("hi")],
+        conversationId: null,
+        responseHeaders: {},
+        activityDetail: "full",
+        openAIClientFactory: () => client,
+        ...extra,
+      });
+      const chunks = (await drain(res))
+        .split("\n")
+        .filter((line) => line.startsWith("data: {"))
+        .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown> & { type: string });
+      const parts = new Map<string, string>();
+      const order: string[] = [];
+      for (const c of chunks) {
+        if (c.type === "text-delta") {
+          const id = c.id as string;
+          if (!parts.has(id)) order.push(id);
+          parts.set(id, (parts.get(id) ?? "") + (c.delta as string));
+        }
+      }
+      return { chunks, texts: order.map((id) => parts.get(id) as string) };
+    }
+
+    it("a message item ending on an open candidate keeps it; the next item starts clean", async () => {
+      const { texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "One【" },
+        { type: "response.output_text.delta", item_id: "msg_2", delta: "two】End" },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual(["One【", "two】End"]);
+    });
+
+    it("a candidate held when a tool starts lands before the tool row", async () => {
+      const { chunks, texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【app" },
+        mcpEvent("added", "c1", "tool_a"),
+        mcpEvent("done", "c1", "tool_a"),
+        { type: "response.output_text.delta", item_id: "msg_2", delta: "Done." },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual(["See 【app", "Done."]);
+      const toolAt = chunks.findIndex((c) => c.type === "tool-input-start");
+      const firstText = chunks.findIndex((c) => c.type === "text-delta" && c.delta === "See 【app");
+      expect(firstText).toBeGreaterThan(-1);
+      expect(firstText).toBeLessThan(toolAt);
+    });
+
+    it("a candidate held when the tool cap ends the response is not lost", async () => {
+      let creates = 0;
+      const client = {
+        conversations: { async create() { return { id: "conv_cap" }; } },
+        responses: {
+          async create() {
+            creates += 1;
+            const events: FoundryStreamEvent[] =
+              creates === 1
+                ? [
+                    mcpEvent("added", "c1", "tool_a"),
+                    mcpEvent("done", "c1", "tool_a"),
+                    { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【app" },
+                    mcpEvent("added", "c2", "tool_b"),
+                  ]
+                : [
+                    { type: "response.output_text.delta", item_id: "msg_2", delta: "Final." },
+                    { type: "response.completed" },
+                  ];
+            return { async *[Symbol.asyncIterator]() { for (const e of events) yield e; } };
+          },
+        },
+      } as unknown as OpenAIResponsesClientLike;
+      const { texts } = await textPartsOf([], { maxToolCalls: 1 }, client);
+      expect(texts[0]).toBe("See 【app");
+      expect(texts.join("")).toContain("Final.");
+    });
+
+    it("a candidate held when the stream fails is shown before the error", async () => {
+      const { chunks, texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【appendix" },
+        { type: "response.error", message: "boom" },
+      ]);
+      expect(texts).toEqual(["See 【appendix"]);
+      const textAt = chunks.findIndex((c) => c.type === "text-delta");
+      const errorAt = chunks.findIndex((c) => c.type === "error");
+      expect(errorAt).toBeGreaterThan(textAt);
+    });
+
+    it("a candidate held at the end of the stream is shown", async () => {
+      const { texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【appendix" },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual(["See 【appendix"]);
+    });
   });
 });
