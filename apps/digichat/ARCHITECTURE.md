@@ -732,7 +732,8 @@ no `X-Digi-Model`. A non-house slug that sets the flag is still refused) /
 `showByok = !ungated`), optional `llmAccess`
 (`free_then_byok` | `byok_only` | `backend_only` | `operator`) for LLM spend
 policy (digithings.ai = `free_then_byok` + `showByok: true`; foundry/tenant-agent =
-`backend_only` + BYOK off), `attribution` flag, `aliases`, and a required `token`.
+`backend_only` + BYOK off), `attribution` flag (default on; `false` hides the credit), `loading` (boot cover:
+`banner` default, `brand`, `none`, …; config-only), `aliases`, and a required `token`.
 
 The `digiquant.io` dashboard tenant is `ungated` + `llmAccess: operator` with
 no `gate` block, `showByok: true`, and `requiredPlanTier: desk` (#3662 / #3664,

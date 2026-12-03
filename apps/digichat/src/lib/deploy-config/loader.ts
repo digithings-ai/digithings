@@ -35,7 +35,6 @@ import { expandExtendsDocument } from "./extends-merge";
 import { DEFAULT_PREMIUM_WINDOW_SECONDS } from "@/lib/premium-budget/budget";
 // js-yaml v4 — default safe schema via load() with no schema override.
 import {
-  editionFromEnv,
   parseDigichatConfig,
   parseWelcomeCopy,
   welcomeBodyLines,
@@ -192,7 +191,7 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
       defaultLanguage: cfg.defaultLanguage ?? DEFAULT_LANGUAGE_CODE,
       toolbar: cfg.toolbar !== false,
       scrollbars: cfg.scrollbars ?? "always",
-      loading: "banner",
+      loading: cfg.loading ?? "banner",
       scroll: cfg.scroll ?? { mode: "follow" },
       transcript: { userAlign: "right" },
     },
@@ -310,6 +309,7 @@ export function deploymentToEmbedTenant(dep: DigichatDeployment): EmbedTenantCon
     accent: dep.chrome.accent,
     ...(dep.chrome.colors ? { colors: dep.chrome.colors } : {}),
     attribution: dep.chrome.attribution !== false,
+    ...(dep.chrome.loading ? { loading: dep.chrome.loading } : {}),
     title: dep.chrome.title,
     ...(typeof dep.chrome.providerLabel === "string"
       ? { providerLabel: dep.chrome.providerLabel }
@@ -560,6 +560,16 @@ function mergeEmbedTenantIntoDeployment(
     ...(cfg.chatSlug ? { slug: cfg.chatSlug } : {}),
     ...(typeof cfg.productChat === "boolean" ? { productChat: cfg.productChat } : {}),
     ...(cfg.palette ? { palette: cfg.palette } : {}),
+    // Branding opt-outs survive the merge. `attribution` is optional in YAML
+    // but the record parser folds an omitted value into `true`, so only the
+    // record's explicit `false` is visible here: it applies when the YAML host
+    // left the setting unset, and an explicit YAML value (true or false)
+    // keeps the last word. A record `loading` is set only when the row names
+    // one, and then wins over the YAML host's value.
+    ...(cfg.attribution === false && dep.chrome.attribution === undefined
+      ? { attribution: false }
+      : {}),
+    ...(cfg.loading ? { loading: cfg.loading } : {}),
   };
 
   return {
@@ -581,7 +591,6 @@ function mergeEmbedTenantsOverlay(
   config: DigichatConfig | null,
   tenantsRaw: string | undefined,
   openRouter: boolean,
-  edition: DigichatParseOptions["edition"],
 ): DigichatConfig {
   const registry = parseEmbedTenants(tenantsRaw);
   if (registry.size === 0) {
@@ -663,7 +672,7 @@ function mergeEmbedTenantsOverlay(
       hosts,
     },
     "digichat config (tenants merge)",
-    { openRouterConfigured: openRouter, edition },
+    { openRouterConfigured: openRouter },
   );
 }
 
@@ -758,12 +767,10 @@ export function loadDigichatConfig(opts: LoadDigichatConfigOptions = {}): Digich
           ? readFileSync(path, "utf8")
           : null;
 
-  const edition = editionFromEnv(env);
   if (contents != null && contents.trim()) {
     const parsed = expandDigichatDocument(parseYamlOrJson(contents, source));
     fromDocument = parseDigichatConfig(parsed, source, {
       openRouterConfigured: openRouterConfigured(env),
-      edition,
     });
   } else if (contents != null && !contents.trim()) {
     throw new Error(`${source}: empty document`);
@@ -775,19 +782,13 @@ export function loadDigichatConfig(opts: LoadDigichatConfigOptions = {}): Digich
   let merged: DigichatConfig;
   if (tenantsRaw?.trim()) {
     // The registry overlay wins over the document, whichever it came from.
-    merged = mergeEmbedTenantsOverlay(
-      fromDocument,
-      tenantsRaw,
-      openRouterConfigured(env),
-      edition,
-    );
+    merged = mergeEmbedTenantsOverlay(fromDocument, tenantsRaw, openRouterConfigured(env));
   } else if (fromDocument) {
     merged = fromDocument;
   } else {
     // No document and no tenant overlay: house (defaults.yaml).
     merged = loadDefaultsDocument("digichat config (defaults)", {
       openRouterConfigured: openRouterConfigured(env),
-      edition,
     });
   }
 

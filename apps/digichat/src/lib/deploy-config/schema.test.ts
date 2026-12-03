@@ -272,9 +272,36 @@ describe("DigichatConfigSchema", () => {
     }
   });
 
-  it("accepts loading none and a hidden attribution outside the oss image", () => {
-    const prev = process.env.DIGICHAT_EDITION;
-    delete process.env.DIGICHAT_EDITION;
+  it("keeps the credit on when the deployment omits attribution", () => {
+    const cfg = parseDigichatConfig({
+      version: 1,
+      deployment: { slug: "acme", backend: { type: "digigraph" } },
+    });
+    // Omitted is ON, and every consumer resolves it with `!== false`.
+    expect(cfg.deployment?.chrome.attribution).toBeUndefined();
+    expect(cfg.deployment?.chrome.loading).toBe("banner");
+  });
+
+  it("hides the credit when the deployment sets attribution false", () => {
+    const cfg = parseDigichatConfig({
+      version: 1,
+      deployment: {
+        slug: "acme",
+        chrome: { loading: "none", attribution: false },
+        backend: { type: "digigraph" },
+      },
+    });
+    expect(cfg.deployment?.chrome.loading).toBe("none");
+    expect(cfg.deployment?.chrome.attribution).toBe(false);
+  });
+
+  it("one image serves both: the retired edition variables cannot re-pin branding", () => {
+    // The build-time edition lock (#489, DIGICHAT_EDITION) is gone: an image
+    // built the old oss way leaves the value behind, and config still wins.
+    const prevServer = process.env.DIGICHAT_EDITION;
+    const prevClient = process.env.NEXT_PUBLIC_DIGICHAT_EDITION;
+    process.env.DIGICHAT_EDITION = "oss";
+    process.env.NEXT_PUBLIC_DIGICHAT_EDITION = "oss";
     try {
       const cfg = parseDigichatConfig({
         version: 1,
@@ -284,104 +311,13 @@ describe("DigichatConfigSchema", () => {
           backend: { type: "digigraph" },
         },
       });
-      expect(cfg.deployment?.chrome.loading).toBe("none");
       expect(cfg.deployment?.chrome.attribution).toBe(false);
-    } finally {
-      if (prev === undefined) delete process.env.DIGICHAT_EDITION;
-      else process.env.DIGICHAT_EDITION = prev;
-    }
-  });
-
-  it("rejects loading none and pins attribution when DIGICHAT_EDITION=oss", () => {
-    const prev = process.env.DIGICHAT_EDITION;
-    process.env.DIGICHAT_EDITION = "oss";
-    try {
-      expect(() =>
-        parseDigichatConfig({
-          version: 1,
-          deployment: {
-            slug: "acme",
-            chrome: { loading: "none" },
-            backend: { type: "digigraph" },
-          },
-        }),
-      ).toThrow(/not permitted when DIGICHAT_EDITION=oss/);
-      const hidden = parseDigichatConfig({
-        version: 1,
-        deployment: {
-          slug: "acme",
-          chrome: { attribution: false, loading: "spinner" },
-          backend: { type: "digigraph" },
-        },
-      });
-      expect(hidden.deployment?.chrome.attribution).toBe(true);
-      expect(hidden.deployment?.chrome.loading).toBe("spinner");
-      const omitted = parseDigichatConfig({
-        version: 1,
-        deployment: { slug: "acme", backend: { type: "digigraph" } },
-      });
-      expect(omitted.deployment?.chrome.attribution).toBe(true);
-      expect(omitted.deployment?.chrome.loading).toBe("banner");
-    } finally {
-      if (prev === undefined) delete process.env.DIGICHAT_EDITION;
-      else process.env.DIGICHAT_EDITION = prev;
-    }
-  });
-
-  it("reads the public client mirror when the server name is unset", () => {
-    const prevServer = process.env.DIGICHAT_EDITION;
-    const prevClient = process.env.NEXT_PUBLIC_DIGICHAT_EDITION;
-    delete process.env.DIGICHAT_EDITION;
-    process.env.NEXT_PUBLIC_DIGICHAT_EDITION = "oss";
-    try {
-      expect(() =>
-        parseDigichatConfig({
-          version: 1,
-          deployment: {
-            slug: "acme",
-            chrome: { loading: "none" },
-            backend: { type: "digigraph" },
-          },
-        }),
-      ).toThrow(/not permitted when DIGICHAT_EDITION=oss/);
-      const hidden = parseDigichatConfig({
-        version: 1,
-        deployment: {
-          slug: "acme",
-          chrome: { attribution: false },
-          backend: { type: "digigraph" },
-        },
-      });
-      expect(hidden.deployment?.chrome.attribution).toBe(true);
+      expect(cfg.deployment?.chrome.loading).toBe("none");
     } finally {
       if (prevServer === undefined) delete process.env.DIGICHAT_EDITION;
       else process.env.DIGICHAT_EDITION = prevServer;
       if (prevClient === undefined) delete process.env.NEXT_PUBLIC_DIGICHAT_EDITION;
       else process.env.NEXT_PUBLIC_DIGICHAT_EDITION = prevClient;
-    }
-  });
-
-  it("lets an explicit default edition ignore an oss environment", () => {
-    const prev = process.env.DIGICHAT_EDITION;
-    process.env.DIGICHAT_EDITION = "oss";
-    try {
-      const cfg = parseDigichatConfig(
-        {
-          version: 1,
-          deployment: {
-            slug: "acme",
-            chrome: { loading: "none", attribution: false },
-            backend: { type: "digigraph" },
-          },
-        },
-        "digichat config",
-        { edition: "default" },
-      );
-      expect(cfg.deployment?.chrome.loading).toBe("none");
-      expect(cfg.deployment?.chrome.attribution).toBe(false);
-    } finally {
-      if (prev === undefined) delete process.env.DIGICHAT_EDITION;
-      else process.env.DIGICHAT_EDITION = prev;
     }
   });
 

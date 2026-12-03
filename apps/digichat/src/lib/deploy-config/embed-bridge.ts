@@ -91,6 +91,7 @@ export function clientConfigFromEmbedTenant(
       accent: embed.accent,
       ...(embed.colors ? { colors: embed.colors } : {}),
       attribution: embed.attribution,
+      loading: embed.loading ?? base.chrome.loading,
       defaultLanguage: embed.defaultLanguage ?? base.chrome.defaultLanguage,
       toolbar: embed.toolbar ?? base.chrome.toolbar,
       scrollbars: embed.scrollbars ?? base.chrome.scrollbars,

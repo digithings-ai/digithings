@@ -30,16 +30,6 @@ import {
 const normaliseBasePath = (value: string | undefined): string =>
   (value ?? "").trim().replace(/\/+$/, "");
 
-const serverEdition = (process.env.DIGICHAT_EDITION ?? "").trim();
-const clientEdition = (process.env.NEXT_PUBLIC_DIGICHAT_EDITION ?? "").trim();
-if (serverEdition !== clientEdition) {
-  throw new Error(
-    "DIGICHAT_EDITION and NEXT_PUBLIC_DIGICHAT_EDITION must be the same value " +
-      "(both unset = the default image). Client modules import the config schema, " +
-      "and Next only inlines the public name.",
-  );
-}
-
 const serverBasePath = normaliseBasePath(process.env.DIGICHAT_BASE_PATH);
 const clientBasePath = normaliseBasePath(process.env.NEXT_PUBLIC_DIGICHAT_BASE_PATH);
 if (Boolean(serverBasePath) !== Boolean(clientBasePath)) {

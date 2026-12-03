@@ -104,3 +104,32 @@ describe("no digichat credit on DataTap surfaces", () => {
     );
   });
 });
+
+describe("one image, the config decides the credit", () => {
+  /** A minimal single-deployment document whose only chrome key is given. */
+  const load = (chrome: string) =>
+    loadDigichatConfig({
+      fileContents:
+        "version: 1\ndeployment:\n  slug: acme\n  backend:\n    type: digigraph\n" +
+        `  chrome: ${chrome}\n`,
+      env: {},
+    }).deployment;
+
+  it("renders the footer when the document omits attribution", () => {
+    const dep = load("{}");
+    expect(toDigichatClientConfig(dep).chrome.attribution).toBe(true);
+    const resolved = toDigichatClientConfig(dep).chrome.attribution;
+    expect(credit(resolved).querySelector('[data-slot="aui_credit"]')?.textContent).toMatch(
+      /powered by digichat/,
+    );
+  });
+
+  it("renders no footer when the document sets attribution false", () => {
+    const dep = load('{ "attribution": false }');
+    expect(toDigichatClientConfig(dep).chrome.attribution).toBe(false);
+    const resolved = toDigichatClientConfig(dep).chrome.attribution;
+    const dom = credit(resolved);
+    expect(dom.querySelector('[data-slot="aui_credit"]')).toBeNull();
+    expect(dom.textContent ?? "").not.toMatch(/digichat/i);
+  });
+});

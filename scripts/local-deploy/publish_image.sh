@@ -89,7 +89,7 @@ if [ "$IMAGE" = "digichat" ]; then
     exit 1
   fi
   # clean-tree:end
-  BUILD_ARGS=(--build-arg "DIGICHAT_VERSION=$VERSION" --build-arg "DIGICHAT_REVISION=$COMMIT" --build-arg "DIGICHAT_EDITION=oss")
+  BUILD_ARGS=(--build-arg "DIGICHAT_VERSION=$VERSION" --build-arg "DIGICHAT_REVISION=$COMMIT")
   LABELS=(--label "org.opencontainers.image.revision=$COMMIT")
   HEALTH_PATH="/healthz"; VERSION_PATH="/api/health"
 else

@@ -85,6 +85,8 @@ make down-digichat
 
 digichat needs `AUTH_SECRET`, `AUTH_URL`, and `DIGIKEY_BFF_TOKEN` in `.env`. Auto-migration runs on startup (`DIGICHAT_AUTO_MIGRATE=1`). Full docs: `digichat/ARCHITECTURE.md` (nested repo).
 
+The `powered by digichat` credit is a config setting, not a build variant: it is on unless the deployment YAML sets `chrome.attribution: false`, so one image serves the public deployment and an OEM shell. No `DIGICHAT_EDITION` build arg exists any more.
+
 ## LiteLLM
 
 LiteLLM is the only LLM router. Compose runs the `digillm` service (`ghcr.io/digithings-ai/digillm:0.1.0`, built from `infra/docker/Dockerfile.digillm`: `litellm[proxy]==1.83.14` from PyPI, never the vendor image — REF-1780; network alias `litellm`, port 4000) with explicit `--config` and a `/health/liveliness` healthcheck.
