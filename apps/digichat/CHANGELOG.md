@@ -9,6 +9,12 @@ Chat text now stays in the order it arrived around tool calls, and a finished
 tool chain stops animating. An embedded chat that fails to boot now fails open
 instead of blocking the page.
 
+Every cut also publishes an immutable `v0.1.0-<short sha>` image name next to the
+moving `v0.1.0`, and the release operator records its digest in the cut's release
+doc (`docs/release/v0.1.0.md` on `release/v0.1.0`); a deploy
+pins that name or the digest, so a replaced moving tag can neither hide a stale
+image nor take the rollback target with it.
+
 ### Bug Fixes
 
 * **digichat:** keep chat text in order around tool calls: each tool phase and each new message item gets a fresh text slot, so text that arrives after a tool no longer lands in an earlier block above that tool's row, and the final answer can no longer render above the tool rows

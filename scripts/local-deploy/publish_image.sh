@@ -16,7 +16,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-IMAGE=""; TAG=""; REF=""; PUSH=0
+# IMMUTABLE is initialised here, not only on the digichat tag path: an
+# inherited IMMUTABLE from the caller's environment must not leak into the
+# digillm or rehearsal paths below.
+IMAGE=""; TAG=""; REF=""; PUSH=0; IMMUTABLE=""
 for a in "$@"; do
   case "$a" in
     --push) PUSH=1 ;;
@@ -65,6 +68,12 @@ if [ "$IMAGE" = "digichat" ]; then
     fi
     # tree-guard:end
     NAME="$REPO:v$VERSION"
+    # A moving tag is not a deploy reference on its own: the next cut replaces
+    # it, so a deploy that names it can neither prove its image is new nor roll
+    # back to the previous cut. Every cut therefore also takes an immutable name
+    # built from the commit it was cut from, and a deploy pins that name or a
+    # digest (Chris via DataTap's deploy review, 2 Dec 2026).
+    IMMUTABLE="$REPO:v$VERSION-${COMMIT:0:12}"
   else
     COMMIT="$(git rev-parse HEAD)"
     NAME="$REPO:sha-$(git rev-parse --short=12 HEAD)"
@@ -116,6 +125,10 @@ fi
 
 echo "Building $NAME from commit $COMMIT (push=$PUSH)."
 docker build -f "$DOCKERFILE" "${BUILD_ARGS[@]}" "${LABELS[@]}" -t "$NAME" .
+if [ -n "${IMMUTABLE:-}" ]; then
+  docker tag "$NAME" "$IMMUTABLE"
+  echo "Also tagged $IMMUTABLE — the immutable cut name a deploy pins (or pin its digest)."
+fi
 
 echo "--- boot probe ---"
 if [ "$IMAGE" = "digillm" ]; then
@@ -211,10 +224,55 @@ case "$NAME" in
   *:sha-*|digillm:ci)
     echo "ERROR: rehearsal image $NAME must never be pushed under a release name." >&2; exit 1 ;;
 esac
-if out=$(docker manifest inspect "$NAME" 2>&1); then
+
+# 0 = published, 1 = not published. An unreadable answer is a refusal, never a
+# guess: a registry that cannot tell us is not permission to overwrite.
+published() {
+  local name="$1" out
+  if out=$(docker manifest inspect "$name" 2>&1); then
+    return 0
+  fi
+  printf '%s' "$out" | grep -qiE "manifest unknown|not found" && return 1
+  echo "ERROR: could not determine whether $name is published; refusing to guess." >&2
+  exit 1
+}
+
+if [ -n "${IMMUTABLE:-}" ]; then
+  # The immutable cut name is published exactly once: it is what a deploy pins,
+  # so replacing it would rewrite what a running app points at.
+  if published "$IMMUTABLE"; then
+    echo "ERROR: $IMMUTABLE is already published; an immutable cut name is published once." >&2
+    exit 1
+  fi
+  # The moving name is replaced at every cut of the pinned version — and only
+  # for that version: a numbered release is still published once, and a second
+  # publish of it means someone forgot to cut a new one.
+  if published "$NAME"; then
+    if [ "$VERSION" != "0.1.0" ]; then
+      echo "ERROR: $NAME is already published; cut a new patch version." >&2
+      exit 1
+    fi
+    echo "$NAME is published already and is replaced: 0.1.0 is the moving release (Chris, 2 Dec 2026)."
+  fi
+  # The immutable name goes first on purpose. If it fails, nothing is published
+  # and the cut can be retried; if the moving push fails after it succeeded, the
+  # cut is still deployable by the immutable name, and the error says how to
+  # finish the second push by hand.
+  if ! docker push "$IMMUTABLE"; then
+    echo "ERROR: pushing $IMMUTABLE failed; nothing else was pushed, so this cut can be retried." >&2
+    exit 1
+  fi
+  if ! docker push "$NAME"; then
+    echo "ERROR: $IMMUTABLE is published and $NAME is not. Deploy by $IMMUTABLE (or its digest) now; once the registry is healthy, finish the moving tag by hand: docker push $NAME" >&2
+    exit 1
+  fi
+  echo "PUSHED $IMMUTABLE (immutable) and $NAME (moving), approved by $LOCAL_DEPLOY_APPROVED_BY."
+  echo "Record this cut's digest in the release doc (docs/release/v0.1.0.md on release/v0.1.0) and point the deploy at it or at $IMMUTABLE."
+  exit 0
+fi
+
+if published "$NAME"; then
   echo "ERROR: $NAME is already published; cut a new patch version." >&2; exit 1
 fi
-echo "$out" | grep -qiE "manifest unknown|not found" \
-  || { echo "ERROR: could not determine whether $NAME is published; refusing to guess." >&2; exit 1; }
 docker push "$NAME"
 echo "PUSHED $NAME (approved by $LOCAL_DEPLOY_APPROVED_BY)."

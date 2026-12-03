@@ -6,11 +6,18 @@
 > **Release line:** the web package version is `apps/digichat/package.json`
 > `version` (also `.release-please-manifest.json`), pinned at `0.1.0` until the
 > public release: each cut replaces the moving `release/v0.1.0` branch and the
-> moving `digichat-v0.1.0` tag, with no numbered bump (Chris, 2 Dec 2026).
+> moving `digichat-v0.1.0` tag, with no numbered bump (Chris, 2 Dec 2026). Each
+> cut also publishes the immutable image name `v0.1.0-<short sha>`, and the
+> release operator records its digest in the cut's release doc,
+> `docs/release/v0.1.0.md` (created on `release/v0.1.0`); deploys pin that name
+> or the digest, never the moving tag.
 > Health and the license
 > heartbeat read `DIGICHAT_VERSION` when that env is set and non-empty, otherwise
 > the package version (`resolveDigichatVersion()` in
-> `src/lib/license/version.ts`). Container images bake the package version into
+> `src/lib/license/version.ts`). The heartbeat sends that string as telemetry:
+> digikey requires the key, logs it, and decides the four-state result from the
+> licence row alone, so a version reset from 2.x to 0.1.0 cannot change a
+> licence's state (2 Dec 2026). Container images bake the package version into
 > `DIGICHAT_VERSION` and `/etc/digichat-version`. The `ChatShell` sidebar
 > label is the hardcoded string `v0.1 · digithings`
 > (`src/components/chat-shell.tsx:458`); it does not
