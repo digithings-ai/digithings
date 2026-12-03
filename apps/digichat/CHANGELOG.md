@@ -15,8 +15,14 @@ doc (`docs/release/v0.1.0.md` on `release/v0.1.0`); a deploy
 pins that name or the digest, so a replaced moving tag can neither hide a stale
 image nor take the rollback target with it.
 
+### Changes
+
+* **digichat:** the `DIGICHAT_EDITION=oss` build-time edition lock from 2.8.0 is reversed (#489, 3 Dec 2026). Branding is config-only: `chrome.attribution` is on unless the deployment sets `false`, `chrome.loading` accepts `none`, and one image serves the public deployment and an OEM shell such as DataTap. The build arg, the `DIGICHAT_EDITION` / `NEXT_PUBLIC_DIGICHAT_EDITION` handling, the parse-time rejection and the old CI guard are removed; CI now fails if the lock comes back. Images built before this cut with the edition arg still enforce the lock, so an OEM config needs an image from this cut or later
+
 ### Bug Fixes
 
+* **digichat:** keep a `DIGICHAT_EMBED_TENANTS` record's explicit `attribution: false` when a YAML host entry for the same host omits it (an explicit YAML value still wins)
+* **digichat:** carry `chrome.loading` through the verified `/embed` projection, accept `loading` on embed records, and ignore the `?boot=` lab variant when `none` is configured, so a white-label embed never shows the DIGICHAT boot banner
 * **digichat:** keep chat text in order around tool calls: each tool phase and each new message item gets a fresh text slot, so text that arrives after a tool no longer lands in an earlier block above that tool's row, and the final answer can no longer render above the tool rows
 * **digichat:** settle a finished work chain: the chain animation follows the turn outcome, so a completed trailing chain no longer keeps spinning, while orphaned tools still finalize
 * **digichat:** fail open when an embedded boot fails

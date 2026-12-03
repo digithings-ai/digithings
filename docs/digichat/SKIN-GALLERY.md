@@ -223,8 +223,20 @@ Config alone decides it, and the default is ON: a deployment that omits
 serves both the public deployment and an OEM shell (DataTap), which sets
 `false` in its config. The 2.8.0 `DIGICHAT_EDITION=oss` build-time lock —
 which pinned the credit on and rejected `chrome.loading: none` at parse time
-— is retired (#489 reversed, 3 Dec 2026); old images that still carry the
-variable behave the same as any other image.
+— is retired (#489 reversed, 3 Dec 2026). Only images built from the code
+that removed it ignore `DIGICHAT_EDITION` / `NEXT_PUBLIC_DIGICHAT_EDITION`.
+An image built earlier with the edition arg (the official 2.8.x images were)
+still enforces the lock whatever its config says, so an OEM deployment that
+sets `attribution: false` or `loading: none` needs an image from this change
+or later.
+
+When a host is described by both a YAML `hosts` entry and a
+`DIGICHAT_EMBED_TENANTS` record, the credit resolves as: omitted on both
+sides is on; an explicit YAML `true` is on; otherwise a record `false` or a
+YAML `false` is off. `chrome.loading` (and the record's `loading`) follows
+the same config-only rule: the record's value wins when it names one, then
+the YAML host's, and the default is `banner`. A configured `none` is not
+reversed by the `?boot=` lab variant.
 
 Placement rule: in-flow inside the sticky viewport footer once messages
 exist; a click-transparent absolute bottom pin in empty states whose
