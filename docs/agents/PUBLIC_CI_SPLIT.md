@@ -7,10 +7,10 @@ Approved 2026-11-21. The plan behind it is held outside this repository; this pa
 | File | Host | When | Required check |
 |---|---|---|---|
 | [`.forgejo/workflows/public-ci-light.yml`](../../.forgejo/workflows/public-ci-light.yml) | Forgejo | every PR / push to `develop` | `Public CI / gate` (light aggregate) |
-| [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | every PR (unfiltered; `affected` decides), push to `develop` touching an image or its build inputs | not required (own contexts; see "Image build check") |
+| [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | every PR (unfiltered; `affected` decides), push to `develop` touching an image or its build inputs | **required on develop**: `Image build check / dockerfile-static (pull_request)`, `Image build check / affected (pull_request)` |
 | [`.github/workflows/public-ci.yml`](../../.github/workflows/public-ci.yml) | GitHub | PRs into `main` (sync/promotion), push to `main` | `Public CI / gate` (full) |
 
-Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of the protected check on develop ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
+Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of `Public CI / gate` on develop; the two required image-build contexts come from the second Forgejo workflow ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
 
 ## Old job → new location
 
@@ -71,8 +71,16 @@ is deferred while GitHub Actions minutes are unavailable (AGENTS.md, until 2026-
 above. It builds the images a change touches, and it never pushes, logs in, or reads a secret
 (`--no-push`, an empty docker config). It is **not** part of the protected `Public CI / gate`
 aggregate, which it does not touch: it reports its own check contexts
-(`Image build check / dockerfile-static`, `/ build <image>`), and Admin decides separately
-whether to add them to develop protection.
+(`Image build check / dockerfile-static`, `Image build check / affected`, `/ build <image>`).
+
+**Two of those contexts are required on develop** (applied 2026-12-03):
+`Image build check / dockerfile-static (pull_request)` and
+`Image build check / affected (pull_request)`. The nine `build <image>` legs stay unrequired —
+they are `skipped` when nothing is affected, and requiring a check that reports `skipped` is a
+question this repository has not settled. The required pair is why the `pull_request` trigger
+carries no `paths:` filter: a required context has to exist on every head, and a filtered
+workflow produces it only where the diff matches. A PR opened before the check became required
+therefore cannot merge until its head is refreshed.
 
 Two jobs do the work, and `affected` decides which legs of the build matrix run:
 
@@ -140,5 +148,5 @@ this change needs it, and the arm64 check above works with the runner as it is.
 
 ## Admin / DigiDev (out of this PR)
 
-- Admin: **no protection change** — Forgejo `develop` keeps requiring `Public CI / gate`, which the light workflow now reports. Runner capacity 2 + cgroups still pending.
+- Admin: **(2026-11-21, superseded 2026-12-03)** no protection change at the time — Forgejo `develop` kept requiring `Public CI / gate`, which the light workflow now reports. `develop` now also requires the two image-build contexts (see the table above); runner capacity 2 + cgroups still pending.
 - DigiDev: preflight keeps waiting on `Public CI / gate` (context matching ignores the `(event)` suffix); there is no `gate-light` context to read.
