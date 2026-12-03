@@ -25,33 +25,27 @@
 name: Image build check
 
 on:
+  # No `paths:` filter on pull_request, deliberately. With a filter the two
+  # contexts exist only on heads whose diff matches it (measured on #552: none at
+  # one head, all eleven at another), which is harmless while this check is
+  # advisory and fatal once it is required — a PR touching no image path would
+  # never receive `Image build check / affected` and would sit pending forever.
+  # So the two cheap jobs run on every PR head and decide there: dockerfile-static
+  # and affected take ~3 s each. The nine build legs stay behind `affected` and
+  # skip in seconds on a docs-only PR; the build job's `needs`/`if` pair is what
+  # keeps that true, and tests/config/test_image_build_check.py pins it.
   pull_request:
-    paths:
-      - digivault/Dockerfile
-      - digivault/Dockerfile.mcp
-      - digikey/Dockerfile
-      - digibot/Dockerfile
-      - digitrace/Dockerfile
-      - digiquant/Dockerfile
-      - digiquant/Dockerfile.mcp
-      - digigraph/Dockerfile
-      - digisearch/Dockerfile
-      # Shared build inputs: every service image uv-pip-installs packages out of
-      # this workspace, so a workspace layout or lockfile change invalidates all
-      # of them.
-      - pyproject.toml
-      - uv.lock
-      - "**/pyproject.toml"
-      - .forgejo/workflows/image-build-check.yml
-      - scripts/ci/image_build_check.py
   push:
     branches: [develop]
     paths:
-      # Same list as the pull_request filter above, written out rather than
-      # aliased: this repository only runs Forgejo, and a parser that dropped a
-      # YAML alias would leave the develop trigger unfiltered, which is the one
-      # failure mode that would queue nine builds on every push.
-      # tests/config/test_image_build_check.py fails if the two lists differ.
+      # The develop push keeps its filter. A merge that touches no build input
+      # has nothing to build, and the push side has no required-check problem to
+      # solve, so filtering here saves the queue rather than hanging a PR. The
+      # list is written out rather than aliased: this repository only runs
+      # Forgejo, and a parser that dropped a YAML alias would leave the develop
+      # trigger unfiltered, which is the one failure mode that would queue nine
+      # builds on every push. tests/config/test_image_build_check.py fails if an
+      # image in the build contract falls out of this list.
       - digivault/Dockerfile
       - digivault/Dockerfile.mcp
       - digikey/Dockerfile
