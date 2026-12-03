@@ -931,8 +931,7 @@ export class FoundryToolLeakFilter {
   flush(): string | null {
     // A citation marker still open at the end is ordinary text: let it through
     // the leak check like any other tail.
-    const pending = this.markers.flush();
-    const lead = pending ? this.pushCleaned(pending) : null;
+    const lead = this.releaseMarkerPrefix();
     const rest = this.flushHeld();
     return (lead ?? "") + (rest ?? "") || null;
   }
@@ -2198,6 +2197,7 @@ export async function createFoundryStreamResponse(opts: {
       let textOpen = false;
       const textFilter = new FoundryToolLeakFilter();
       let wroteText = false;
+      let resumeSeparatorPending = false;
       const activityCtx = createActivityWriteContext();
       // Foundry's own event carries unbounded upstream strings (a query
       // list, citation titles/urls); the digigraph and relay providers
@@ -2221,16 +2221,11 @@ export async function createFoundryStreamResponse(opts: {
         if (span) {
           // Text already streamed sits above the row this span may open, even
           // when all of it is a marker prefix still waiting for its end.
-          const prefix = textFilter.releaseMarkerPrefix();
-          if (prefix) {
-            openText();
-            writer.write({ type: "text-delta", id: textId, delta: prefix });
-            wroteText = true;
-          }
-          // Activity may arrive between deltas without a provider item id.
-          // Completion updates the existing tool row in place.
+          writeText(textFilter.releaseMarkerPrefix());
+          // A tool or reasoning row opens a new UI part within the same
+          // provider item. Keep the tool-leak parser alive across that row.
           if (span.reasoningDelta || (span.operation === "execute_tool" && span.status === "started")) {
-            settleText();
+            closeText();
           }
           writeStandardActivity(writer, span, activityCtx);
         }
@@ -2248,17 +2243,18 @@ export async function createFoundryStreamResponse(opts: {
           textOpen = false;
         }
       };
-      // Text the leak / citation-marker filter is still holding belongs to the
-      // part it was streamed into. Write it out before that part closes, a tool
-      // row starts, a new response begins, or the turn ends on an error, so it
-      // is never moved into a later part or lost.
-      const drainHeldText = () => {
-        const held = textFilter.flush();
-        if (!held) return;
+      const writeText = (text: string | null) => {
+        if (!text) return;
+        // A resumed turn continues below what was already shown, even if its
+        // first visible text comes from draining a filter.
+        const delta = resumeSeparatorPending ? `\n\n${text}` : text;
+        resumeSeparatorPending = false;
         openText();
-        writer.write({ type: "text-delta", id: textId, delta: held });
+        writer.write({ type: "text-delta", id: textId, delta });
         wroteText = true;
       };
+      // Finalize both filters at the end of a provider item or response.
+      const drainHeldText = () => writeText(textFilter.flush());
       const settleText = () => {
         drainHeldText();
         closeText();
@@ -2451,7 +2447,6 @@ export async function createFoundryStreamResponse(opts: {
         const resumeSchedule = opts.rateLimitResumeDelaysMs ?? DEFAULT_RATE_LIMIT_RESUME_DELAYS_MS;
         const toolCalls = new FoundryToolCallCounter();
         let params = createParams;
-        let resumeSeparatorPending = false;
         let hitToolCap = false;
 
         const pump = async (
@@ -2491,13 +2486,7 @@ export async function createFoundryStreamResponse(opts: {
               if (textItemId && mapped.itemId && textItemId !== mapped.itemId) settleText();
               const pushed = textFilter.push(mapped.delta);
               textItemId = mapped.itemId ?? textItemId;
-              if (!pushed) continue;
-              // A resumed turn continues below what was already shown.
-              const delta = resumeSeparatorPending ? `\n\n${pushed}` : pushed;
-              resumeSeparatorPending = false;
-              wroteText = true;
-              openText();
-              writer.write({ type: "text-delta", id: textId, delta });
+              writeText(pushed);
             } else if (mapped.type === "activity") {
               writeActivity(mapped.span);
             } else if (mapped.type === "activities") {

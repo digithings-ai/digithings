@@ -3118,10 +3118,11 @@ describe("inline citation markers in the answer text", () => {
 
   it("releases an unclosed start delimiter as text once it is too long to be a marker", () => {
     const filter = new FoundryToolLeakFilter();
-    const long = "word ".repeat(100);
-    const out = (filter.push(`Start ${S}`) ?? "") + (filter.push(long) ?? "");
-    // Not held back for the rest of the turn: the text is out before the end.
-    expect(out).toBe(`Start ${S}${long}`);
+    const tail = "【4:0†" + "x".repeat(250);
+    expect(through([tail + "】"])).toBe("");
+    expect(filter.push(tail)).toBeNull();
+    expect(filter.push("x")).toBe(tail + "x");
+    expect(filter.push("】")).toBe("】");
   });
 
   it("does not hold or alter text that merely resembles a marker", () => {
@@ -3259,6 +3260,21 @@ describe("inline citation markers in the answer text", () => {
   });
 
   describe("held text at a boundary stays in the part it came from", () => {
+    const candidate = "【4:0†appendix";
+
+    function clientForAttempts(...attempts: FoundryStreamEvent[][]) {
+      return {
+        conversations: { async create() { return { id: "conv" }; } },
+        responses: {
+          async create() {
+            const events = attempts.shift();
+            if (!events) throw new Error("Unexpected Foundry request");
+            return { async *[Symbol.asyncIterator]() { yield* events; } };
+          },
+        },
+      } as unknown as OpenAIResponsesClientLike;
+    }
+
     async function textPartsOf(
       events: FoundryStreamEvent[],
       extra: Partial<Parameters<typeof createFoundryStreamResponse>[0]> = {},
@@ -3299,56 +3315,83 @@ describe("inline citation markers in the answer text", () => {
       expect(texts).toEqual(["One【", "two】End"]);
     });
 
-    it("a candidate held when a tool starts lands before the tool row", async () => {
+    it.each([
+      [mcpEvent("added", "c1", "tool_a"), "tool-input-start"],
+      [{
+        type: "response.output_item.done",
+        item: { type: "reasoning", summary: [{ type: "summary_text", text: "Thinking." }] },
+      }, "reasoning-start"],
+    ] as Array<[FoundryStreamEvent, string]>)("drains the held candidate before %j", async (event, start) => {
       const { chunks, texts } = await textPartsOf([
-        { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【app" },
-        mcpEvent("added", "c1", "tool_a"),
-        mcpEvent("done", "c1", "tool_a"),
-        { type: "response.output_text.delta", item_id: "msg_2", delta: "Done." },
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `See ${candidate}` },
+        event,
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "】Done." },
         { type: "response.completed" },
       ]);
-      expect(texts).toEqual(["See 【app", "Done."]);
-      const toolAt = chunks.findIndex((c) => c.type === "tool-input-start");
-      const firstText = chunks.findIndex((c) => c.type === "text-delta" && c.delta === "See 【app");
-      expect(firstText).toBeGreaterThan(-1);
-      expect(firstText).toBeLessThan(toolAt);
+      expect(texts).toEqual([`See ${candidate}`, "】Done."]);
+      const rowAt = chunks.findIndex((c) => c.type === start);
+      const heldAt = chunks.findIndex((c) => c.type === "text-delta" && c.delta === candidate);
+      expect(heldAt).toBeGreaterThan(-1);
+      expect(heldAt).toBeLessThan(rowAt);
+    });
+
+    it("filters a fragmented tool call even when a tool row opens within the same message item", async () => {
+      const { texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "remote_functions.azure_ai_search(" },
+        mcpEvent("added", "c1", "tool_a"),
+        mcpEvent("done", "c1", "tool_a"),
+        { type: "response.output_text.delta", item_id: "msg_1", delta: '{"query":"Fixture"}) Done.' },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual([" Done."]);
     });
 
     it("a candidate held when the tool cap ends the response is not lost", async () => {
-      let creates = 0;
-      const client = {
-        conversations: { async create() { return { id: "conv_cap" }; } },
-        responses: {
-          async create() {
-            creates += 1;
-            const events: FoundryStreamEvent[] =
-              creates === 1
-                ? [
-                    mcpEvent("added", "c1", "tool_a"),
-                    mcpEvent("done", "c1", "tool_a"),
-                    { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【app" },
-                    mcpEvent("added", "c2", "tool_b"),
-                  ]
-                : [
-                    { type: "response.output_text.delta", item_id: "msg_2", delta: "Final." },
-                    { type: "response.completed" },
-                  ];
-            return { async *[Symbol.asyncIterator]() { for (const e of events) yield e; } };
-          },
-        },
-      } as unknown as OpenAIResponsesClientLike;
+      const client = clientForAttempts(
+        [
+          mcpEvent("added", "c1", "tool_a"),
+          mcpEvent("done", "c1", "tool_a"),
+          { type: "response.output_text.delta", item_id: "msg_1", delta: `See ${candidate}` },
+          mcpEvent("added", "c2", "tool_b"),
+        ],
+        [
+          { type: "response.output_text.delta", delta: "】Final." },
+          { type: "response.completed" },
+        ],
+      );
       const { texts } = await textPartsOf([], { maxToolCalls: 1 }, client);
-      expect(texts[0]).toBe("See 【app");
-      expect(texts.join("")).toContain("Final.");
+      expect(texts).toEqual([`See ${candidate}\n\n】Final.`]);
+    });
+
+    it.each([
+      [`See ${candidate}`, "】Final.", `See ${candidate}\n\n】Final.`],
+      ["Checking.", "【", "Checking.\n\n【"],
+    ])("preserves text and the paragraph break across a rate-limit retry (%s)", async (first, next, expected) => {
+      const client = clientForAttempts(
+        [
+          { type: "response.output_text.delta", delta: first },
+          {
+            type: "response.failed",
+            response: { status: "failed", error: { code: "rate_limit_exceeded", message: "token rate limit" } },
+          },
+        ],
+        [
+          { type: "response.output_text.delta", delta: next },
+          { type: "response.completed" },
+        ],
+      );
+      const { texts } = await textPartsOf([], { rateLimitResumeDelaysMs: [1] }, client);
+      expect(texts).toEqual([expected]);
     });
 
     it("a candidate held when the stream fails is shown before the error", async () => {
       const { chunks, texts } = await textPartsOf([
-        { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【appendix" },
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `See ${candidate}` },
         { type: "response.error", message: "boom" },
       ]);
-      expect(texts).toEqual(["See 【appendix"]);
-      const textAt = chunks.findIndex((c) => c.type === "text-delta");
+      expect(texts).toEqual([`See ${candidate}`]);
+      const textAt = chunks.findIndex((c) => c.type === "text-delta" && c.delta === candidate);
+      expect(textAt).toBeGreaterThan(-1);
       const errorAt = chunks.findIndex((c) => c.type === "error");
       expect(errorAt).toBeGreaterThan(textAt);
     });
@@ -3395,11 +3438,12 @@ describe("inline citation markers in the answer text", () => {
     );
 
     it("a candidate held at the end of the stream is shown", async () => {
+      const tail = `See ${S}filecite${SEP}turn0file1`;
       const { texts } = await textPartsOf([
-        { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【appendix" },
+        { type: "response.output_text.delta", item_id: "msg_1", delta: tail },
         { type: "response.completed" },
       ]);
-      expect(texts).toEqual(["See 【appendix"]);
+      expect(texts).toEqual([tail]);
     });
   });
 });
