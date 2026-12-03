@@ -182,6 +182,32 @@ describe("toEmbedClientConfig", () => {
     expect(cfg.backendType).toBe("foundry");
   });
 
+  /**
+   * The gate's postMessage namespace is deployment config, and this projection
+   * is the allowlist both the first paint and `/api/embed/tenant-config` use.
+   * A field dropped here is dropped for every deployment, silently.
+   */
+  it("projects the trial-gate namespace when the tenant sets one", () => {
+    const registry = parseEmbedTenants(
+      JSON.stringify({
+        "example.com": {
+          slug: "example",
+          backend: { type: "digigraph" },
+          gateMode: "trial_form",
+          attribution: false,
+          token: "t",
+          trialGateNamespace: "site",
+        },
+      }),
+    );
+    expect(toEmbedClientConfig(registry.get("example.com")!).trialGateNamespace).toBe("site");
+    // Unset stays undefined, so the JSON both routes send is byte-identical to
+    // before for every tenant that never configures it (JSON drops undefined).
+    expect(
+      toEmbedClientConfig(parseEmbedTenants(REGISTRY).get("digithings.ai")!).trialGateNamespace,
+    ).toBeUndefined();
+  });
+
   it("projects digigraph backendType for first-party tenants", () => {
     const registry = parseEmbedTenants(REGISTRY);
     expect(toEmbedClientConfig(registry.get("digithings.ai")!).backendType).toBe("digigraph");

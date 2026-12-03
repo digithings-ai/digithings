@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
 import type { EmbedTenantClientConfig } from "@/lib/embed-client-config";
 import { EMBED_FREE_TURN_LIMIT, resolveEmbedHost, writeTurns } from "@/lib/embed-gate";
+import { DEFAULT_GATE_NAMESPACE } from "@/lib/embed-trial-messages";
 import EmbedClient, {
   embedParentOrigin,
   readTrialProofMessage,
@@ -676,5 +677,28 @@ describe("a reload with the free turns already spent", () => {
     // A key saved after the snapshot lowers the gate; the snapshot itself must
     // not be the only place BYOK is consulted.
     expect(code).toMatch(/restoredGateFor\.active && !byokIsSet && !ungated/);
+  });
+});
+
+/**
+ * The gate's postMessage namespace belongs to the embedding site, not to this
+ * public repository: hard-coding a client's name here is how the live DEV
+ * mismatch happened in the first place. The wire pair is derived from
+ * `gate.trialGateNamespace` (deployment config) with the product's own name as
+ * the default, in one place, so a deployment can never silently drift again.
+ */
+describe("the gate namespace comes from deployment config", () => {
+  it("derives the namespace from the tenant config and threads it into both directions", () => {
+    const code = codeOnly(embedClientSrc);
+    expect(code).toMatch(
+      /const gateNamespace = tenantCfg\.trialGateNamespace \?\? DEFAULT_GATE_NAMESPACE;/,
+    );
+    expect(code).toMatch(/buildGatedMessage\([\s\S]{0,160}?gateNamespace,/);
+    expect(code).toMatch(/isUnlockedMessage\(event, host, gateNamespace\)/);
+    expect(code).toMatch(/\[isTrialForm, host, unlockTrial, gateNamespace\]/);
+  });
+
+  it("carries no client brand as the default namespace", () => {
+    expect(DEFAULT_GATE_NAMESPACE).toBe("digichat");
   });
 });

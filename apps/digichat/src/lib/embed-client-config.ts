@@ -81,6 +81,8 @@ export type EmbedTenantClientConfig = {
    */
   pageContext?: PageContextMode;
   lockedContact?: string;
+  /** postMessage namespace for the trial-form gate; see embed-tenants.ts. */
+  trialGateNamespace?: string;
   showByok?: boolean;
   layout?: "page" | "embed";
   llmAccess?: EmbedLlmAccess;
@@ -208,6 +210,7 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     placeholder: cfg.placeholder,
     ...(cfg.locales ? { locales: cfg.locales } : {}),
     lockedContact: cfg.lockedContact,
+    trialGateNamespace: cfg.trialGateNamespace,
     attachments: cfg.attachments === true,
     dictation: cfg.dictation === true ? true : undefined,
     speech: cfg.speech === true ? true : undefined,

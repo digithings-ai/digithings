@@ -94,6 +94,7 @@ import {
 
 import {
   buildGatedMessage,
+  DEFAULT_GATE_NAMESPACE,
   isUnlockedMessage,
   readUnlockToken,
   PARENT_GATE_TIMEOUT_MS,
@@ -602,6 +603,9 @@ function EmbedChat({
   } = useBYOKKey();
   const ungated = tenantCfg.gateMode === "ungated";
   const isTrialForm = tenantCfg.gateMode === "trial_form";
+  // The embedding page's own gate namespace, from deployment config; the
+  // repository carries only the generic default. See embed-trial-messages.ts.
+  const gateNamespace = tenantCfg.trialGateNamespace ?? DEFAULT_GATE_NAMESPACE;
   const llmAccess = tenantCfg.llmAccess;
   const uiFlags = resolveEmbedUiFlags(tenantCfg);
   const stockClient = useMemo(
@@ -1221,7 +1225,11 @@ function EmbedChat({
   const lastGatedPost = useRef<string | null>(null);
   useEffect(() => {
     if (!trialLocked || isStandalone || !host || chat.busy) return;
-    const payload = buildGatedMessage(readEmbedConversationId(gate.host), chat.messages);
+    const payload = buildGatedMessage(
+      readEmbedConversationId(gate.host),
+      chat.messages,
+      gateNamespace,
+    );
     const key = JSON.stringify(payload);
     if (lastGatedPost.current === key) return;
     lastGatedPost.current = key;
@@ -1230,7 +1238,16 @@ function EmbedChat({
     // after a dismissal produces the same payload, and the ref above would
     // swallow the repost. The re-open handler clears the ref AND bumps the
     // nonce so this effect runs again and the parent actually hears about it.
-  }, [trialLocked, isStandalone, host, gate.host, chat.messages, chat.busy, gateRequest.nonce]);
+  }, [
+    trialLocked,
+    isStandalone,
+    host,
+    gate.host,
+    chat.messages,
+    chat.busy,
+    gateRequest.nonce,
+    gateNamespace,
+  ]);
 
   // Through the form: release the question that was held at the gate, so the
   // visitor gets the answer they asked for rather than having to retype it.
@@ -1301,7 +1318,7 @@ function EmbedChat({
   useEffect(() => {
     if (!isTrialForm) return;
     const onMessage = (event: MessageEvent) => {
-      if (isUnlockedMessage(event, host)) {
+      if (isUnlockedMessage(event, host, gateNamespace)) {
         const unlockToken = readUnlockToken(event);
         if (unlockToken && host) {
           writeChatAccessToken(resolveEmbedHost(host), unlockToken);
@@ -1312,7 +1329,7 @@ function EmbedChat({
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [isTrialForm, host, unlockTrial]);
+  }, [isTrialForm, host, unlockTrial, gateNamespace]);
 
   // The tenant's copy in the session language (the row's own copy without locales).
   const copyCfg = useMemo(

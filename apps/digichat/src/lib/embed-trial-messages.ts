@@ -5,35 +5,37 @@
  */
 
 /**
- * The parent-site handshake. These wire names are a contract with the embedding
- * site — datatap-web implements the same pair in its own
- * `lib/trial-gate-messages.ts` — so keep them literal and never rename them to
- * match whatever brand the copy uses. A renamed type fails silently: the iframe
- * posts, the parent never listens, and the only symptom is a dead "trial form"
- * link (the message type used to be `tenanta:*`, which no parent ever handled).
+ * The parent-site handshake. The wire names are a contract with the embedding
+ * site, and the site's namespace is deployment config — never a name baked into
+ * this repository, because this is public OSS and a client's brand does not
+ * belong in it. The tenant sets `trialGateNamespace` (or the deploy's
+ * equivalent key) and the embed then speaks `<namespace>:gated` out and
+ * accepts `<namespace>:unlocked` in. A wrong or missing namespace fails
+ * silently: the iframe posts, the parent never listens, and the only symptom
+ * is a dead "trial form" link.
  */
-export const GATED_MESSAGE = { type: "datatap:gated" } as const;
-export const UNLOCKED_MESSAGE_TYPE = "datatap:unlocked";
+export const DEFAULT_GATE_NAMESPACE = "digichat";
 
-/**
- * The pre-fix unlock name that earlier digichat builds advertised. Accepted on
- * receive (origin-checked like the canonical one) so a parent built against
- * those docs can still unlock; never posted.
- */
-const LEGACY_UNLOCKED_MESSAGE_TYPE = "tenanta:unlocked";
+/** The `{ type }` this embed posts when the trial gate is raised. */
+export function gatedMessageType(namespace: string = DEFAULT_GATE_NAMESPACE): string {
+  return `${namespace}:gated`;
+}
+
+/** The `{ type }` an embedding site replies with once its trial form is done. */
+export function unlockedMessageType(namespace: string = DEFAULT_GATE_NAMESPACE): string {
+  return `${namespace}:unlocked`;
+}
 
 /** True only for a well-formed unlock message from the exact known parent origin. */
 export function isUnlockedMessage(
   event: MessageEvent,
   parentOrigin: string | undefined,
+  namespace: string = DEFAULT_GATE_NAMESPACE,
 ): boolean {
   if (!parentOrigin) return false;
   if (event.origin !== parentOrigin) return false;
   const data = event.data as { type?: unknown } | null;
-  return (
-    !!data &&
-    (data.type === UNLOCKED_MESSAGE_TYPE || data.type === LEGACY_UNLOCKED_MESSAGE_TYPE)
-  );
+  return !!data && data.type === unlockedMessageType(namespace);
 }
 
 /** Max token length accepted off the wire — {32-hex id}.{44-char base64 secret} plus slack. */
@@ -58,7 +60,7 @@ export const MAX_GATED_QUESTIONS = 3;
 export const MAX_GATED_QUESTION_CHARS = 2000;
 
 export type GatedMessage = {
-  type: typeof GATED_MESSAGE.type;
+  type: string;
   sessionId?: string;
   questions?: string[];
 };
@@ -74,6 +76,7 @@ export type GatedMessage = {
 export function buildGatedMessage(
   sessionId: string | null | undefined,
   messages: ReadonlyArray<{ role: string; content: string }>,
+  namespace: string = DEFAULT_GATE_NAMESPACE,
 ): GatedMessage {
   const id = (sessionId ?? "").trim().slice(0, MAX_GATED_SESSION_ID_CHARS);
   const questions = messages
@@ -84,7 +87,7 @@ export function buildGatedMessage(
     .map((q) => q.slice(0, MAX_GATED_QUESTION_CHARS));
 
   return {
-    ...GATED_MESSAGE,
+    type: gatedMessageType(namespace),
     ...(id ? { sessionId: id } : {}),
     ...(questions.length ? { questions } : {}),
   };
@@ -92,14 +95,15 @@ export function buildGatedMessage(
 
 /**
  * Fallback timeout (design spec, "Error handling & fallbacks"): once the embed
- * has posted `datatap:gated` to a parent, a healthy parent immediately covers
- * the whole iframe with its own full-bleed overlay (`position:absolute;
- * inset:0; z-index:20`) and shows the trial form there. If no `datatap:unlocked`
- * reply arrives within this window — parent on an old build, its JS threw, a
- * CSP or extension blocked the listener — the embed knows the parent did not
- * answer, and says so in the placeholder (see `resolveGateFallbackCard`).
- * 8s is long enough that ordinary slow parent JS never causes a visible flash;
- * short enough that a genuinely unanswered visitor gets a nudge.
+ * has posted `<namespace>:gated` to a parent, a healthy parent immediately
+ * covers the whole iframe with its own full-bleed overlay
+ * (`position:absolute; inset:0; z-index:20`) and shows the trial form there.
+ * If no `<namespace>:unlocked` reply arrives within this window — parent on an
+ * old build, its JS threw, a CSP or extension blocked the listener — the embed
+ * knows the parent did not answer, and says so in the placeholder (see
+ * `resolveGateFallbackCard`). 8s is long enough that ordinary slow parent JS
+ * never causes a visible flash; short enough that a genuinely unanswered
+ * visitor gets a nudge.
  */
 export const PARENT_GATE_TIMEOUT_MS = 8000;
 

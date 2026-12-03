@@ -326,6 +326,7 @@ export function deploymentToEmbedTenant(dep: DigichatDeployment): EmbedTenantCon
     placeholder: dep.chrome.placeholder,
     ...(dep.chrome.locales ? { locales: dep.chrome.locales } : {}),
     lockedContact: dep.gate.lockedContact,
+    trialGateNamespace: dep.gate.trialGateNamespace,
     activityDetail: dep.gate.activityDetail,
     showByok: dep.gate.showByok,
     showLanguageSelector: dep.gate.showLanguageSelector,

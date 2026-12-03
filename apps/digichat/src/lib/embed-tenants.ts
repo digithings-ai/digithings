@@ -235,6 +235,13 @@ export type EmbedTenantConfig = {
    */
   lockedContact?: string;
   /**
+   * postMessage namespace for the trial-form gate. The embed posts
+   * `<trialGateNamespace>:gated` and accepts `<trialGateNamespace>:unlocked`
+   * from the embedding page, so a deployment names its own site here without
+   * this public repo carrying any client's brand. Defaults to "digichat".
+   */
+  trialGateNamespace?: string;
+  /**
    * How much of the agent's thinking chain this tenant's visitors see.
    * "off" emits nothing, "labels" emits step labels only, "full" adds the
    * retrieved document titles. Gated server-side, so lower levels never put
@@ -771,6 +778,15 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
   if (v.lockedContact !== undefined && typeof v.lockedContact !== "string") {
     throw new Error(`${ctx}: lockedContact must be a string`);
   }
+  if (
+    v.trialGateNamespace !== undefined &&
+    (typeof v.trialGateNamespace !== "string" ||
+      !/^[a-z][a-z0-9_-]{0,31}$/.test(v.trialGateNamespace))
+  ) {
+    throw new Error(
+      `${ctx}: trialGateNamespace must be a lowercase namespace such as "digichat" (letters, digits, "_" or "-", no colon)`,
+    );
+  }
 
   if (
     v.activityDetail !== undefined &&
@@ -1122,6 +1138,8 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     placeholder: typeof v.placeholder === "string" ? v.placeholder : undefined,
     ...(locales ? { locales } : {}),
     lockedContact: typeof v.lockedContact === "string" ? v.lockedContact : undefined,
+    trialGateNamespace:
+      typeof v.trialGateNamespace === "string" ? v.trialGateNamespace : undefined,
     activityDetail: (v.activityDetail as ActivityDetail | undefined) ?? "labels",
     showByok: typeof v.showByok === "boolean" ? v.showByok : undefined,
     showLanguageSelector:

@@ -1,36 +1,59 @@
 import { describe, expect, it } from "vitest";
 import {
   buildGatedMessage,
+  DEFAULT_GATE_NAMESPACE,
+  gatedMessageType,
   isUnlockedMessage,
   MAX_GATED_QUESTION_CHARS,
   PARENT_GATE_TIMEOUT_MS,
   resolveGateFallbackCard,
-  UNLOCKED_MESSAGE_TYPE,
+  unlockedMessageType,
 } from "@/lib/embed-trial-messages";
 
-const parent = "https://tenanta.stream";
+const parent = "https://example.test";
 const ev = (origin: string, data: unknown) => ({ origin, data }) as MessageEvent;
+const UNLOCKED = unlockedMessageType();
+
+describe("gate message names", () => {
+  /**
+   * This is public OSS: the namespace is deployment config, and the repository
+   * must not name a client. The default is the product's own name.
+   */
+  it("defaults to the product namespace, not a client's", () => {
+    expect(DEFAULT_GATE_NAMESPACE).toBe("digichat");
+    expect(gatedMessageType()).toBe("digichat:gated");
+    expect(unlockedMessageType()).toBe("digichat:unlocked");
+  });
+
+  it("derives both names from the configured namespace", () => {
+    expect(gatedMessageType("site")).toBe("site:gated");
+    expect(unlockedMessageType("site")).toBe("site:unlocked");
+  });
+});
 
 describe("isUnlockedMessage", () => {
   it("accepts the unlock type only from the exact parent origin", () => {
-    expect(isUnlockedMessage(ev(parent, { type: UNLOCKED_MESSAGE_TYPE }), parent)).toBe(true);
+    expect(isUnlockedMessage(ev(parent, { type: UNLOCKED }), parent)).toBe(true);
   });
   it("rejects a wrong origin", () => {
-    expect(isUnlockedMessage(ev("https://evil.example", { type: UNLOCKED_MESSAGE_TYPE }), parent)).toBe(false);
+    expect(isUnlockedMessage(ev("https://evil.example", { type: UNLOCKED }), parent)).toBe(false);
   });
   it("rejects a wrong type", () => {
-    expect(isUnlockedMessage(ev(parent, { type: "datatap:gated" }), parent)).toBe(false);
+    expect(isUnlockedMessage(ev(parent, { type: gatedMessageType() }), parent)).toBe(false);
   });
   it("rejects when the parent origin is unknown", () => {
-    expect(isUnlockedMessage(ev(parent, { type: UNLOCKED_MESSAGE_TYPE }), undefined)).toBe(false);
+    expect(isUnlockedMessage(ev(parent, { type: UNLOCKED }), undefined)).toBe(false);
   });
-  it("still accepts the pre-fix unlock name from the same parent origin", () => {
-    expect(isUnlockedMessage(ev(parent, { type: "tenanta:unlocked" }), parent)).toBe(true);
+  it("accepts a configured namespace only", () => {
+    expect(
+      isUnlockedMessage(ev(parent, { type: "site:unlocked" }), parent, "site"),
+    ).toBe(true);
+    expect(
+      isUnlockedMessage(ev(parent, { type: UNLOCKED }), parent, "site"),
+    ).toBe(false);
   });
-  it("rejects the pre-fix unlock name from a wrong origin", () => {
-    expect(isUnlockedMessage(ev("https://evil.example", { type: "tenanta:unlocked" }), parent)).toBe(
-      false,
-    );
+  it("does not accept the old client-branded name", () => {
+    expect(isUnlockedMessage(ev(parent, { type: "tenanta:unlocked" }), parent)).toBe(false);
   });
 });
 
@@ -47,22 +70,25 @@ describe("buildGatedMessage", () => {
         msg("user", "q3"),
         msg("user", "q4"),
       ]),
-    ).toEqual({ type: "datatap:gated", sessionId: "sess-1", questions: ["q1", "q2", "q3"] });
+    ).toEqual({ type: "digichat:gated", sessionId: "sess-1", questions: ["q1", "q2", "q3"] });
   });
 
   it("omits absent fields rather than sending empty ones", () => {
-    expect(buildGatedMessage(null, [])).toEqual({ type: "datatap:gated" });
+    expect(buildGatedMessage(null, [])).toEqual({ type: "digichat:gated" });
   });
 
   /**
-   * The wire names are a contract with datatap-web's own listener
-   * (`GATED_MESSAGE_TYPE = 'datatap:gated'`), not branding. This pins them
-   * literally: a rename here is invisible to every other test and shows up live
-   * as a "trial form" link that does nothing.
+   * The wire names are a contract with the embedding site, and the site's
+   * namespace is deployment config: this public repository must never carry a
+   * client's brand. The default is the product's own name, and a deployment
+   * sets its own via `gate.trialGateNamespace`. A wrong namespace is invisible
+   * to every other test and shows up live as a "trial form" link that does
+   * nothing, so the derived pair is pinned here.
    */
-  it("posts the exact type the parent site listens for", () => {
-    expect(buildGatedMessage(null, [])).toEqual({ type: "datatap:gated" });
-    expect(UNLOCKED_MESSAGE_TYPE).toBe("datatap:unlocked");
+  it("posts the configured namespace and defaults to the product's own", () => {
+    expect(buildGatedMessage(null, [])).toEqual({ type: "digichat:gated" });
+    expect(buildGatedMessage(null, [], "site")).toEqual({ type: "site:gated" });
+    expect(unlockedMessageType("site")).toBe("site:unlocked");
   });
 
   it("truncates an over-long question and session id", () => {
