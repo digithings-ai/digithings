@@ -4,7 +4,7 @@ digithings releases each component on its own, so each one keeps its own changel
 
 | Component | Changelog | Tag |
 |---|---|---|
-| digichat | [apps/digichat/CHANGELOG.md](apps/digichat/CHANGELOG.md) | `digichat-vX.Y.Z` |
+| digichat | [apps/digichat/CHANGELOG.md](apps/digichat/CHANGELOG.md) | `digichat-v0.1.0` (moving, until the public release) |
 | digiskills | [digiskills/CHANGELOG.md](digiskills/CHANGELOG.md) | `digiskills-vX.Y.Z` |
 
 The Python services (`digibase`, `digigraph`, `digiquant`, `digisearch`, `digitrace`, `digikey`, `digivault`) are not on release-please yet. Until they are, pin them by git SHA or image digest, as [RELEASES.md § Pinning policy](RELEASES.md#pinning-policy) describes.

@@ -187,6 +187,15 @@ edit, and the single-file path this section used to cite,
 
 ## Cutting a release
 
+> **DigiChat is on the moving `0.1.0` line (Chris, 2 Dec 2026).** Its release
+> branch is the single moving `release/v0.1.0`, its tag is the moving
+> `digichat-v0.1.0` (replaced at every cut, never `--force`: delete the ref, then
+> push the new one), and `apps/digichat/package.json` stays `0.1.0` until the
+> public release. The tag is not signed yet: the release signer
+> (`scripts/release/sign_tag.py` in digithings-stack) admits only the `r0` prefix
+> for this repo. The numbered `digichat-v2.x` examples below are history; no new
+> numbered tag is cut.
+
 > **Parked modules** (see [docs/PARKED_MODULES.md](docs/PARKED_MODULES.md)) stay on `develop` and are never cut into `main` or a `release/` branch.
 
 `develop` accumulates features; `main` is production. A release is **promoted to

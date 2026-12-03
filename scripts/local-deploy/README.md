@@ -141,3 +141,45 @@ needs no governance change at all.
 The `<surface>-v0.2.0` tags sit on the *release-train* axis deliberately: they cannot
 collide with release-please's `<component>-v<semver>` lineage (e.g. `digichat-v2.4.0`),
 which release-please owns and which must not be pre-empted by hand.
+
+**DigiChat exception (Chris, 2 Dec 2026).** digichat is on the moving `0.1.0`
+release line now: its branch is `release/v0.1.0`, its tag is the moving
+`digichat-v0.1.0`, and no new `digichat-v2.x` tag is cut. `publish_image.sh`
+checks the tag's version against `apps/digichat/package.json`, so `0.1.0` and
+`digichat-v0.1.0` travel together, and it builds the image at that tag:
+
+```sh
+bash scripts/local-deploy/publish_image.sh digichat --tag digichat-v0.1.0
+```
+
+One limit holds today, and it is not fixed here: the moving digichat tag is not
+signed. The release signer (`scripts/release/sign_tag.py` in digithings-stack)
+admits only the `r0` tag prefix for this repo, so `digichat-v0.1.0` is not cut
+until that prefix is added there.
+
+A cut publishes **two** names and records the digest, so a deploy never has to
+name the moving tag:
+
+```sh
+# every cut of the pinned version; --push needs the named approval and a login
+LOCAL_DEPLOY_APPROVED_BY=the-maintainer \
+  bash scripts/local-deploy/publish_image.sh digichat --tag digichat-v0.1.0 --push
+```
+
+That builds and pushes `ghcr.io/digithings-ai/digichat:v0.1.0` (moving: replaced
+at every cut of `0.1.0`) plus `ghcr.io/digithings-ai/digichat:v0.1.0-<short sha>`
+(immutable: published once, and pushed first). Deploys pin **the suffixed name
+or the digest the release operator records in the cut's release doc** —
+`docs/release/v0.1.0.md`, created on `release/v0.1.0` at the cut; no tool writes
+it — never the bare moving tag: a moving name tells a deploy nothing about
+whether its image is new, and a rollback to "the previous tag" no longer exists.
+A numbered release republished under its own name is still refused ("cut a new
+patch version"); only the pinned moving version replaces its name.
+
+If the moving push fails after the immutable one succeeded, the cut is already
+deployable by the immutable name; `docker push` the moving name by hand once the
+registry is healthy. Rerunning the script refuses ("an immutable cut name is
+published once"), which is the guard that keeps a pinned name pinned.
+
+The `digichat-v0.2.0` row above is the old release-train tag and stays as
+history.
