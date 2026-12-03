@@ -937,6 +937,16 @@ export class FoundryToolLeakFilter {
     return (lead ?? "") + (rest ?? "") || null;
   }
 
+  /**
+   * Release a marker candidate still waiting for its end as ordinary text,
+   * leaving any held leak-prefix alone. For the point where a tool row is about
+   * to appear: the text so far belongs above it.
+   */
+  releaseMarkerPrefix(): string | null {
+    const pending = this.markers.flush();
+    return pending ? this.pushCleaned(pending) : null;
+  }
+
   private flushHeld(): string | null {
     if (!this.buf) return null;
     const held = this.buf;
@@ -2209,6 +2219,14 @@ export async function createFoundryStreamResponse(opts: {
               }
             : detailed;
         if (span) {
+          // Text already streamed sits above the row this span may open, even
+          // when all of it is a marker prefix still waiting for its end.
+          const prefix = textFilter.releaseMarkerPrefix();
+          if (prefix) {
+            openText();
+            writer.write({ type: "text-delta", id: textId, delta: prefix });
+            wroteText = true;
+          }
           // Activity may arrive between deltas without a provider item id.
           // Completion updates the existing tool row in place.
           if (span.reasoningDelta || (span.operation === "execute_tool" && span.status === "started")) {

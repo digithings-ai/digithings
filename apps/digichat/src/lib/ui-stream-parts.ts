@@ -156,23 +156,46 @@ export type StandardActivityContext = {
    * (a second citation set, or the call's own completion landing after its
    * citations) merges with these instead of replacing them.
    */
-  retrievedById?: Map<string, { documents: ActivityDocument[]; hitCount: number }>;
+  retrievedById?: Map<string, NativeSearchRow>;
 };
 
-/** Foundry's native file search, whose citations arrive after the answer. */
+/**
+ * Foundry's native file search, whose citations arrive after the answer. Only
+ * its rows accumulate documents across updates; every other tool keeps the
+ * replace-on-each-output behaviour.
+ */
 const NATIVE_FILE_SEARCH = "file_search";
 
-/** `held` plus the documents of `incoming` that are not already in it. */
-function mergeDocuments(held: ActivityDocument[], incoming: ActivityDocument[]): ActivityDocument[] {
-  const seen = new Set(held.flatMap(documentIdentityKeys));
-  const merged = [...held];
-  for (const doc of incoming) {
+/** Identity keys remembered per native row, so a replayed batch adds nothing. */
+const MAX_TRACKED_IDENTITIES = 500;
+
+/** What a native file_search row has reported so far. */
+type NativeSearchRow = {
+  /** Shown documents, at most `MAX_DOCUMENTS`. */
+  documents: ActivityDocument[];
+  hitCount: number;
+  /** Identity keys of every distinct document seen (bounded). */
+  seen: Set<string>;
+  /** Distinct documents seen: the count that survives the display cap. */
+  distinct: number;
+};
+
+/** Fold one output's documents and hit count into a native row. */
+function absorbNativeOutput(
+  row: NativeSearchRow,
+  docs: ActivityDocument[],
+  reportedCount: number,
+): void {
+  for (const doc of docs) {
     const keys = documentIdentityKeys(doc);
-    if (keys.some((key) => seen.has(key))) continue;
-    for (const key of keys) seen.add(key);
-    merged.push(doc);
+    if (keys.some((key) => row.seen.has(key))) continue;
+    if (row.seen.size >= MAX_TRACKED_IDENTITIES) continue;
+    for (const key of keys) row.seen.add(key);
+    row.distinct += 1;
+    if (row.documents.length < MAX_DOCUMENTS) row.documents.push(doc);
   }
-  return merged;
+  // Never lowered by a later output, including one with no documents.
+  row.hitCount = Math.max(row.hitCount, reportedCount, row.distinct);
 }
 
 export function createActivityWriteContext(): StandardActivityContext {
@@ -375,9 +398,9 @@ function writeToolOutput(
     ...extra,
   };
   // Keep what was already attached to the row when its completion lands later.
-  const held = ctx.retrievedById?.get(id);
-  if (held && output.documents === undefined) {
-    output.documents = held.documents;
+  const held = span.toolName === NATIVE_FILE_SEARCH ? ctx.retrievedById?.get(id) : undefined;
+  if (held) {
+    if (held.documents.length && output.documents === undefined) output.documents = [...held.documents];
     output.hitCount ??= held.hitCount;
   }
   // Generic tool result (e.g. MCP payload): the row's Result pane renders
@@ -552,25 +575,20 @@ export function writeStandardActivity(
     ensureToolInput(writer, ctx, id, name, span);
     const docs = span.documents ?? [];
     const withheld = span.documentsWithheld === true;
-    const held = ctx.retrievedById?.get(id);
-    // A later output (even an empty one) never lowers what the row reported.
-    let hitCount = Math.max(
-      typeof span.hitCount === "number" ? span.hitCount : docs.length,
-      held?.hitCount ?? 0,
-    );
-    const extra: Record<string, unknown> = {};
+    const reported = typeof span.hitCount === "number" ? span.hitCount : docs.length;
+    const extra: Record<string, unknown> = { hitCount: reported };
     if (withheld) extra.documentsWithheld = true;
-    else if (docs.length) {
-      const merged = held ? mergeDocuments(held.documents, docs) : docs;
-      // New distinct documents raise the total even once the list is capped.
-      if (held) hitCount = Math.max(hitCount, held.hitCount + merged.length - held.documents.length);
-      const bounded = merged.slice(0, MAX_DOCUMENTS);
-      (ctx.retrievedById ??= new Map()).set(id, { documents: bounded, hitCount });
-      extra.documents = bounded;
-    } else if (held) {
-      ctx.retrievedById?.set(id, { documents: held.documents, hitCount });
+    else if (docs.length) extra.documents = docs;
+    if (span.toolName === NATIVE_FILE_SEARCH) {
+      // Citations can arrive in several outputs, after the answer: the row
+      // keeps what it has already shown instead of being replaced.
+      const rows = (ctx.retrievedById ??= new Map());
+      const row = rows.get(id) ?? { documents: [], hitCount: 0, seen: new Set(), distinct: 0 };
+      rows.set(id, row);
+      absorbNativeOutput(row, withheld ? [] : docs, reported);
+      extra.hitCount = row.hitCount;
+      if (extra.documents && row.documents.length) extra.documents = [...row.documents];
     }
-    extra.hitCount = hitCount;
     writeToolOutput(writer, ctx, id, span, extra);
     if (!withheld) {
       for (const doc of docs) writeSource(writer, ctx, doc);
