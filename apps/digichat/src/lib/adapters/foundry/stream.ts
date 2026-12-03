@@ -730,15 +730,96 @@ function extractTextDelta(value: unknown): string | null {
   return null;
 }
 
+/** Foundry file-search citation markers: U+E200 start, U+E202 separator, U+E201 end. */
+const MARKER_START = "\uE200";
+const MARKER_SEPARATOR = "\uE202";
+const MARKER_END = "\uE201";
+/** Legacy assistant-style markers: `【4:0†source】`. */
+const LEGACY_START = "【";
+const LEGACY_END = "】";
+const LEGACY_CITATION_MARK = "†";
 /**
- * Strip Foundry's opaque inline citation markers (e.g. `【9:0†source】`) that
- * otherwise land in the assistant bubble as raw protocol noise.
- *
- * Markers have been observed arriving in a single delta; if a marker ever
- * spans deltas, the unmatched open is left alone rather than eating real text.
+ * A real marker is ~30-60 characters. A start delimiter still unclosed after
+ * this many is ordinary text and is released rather than held back.
  */
+export const MAX_CITATION_MARKER_LENGTH = 256;
+
+/**
+ * Removes Foundry's inline citation markers from streamed answer text. The
+ * citations themselves arrive as annotations; the markers are noise that
+ * renders as `fileciteturn0file2turn0file10` because their delimiters are
+ * invisible private-use characters.
+ *
+ * Stateful, because a marker can span deltas (even a lone U+E200 at the end of
+ * one). A candidate start is held until its end arrives; if none arrives within
+ * `MAX_CITATION_MARKER_LENGTH` the text is released intact, and `flush()` returns
+ * whatever is still held when the stream ends, so ordinary text is never lost.
+ * A lone U+E201 / U+E202 outside a marker is dropped. A `【…】` pair is only a
+ * marker when it contains `†`; other 【】 text is left alone.
+ *
+ * Not handled: the same words with the delimiters already gone
+ * (`citeturn0search0`), which are indistinguishable from ordinary text.
+ */
+export class FoundryCitationMarkerFilter {
+  private held = "";
+
+  /** @returns the text that is safe to stream ("" while it is all held). */
+  push(delta: string): string {
+    const text = this.held + delta;
+    this.held = "";
+    let out = "";
+    let i = 0;
+    while (i < text.length) {
+      const next = nextMarkerStart(text, i);
+      if (next === -1) {
+        out += dropStrayDelimiters(text.slice(i));
+        break;
+      }
+      out += dropStrayDelimiters(text.slice(i, next));
+      const closer = text[next] === MARKER_START ? MARKER_END : LEGACY_END;
+      const end = text.indexOf(closer, next + 1);
+      if (end === -1 || end - next >= MAX_CITATION_MARKER_LENGTH) {
+        if (end === -1 && text.length - next < MAX_CITATION_MARKER_LENGTH) {
+          this.held = text.slice(next);
+          break;
+        }
+        // Too long to be a marker: ordinary text. Keep scanning after it.
+        out += text[next];
+        i = next + 1;
+        continue;
+      }
+      const inner = text.slice(next + 1, end);
+      const isMarker = closer === MARKER_END || inner.includes(LEGACY_CITATION_MARK);
+      if (!isMarker) out += text.slice(next, end + 1);
+      i = end + 1;
+    }
+    return out;
+  }
+
+  /** Whatever a marker candidate is still holding, intact. */
+  flush(): string {
+    const held = this.held;
+    this.held = "";
+    return held;
+  }
+}
+
+function nextMarkerStart(text: string, from: number): number {
+  const a = text.indexOf(MARKER_START, from);
+  const b = text.indexOf(LEGACY_START, from);
+  return a === -1 ? b : b === -1 ? a : Math.min(a, b);
+}
+
+function dropStrayDelimiters(text: string): string {
+  return text.includes(MARKER_END) || text.includes(MARKER_SEPARATOR)
+    ? text.replaceAll(MARKER_END, "").replaceAll(MARKER_SEPARATOR, "")
+    : text;
+}
+
+/** One-shot form of `FoundryCitationMarkerFilter` for a complete text. */
 export function stripFoundryCitationMarkers(text: string): string {
-  return text.replace(/【[^】]*】/g, "");
+  const filter = new FoundryCitationMarkerFilter();
+  return filter.push(text) + filter.flush();
 }
 
 /**
@@ -752,6 +833,7 @@ export function stripFoundryCitationMarkers(text: string): string {
  */
 export class FoundryToolLeakFilter {
   private buf = "";
+  private readonly markers = new FoundryCitationMarkerFilter();
   /** Resume point for an open call. The bytes before it are not scanned again. */
   private hold: CallHold | null = null;
 
@@ -760,7 +842,10 @@ export class FoundryToolLeakFilter {
    * discarded as tool-leak noise.
    */
   push(delta: string): string | null {
-    const cleaned = stripFoundryCitationMarkers(delta);
+    return this.pushCleaned(this.markers.push(delta));
+  }
+
+  private pushCleaned(cleaned: string): string | null {
     if (!cleaned && !this.buf) return null;
 
     const held = this.hold;
@@ -792,6 +877,15 @@ export class FoundryToolLeakFilter {
    * @returns the held text, or `null` if nothing was buffered or it was a leak.
    */
   flush(): string | null {
+    // A citation marker still open at the end is ordinary text: let it through
+    // the leak check like any other tail.
+    const pending = this.markers.flush();
+    const lead = pending ? this.pushCleaned(pending) : null;
+    const rest = this.flushHeld();
+    return (lead ?? "") + (rest ?? "") || null;
+  }
+
+  private flushHeld(): string | null {
     if (!this.buf) return null;
     const held = this.buf;
     this.buf = "";
