@@ -25,33 +25,27 @@
 name: Image build check
 
 on:
+  # No `paths:` filter on pull_request, deliberately. With a filter the two
+  # contexts exist only on heads whose diff matches it (measured on #552: none at
+  # one head, all eleven at another), which is harmless while this check is
+  # advisory and fatal once it is required — a PR touching no image path would
+  # never receive `Image build check / affected` and would sit pending forever.
+  # So the two cheap jobs run on every PR head and decide there: dockerfile-static
+  # and affected take ~3 s each. The nine build legs stay behind `affected` and
+  # skip in seconds on a docs-only PR; the build job's `needs`/`if` pair is what
+  # keeps that true, and tests/config/test_image_build_check.py pins it.
   pull_request:
-    paths:
-      - digivault/Dockerfile
-      - digivault/Dockerfile.mcp
-      - digikey/Dockerfile
-      - digibot/Dockerfile
-      - digitrace/Dockerfile
-      - digiquant/Dockerfile
-      - digiquant/Dockerfile.mcp
-      - digigraph/Dockerfile
-      - digisearch/Dockerfile
-      # Shared build inputs: every service image uv-pip-installs packages out of
-      # this workspace, so a workspace layout or lockfile change invalidates all
-      # of them.
-      - pyproject.toml
-      - uv.lock
-      - "**/pyproject.toml"
-      - .forgejo/workflows/image-build-check.yml
-      - scripts/ci/image_build_check.py
   push:
     branches: [develop]
     paths:
-      # Same list as the pull_request filter above, written out rather than
-      # aliased: this repository only runs Forgejo, and a parser that dropped a
-      # YAML alias would leave the develop trigger unfiltered, which is the one
-      # failure mode that would queue nine builds on every push.
-      # tests/config/test_image_build_check.py fails if the two lists differ.
+      # The develop push keeps its filter. A merge that touches no build input
+      # has nothing to build, and the push side has no required-check problem to
+      # solve, so filtering here saves the queue rather than hanging a PR. The
+      # list is written out rather than aliased: this repository only runs
+      # Forgejo, and a parser that dropped a YAML alias would leave the develop
+      # trigger unfiltered, which is the one failure mode that would queue nine
+      # builds on every push. tests/config/test_image_build_check.py fails if an
+      # image in the build contract falls out of this list.
       - digivault/Dockerfile
       - digivault/Dockerfile.mcp
       - digikey/Dockerfile
@@ -92,9 +86,10 @@ jobs:
       - name: Parse every contract Dockerfile
         run: python3 scripts/ci/image_build_check.py static
 
-  # Which of the matrix images this change set affects. The workflow-level
-  # `paths:` filter decides whether the workflow runs; this decides which legs
-  # do work, so a one-Dockerfile PR builds one image and not nine.
+  # Which of the matrix images this change set affects. On a pull request the
+  # workflow runs unfiltered (see `on:` above), so this job is what decides
+  # whether anything builds at all: count 0 skips the build job outright, and a
+  # one-Dockerfile PR builds one image and not nine.
   affected:
     name: affected
     runs-on: ubuntu-latest
@@ -131,17 +126,24 @@ jobs:
             merge_base="$(git merge-base "${base}" HEAD 2>/dev/null || true)"
           fi
 
-          # No usable base (a new branch's all-zero `before`, a force-push, no
-          # history at all) means build everything. The failure mode to avoid is
-          # the other one: guessing a narrow base under-selects and lets a broken
-          # Dockerfile through with a green check, so this errors wide.
-          if [ -z "${merge_base}" ]; then
+          # Prefer the merge base. When there is none (a force-push, an
+          # all-zero `before`, a branch with no common ancestor) diff against the
+          # base ref itself before giving up: that still answers "what does this
+          # head change", which is what the selection needs, and it keeps a
+          # docs-only PR from building images merely because its history is
+          # odd. Only when even that fails is "build everything" the answer —
+          # guessing narrow would let a broken Dockerfile through a green check,
+          # so the last resort stays wide.
+          if [ -n "${merge_base}" ]; then
+            git diff --name-only --no-renames "${merge_base}" HEAD > /tmp/changed.txt
+          elif [ -n "${base}" ] && git diff --name-only --no-renames "${base}" HEAD > /tmp/changed.txt 2>/dev/null; then
+            echo "no merge base (base='${base}'); diffing against the base ref" >&2
+          else
             echo "no usable base (base='${base}'); building every image" >&2
             python3 scripts/ci/image_build_check.py matrix --all ${heavy} --github-output
             exit 0
           fi
 
-          git diff --name-only --no-renames "${merge_base}" HEAD > /tmp/changed.txt
           echo "changed files: $(wc -l < /tmp/changed.txt)"
           python3 scripts/ci/image_build_check.py matrix --changed /tmp/changed.txt ${heavy} --github-output
 

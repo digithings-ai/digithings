@@ -7,7 +7,7 @@ Approved 2026-11-21. The plan behind it is held outside this repository; this pa
 | File | Host | When | Required check |
 |---|---|---|---|
 | [`.forgejo/workflows/public-ci-light.yml`](../../.forgejo/workflows/public-ci-light.yml) | Forgejo | every PR / push to `develop` | `Public CI / gate` (light aggregate) |
-| [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | PR / push to `develop` touching an image or its build inputs | not required (own contexts; see "Image build check") |
+| [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | every PR (unfiltered; `affected` decides), push to `develop` touching an image or its build inputs | not required (own contexts; see "Image build check") |
 | [`.github/workflows/public-ci.yml`](../../.github/workflows/public-ci.yml) | GitHub | PRs into `main` (sync/promotion), push to `main` | `Public CI / gate` (full) |
 
 Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of the protected check on develop ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
@@ -119,8 +119,11 @@ Two images are in the contract but **opt-in** (`workflow_dispatch` with `include
 their dependency closure does not fit the light runner's job clock and would hold one of its two
 slots: `digisearch` (chromadb + onnxruntime + the minilm extras) and `digiquant` (nautilus-trader).
 
-The trigger is path-filtered to the Dockerfiles, `pyproject.toml`/`uv.lock` (the shared workspace
-inputs every service image installs from), and this workflow and its script. A change confined to
+On a **pull request** the workflow is deliberately unfiltered: `dockerfile-static` and `affected`
+(~3 s each) run on every head so the two contexts always exist, and `affected` then decides which
+legs build — count 0 skips the build job entirely. A **develop push** stays path-filtered to the
+Dockerfiles, `pyproject.toml`/`uv.lock` (the shared workspace inputs every service image installs
+from), and this workflow and its script. A change confined to
 a package's `src/**` does **not** trigger a rebuild: with two runner slots, seven image builds per
 PR would queue the light gate out. That gap is deliberate, and it is why `dockerfile-static` runs
 first — the failure it catches (a `COPY` source that no longer exists) is the one a package

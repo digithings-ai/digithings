@@ -81,18 +81,57 @@ def test_workflow_exists_with_the_three_jobs() -> None:
 def test_triggers_on_pull_request_and_develop_push() -> None:
     triggers = _triggers()
     assert "pull_request" in triggers, "the check must run on pull requests"
+
+    # The pull_request side is deliberately unfiltered. A `paths:` filter makes
+    # its contexts appear only on heads whose diff matches, which is harmless
+    # while the check is advisory and fatal once it is required: a PR touching
+    # no image path would never get the context and would sit pending forever.
+    # Measured on digithings#552 — no contexts at one head, all eleven at another.
+    pull_request = triggers["pull_request"] or {}
+    for key in ("paths", "paths-ignore", "branches", "branches-ignore"):
+        assert key not in pull_request, (
+            f"the pull request trigger must not carry `{key}`: its contexts have to exist "
+            "on every PR head, or requiring them would hang PRs the filter skips"
+        )
+
     assert triggers["push"]["branches"] == ["develop"], (
         "the develop push trigger must name exactly develop"
     )
-    paths = triggers["pull_request"].get("paths")
-    assert isinstance(paths, list) and paths, "pull_request needs a paths filter"
+    # The push side keeps its filter: a merge that touches no build input has
+    # nothing to build, and no required check hangs on the push event.
+    paths = triggers["push"].get("paths")
+    assert isinstance(paths, list) and paths, "the develop push needs a paths filter"
     for image in check.IMAGES + check.HEAVY_IMAGES:
         assert image.dockerfile in paths, (
-            f"{image.dockerfile} is in the build contract but no trigger path names it, "
-            "so a change to it would never run the build"
+            f"{image.dockerfile} is in the build contract but no push trigger path names it, "
+            "so a develop merge that touches it would never run the build"
         )
-    assert triggers["push"].get("paths") == paths, (
-        "the develop push filter and the pull request filter must cover the same paths"
+
+
+def test_the_nine_build_legs_stay_gated_by_affected() -> None:
+    """Unfiltered pull_request is only cheap while `affected` gates the builds.
+
+    Without a trigger filter the workflow starts on every PR head, so the only
+    thing standing between a docs-only PR and nine arm64 image builds is the
+    build job's ``needs: affected`` plus its count guard. Dropping either would
+    turn a 3 s check into a nine-image queue on every pull request.
+    """
+    jobs = _workflow()["jobs"]
+    build = jobs["build"]
+    assert build["needs"] == "affected", (
+        "the build job must depend on `affected`; without it every PR head would build "
+        "every image now that the pull request trigger is unfiltered"
+    )
+    # Matched in full, not by substring: an inverted `== '0'` still *contains* the
+    # output name, and it would queue all nine legs on a head with nothing to
+    # build while skipping them when there is. The expression is the contract.
+    guard = str(build.get("if", "")).strip()
+    assert re.fullmatch(r"needs\.affected\.outputs\.count\s*!=\s*['\"]?0['\"]?", guard), (
+        "the build job's guard must be exactly `needs.affected.outputs.count != '0'`, "
+        f"found: {guard!r}"
+    )
+    assert len(_matrix()) == len(check.IMAGES + check.HEAVY_IMAGES), (
+        "every image in the build contract must appear exactly once in the gated matrix"
     )
 
 

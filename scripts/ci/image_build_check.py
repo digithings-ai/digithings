@@ -12,8 +12,8 @@ Two jobs share this module:
 
 ``matrix``
     Decide which images changed, so a pull request only builds what it touched.
-    The workflow's own ``paths:`` filter decides whether the workflow runs at
-    all; this decides which matrix legs do work.
+    A pull request runs this job unfiltered, so this decides whether anything
+    builds at all; a develop push is still path-filtered at the workflow level.
 
 Why not ``docker build``: the Forgejo runner's job containers get no docker
 socket (``docker_host: "-"``) and no ``CAP_SYS_ADMIN`` (``privileged: false``),
