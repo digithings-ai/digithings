@@ -254,6 +254,69 @@ hosts:
     expect(cfg.hosts?.["digiquant.io"]?.token).toBe("yaml-tok");
   });
 
+  /**
+   * The embedding site's gate namespace is deployment config, and DataTap's
+   * trial tenant is a `DIGICHAT_EMBED_TENANTS` row, not a YAML host. A
+   * namespace the row declares must survive the registry→deployment fold, or
+   * the embed posts the generic default and the host page never listens.
+   */
+  it("hydrates trialGateNamespace from DIGICHAT_EMBED_TENANTS", () => {
+    const tenants = JSON.stringify({
+      "dev.example.stream": {
+        slug: "example",
+        token: "tok",
+        backend: { type: "digigraph" },
+        gateMode: "trial_form",
+        trialGateNamespace: "example",
+      },
+    });
+    const cfg = loadDigichatConfig({
+      fileContents: null,
+      env: { DIGICHAT_EMBED_TENANTS: tenants },
+    });
+    expect(cfg.hosts?.["dev.example.stream"]?.gate.trialGateNamespace).toBe("example");
+  });
+
+  it("takes the registry's trialGateNamespace over a YAML host's, and keeps the YAML's when the row omits it", () => {
+    const withNamespace = JSON.stringify({
+      "dev.example.stream": {
+        slug: "example",
+        token: "tok",
+        backend: { type: "digigraph" },
+        gateMode: "trial_form",
+        trialGateNamespace: "example",
+      },
+    });
+    const withoutNamespace = JSON.stringify({
+      "dev.example.stream": {
+        slug: "example",
+        token: "tok",
+        backend: { type: "digigraph" },
+        gateMode: "trial_form",
+      },
+    });
+    const yaml = `
+version: 1
+hosts:
+  dev.example.stream:
+    slug: example
+    token: yaml-tok
+    backend:
+      type: digigraph
+    gate:
+      mode: trial_form
+      trialGateNamespace: yamlhost
+`;
+    expect(
+      loadDigichatConfig({ fileContents: yaml, env: { DIGICHAT_EMBED_TENANTS: withNamespace } })
+        .hosts?.["dev.example.stream"]?.gate.trialGateNamespace,
+    ).toBe("example");
+    expect(
+      loadDigichatConfig({ fileContents: yaml, env: { DIGICHAT_EMBED_TENANTS: withoutNamespace } })
+        .hosts?.["dev.example.stream"]?.gate.trialGateNamespace,
+    ).toBe("yamlhost");
+  });
+
   it("merges registry model policy onto a YAML host that already exists", () => {
     const tenants = JSON.stringify({
       "digithings.ai": {

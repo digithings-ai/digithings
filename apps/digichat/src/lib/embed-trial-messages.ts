@@ -111,8 +111,8 @@ export type GateFallbackInputs = {
   /** No channel to a parent exists at all (standalone, or embed missing `?host=`). */
   noParentChannel: boolean;
   /**
-   * PARENT_GATE_TIMEOUT_MS elapsed after posting `datatap:gated` with no unlock
-   * reply. Kept as an input because the placeholder uses it to offer a contact
+   * PARENT_GATE_TIMEOUT_MS elapsed after posting `<namespace>:gated` with no
+   * unlock reply. Kept as an input because the placeholder uses it to offer a contact
    * address; it must not route to the paywall card (see below).
    */
   parentUnresponsive: boolean;
@@ -124,8 +124,7 @@ export type GateFallbackCard = "paywall" | "placeholder";
  * Which formReplacement card a locked trial-form embed should render.
  * "paywall" is the lockedContact mailto card — a real, actionable fallback
  * when there is no parent to talk to at all. "placeholder" is "complete the
- * form to keep chatting" plus "Retry", both of which post `datatap:gated`
- * again.
+ * form to keep chatting" plus "Retry", both of which post the gate again.
  *
  * A parent that has not answered yet stays on "placeholder". The old rule
  * downgraded it to the mailto card after 8s, which removed the only control

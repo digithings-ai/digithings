@@ -280,6 +280,7 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
       llmAccess: cfg.llmAccess,
       consumeUrl: cfg.gate?.consumeUrl,
       lockedContact: cfg.lockedContact,
+      trialGateNamespace: cfg.trialGateNamespace,
       showByok: cfg.showByok,
       showLanguageSelector: cfg.showLanguageSelector,
       ...(typeof cfg.showContextMeter === "boolean"
@@ -584,6 +585,9 @@ function mergeEmbedTenantIntoDeployment(
         dep.gate.lockSessionControls === true || cfg.lockSessionControls === true
           ? true
           : dep.gate.lockSessionControls,
+      // The registry row is the live statement: a namespace it names wins over
+      // a baked YAML host's, and an omitted one leaves the YAML's in place.
+      ...(cfg.trialGateNamespace ? { trialGateNamespace: cfg.trialGateNamespace } : {}),
     },
   };
 }
