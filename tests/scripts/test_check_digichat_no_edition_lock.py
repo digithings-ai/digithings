@@ -54,7 +54,10 @@ def test_clean_tree_passes_and_config_opt_outs_are_allowed(tmp_path: Path) -> No
     [
         ("apps/digichat/Dockerfile", 'ARG DIGICHAT_EDITION=""\n'),
         ("apps/digichat/next.config.ts", "env: { NEXT_PUBLIC_DIGICHAT_EDITION: 'oss' }\n"),
-        ("scripts/local-deploy/publish_image.sh", 'docker build --build-arg "DIGICHAT_EDITION=oss" .\n'),
+        (
+            "scripts/local-deploy/publish_image.sh",
+            'docker build --build-arg "DIGICHAT_EDITION=oss" .\n',
+        ),
         (".github/workflows/public-ci.yml", "run: python3 scripts/check_digichat_oss_edition.py\n"),
         (".forgejo/workflows/public-ci-light.yml", "env:\n  DIGICHAT_EDITION: oss\n"),
         ("apps/digichat/src/lib/branding.ts", "export const isOssEdition = () => true;\n"),

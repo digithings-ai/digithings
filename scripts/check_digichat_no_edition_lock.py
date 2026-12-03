@@ -31,9 +31,7 @@ FILES = (
 SRC = "apps/digichat/src"
 SRC_SUFFIXES = {".ts", ".tsx", ".js", ".mjs"}
 
-RETIRED = re.compile(
-    r"DIGICHAT_EDITION|isOssEdition|editionFromEnv|check_digichat_oss_edition"
-)
+RETIRED = re.compile(r"DIGICHAT_EDITION|isOssEdition|editionFromEnv|check_digichat_oss_edition")
 
 
 def _is_test(path: Path) -> bool:
