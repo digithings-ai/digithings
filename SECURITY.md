@@ -10,18 +10,19 @@ agent through the release script; it does **not** attest a human review. The tag
 ruleset, the signer policy in [`scripts/deploy/allowed_signers`](scripts/deploy/allowed_signers),
 the release ledger and the nightly audit carry that accountability.
 
-Every tag is signed by one principal, `release@digithings`. Two keys are
-enrolled; `valid-before` is compared against the **tagger time of the tag being
-verified**, so an older key keeps verifying the tags it cut. It cannot sign a
-tag dated after its bound, but the tag date is chosen by the signer.
+Every tag is signed by one principal, `release@digithings`. Verification
+compares the tagger time against the key's signing window. The release signer
+also checks that the active key is valid at the time of the cut.
 
 | Key | SHA256 fingerprint | Signing window ends (`valid-before`) |
 |-----|--------------------|--------------------------------------|
 | K1 | `SHA256:Chsn3YHmj/fgmLR6MpDLe3S+zGpNXsiT5FBh3PvAQZo` | 2026-12-01 (`20261201Z`) |
 | K2 | `SHA256:WwoXS26H5hX2jDb9WRjuq7F0ZHn1luXV+pMQhrat6GM` | 2027-06-01 (`20270601Z`) |
+| K3 | `SHA256:gRZKMCwqDCITr4Ji19EDpFwqrvDQEpBfRPlPKHA7Xjo` | 2027-06-01 (`20270601Z`) |
 
-K1 covers tags cut before 2026-12-01, including `r0-v0.1.1` and
-`strategies-v0.1.0`. K2 is the current rotating key and signs every new tag.
+K3 signs new releases beginning 2026-12-03 at 12:03 UTC (`202612031203Z`).
+K1 and K2 stay enrolled for historical verification. For example,
+`r0-v0.1.1` verifies with K2.
 
 One earlier tag sits outside this policy on purpose. `r0-v0.1.0` was cut during
 the initial repository promotion with a bootstrap key that was never enrolled in
@@ -49,7 +50,7 @@ git -c gpg.ssh.allowedSignersFile=scripts/deploy/allowed_signers verify-tag r0-v
 A pass prints a line naming the principal and the key fingerprint, for example:
 
 ```text
-Good "git" signature for release@digithings with ED25519 key SHA256:Chsn3YHmj/fgmLR6MpDLe3S+zGpNXsiT5FBh3PvAQZo
+Good "git" signature for release@digithings with ED25519 key SHA256:WwoXS26H5hX2jDb9WRjuq7F0ZHn1luXV+pMQhrat6GM
 ```
 
 Compare that fingerprint with the table above. A fingerprint that is not listed
