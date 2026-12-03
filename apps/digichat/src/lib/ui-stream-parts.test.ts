@@ -792,21 +792,83 @@ describe("later outputs for one row keep its documents", () => {
     expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md"]);
   });
 
-  it.each(["file_search", "azure_ai_search"])(
-    "bounds a %s row to the document cap across updates and keeps the total",
-    (toolName) => {
-      const set = (from: number) =>
-        Array.from({ length: MAX_DOCUMENTS }, (_, i) => `doc-${from + i}.md`);
+  const batch = (from: number) =>
+    Array.from({ length: MAX_DOCUMENTS }, (_, i) => `doc-${from + i}.md`);
+
+  it("bounds a native file_search row to the document cap across updates and keeps the total", () => {
+    const chunks = collect([
+      ...search("file_search", "c_1"),
+      sources("file_search", "c_1", ...batch(0)),
+      sources("file_search", "c_1", ...batch(MAX_DOCUMENTS)),
+    ]);
+    const out = lastOutput(chunks);
+    expect(out.documents?.length).toBeLessThanOrEqual(MAX_DOCUMENTS);
+    expect(out.hitCount).toBe(MAX_DOCUMENTS * 2);
+  });
+
+  it("counts distinct documents on a native row: replaying a batch adds nothing", () => {
+    const chunks = collect([
+      ...search("file_search", "c_1"),
+      sources("file_search", "c_1", ...batch(0)),
+      sources("file_search", "c_1", ...batch(MAX_DOCUMENTS)),
+      sources("file_search", "c_1", ...batch(MAX_DOCUMENTS)),
+      sources("file_search", "c_1", ...batch(0)),
+    ]);
+    expect(lastOutput(chunks).hitCount).toBe(MAX_DOCUMENTS * 2);
+  });
+
+  it("keeps a native row's labels-only hit count when an empty output follows", () => {
+    const labelsOnly: ActivitySpan = {
+      operation: "retrieve",
+      status: "completed",
+      label: "Sources",
+      toolName: "file_search",
+      callId: "fs_1",
+      documentsWithheld: true,
+      hitCount: 20,
+    };
+    const empty: ActivitySpan = { ...labelsOnly, documentsWithheld: undefined, hitCount: undefined };
+    const chunks = collect([...search("file_search", "fs_1"), labelsOnly, empty]);
+    expect(lastOutput(chunks).hitCount).toBe(20);
+  });
+
+  describe("non-native rows keep the pre-existing replace semantics", () => {
+    it("shows an azure_ai_search row's latest output only", () => {
       const chunks = collect([
-        ...search(toolName, "c_1"),
-        sources(toolName, "c_1", ...set(0)),
-        sources(toolName, "c_1", ...set(MAX_DOCUMENTS)),
+        ...search("azure_ai_search", "az_1"),
+        sources("azure_ai_search", "az_1", ...batch(0)),
+        sources("azure_ai_search", "az_1", ...batch(MAX_DOCUMENTS)),
       ]);
       const out = lastOutput(chunks);
-      expect(out.documents?.length).toBeLessThanOrEqual(MAX_DOCUMENTS);
-      expect(out.hitCount).toBe(MAX_DOCUMENTS * 2);
-    },
-  );
+      expect(out.documents?.map((d) => d.path)).toEqual(batch(MAX_DOCUMENTS));
+      expect(out.hitCount).toBe(MAX_DOCUMENTS);
+    });
+
+    it("lets an empty azure_ai_search output reset the count, as before", () => {
+      const empty: ActivitySpan = {
+        operation: "retrieve",
+        status: "completed",
+        label: "Sources",
+        toolName: "azure_ai_search",
+        callId: "az_1",
+      };
+      const chunks = collect([
+        ...search("azure_ai_search", "az_1"),
+        { ...sources("azure_ai_search", "az_1", "a.md"), hitCount: 7 },
+        empty,
+      ]);
+      expect(lastOutput(chunks).hitCount).toBe(0);
+    });
+
+    it("does not re-attach documents to an azure_ai_search completion", () => {
+      const chunks = collect([
+        ...search("azure_ai_search", "az_1"),
+        sources("azure_ai_search", "az_1", "a.md"),
+        { operation: "execute_tool", status: "completed", label: "x", toolName: "azure_ai_search", callId: "az_1" },
+      ]);
+      expect(lastOutput(chunks).documents).toBeUndefined();
+    });
+  });
 
   it("keeps the earlier hit count when a later output for the call has no documents", () => {
     const first: ActivitySpan = { ...sources("file_search", "fs_1", "a.md"), hitCount: 7 };

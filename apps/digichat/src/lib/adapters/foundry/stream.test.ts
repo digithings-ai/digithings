@@ -3353,6 +3353,47 @@ describe("inline citation markers in the answer text", () => {
       expect(errorAt).toBeGreaterThan(textAt);
     });
 
+    it.each([
+      [
+        "a citation-only Sources row",
+        [
+          {
+            type: "response.output_item.done",
+            item: {
+              type: "message",
+              id: "msg_1",
+              content: [{ annotations: [{ type: "file_citation", file_id: "f", filename: "a.md" }] }],
+            },
+          },
+        ],
+      ],
+      [
+        "a completion-only native search",
+        [
+          {
+            type: "response.output_item.done",
+            item: { type: "file_search_call", id: "fs_1", queries: ["q"] },
+          },
+        ],
+      ],
+    ] as Array<[string, FoundryStreamEvent[]]>)(
+      "opens the text part before %s when the delta so far is only a marker prefix",
+      async (_name, rowEvents) => {
+        const { chunks } = await textPartsOf([
+          { type: "response.output_text.delta", item_id: "msg_1", delta: S },
+          ...rowEvents,
+          { type: "response.completed" },
+        ]);
+        // Same order as before marker filtering: text first, then the row.
+        expect(
+          chunks.map((c) => c.type).filter((t) => t === "text-start" || t === "tool-input-start"),
+        ).toEqual(["text-start", "tool-input-start"]);
+        expect(
+          chunks.filter((c) => c.type === "text-delta").map((c) => c.delta),
+        ).toEqual([S]);
+      },
+    );
+
     it("a candidate held at the end of the stream is shown", async () => {
       const { texts } = await textPartsOf([
         { type: "response.output_text.delta", item_id: "msg_1", delta: "See 【appendix" },
