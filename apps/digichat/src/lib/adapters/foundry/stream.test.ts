@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import type { UIMessage } from "ai";
+import { readUIMessageStream, type UIMessage, type UIMessageChunk } from "ai";
 import {
   mapFoundryEvent,
   createFoundryStreamResponse,
@@ -2729,5 +2729,188 @@ describe("createFoundryStreamResponse tool-call cap", () => {
     });
     expect(out).toContain("Answer at the default level.");
     expect(out).not.toContain('"type":"error"');
+  });
+});
+
+// Foundry's native file_search annotates the FINAL message item, after the
+// answer has streamed. Those late citations must settle the file_search row
+// that is already on screen, not open a second row below the answer.
+describe("native file_search late citations", () => {
+  type Chunk = Record<string, unknown> & { type: string };
+
+  async function chunksOf(events: FoundryStreamEvent[]): Promise<Chunk[]> {
+    const { client } = fakeClient(events);
+    const res = await createFoundryStreamResponse({
+      projectEndpoint: "https://proj.example.com",
+      agentName: "digichat",
+      messages: [userMessage("What is DataTap?")],
+      conversationId: null,
+      responseHeaders: {},
+      activityDetail: "full",
+      openAIClientFactory: () => client,
+    });
+    return (await drain(res))
+      .split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .map((line) => JSON.parse(line.slice(6)) as Chunk);
+  }
+
+  const searchCall = (id: string, query: string): FoundryStreamEvent[] => [
+    { type: "response.output_item.added", item: { type: "file_search_call", id } },
+    { type: "response.file_search_call.in_progress", item_id: id },
+    { type: "response.file_search_call.searching", item_id: id },
+    {
+      type: "response.output_item.done",
+      item: { type: "file_search_call", id, status: "completed", queries: [query] },
+    },
+  ];
+  const answer = (text: string): FoundryStreamEvent => ({
+    type: "response.output_text.delta",
+    item_id: "msg_answer",
+    delta: text,
+  });
+  const citationMessage = (
+    ...files: Array<{ filename: string; call_id?: string }>
+  ): FoundryStreamEvent => ({
+    type: "response.output_item.done",
+    item: {
+      type: "message",
+      id: "msg_answer",
+      content: [
+        {
+          annotations: files.map((file, index) => ({
+            type: "file_citation",
+            file_id: `file_${index}`,
+            ...file,
+          })),
+        },
+      ],
+    },
+  });
+
+  const rowStarts = (chunks: Chunk[]) => chunks.filter((c) => c.type === "tool-input-start");
+  /** Documents the final `tool-output-available` for one row carries. */
+  function rowDocuments(chunks: Chunk[], toolCallId: unknown): string[] {
+    const outputs = chunks.filter(
+      (c) => c.type === "tool-output-available" && c.toolCallId === toolCallId,
+    );
+    const output = outputs[outputs.length - 1]?.output as
+      | { documents?: Array<{ path: string }> }
+      | undefined;
+    return (output?.documents ?? []).map((doc) => doc.path);
+  }
+
+  it("settles the one search row instead of opening a second row after the answer", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "what is datatap"),
+      answer("DataTap is a data platform."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    // The investigation saw tool-input-start → text-start → tool-input-start.
+    expect(
+      chunks.map((c) => c.type).filter((t) => t === "tool-input-start" || t === "text-start"),
+    ).toEqual(["tool-input-start", "text-start"]);
+    const [row] = rowStarts(chunks);
+    expect(rowDocuments(chunks, row.toolCallId)).toEqual(["datatap-overview.md"]);
+    // Nothing is left running: the row ends settled, not errored or abandoned.
+    expect(chunks.some((c) => c.type === "tool-output-error")).toBe(false);
+  });
+
+  it("keeps the saved message in order: one tool part holding the sources, then the answer", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "what is datatap"),
+      answer("DataTap is a data platform."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const stream = new ReadableStream<UIMessageChunk>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk as unknown as UIMessageChunk);
+        controller.close();
+      },
+    });
+    let saved: UIMessage | undefined;
+    for await (const next of readUIMessageStream({ stream })) saved = next;
+    const kinds = (saved?.parts ?? [])
+      .map((part) => part.type)
+      .filter((type) => type === "text" || type.startsWith("tool-") || type === "dynamic-tool");
+    expect(kinds).toEqual([kinds[0], "text"]);
+    expect(kinds[0]).not.toBe("text");
+    const tool = saved?.parts.find((part) => part.type !== "text" && "toolCallId" in part) as
+      | { state: string; output?: { documents?: Array<{ path: string }> } }
+      | undefined;
+    expect(tool?.state).toBe("output-available");
+    expect(tool?.output?.documents?.map((doc) => doc.path)).toEqual(["datatap-overview.md"]);
+  });
+
+  it("attaches citations that name their call to that call's row", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "pricing"),
+      ...searchCall("fs_2", "security"),
+      answer("Answer."),
+      citationMessage(
+        { filename: "security.md", call_id: "fs_2" },
+        { filename: "pricing.md", call_id: "fs_1" },
+      ),
+      { type: "response.completed" },
+    ]);
+    const [first, second] = rowStarts(chunks);
+    expect(rowStarts(chunks)).toHaveLength(2);
+    expect(rowDocuments(chunks, first.toolCallId)).toEqual(["pricing.md"]);
+    expect(rowDocuments(chunks, second.toolCallId)).toEqual(["security.md"]);
+  });
+
+  it("gives citations that name no call to the turn's last file_search row, and opens no extra row", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "pricing"),
+      ...searchCall("fs_2", "security"),
+      answer("Answer."),
+      citationMessage({ filename: "pricing.md" }, { filename: "security.md" }),
+      { type: "response.completed" },
+    ]);
+    const [first, second] = rowStarts(chunks);
+    expect(rowStarts(chunks)).toHaveLength(2);
+    expect(rowDocuments(chunks, first.toolCallId)).toEqual([]);
+    expect(rowDocuments(chunks, second.toolCallId)).toEqual(["pricing.md", "security.md"]);
+  });
+
+  it("shows one sources row for a response whose citations had no file_search call", async () => {
+    const chunks = await chunksOf([
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    // Nothing to enrich, and the answer is already out: exactly one Sources
+    // row, never one per annotation or per message item.
+    const starts = rowStarts(chunks);
+    expect(starts).toHaveLength(1);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+  });
+
+  it("still settles an in-progress-only search row (no item.done) with the citations", async () => {
+    const chunks = await chunksOf([
+      { type: "response.file_search_call.in_progress", item_id: "fs_1" },
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const starts = rowStarts(chunks);
+    expect(starts).toHaveLength(1);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+  });
+
+  it("falls back to the old behaviour when the provider sends no call id at all", async () => {
+    // No id on the start event or the item: nothing to correlate on. This is
+    // the pre-existing shape and must not crash or drop the sources.
+    const chunks = await chunksOf([
+      { type: "response.file_search_call.in_progress" },
+      { type: "response.output_item.done", item: { type: "file_search_call", queries: ["q"] } },
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const all = rowStarts(chunks).flatMap((start) => rowDocuments(chunks, start.toolCallId));
+    expect(all).toEqual(["datatap-overview.md"]);
   });
 });
