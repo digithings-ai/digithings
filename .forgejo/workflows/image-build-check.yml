@@ -125,17 +125,24 @@ jobs:
             merge_base="$(git merge-base "${base}" HEAD 2>/dev/null || true)"
           fi
 
-          # No usable base (a new branch's all-zero `before`, a force-push, no
-          # history at all) means build everything. The failure mode to avoid is
-          # the other one: guessing a narrow base under-selects and lets a broken
-          # Dockerfile through with a green check, so this errors wide.
-          if [ -z "${merge_base}" ]; then
+          # Prefer the merge base. When there is none (a force-push, an
+          # all-zero `before`, a branch with no common ancestor) diff against the
+          # base ref itself before giving up: that still answers "what does this
+          # head change", which is what the selection needs, and it keeps a
+          # docs-only PR from building images merely because its history is
+          # odd. Only when even that fails is "build everything" the answer —
+          # guessing narrow would let a broken Dockerfile through a green check,
+          # so the last resort stays wide.
+          if [ -n "${merge_base}" ]; then
+            git diff --name-only --no-renames "${merge_base}" HEAD > /tmp/changed.txt
+          elif [ -n "${base}" ] && git diff --name-only --no-renames "${base}" HEAD > /tmp/changed.txt 2>/dev/null; then
+            echo "no merge base (base='${base}'); diffing against the base ref" >&2
+          else
             echo "no usable base (base='${base}'); building every image" >&2
             python3 scripts/ci/image_build_check.py matrix --all ${heavy} --github-output
             exit 0
           fi
 
-          git diff --name-only --no-renames "${merge_base}" HEAD > /tmp/changed.txt
           echo "changed files: $(wc -l < /tmp/changed.txt)"
           python3 scripts/ci/image_build_check.py matrix --changed /tmp/changed.txt ${heavy} --github-output
 

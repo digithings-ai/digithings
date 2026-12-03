@@ -88,13 +88,11 @@ def test_triggers_on_pull_request_and_develop_push() -> None:
     # no image path would never get the context and would sit pending forever.
     # Measured on digithings#552 — no contexts at one head, all eleven at another.
     pull_request = triggers["pull_request"] or {}
-    assert "paths" not in pull_request, (
-        "the pull request trigger must not filter paths: its contexts have to exist on "
-        "every PR head, or requiring them would hang PRs that touch no image"
-    )
-    assert "branches" not in pull_request, (
-        "the pull request trigger must not filter branches either"
-    )
+    for key in ("paths", "paths-ignore", "branches", "branches-ignore"):
+        assert key not in pull_request, (
+            f"the pull request trigger must not carry `{key}`: its contexts have to exist "
+            "on every PR head, or requiring them would hang PRs the filter skips"
+        )
 
     assert triggers["push"]["branches"] == ["develop"], (
         "the develop push trigger must name exactly develop"
@@ -124,9 +122,13 @@ def test_the_nine_build_legs_stay_gated_by_affected() -> None:
         "the build job must depend on `affected`; without it every PR head would build "
         "every image now that the pull request trigger is unfiltered"
     )
-    guard = str(build.get("if", ""))
-    assert "needs.affected.outputs.count" in guard, (
-        f"the build job needs a count guard on the affected output, found: {guard!r}"
+    # Matched in full, not by substring: an inverted `== '0'` still *contains* the
+    # output name, and it would queue all nine legs on a head with nothing to
+    # build while skipping them when there is. The expression is the contract.
+    guard = str(build.get("if", "")).strip()
+    assert re.fullmatch(r"needs\.affected\.outputs\.count\s*!=\s*['\"]?0['\"]?", guard), (
+        "the build job's guard must be exactly `needs.affected.outputs.count != '0'`, "
+        f"found: {guard!r}"
     )
     assert len(_matrix()) == len(check.IMAGES + check.HEAVY_IMAGES), (
         "every image in the build contract must appear exactly once in the gated matrix"

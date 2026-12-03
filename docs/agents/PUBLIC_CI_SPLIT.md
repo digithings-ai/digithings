@@ -7,7 +7,7 @@ Approved 2026-11-21. The plan behind it is held outside this repository; this pa
 | File | Host | When | Required check |
 |---|---|---|---|
 | [`.forgejo/workflows/public-ci-light.yml`](../../.forgejo/workflows/public-ci-light.yml) | Forgejo | every PR / push to `develop` | `Public CI / gate` (light aggregate) |
-| [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | PR / push to `develop` touching an image or its build inputs | not required (own contexts; see "Image build check") |
+| [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | every PR (unfiltered; `affected` decides), push to `develop` touching an image or its build inputs | not required (own contexts; see "Image build check") |
 | [`.github/workflows/public-ci.yml`](../../.github/workflows/public-ci.yml) | GitHub | PRs into `main` (sync/promotion), push to `main` | `Public CI / gate` (full) |
 
 Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of the protected check on develop ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
