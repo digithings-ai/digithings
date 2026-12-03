@@ -7,8 +7,8 @@
 > (`scripts/release/sign_tag.py` in digithings-stack) admits the `digichat`
 > prefix for this repo, but signing needs a session that holds the release
 > identity, so this cut ships marked **needs signing**. And a moving image tag is
-> overwritten by the next cut, so pin a
-> **digest**, not `v0.1.0`, if you need to stay on one build. The checklist below
+> overwritten by the next cut, so pin a **digest**, not `v0.1.0`, if you need to
+> stay on one build. The checklist below
 > is unchanged.
 
 > **History (2026-10-21).** `publish-digichat-image.yml` (REF-1294) published on a

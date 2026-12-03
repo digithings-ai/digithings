@@ -154,8 +154,9 @@ bash scripts/local-deploy/publish_image.sh digichat --tag digichat-v0.1.0
 
 One limit holds today, and it is not fixed here: the moving digichat tag is not
 signed. The release signer (`scripts/release/sign_tag.py` in digithings-stack)
-admits only the `r0` tag prefix for this repo, so `digichat-v0.1.0` is not cut
-until that prefix is added there.
+admits the `digichat` tag prefix for this repo, but signing needs a session that
+holds the release identity, so each cut is listed as **needs signing** in
+`docs/release/v0.1.0.md`.
 
 A cut publishes **two** names and records the digest, so a deploy never has to
 name the moving tag:
