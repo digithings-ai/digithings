@@ -75,6 +75,7 @@ import {
   readTrialUnlocked,
   resolveEmbedHost,
   shouldChargeGateOnSettle,
+  shouldRestoreTrialGateForHost,
   useEmbedGate,
   writeTrialUnlocked,
   writeChatAccessToken,
@@ -848,8 +849,42 @@ function EmbedChat({
     trialUnlocked ? EMBED_TRIAL_TURN_LIMIT : undefined, // undefined => EMBED_FREE_TURN_LIMIT default
   );
 
-  // trial_form is locked when EITHER the client counter hit the free limit
-  // (normal path) OR the server reported a gate (localStorage-bypass path).
+  /**
+   * A reload that starts with the free turns already spent restores the gate
+   * on the spot — the visitor must see the notice, not a composer that only
+   * reveals the gate after they type a fourth question and submit it.
+   *
+   * This is a snapshot taken when the host resolves, not `gate.locked` read in
+   * the render path: within a live session the counter crosses the limit as
+   * the third turn is charged, and raising the form there would cover the
+   * answer while it is still streaming (the same reason the gate waits for the
+   * fourth question below).
+   *
+   * The decision reads the counter and unlock flag for `gate.host` straight
+   * from storage (`shouldRestoreTrialGateForHost`) rather than from `gate`:
+   * on the render that first sees a new host, `gate.turns` still belongs to
+   * the previous host, so building the decision from it would leave the
+   * snapshot one host behind.
+   *
+   * BYOK and an ungated tenant are applied at the read below rather than only
+   * in the snapshot: a visitor who saves a key after the fallback card appeared
+   * must lose the restored gate immediately. Applying it downwards only means
+   * a key removed mid-session cannot re-raise the form over an answer.
+   */
+  const restoredGateActive = (forHost: string) =>
+    shouldRestoreTrialGateForHost(forHost, byokIsSet || ungated);
+  const [restoredGateFor, setRestoredGateFor] = useState<{ host: string; active: boolean }>(
+    () => ({ host: gate.host, active: isTrialForm && restoredGateActive(gate.host) }),
+  );
+  if (restoredGateFor.host !== gate.host) {
+    setRestoredGateFor({ host: gate.host, active: isTrialForm && restoredGateActive(gate.host) });
+  }
+  const restoredGate = restoredGateFor.active && !byokIsSet && !ungated;
+
+  // trial_form is locked when the server reported a gate (localStorage-bypass
+  // path), the visitor asked for the form (the fourth question, or the
+  // notice's own button), or the page loaded already past the free limit
+  // (`restoredGate` above).
   /**
    * The form is raised when the visitor ASKS for it, not the moment the free
    * turns run out.
@@ -903,7 +938,7 @@ function EmbedChat({
     return ctx;
   }, []);
 
-  const serverGatedOrAsked = serverGated || gateRequest.requested;
+  const serverGatedOrAsked = serverGated || gateRequest.requested || restoredGate;
   const trialLocked = isTrialForm && !trialUnlocked && serverGatedOrAsked;
 
   // Standalone (top-level, not embedded) => no parent will show a form. Fall back

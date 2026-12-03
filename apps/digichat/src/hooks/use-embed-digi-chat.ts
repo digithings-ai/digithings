@@ -83,11 +83,11 @@ function readEmbedUrlAuth(): { token?: string; host?: string } {
 /**
  * Whether this embed host is trial-unlocked, read at send time.
  * Same freeze reason as readEmbedUrlAuth (#1339): a `trialUnlocked` prop closed
- * over by DefaultChatTransport stays false after tenanta:unlocked arrives, so
+ * over by DefaultChatTransport stays false after datatap:unlocked arrives, so
  * the client counter can show 100 while the server still returns trial_gate.
  *
  * The flag is the embed's own counter and nothing else: it is what the tenant
- * page's tenanta:unlocked message sets, and the server grants no relief for
+ * page's datatap:unlocked message sets, and the server grants no relief for
  * it — a client-asserted unlock header was deleted from the chat route
  * (REF-4525), so the gate's relief comes only from the server's own verdicts.
  */

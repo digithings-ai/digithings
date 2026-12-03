@@ -6,6 +6,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
 import type { EmbedTenantClientConfig } from "@/lib/embed-client-config";
+import { EMBED_FREE_TURN_LIMIT, resolveEmbedHost, writeTurns } from "@/lib/embed-gate";
 import EmbedClient, {
   embedParentOrigin,
   readTrialProofMessage,
@@ -558,5 +559,122 @@ describe("trial proof is held in memory only", () => {
 
   it("uses a message type that names no client", () => {
     expect(TRIAL_PROOF_MESSAGE_TYPE).toBe("trial:proof");
+  });
+});
+
+/**
+ * A reload after the free questions are spent must not hand back a composer
+ * that only discovers the gate on the next submit: the counter is persisted
+ * per host, so the gate is restored as soon as the tenant resolves.
+ */
+describe("a reload with the free turns already spent", () => {
+  const HOST = "dev.datatap.stream";
+  const TRIAL_FORM_TENANT: EmbedTenantClientConfig = {
+    ...HOUSE_TENANT,
+    gateMode: "trial_form",
+    attribution: false,
+  };
+
+  /**
+   * Node 22 defines its own `localStorage` getter that resolves to undefined
+   * without `--localstorage-file`, and it shadows happy-dom's, so a
+   * Map-backed global is the only reliable store for the gate helpers.
+   */
+  function stubLocalStorage() {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, String(value));
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => store.clear(),
+      key: (index: number) => Array.from(store.keys())[index] ?? null,
+      get length() {
+        return store.size;
+      },
+    });
+  }
+
+  beforeEach(() => {
+    stubLocalStorage();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the free-question notice on mount, with no send and no click", async () => {
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT);
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        createElement(EmbedClient, {
+          initialTenantCfg: TRIAL_FORM_TENANT,
+          initialHost: HOST,
+        }),
+      );
+    });
+    try {
+      // happy-dom has no parent frame, so the unlocked-channel fallback is the
+      // contact/BYOK card — both gate cards open with the same free-turn line,
+      // which is the thing that has to be on screen before any interaction.
+      expect(container.textContent ?? "").toMatch(
+        new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  it("leaves the chat open while free turns remain", async () => {
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT - 1);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        createElement(EmbedClient, {
+          initialTenantCfg: TRIAL_FORM_TENANT,
+          initialHost: HOST,
+        }),
+      );
+    });
+    try {
+      expect(container.textContent ?? "").not.toMatch(
+        new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  /**
+   * The host can change after mount, and the render that notices it still has
+   * the previous host's counter in `gate.turns`. The decision therefore has to
+   * be taken per host from storage; a regression to the snapshot would pass
+   * every test above and only show up as a composer that gates the wrong host.
+   */
+  it("decides the restored gate from the host being decided for, not the gate snapshot", () => {
+    const code = codeOnly(embedClientSrc);
+    expect(code).toMatch(
+      /shouldRestoreTrialGateForHost\(forHost, byokIsSet \|\| ungated\)/,
+    );
+    expect(code).not.toMatch(/shouldRestoreTrialGate\(\{[^}]*turns:\s*gate\.turns/);
+    // A key saved after the snapshot lowers the gate; the snapshot itself must
+    // not be the only place BYOK is consulted.
+    expect(code).toMatch(/restoredGateFor\.active && !byokIsSet && !ungated/);
   });
 });

@@ -4,8 +4,23 @@
  * directions, never targetOrigin "*". No credentials cross the boundary.
  */
 
-export const GATED_MESSAGE = { type: "tenanta:gated" } as const;
-export const UNLOCKED_MESSAGE_TYPE = "tenanta:unlocked";
+/**
+ * The parent-site handshake. These wire names are a contract with the embedding
+ * site — datatap-web implements the same pair in its own
+ * `lib/trial-gate-messages.ts` — so keep them literal and never rename them to
+ * match whatever brand the copy uses. A renamed type fails silently: the iframe
+ * posts, the parent never listens, and the only symptom is a dead "trial form"
+ * link (the message type used to be `tenanta:*`, which no parent ever handled).
+ */
+export const GATED_MESSAGE = { type: "datatap:gated" } as const;
+export const UNLOCKED_MESSAGE_TYPE = "datatap:unlocked";
+
+/**
+ * The pre-fix unlock name that earlier digichat builds advertised. Accepted on
+ * receive (origin-checked like the canonical one) so a parent built against
+ * those docs can still unlock; never posted.
+ */
+const LEGACY_UNLOCKED_MESSAGE_TYPE = "tenanta:unlocked";
 
 /** True only for a well-formed unlock message from the exact known parent origin. */
 export function isUnlockedMessage(
@@ -15,7 +30,10 @@ export function isUnlockedMessage(
   if (!parentOrigin) return false;
   if (event.origin !== parentOrigin) return false;
   const data = event.data as { type?: unknown } | null;
-  return !!data && data.type === UNLOCKED_MESSAGE_TYPE;
+  return (
+    !!data &&
+    (data.type === UNLOCKED_MESSAGE_TYPE || data.type === LEGACY_UNLOCKED_MESSAGE_TYPE)
+  );
 }
 
 /** Max token length accepted off the wire — {32-hex id}.{44-char base64 secret} plus slack. */
@@ -74,9 +92,9 @@ export function buildGatedMessage(
 
 /**
  * Fallback timeout (design spec, "Error handling & fallbacks"): once the embed
- * has posted `tenanta:gated` to a parent, a healthy parent immediately covers
+ * has posted `datatap:gated` to a parent, a healthy parent immediately covers
  * the whole iframe with its own full-bleed overlay (`position:absolute;
- * inset:0; z-index:20`) and shows the trial form there. If no `tenanta:unlocked`
+ * inset:0; z-index:20`) and shows the trial form there. If no `datatap:unlocked`
  * reply arrives within this window — parent on an old build, its JS threw, a
  * CSP or extension blocked the listener — the embed swaps its own
  * "complete the form" placeholder for the lockedContact mailto card so the
@@ -90,7 +108,7 @@ export const PARENT_GATE_TIMEOUT_MS = 8000;
 export type GateFallbackInputs = {
   /** No channel to a parent exists at all (standalone, or embed missing `?host=`). */
   noParentChannel: boolean;
-  /** PARENT_GATE_TIMEOUT_MS elapsed after posting `tenanta:gated` with no unlock reply. */
+  /** PARENT_GATE_TIMEOUT_MS elapsed after posting `datatap:gated` with no unlock reply. */
   parentUnresponsive: boolean;
 };
 

@@ -19,10 +19,18 @@ describe("isUnlockedMessage", () => {
     expect(isUnlockedMessage(ev("https://evil.example", { type: UNLOCKED_MESSAGE_TYPE }), parent)).toBe(false);
   });
   it("rejects a wrong type", () => {
-    expect(isUnlockedMessage(ev(parent, { type: "tenanta:gated" }), parent)).toBe(false);
+    expect(isUnlockedMessage(ev(parent, { type: "datatap:gated" }), parent)).toBe(false);
   });
   it("rejects when the parent origin is unknown", () => {
     expect(isUnlockedMessage(ev(parent, { type: UNLOCKED_MESSAGE_TYPE }), undefined)).toBe(false);
+  });
+  it("still accepts the pre-fix unlock name from the same parent origin", () => {
+    expect(isUnlockedMessage(ev(parent, { type: "tenanta:unlocked" }), parent)).toBe(true);
+  });
+  it("rejects the pre-fix unlock name from a wrong origin", () => {
+    expect(isUnlockedMessage(ev("https://evil.example", { type: "tenanta:unlocked" }), parent)).toBe(
+      false,
+    );
   });
 });
 
@@ -39,11 +47,22 @@ describe("buildGatedMessage", () => {
         msg("user", "q3"),
         msg("user", "q4"),
       ]),
-    ).toEqual({ type: "tenanta:gated", sessionId: "sess-1", questions: ["q1", "q2", "q3"] });
+    ).toEqual({ type: "datatap:gated", sessionId: "sess-1", questions: ["q1", "q2", "q3"] });
   });
 
   it("omits absent fields rather than sending empty ones", () => {
-    expect(buildGatedMessage(null, [])).toEqual({ type: "tenanta:gated" });
+    expect(buildGatedMessage(null, [])).toEqual({ type: "datatap:gated" });
+  });
+
+  /**
+   * The wire names are a contract with datatap-web's own listener
+   * (`GATED_MESSAGE_TYPE = 'datatap:gated'`), not branding. This pins them
+   * literally: a rename here is invisible to every other test and shows up live
+   * as a "trial form" link that does nothing.
+   */
+  it("posts the exact type the parent site listens for", () => {
+    expect(buildGatedMessage(null, [])).toEqual({ type: "datatap:gated" });
+    expect(UNLOCKED_MESSAGE_TYPE).toBe("datatap:unlocked");
   });
 
   it("truncates an over-long question and session id", () => {
