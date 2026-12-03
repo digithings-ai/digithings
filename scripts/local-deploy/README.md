@@ -154,8 +154,9 @@ bash scripts/local-deploy/publish_image.sh digichat --tag digichat-v0.1.0
 
 One limit holds today, and it is not fixed here: the moving digichat tag is not
 signed. The release signer (`scripts/release/sign_tag.py` in digithings-stack)
-admits only the `r0` tag prefix for this repo, so `digichat-v0.1.0` is not cut
-until that prefix is added there.
+admits the `digichat` tag prefix for this repo, but signing needs a session that
+holds the release identity, so each cut is listed as **needs signing** in
+`docs/release/v0.1.0.md`.
 
 A cut publishes **two** names and records the digest, so a deploy never has to
 name the moving tag:
@@ -166,15 +167,18 @@ LOCAL_DEPLOY_APPROVED_BY=the-maintainer \
   bash scripts/local-deploy/publish_image.sh digichat --tag digichat-v0.1.0 --push
 ```
 
-That builds and pushes `ghcr.io/digithings-ai/digichat:v0.1.0` (moving: replaced
-at every cut of `0.1.0`) plus `ghcr.io/digithings-ai/digichat:v0.1.0-<short sha>`
-(immutable: published once, and pushed first). Deploys pin **the suffixed name
-or the digest the release operator records in the cut's release doc** —
-`docs/release/v0.1.0.md`, created on `release/v0.1.0` at the cut; no tool writes
-it — never the bare moving tag: a moving name tells a deploy nothing about
-whether its image is new, and a rollback to "the previous tag" no longer exists.
-A numbered release republished under its own name is still refused ("cut a new
-patch version"); only the pinned moving version replaces its name.
+That builds and pushes `ghcr.io/digithings-ai/digichat:v0.1.0` (moving pointer:
+replaced at every cut of `0.1.0`) plus
+`ghcr.io/digithings-ai/digichat:v0.1.0-<short sha>` (immutable: published once,
+and pushed first). `v0.1.0` is the one canonical digichat spelling; the bare
+`:0.1.0` that `.github/workflows/publish-ghcr-images.yml` pushes for every module
+on `main` is legacy for digichat. Deploys pin **the suffixed name or the digest
+the release operator records in the cut's release doc** — `docs/release/v0.1.0.md`,
+created on `release/v0.1.0` at the cut; no tool writes it — never the moving
+pointer: a moving name tells a deploy nothing about whether its image is new, and
+a rollback to "the previous tag" no longer exists. A numbered release republished
+under its own name is still refused ("cut a new patch version"); only the pinned
+moving version replaces its name.
 
 If the moving push fails after the immutable one succeeded, the cut is already
 deployable by the immutable name; `docker push` the moving name by hand once the
