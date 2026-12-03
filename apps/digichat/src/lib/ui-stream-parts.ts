@@ -7,7 +7,7 @@
  * runs before this mapper (callers pass an already-gated span).
  */
 import type { UIMessage, UIMessageChunk } from "ai";
-import type { ActivityDocument, ActivitySpan } from "@/lib/chat-activity";
+import { MAX_DOCUMENTS, type ActivityDocument, type ActivitySpan } from "@/lib/chat-activity";
 import { documentIdentityKeys } from "@/lib/document-identity";
 import { expandPageContextFileParts } from "@/lib/embed-page-context-messages";
 import { toolRowTitle } from "@digithings-ai/ui/chat/stock";
@@ -552,17 +552,25 @@ export function writeStandardActivity(
     ensureToolInput(writer, ctx, id, name, span);
     const docs = span.documents ?? [];
     const withheld = span.documentsWithheld === true;
-    const hitCount = typeof span.hitCount === "number" ? span.hitCount : docs.length;
-    const extra: Record<string, unknown> = { hitCount };
+    const held = ctx.retrievedById?.get(id);
+    // A later output (even an empty one) never lowers what the row reported.
+    let hitCount = Math.max(
+      typeof span.hitCount === "number" ? span.hitCount : docs.length,
+      held?.hitCount ?? 0,
+    );
+    const extra: Record<string, unknown> = {};
     if (withheld) extra.documentsWithheld = true;
     else if (docs.length) {
-      const held = ctx.retrievedById?.get(id);
       const merged = held ? mergeDocuments(held.documents, docs) : docs;
-      const count = held ? Math.max(hitCount, held.hitCount, merged.length) : hitCount;
-      (ctx.retrievedById ??= new Map()).set(id, { documents: merged, hitCount: count });
-      extra.documents = merged;
-      extra.hitCount = count;
+      // New distinct documents raise the total even once the list is capped.
+      if (held) hitCount = Math.max(hitCount, held.hitCount + merged.length - held.documents.length);
+      const bounded = merged.slice(0, MAX_DOCUMENTS);
+      (ctx.retrievedById ??= new Map()).set(id, { documents: bounded, hitCount });
+      extra.documents = bounded;
+    } else if (held) {
+      ctx.retrievedById?.set(id, { documents: held.documents, hitCount });
     }
+    extra.hitCount = hitCount;
     writeToolOutput(writer, ctx, id, span, extra);
     if (!withheld) {
       for (const doc of docs) writeSource(writer, ctx, doc);

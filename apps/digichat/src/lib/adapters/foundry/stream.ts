@@ -737,25 +737,94 @@ const MARKER_END = "\uE201";
 /** Legacy assistant-style markers: `【4:0†source】`. */
 const LEGACY_START = "【";
 const LEGACY_END = "】";
-const LEGACY_CITATION_MARK = "†";
 /**
- * A real marker is ~30-60 characters. A start delimiter still unclosed after
- * this many is ordinary text and is released rather than held back.
+ * A real marker is ~30-60 characters. A candidate that has not closed within
+ * this many (opener included) is ordinary text and is released, not held.
  */
 export const MAX_CITATION_MARKER_LENGTH = 256;
+
+type MarkerMatch = { kind: "match"; end: number } | { kind: "partial" } | { kind: "none" };
+const NO_MARKER: MarkerMatch = { kind: "none" };
+const OPEN_MARKER: MarkerMatch = { kind: "partial" };
+
+const isTokenChar = (c: string) => /[A-Za-z0-9_.:-]/.test(c);
+const isDigit = (c: string) => c >= "0" && c <= "9";
+
+/** Out of cap (can never match) or out of text (could still match); null while neither. */
+function ranOut(text: string, at: number, i: number): MarkerMatch | null {
+  if (i >= at + MAX_CITATION_MARKER_LENGTH) return NO_MARKER;
+  return i >= text.length ? OPEN_MARKER : null;
+}
+
+/** `text[at..]` against `word`: complete, a prefix that ran out of text, or different. */
+function matchWord(text: string, at: number, word: string): "match" | "partial" | "none" {
+  for (let k = 0; k < word.length; k++) {
+    if (at + k >= text.length) return "partial";
+    if (text[at + k] !== word[k]) return "none";
+  }
+  return "match";
+}
+
+/**
+ * `U+E200 (file)cite (U+E202 token)+ U+E201`, the live shape being
+ * `\uE200filecite\uE202turn0file1\uE202turn0file3\uE201`. `at` is the opener.
+ * Reads at most `MAX_CITATION_MARKER_LENGTH` characters from it.
+ */
+function matchDelimitedMarker(text: string, at: number): MarkerMatch {
+  let i = at + 1;
+  const file = matchWord(text, i, "filecite");
+  if (file === "partial") return OPEN_MARKER;
+  if (file === "match") i += "filecite".length;
+  else {
+    const bare = matchWord(text, i, "cite");
+    if (bare !== "match") return bare === "partial" ? OPEN_MARKER : NO_MARKER;
+    i += "cite".length;
+  }
+  let segments = 0;
+  for (;;) {
+    const out = ranOut(text, at, i);
+    if (out) return out;
+    if (text[i] === MARKER_END) return segments ? { kind: "match", end: i + 1 } : NO_MARKER;
+    if (text[i] !== MARKER_SEPARATOR) return NO_MARKER;
+    i++;
+    const from = i;
+    while (i < text.length && i < at + MAX_CITATION_MARKER_LENGTH && isTokenChar(text[i])) i++;
+    if (i === from) return ranOut(text, at, i) ?? NO_MARKER;
+    segments++;
+  }
+}
+
+/** `【12:3†source】`: digits, colon, digits, †, anything but 】, then 】. */
+function matchLegacyMarker(text: string, at: number): MarkerMatch {
+  let i = at + 1;
+  for (const stop of [":", "†"]) {
+    const from = i;
+    while (i < text.length && i < at + MAX_CITATION_MARKER_LENGTH && isDigit(text[i])) i++;
+    const out = ranOut(text, at, i);
+    if (out) return out;
+    if (i === from || text[i] !== stop) return NO_MARKER;
+    i++;
+  }
+  while (i < text.length && i < at + MAX_CITATION_MARKER_LENGTH && text[i] !== LEGACY_END) i++;
+  const out = ranOut(text, at, i);
+  return out ?? { kind: "match", end: i + 1 };
+}
 
 /**
  * Removes Foundry's inline citation markers from streamed answer text. The
  * citations themselves arrive as annotations; the markers are noise that
- * renders as `fileciteturn0file2turn0file10` because their delimiters are
+ * renders as `fileciteturn0file1turn0file3` because their delimiters are
  * invisible private-use characters.
  *
+ * Only the exact grammars above are removed (confirmed live on DataTap DEV);
+ * any other use of those characters, including `【a†b】`, is ordinary text.
+ *
  * Stateful, because a marker can span deltas (even a lone U+E200 at the end of
- * one). A candidate start is held until its end arrives; if none arrives within
- * `MAX_CITATION_MARKER_LENGTH` the text is released intact, and `flush()` returns
- * whatever is still held when the stream ends, so ordinary text is never lost.
- * A lone U+E201 / U+E202 outside a marker is dropped. A `【…】` pair is only a
- * marker when it contains `†`; other 【】 text is left alone.
+ * one). One forward scan: a candidate that could still complete is held until
+ * the next delta (at most `MAX_CITATION_MARKER_LENGTH` characters); one that
+ * cannot is released as text and scanning continues right after its opener,
+ * so the cost is linear. `flush()` returns whatever is still held, intact. A
+ * lone U+E201 / U+E202 outside a marker is dropped.
  *
  * Not handled: the same words with the delimiters already gone
  * (`citeturn0search0`), which are indistinguishable from ordinary text.
@@ -768,32 +837,21 @@ export class FoundryCitationMarkerFilter {
     const text = this.held + delta;
     this.held = "";
     let out = "";
-    let i = 0;
-    while (i < text.length) {
-      const next = nextMarkerStart(text, i);
-      if (next === -1) {
-        out += dropStrayDelimiters(text.slice(i));
-        break;
+    let plainFrom = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c !== MARKER_START && c !== LEGACY_START) continue;
+      const found = c === MARKER_START ? matchDelimitedMarker(text, i) : matchLegacyMarker(text, i);
+      if (found.kind === "none") continue;
+      out += dropStrayDelimiters(text.slice(plainFrom, i));
+      if (found.kind === "partial") {
+        this.held = text.slice(i);
+        return out;
       }
-      out += dropStrayDelimiters(text.slice(i, next));
-      const closer = text[next] === MARKER_START ? MARKER_END : LEGACY_END;
-      const end = text.indexOf(closer, next + 1);
-      if (end === -1 || end - next >= MAX_CITATION_MARKER_LENGTH) {
-        if (end === -1 && text.length - next < MAX_CITATION_MARKER_LENGTH) {
-          this.held = text.slice(next);
-          break;
-        }
-        // Too long to be a marker: ordinary text. Keep scanning after it.
-        out += text[next];
-        i = next + 1;
-        continue;
-      }
-      const inner = text.slice(next + 1, end);
-      const isMarker = closer === MARKER_END || inner.includes(LEGACY_CITATION_MARK);
-      if (!isMarker) out += text.slice(next, end + 1);
-      i = end + 1;
+      i = found.end - 1;
+      plainFrom = found.end;
     }
-    return out;
+    return out + dropStrayDelimiters(text.slice(plainFrom));
   }
 
   /** Whatever a marker candidate is still holding, intact. */
@@ -802,12 +860,6 @@ export class FoundryCitationMarkerFilter {
     this.held = "";
     return held;
   }
-}
-
-function nextMarkerStart(text: string, from: number): number {
-  const a = text.indexOf(MARKER_START, from);
-  const b = text.indexOf(LEGACY_START, from);
-  return a === -1 ? b : b === -1 ? a : Math.min(a, b);
 }
 
 function dropStrayDelimiters(text: string): string {
@@ -1459,10 +1511,12 @@ function takeNativeFileCitations(
     for (const annotation of content.annotations ?? []) {
       if (!isFileCitation(annotation)) continue;
       const path = cleanText(annotation.filename) as string;
-      if (seen.has(path)) continue;
-      seen.add(path);
       const named = cleanText(annotation.call_id);
       const owner = named && searchIds.includes(named) ? named : lastSearch;
+      // One file may be cited for several searches: dedupe per row, not overall.
+      const key = `${owner}\0${path}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
       documentsByCall.set(owner, [...(documentsByCall.get(owner) ?? []), { title: path, path }]);
     }
   }
@@ -2132,6 +2186,8 @@ export async function createFoundryStreamResponse(opts: {
       let textSequence = 0;
       let textItemId: string | undefined;
       let textOpen = false;
+      const textFilter = new FoundryToolLeakFilter();
+      let wroteText = false;
       const activityCtx = createActivityWriteContext();
       // Foundry's own event carries unbounded upstream strings (a query
       // list, citation titles/urls); the digigraph and relay providers
@@ -2156,7 +2212,7 @@ export async function createFoundryStreamResponse(opts: {
           // Activity may arrive between deltas without a provider item id.
           // Completion updates the existing tool row in place.
           if (span.reasoningDelta || (span.operation === "execute_tool" && span.status === "started")) {
-            closeText();
+            settleText();
           }
           writeStandardActivity(writer, span, activityCtx);
         }
@@ -2173,6 +2229,21 @@ export async function createFoundryStreamResponse(opts: {
           writer.write({ type: "text-end", id: textId });
           textOpen = false;
         }
+      };
+      // Text the leak / citation-marker filter is still holding belongs to the
+      // part it was streamed into. Write it out before that part closes, a tool
+      // row starts, a new response begins, or the turn ends on an error, so it
+      // is never moved into a later part or lost.
+      const drainHeldText = () => {
+        const held = textFilter.flush();
+        if (!held) return;
+        openText();
+        writer.write({ type: "text-delta", id: textId, delta: held });
+        wroteText = true;
+      };
+      const settleText = () => {
+        drainHeldText();
+        closeText();
       };
 
       if (opts.signal?.aborted) return;
@@ -2358,12 +2429,10 @@ export async function createFoundryStreamResponse(opts: {
           }
         };
 
-        const textFilter = new FoundryToolLeakFilter();
         const mapState: FoundryMapState = { sawSearchOutput: false };
         const resumeSchedule = opts.rateLimitResumeDelaysMs ?? DEFAULT_RATE_LIMIT_RESUME_DELAYS_MS;
         const toolCalls = new FoundryToolCallCounter();
         let params = createParams;
-        let wroteText = false;
         let resumeSeparatorPending = false;
         let hitToolCap = false;
 
@@ -2399,11 +2468,12 @@ export async function createFoundryStreamResponse(opts: {
             const mapped = mapFoundryEvent(event, mapState);
             if (!mapped) continue;
             if (mapped.type === "text-delta") {
+              // A new Foundry message needs a new UI part at its own position;
+              // what the filter still holds belongs to the part being closed.
+              if (textItemId && mapped.itemId && textItemId !== mapped.itemId) settleText();
               const pushed = textFilter.push(mapped.delta);
-              if (!pushed) continue;
-              // A new Foundry message needs a new UI part at its own position.
-              if (textItemId && mapped.itemId && textItemId !== mapped.itemId) closeText();
               textItemId = mapped.itemId ?? textItemId;
+              if (!pushed) continue;
               // A resumed turn continues below what was already shown.
               const delta = resumeSeparatorPending ? `\n\n${pushed}` : pushed;
               resumeSeparatorPending = false;
@@ -2487,13 +2557,19 @@ export async function createFoundryStreamResponse(opts: {
           }
           try {
             const outcome = await pump(responseStream, "capped", () => child.abort());
-            if (outcome === "cap") break resumeLoop;
+            if (outcome === "cap") {
+              drainHeldText();
+              break resumeLoop;
+            }
           } catch (err) {
             if (opts.signal?.aborted) throw err;
             // The cap abort is ours. SDK abort errors do not set `name`, so
             // matching AbortError / APIUserAbortError misses them and the
             // turn becomes the generic outage line. The flag is enough.
-            if (hitToolCap) break resumeLoop;
+            if (hitToolCap) {
+              drainHeldText();
+              break resumeLoop;
+            }
             if (!isRateLimitFailure(err)) throw err;
             const delay = rateLimitResumeDelayMs(err, resume, resumeSchedule);
             if (delay === null) {
@@ -2506,12 +2582,7 @@ export async function createFoundryStreamResponse(opts: {
             await waitOutRateLimit(writer, delay, resume + 1, resumeSchedule.length, opts.signal);
             if (opts.signal?.aborted) throw err;
             // Keep any held leak-prefix text from the failed attempt.
-            const held = textFilter.flush();
-            if (held) {
-              openText();
-              writer.write({ type: "text-delta", id: textId, delta: held });
-              wroteText = true;
-            }
+            drainHeldText();
             resumeSeparatorPending = wroteText;
             // Foundry keeps the failed response's items (the user message and
             // every completed tool call) in the conversation, so a create with
@@ -2561,13 +2632,11 @@ export async function createFoundryStreamResponse(opts: {
         // that ends while still ambiguous never sends one. Drain it here so a
         // legitimate reply that happens to end on leak-shaped text is never
         // silently dropped.
-        const tail = textFilter.flush();
-        if (tail) {
-          openText();
-          writer.write({ type: "text-delta", id: textId, delta: tail });
-        }
+        drainHeldText();
       } catch (err) {
         if (opts.signal?.aborted) return;
+        // Whatever was streamed before the failure is shown, then the error.
+        drainHeldText();
         failure = isRateLimitFailure(err)
           ? null
           : extractToolInvocationFailure(err instanceof Error ? err.message : String(err));

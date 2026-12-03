@@ -3241,11 +3241,12 @@ describe("inline citation markers in the answer text", () => {
     });
 
     it("scans start delimiters that each almost match in linear time", () => {
-      const text = `${S}cite${SEP}${"a".repeat(40)}`.repeat(10_000);
+      const text = `${S}cite${SEP}${"a".repeat(40)}`.repeat(10_000) + "!";
       const started = performance.now();
       const out = through([text]);
       expect(performance.now() - started).toBeLessThan(500);
-      expect(out).toBe(text);
+      // Nothing is a marker; only the lone separators (never text) are dropped.
+      expect(out).toBe(text.replaceAll(SEP, ""));
     });
 
     it("scans a delta of unmatched 【 in linear time", () => {
