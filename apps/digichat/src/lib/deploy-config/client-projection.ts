@@ -179,6 +179,8 @@ export type DigichatClientConfig = {
     lockedContact?: string;
     /** postMessage namespace for the trial-form gate; defaults to "digichat". */
     trialGateNamespace?: string;
+    /** Full trial page linked from the trial-form notice; no default. */
+    fullTrialUrl?: string;
     showByok?: boolean;
     showLanguageSelector?: boolean;
     showContextMeter?: boolean;
@@ -368,6 +370,7 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
       llmAccess: dep.gate.llmAccess,
       lockedContact: dep.gate.lockedContact,
       trialGateNamespace: dep.gate.trialGateNamespace,
+      fullTrialUrl: dep.gate.fullTrialUrl,
       showByok: dep.gate.showByok,
       showLanguageSelector: dep.gate.showLanguageSelector,
       ...(typeof dep.gate.showContextMeter === "boolean"

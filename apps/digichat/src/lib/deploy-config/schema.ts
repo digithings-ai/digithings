@@ -926,6 +926,16 @@ export const GateSchema = z
         "trialGateNamespace must be lowercase letters, digits, '_' or '-' (no colon)",
       )
       .optional(),
+    /**
+     * Full trial page linked from the trial-form notice. HTTPS-only and optional:
+     * the embedding site owns the URL, so this repository carries no client link.
+     */
+    fullTrialUrl: z
+      .string()
+      .max(2048)
+      .url()
+      .refine((u) => /^https:\/\//i.test(u), "fullTrialUrl must be https")
+      .optional(),
     showByok: z.boolean().optional(),
     showLanguageSelector: z.boolean().optional(),
     /**

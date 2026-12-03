@@ -606,6 +606,10 @@ function EmbedChat({
   // The embedding page's own gate namespace, from deployment config; the
   // repository carries only the generic default. See embed-trial-messages.ts.
   const gateNamespace = tenantCfg.trialGateNamespace ?? DEFAULT_GATE_NAMESPACE;
+  // The full trial page belongs to the embedding site, so its URL is tenant
+  // config too. No default: a deployment that wants the notice's second action
+  // sets it, and this public repository carries no client link.
+  const fullTrialUrl = tenantCfg.fullTrialUrl;
   const llmAccess = tenantCfg.llmAccess;
   const uiFlags = resolveEmbedUiFlags(tenantCfg);
   const stockClient = useMemo(
@@ -904,8 +908,8 @@ function EmbedChat({
    * way back after dismissing the overlay. `nonce` exists because the repost
    * effect dedupes on payload: re-opening produces a byte-identical gated
    * message, so without a changing input the parent would never be told
-   * again — the exact dead end where the visitor is left with a notice, a
-   * Retry button, and no form.
+   * again — the exact dead end where the visitor is left with the notice, an
+   * "Open the form again" control, and no form.
    */
   const [gateRequest, setGateRequest] = useState({ requested: false, nonce: 0 });
   /** The question that arrived after the free turns were spent, and the one
@@ -920,7 +924,7 @@ function EmbedChat({
    * is what keeps the counter and `locked` honest: the deferred charge used to
    * land one turn late, so the visitor saw `0/3` after their first answer, the
    * client never locked at `3/3`, and the fourth question was sent to the
-   * server (which 402'd it) instead of being held for the trial form.
+   * server (which 402'd it) instead of being held for the short form.
    * Refunding on `chat.rawError` keeps the documented guarantee: a failed send
    * never costs the visitor a free turn (verified live — three consecutive
    * backend failures once exhausted the 3-turn quota with zero answers).
@@ -943,23 +947,6 @@ function EmbedChat({
 
   const serverGatedOrAsked = serverGated || gateRequest.requested || restoredGate;
   const trialLocked = isTrialForm && !trialUnlocked && serverGatedOrAsked;
-
-  /**
-   * Raising the notice locally and telling the parent are two different things,
-   * and only the second one opens the host's dialog.
-   *
-   * `restoredGate` exists so a reload at 3/3 paints the warning instead of a
-   * composer — the warning, not the form. A gated post is what makes the parent
-   * cover the iframe with its own `role="dialog" aria-modal="true"` overlay,
-   * move focus into it and mark the chat inert; doing that unasked on every
-   * reload turns a warning into a paywall shove, on a marketing page, for every
-   * returning visitor. So the restored gate is deliberately absent here: both
-   * controls on the notice set `gateRequest`, and that is what posts.
-   *
-   * `serverGated` stays in: it is not a restore but an answer from this session
-   * (the localStorage-bypass path), and the visitor did ask for that turn.
-   */
-  const announceGate = isTrialForm && !trialUnlocked && (serverGated || gateRequest.requested);
 
   // Standalone (top-level, not embedded) => no parent will show a form. Fall back
   // to the lockedContact card so a visitor is never dead-ended (design spec).
@@ -1239,12 +1226,13 @@ function EmbedChat({
   // post until the 3rd answer has fully streamed in, so the parent's full-bleed
   // overlay doesn't cover the answer from its first token.
   //
-  // The guard is `announceGate`, not `trialLocked`: a gate restored from the
-  // persisted counter raises the notice on load but must not open the parent's
-  // dialog until the visitor clicks one of the two controls.
+  // Chris's ruling: the form opens as soon as the free turns are spent,
+  // including on a reload that restores the gate at mount. The notice stays
+  // underneath when the host's close control dismisses the form, and its one
+  // reopen control posts again (the nonce below is what defeats the dedupe).
   const lastGatedPost = useRef<string | null>(null);
   useEffect(() => {
-    if (!announceGate || isStandalone || !host || chat.busy) return;
+    if (!trialLocked || isStandalone || !host || chat.busy) return;
     const payload = buildGatedMessage(
       readEmbedConversationId(gate.host),
       chat.messages,
@@ -1259,7 +1247,7 @@ function EmbedChat({
     // swallow the repost. The re-open handler clears the ref AND bumps the
     // nonce so this effect runs again and the parent actually hears about it.
   }, [
-    announceGate,
+    trialLocked,
     isStandalone,
     host,
     gate.host,
@@ -1309,19 +1297,17 @@ function EmbedChat({
 
   // Fallback for a parent that never answers the gated postMessage (design
   // spec, "Error handling & fallbacks") — see PARENT_GATE_TIMEOUT_MS for the
-  // reasoning. "Armed" from the moment the gate is actually ANNOUNCED, not from
-  // the notice: it times out a post nobody answered, so a gate restored on load
-  // (which posts nothing until a control is clicked) must not start the clock.
-  // `!noParentChannel` because a gated message needs a parent to reach; the
-  // standalone/no-host case already renders PaywallCard immediately via
-  // noParentChannel, no timer needed. Reset happens during render (same pattern
-  // as trialUnlockedFor above) rather than as a synchronous setState in the
-  // effect body, per react-hooks/set-state-in-effect. Since announceGate's own
-  // definition (`!trialUnlocked && …`) already flips false the instant
-  // trialUnlocked becomes true, `armed` going false also covers the visitor
-  // unlocking — so an unlocked visitor can never see the fallback card
-  // afterwards.
-  const gateTimeoutArmed = announceGate && !noParentChannel;
+  // reasoning. "Armed" from the moment the gate is raised, which is also when
+  // the post goes out, including on a reload at 3/3. `!noParentChannel` because
+  // a gated message needs a parent to reach; the standalone/no-host case
+  // already renders PaywallCard immediately via noParentChannel, no timer
+  // needed. Reset happens during render (same pattern as trialUnlockedFor
+  // above) rather than as a synchronous setState in the effect body, per
+  // react-hooks/set-state-in-effect. Since trialLocked's own definition
+  // (`!trialUnlocked && …`) already flips false the instant trialUnlocked
+  // becomes true, `armed` going false also covers the visitor unlocking — so
+  // an unlocked visitor can never see the fallback card afterwards.
+  const gateTimeoutArmed = trialLocked && !noParentChannel;
   const [gateTimeoutState, setGateTimeoutState] = useState<{
     armed: boolean;
     parentUnresponsive: boolean;
@@ -1799,11 +1785,7 @@ function EmbedChat({
           initialModel={byokModel}
         />
       ) : (
-        <TrialGatePlaceholder
-          onOpen={reopenTrialForm}
-          parentUnresponsive={parentUnresponsive}
-          lockedContact={tenantCfg.lockedContact}
-        />
+        <TrialGatePlaceholder onOpen={reopenTrialForm} fullTrialUrl={fullTrialUrl} />
       )
     ) : gate.locked && !ungated && !isTrialForm && gateRequest.requested ? (
       <PaywallCard
@@ -2028,32 +2010,24 @@ function PaywallCard({
   );
 }
 
+/**
+ * The notice left under the host's form after the free turns are spent. Chris's
+ * ruling: at 3/3 the form opens itself, including on load; closing it leaves
+ * this notice with exactly two actions — reopen the form to keep chatting, and
+ * the full trial page. The short form is never called "the trial", and "Retry"
+ * is gone: there is nothing to retry when the form opens on its own.
+ */
 function TrialGatePlaceholder({
   onOpen,
-  parentUnresponsive,
-  lockedContact,
+  fullTrialUrl,
 }: {
   onOpen: () => void;
-  parentUnresponsive?: boolean;
-  lockedContact?: string;
+  fullTrialUrl?: string;
 }) {
   return (
     <div className="border-t border-border bg-muted/40 p-4">
       <p className="text-sm font-medium">
-        You&rsquo;ve used your {EMBED_FREE_TURN_LIMIT} free questions. Complete{" "}
-        <Button
-          type="button"
-          variant="link"
-          size="sm"
-          onClick={onOpen}
-          className="h-auto px-0 text-inherit underline underline-offset-2 hover:opacity-80"
-        >
-          the trial form
-        </Button>{" "}
-        to keep chatting.
-      </p>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Closed the form by mistake?{" "}
+        You&rsquo;ve used your {EMBED_FREE_TURN_LIMIT} free questions.{" "}
         <Button
           type="button"
           variant="link"
@@ -2062,20 +2036,21 @@ function TrialGatePlaceholder({
           className="h-auto px-0 text-inherit font-medium underline underline-offset-2 hover:opacity-80"
           style={{ color: "var(--accent)" }}
         >
-          Retry
-        </Button>
+          Open the form again
+        </Button>{" "}
+        to keep chatting.
       </p>
-      {parentUnresponsive && lockedContact ? (
+      {fullTrialUrl ? (
         <p className="mt-2 text-xs text-muted-foreground">
-          If the form does not open, get in touch at{" "}
-          <ContactMailto
-            email={lockedContact}
-            showAddress
-            className="font-medium underline underline-offset-2"
+          <a
+            href={fullTrialUrl}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="font-medium underline underline-offset-2 hover:opacity-80"
+            style={{ color: "var(--accent)" }}
           >
-            our contact address
-          </ContactMailto>
-          .
+            See the full trial page (opens in a new tab)
+          </a>
         </p>
       ) : null}
     </div>

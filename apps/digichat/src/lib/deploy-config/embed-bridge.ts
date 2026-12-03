@@ -27,6 +27,7 @@ function embedGate(
     llmAccess: embed.llmAccess,
     lockedContact: embed.lockedContact,
     trialGateNamespace: embed.trialGateNamespace,
+    fullTrialUrl: embed.fullTrialUrl,
     showByok: embed.showByok,
     showLanguageSelector: embed.showLanguageSelector,
     webSearch,

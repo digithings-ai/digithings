@@ -95,17 +95,17 @@ export function buildGatedMessage(
 
 /**
  * Fallback timeout (design spec, "Error handling & fallbacks"): from the moment
- * the embed posts `<namespace>:gated` to a parent — which is when the visitor
- * asks for the form, or when the server gates a turn, never merely because a
- * reload restored the notice — a healthy parent immediately
- * covers the whole iframe with its own full-bleed overlay
- * (`position:absolute; inset:0; z-index:20`) and shows the trial form there.
+ * the embed posts `<namespace>:gated` to a parent — including a gate restored
+ * at mount, which opens the form on a reload at the free-turn limit — a healthy
+ * parent immediately covers the whole iframe with its own full-bleed overlay
+ * (`position:absolute; inset:0; z-index:20`) and shows the form there.
  * If no `<namespace>:unlocked` reply arrives within this window — parent on an
  * old build, its JS threw, a CSP or extension blocked the listener — the embed
- * knows the parent did not answer, and says so in the placeholder (see
- * `resolveGateFallbackCard`). 8s is long enough that ordinary slow parent JS
- * never causes a visible flash; short enough that a genuinely unanswered
- * visitor gets a nudge.
+ * records that the parent did not answer. Since Chris's 4 Dec ruling the 8s
+ * wait no longer changes the card or the notice copy: the notice keeps exactly
+ * its two actions, so dismissing a slow host's dialog never strands the
+ * visitor. The state is retained for a contact route; it is deliberately not
+ * used to decide which card renders (see `resolveGateFallbackCard`).
  */
 export const PARENT_GATE_TIMEOUT_MS = 8000;
 
@@ -114,8 +114,8 @@ export type GateFallbackInputs = {
   noParentChannel: boolean;
   /**
    * PARENT_GATE_TIMEOUT_MS elapsed after the gate request was posted with no
-   * unlock reply. Kept as an input because the placeholder uses it to offer a contact
-   * address; it must not route to the paywall card (see below).
+   * unlock reply. Kept as an input for callers that show a contact route; it
+   * must not route the trial-form notice to the paywall card (see below).
    */
   parentUnresponsive: boolean;
 };
@@ -125,15 +125,15 @@ export type GateFallbackCard = "paywall" | "placeholder";
 /**
  * Which formReplacement card a locked trial-form embed should render.
  * "paywall" is the lockedContact mailto card — a real, actionable fallback
- * when there is no parent to talk to at all. "placeholder" is "complete the
- * form to keep chatting" plus "Retry", both of which post the gate again.
+ * when there is no parent to talk to at all. "placeholder" is the notice left
+ * under the host's form: "Open the form again to keep chatting" and a link to
+ * the full trial page. Those are its only two actions (Chris, 4 Dec 2026).
  *
  * A parent that has not answered yet stays on "placeholder". The old rule
  * downgraded it to the mailto card after 8s, which removed the only control
  * that can re-open the host's form — so a host that was merely slow (or whose
  * overlay the visitor had dismissed) left the visitor with no way back to the
- * form. The placeholder still carries the configured contact address once the
- * wait elapses, so reach-out is not lost.
+ * form. The wait no longer changes which card is shown.
  */
 export function resolveGateFallbackCard({
   noParentChannel,

@@ -281,6 +281,7 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
       consumeUrl: cfg.gate?.consumeUrl,
       lockedContact: cfg.lockedContact,
       trialGateNamespace: cfg.trialGateNamespace,
+      fullTrialUrl: cfg.fullTrialUrl,
       showByok: cfg.showByok,
       showLanguageSelector: cfg.showLanguageSelector,
       ...(typeof cfg.showContextMeter === "boolean"
@@ -328,6 +329,7 @@ export function deploymentToEmbedTenant(dep: DigichatDeployment): EmbedTenantCon
     ...(dep.chrome.locales ? { locales: dep.chrome.locales } : {}),
     lockedContact: dep.gate.lockedContact,
     trialGateNamespace: dep.gate.trialGateNamespace,
+    fullTrialUrl: dep.gate.fullTrialUrl,
     activityDetail: dep.gate.activityDetail,
     showByok: dep.gate.showByok,
     showLanguageSelector: dep.gate.showLanguageSelector,
@@ -588,6 +590,9 @@ function mergeEmbedTenantIntoDeployment(
       // The registry row is the live statement: a namespace it names wins over
       // a baked YAML host's, and an omitted one leaves the YAML's in place.
       ...(cfg.trialGateNamespace ? { trialGateNamespace: cfg.trialGateNamespace } : {}),
+      // Same registry-wins rule for the full-trial link: the live tenant row is
+      // the site's own statement, not a baked YAML host.
+      ...(cfg.fullTrialUrl ? { fullTrialUrl: cfg.fullTrialUrl } : {}),
     },
   };
 }

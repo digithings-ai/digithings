@@ -317,6 +317,40 @@ hosts:
     ).toBe("yamlhost");
   });
 
+  it("hydrates the full-trial URL from the registry and lets the row win over YAML", () => {
+    const tenants = JSON.stringify({
+      "dev.example.stream": {
+        slug: "example",
+        token: "tok",
+        backend: { type: "digigraph" },
+        gateMode: "trial_form",
+        fullTrialUrl: "https://example.com/full-trial",
+      },
+    });
+    expect(
+      loadDigichatConfig({ fileContents: null, env: { DIGICHAT_EMBED_TENANTS: tenants } }).hosts?.[
+        "dev.example.stream"
+      ]?.gate.fullTrialUrl,
+    ).toBe("https://example.com/full-trial");
+    const yaml = `
+version: 1
+hosts:
+  dev.example.stream:
+    slug: example
+    token: yaml-tok
+    backend:
+      type: digigraph
+    gate:
+      mode: trial_form
+      fullTrialUrl: https://yaml.example/old-trial
+`;
+    expect(
+      loadDigichatConfig({ fileContents: yaml, env: { DIGICHAT_EMBED_TENANTS: tenants } }).hosts?.[
+        "dev.example.stream"
+      ]?.gate.fullTrialUrl,
+    ).toBe("https://example.com/full-trial");
+  });
+
   it("merges registry model policy onto a YAML host that already exists", () => {
     const tenants = JSON.stringify({
       "digithings.ai": {

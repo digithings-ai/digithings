@@ -7,11 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
 import type { EmbedTenantClientConfig } from "@/lib/embed-client-config";
 import { EMBED_FREE_TURN_LIMIT, resolveEmbedHost, writeTurns } from "@/lib/embed-gate";
-import {
-  DEFAULT_GATE_NAMESPACE,
-  gatedMessageType,
-  PARENT_GATE_TIMEOUT_MS,
-} from "@/lib/embed-trial-messages";
+import { DEFAULT_GATE_NAMESPACE, gatedMessageType } from "@/lib/embed-trial-messages";
 import EmbedClient, {
   embedParentOrigin,
   readTrialProofMessage,
@@ -578,7 +574,7 @@ describe("a reload with the free turns already spent", () => {
     ...HOUSE_TENANT,
     gateMode: "trial_form",
     attribution: false,
-    lockedContact: "trial@example.com",
+    fullTrialUrl: "https://example.com/full-trial",
   };
 
   /**
@@ -685,20 +681,16 @@ describe("a reload with the free turns already spent", () => {
   });
 
   /**
-   * The warning is wanted on load; the form is not.
-   *
-   * A gated post is what makes the embedding site cover the iframe with its own
-   * `role="dialog" aria-modal="true"` overlay, move focus into it and mark the
-   * chat inert. Firing that at mount spends all of it on a visitor who only
-   * reloaded a page and asked for nothing — while the notice underneath already
-   * carries the whole path. So the restored gate must not announce, and both of
-   * its controls must.
+   * Chris's ruling (4 Dec 2026): at 3/3 the host form opens itself, including
+   * on a reload that restores the gate at mount. The notice stays underneath so
+   * closing the form is not a dead end, and its one remaining control posts the
+   * gate again.
    */
-  it("warns on load without opening the host form, then opens it from either control", async () => {
+  it("posts the gate on mount at 3/3 and reopens from the notice's one control", async () => {
     const parentPost = vi.fn();
     // happy-dom reports a document as top-level (`parent === self`), which the
     // client correctly treats as standalone. Give it a parent browsing context
-    // so the embedded path — the one with the two controls — is the one tested.
+    // so the embedded path — the one that posts and shows the notice — is tested.
     const parentDescriptor = Object.getOwnPropertyDescriptor(window, "parent");
     Object.defineProperty(window, "parent", {
       configurable: true,
@@ -724,31 +716,20 @@ describe("a reload with the free turns already spent", () => {
         );
       });
 
+      // The restored gate covers the composer and announces at mount.
       expect(container.textContent ?? "").toMatch(
         new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
       );
-      expect(gatedPosts()).toHaveLength(0);
-
-      const button = (label: string) =>
-        Array.from(container.querySelectorAll("button")).find(
-          (el) => (el.textContent ?? "").trim() === label,
-        );
-      const openControl = button("the trial form");
-      const retryControl = button("Retry");
-      expect(openControl).toBeTruthy();
-      expect(retryControl).toBeTruthy();
-
-      await act(async () => {
-        openControl!.click();
-      });
       expect(gatedPosts()).toHaveLength(1);
-      // The convo context rides along, and the target origin is the tenant —
-      // never "*".
       expect(gatedPosts()[0][0]).toMatchObject({ type: gatedMessageType() });
       expect(gatedPosts()[0][1]).toBe(HOST);
 
+      const openControl = Array.from(container.querySelectorAll("button")).find(
+        (el) => (el.textContent ?? "").trim() === "Open the form again",
+      );
+      expect(openControl).toBeTruthy();
       await act(async () => {
-        retryControl!.click();
+        openControl!.click();
       });
       expect(gatedPosts()).toHaveLength(2);
     } finally {
@@ -760,26 +741,17 @@ describe("a reload with the free turns already spent", () => {
     }
   });
 
-  /**
-   * The 8s unanswered-parent wait is a wait for a post. A gate restored on load
-   * posts nothing, so the clock must not start: otherwise the "get in touch at"
-   * line appears eight seconds after a reload the visitor has not touched, and
-   * is already stale by the time they click.
-   */
-  it("never claims an unanswered parent before the form was actually asked for", async () => {
-    const parentPost = vi.fn();
+  it("leaves exactly two actions on the notice and takes the full-trial link from tenant config", async () => {
     const parentDescriptor = Object.getOwnPropertyDescriptor(window, "parent");
     Object.defineProperty(window, "parent", {
       configurable: true,
-      get: () => ({ postMessage: parentPost }),
+      get: () => ({ postMessage: vi.fn() }),
     });
-    vi.useFakeTimers();
     writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT);
 
     const container = document.createElement("div");
     document.body.appendChild(container);
     const root = createRoot(container);
-    const contactLine = () => /get in touch at/i.test(container.textContent ?? "");
     try {
       await act(async () => {
         root.render(
@@ -790,33 +762,22 @@ describe("a reload with the free turns already spent", () => {
         );
       });
 
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(PARENT_GATE_TIMEOUT_MS + 500);
-      });
-      expect(contactLine()).toBe(false);
-      expect(
-        parentPost.mock.calls.filter(
-          ([message]) => (message as { type?: string }).type === gatedMessageType(),
-        ),
-      ).toHaveLength(0);
-
-      const openControl = Array.from(container.querySelectorAll("button")).find(
-        (el) => (el.textContent ?? "").trim() === "the trial form",
-      );
-      expect(openControl).toBeTruthy();
-      await act(async () => {
-        openControl!.click();
-      });
-      await act(async () => {
-        await vi.advanceTimersByTimeAsync(PARENT_GATE_TIMEOUT_MS + 500);
-      });
-      expect(contactLine()).toBe(true);
+      const text = container.textContent ?? "";
+      expect(text).not.toMatch(/the trial form|Retry|get in touch at/i);
+      const buttons = Array.from(container.querySelectorAll("button"));
+      expect(buttons.map((el) => (el.textContent ?? "").trim())).toEqual([
+        "Open the form again",
+      ]);
+      const links = Array.from(container.querySelectorAll("a"));
+      expect(links).toHaveLength(1);
+      expect(links[0].getAttribute("href")).toBe("https://example.com/full-trial");
+      expect(links[0].getAttribute("rel")).toContain("noopener");
+      expect(links[0].textContent).toContain("See the full trial page (opens in a new tab)");
     } finally {
       await act(async () => {
         root.unmount();
       });
       container.remove();
-      vi.useRealTimers();
       if (parentDescriptor) Object.defineProperty(window, "parent", parentDescriptor);
     }
   });

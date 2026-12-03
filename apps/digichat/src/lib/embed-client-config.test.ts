@@ -197,14 +197,22 @@ describe("toEmbedClientConfig", () => {
           attribution: false,
           token: "t",
           trialGateNamespace: "site",
+          fullTrialUrl: "https://example.com/full-trial",
         },
       }),
     );
     expect(toEmbedClientConfig(registry.get("example.com")!).trialGateNamespace).toBe("site");
+    expect(toEmbedClientConfig(registry.get("example.com")!).fullTrialUrl).toBe(
+      "https://example.com/full-trial",
+    );
     // Unset stays undefined, so the JSON both routes send is byte-identical to
     // before for every tenant that never configures it (JSON drops undefined).
     expect(
       toEmbedClientConfig(parseEmbedTenants(REGISTRY).get("digithings.ai")!).trialGateNamespace,
+    ).toBeUndefined();
+    // No client URL is baked into this repository: unset stays undefined.
+    expect(
+      toEmbedClientConfig(parseEmbedTenants(REGISTRY).get("digithings.ai")!).fullTrialUrl,
     ).toBeUndefined();
   });
 

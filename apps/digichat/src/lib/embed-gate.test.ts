@@ -234,7 +234,7 @@ describe("shouldRestoreTrialGate", () => {
     ).toBe(false);
   });
 
-  it("stays down for a visitor through the trial form", () => {
+  it("stays down for a visitor through the short form", () => {
     expect(
       shouldRestoreTrialGate({ ...base, trialUnlocked: true, byokUnlocked: false }),
     ).toBe(false);
