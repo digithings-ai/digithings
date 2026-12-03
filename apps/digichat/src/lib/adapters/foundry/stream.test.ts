@@ -3026,3 +3026,160 @@ describe("native file_search late citations", () => {
     expect(all).toEqual(["datatap-overview.md"]);
   });
 });
+
+// Foundry's file search embeds citation markers in the answer text itself,
+// fenced by private-use characters (U+E200 start, U+E202 separator, U+E201 end)
+// that render invisibly, so a reader sees `fileciteturn0file2turn0file10`.
+// The citations already arrive as annotations; the markers are noise.
+describe("inline citation markers in the answer text", () => {
+  const S = "\uE200";
+  const SEP = "\uE202";
+  const E = "\uE201";
+  const marker = `${S}filecite${SEP}turn0file2${SEP}turn0file10${E}`;
+  const searchMarker = `${S}cite${SEP}turn0search0${E}`;
+
+  /** Push the deltas through the filter the stream uses, then drain it. */
+  function through(deltas: string[]): string {
+    const filter = new FoundryToolLeakFilter();
+    let out = "";
+    for (const delta of deltas) out += filter.push(delta) ?? "";
+    return out + (filter.flush() ?? "");
+  }
+  function chop(text: string, ...cuts: number[]): string[] {
+    const points = [0, ...cuts, text.length];
+    return points.slice(1).map((end, i) => text.slice(points[i], end));
+  }
+
+  const answer = `DataTap is a data platform.${marker} It ingests streams.${searchMarker}`;
+  const clean = "DataTap is a data platform. It ingests streams.";
+
+  it("removes a marker that arrives whole in one delta", () => {
+    expect(through([answer])).toBe(clean);
+  });
+
+  it("removes a marker split at every possible position across two deltas", () => {
+    for (let i = 1; i < answer.length; i++) {
+      expect(through(chop(answer, i)), `split at ${i}`).toBe(clean);
+    }
+  });
+
+  it("removes a marker split across three deltas, including at the delimiters", () => {
+    const start = answer.indexOf(S);
+    const first = answer.indexOf(SEP);
+    for (const cuts of [
+      [start, start + 1],
+      [start + 1, first],
+      [first, first + 1],
+      [answer.indexOf(E), answer.indexOf(E) + 1],
+    ]) {
+      expect(through(chop(answer, ...cuts)), `cuts ${cuts}`).toBe(clean);
+    }
+  });
+
+  it("removes a marker one character at a time", () => {
+    expect(through([...answer])).toBe(clean);
+  });
+
+  it("removes the legacy 【n:m†source】 form, split at 【 and at †", () => {
+    const legacy = "Key facts.【4:0†source】 More.【4:12†datatap.md】";
+    const expected = "Key facts. More.";
+    expect(through([legacy])).toBe(expected);
+    for (let i = 1; i < legacy.length; i++) {
+      expect(through(chop(legacy, i)), `split at ${i}`).toBe(expected);
+    }
+    expect(through([...legacy])).toBe(expected);
+  });
+
+  it("keeps ordinary 【】 text that carries no citation", () => {
+    expect(through(["【注意】 read this"])).toBe("【注意】 read this");
+  });
+
+  it("returns an unclosed marker intact when the stream ends", () => {
+    const unclosed = `Answer so far ${S}filecite${SEP}turn0fi`;
+    expect(through(chop(unclosed, 20))).toBe(unclosed);
+    expect(through(["See 【4:0†sour"])).toBe("See 【4:0†sour");
+  });
+
+  it("releases an unclosed start delimiter as text once it is too long to be a marker", () => {
+    const filter = new FoundryToolLeakFilter();
+    const long = "word ".repeat(100);
+    const out = (filter.push(`Start ${S}`) ?? "") + (filter.push(long) ?? "");
+    // Not held back for the rest of the turn: the text is out before the end.
+    expect(out).toBe(`Start ${S}${long}`);
+  });
+
+  it("does not hold or alter text that merely resembles a marker", () => {
+    expect(through(["cite turn0file2 and file cite"])).toBe("cite turn0file2 and file cite");
+  });
+
+  it("streams the reproduced turn with one tool row before marker-free text and sources on the row", async () => {
+    const { client } = fakeClient([
+      { type: "response.output_item.added", item: { type: "file_search_call", id: "fs_1" } },
+      { type: "response.file_search_call.in_progress", item_id: "fs_1" },
+      {
+        type: "response.output_item.done",
+        item: { type: "file_search_call", id: "fs_1", status: "completed", queries: ["datatap"] },
+      },
+      { type: "response.output_text.delta", item_id: "msg_1", delta: `DataTap is a platform.${S}filecite${SEP}turn0` },
+      { type: "response.output_text.delta", item_id: "msg_1", delta: `file2${SEP}turn0file10${E} Done.` },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "message",
+          id: "msg_1",
+          // The finished message repeats the marked text; the adapter must not read it.
+          content: [
+            {
+              text: `DataTap is a platform.${marker} Done.`,
+              annotations: [{ type: "file_citation", file_id: "file_0", filename: "datatap-overview.md" }],
+            },
+          ],
+        },
+      },
+      { type: "response.completed" },
+    ]);
+    const res = await createFoundryStreamResponse({
+      projectEndpoint: "https://proj.example.com",
+      agentName: "digichat",
+      messages: [userMessage("What is DataTap?")],
+      conversationId: null,
+      responseHeaders: {},
+      activityDetail: "full",
+      openAIClientFactory: () => client,
+    });
+    const chunks = (await drain(res))
+      .split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown> & { type: string });
+
+    expect(
+      chunks.map((c) => c.type).filter((t) => t === "tool-input-start" || t === "text-start"),
+    ).toEqual(["tool-input-start", "text-start"]);
+    const text = chunks
+      .filter((c) => c.type === "text-delta")
+      .map((c) => c.delta as string)
+      .join("");
+    expect(text).toBe("DataTap is a platform. Done.");
+    const row = chunks.find((c) => c.type === "tool-input-start");
+    const output = chunks
+      .filter((c) => c.type === "tool-output-available" && c.toolCallId === row?.toolCallId)
+      .at(-1)?.output as { documents?: Array<{ path: string }> };
+    expect(output.documents?.map((d) => d.path)).toEqual(["datatap-overview.md"]);
+
+    // What is persisted (the replayed message parts) is marker-free too.
+    const stream = new ReadableStream<UIMessageChunk>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk as unknown as UIMessageChunk);
+        controller.close();
+      },
+    });
+    let saved: UIMessage | undefined;
+    for await (const next of readUIMessageStream({ stream })) saved = next;
+    const savedText = (saved?.parts ?? [])
+      .filter((part): part is { type: "text"; text: string } => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+    expect(savedText).toBe("DataTap is a platform. Done.");
+    expect(savedText).not.toMatch(/[\uE200-\uE202]|turn0file/);
+  });
+});
