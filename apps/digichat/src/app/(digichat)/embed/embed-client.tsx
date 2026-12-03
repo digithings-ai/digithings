@@ -2045,12 +2045,13 @@ function TrialGatePlaceholder({
       {parentUnresponsive && lockedContact ? (
         <p className="mt-2 text-xs text-muted-foreground">
           If the form does not open, get in touch at{" "}
-          <a
-            href={`mailto:${lockedContact}`}
-            className="underline underline-offset-2 hover:opacity-80"
+          <ContactMailto
+            email={lockedContact}
+            showAddress
+            className="font-medium underline underline-offset-2"
           >
-            {lockedContact}
-          </a>
+            our contact address
+          </ContactMailto>
           .
         </p>
       ) : null}
