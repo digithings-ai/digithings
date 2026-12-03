@@ -2916,6 +2916,102 @@ describe("native file_search late citations", () => {
     expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
   });
 
+  describe("in a turn that also used another search tool", () => {
+    const webSearch = (id: string): FoundryStreamEvent[] => [
+      { type: "response.output_item.added", item: { type: "web_search_call", id } },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "web_search_call",
+          id,
+          status: "completed",
+          action: { type: "search", query: "datatap" },
+        },
+      },
+    ];
+    const azureSearch: FoundryStreamEvent[] = [
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "azure_ai_search_call",
+          call_id: "az_1",
+          arguments: JSON.stringify({ query: "datatap" }),
+        },
+      },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "azure_ai_search_call_output",
+          call_id: "az_1",
+          output: JSON.stringify({ documents: [{ id: "chunk-1", content: "DataTap docs." }] }),
+        },
+      },
+    ];
+    const rowFor = (chunks: Chunk[], toolName: string) =>
+      rowStarts(chunks).find((c) => c.toolName === toolName);
+
+    it("keeps a file citation on its file_search row when a web search ran after it", async () => {
+      const chunks = await chunksOf([
+        ...searchCall("fs_1", "datatap"),
+        ...webSearch("ws_1"),
+        answer("Answer."),
+        citationMessage({ filename: "datatap-overview.md" }),
+        { type: "response.completed" },
+      ]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["file_search", "web_search"]);
+      expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
+        "datatap-overview.md",
+      ]);
+    });
+
+    it("does not let a web url citation swallow the file citation in the same message", async () => {
+      const message: FoundryStreamEvent = {
+        type: "response.output_item.done",
+        item: {
+          type: "message",
+          id: "msg_answer",
+          content: [
+            {
+              annotations: [
+                { type: "url_citation", url: "https://datatap.stream/docs", title: "Docs" },
+                { type: "file_citation", file_id: "file_0", filename: "datatap-overview.md" },
+              ],
+            },
+          ],
+        },
+      };
+      const chunks = await chunksOf([
+        ...searchCall("fs_1", "datatap"),
+        ...webSearch("ws_1"),
+        answer("Answer."),
+        message,
+        { type: "response.completed" },
+      ]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["file_search", "web_search"]);
+      expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
+        "datatap-overview.md",
+      ]);
+      // The web row keeps the url citation under its own handling.
+      expect(rowDocuments(chunks, rowFor(chunks, "web_search")?.toolCallId)).toEqual([
+        "https://datatap.stream/docs",
+      ]);
+    });
+
+    it("does not drop the file citation because an Azure AI Search output already streamed", async () => {
+      const chunks = await chunksOf([
+        ...azureSearch,
+        ...searchCall("fs_1", "datatap"),
+        answer("Answer."),
+        citationMessage({ filename: "datatap-overview.md" }),
+        { type: "response.completed" },
+      ]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["azure_ai_search", "file_search"]);
+      expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
+        "datatap-overview.md",
+      ]);
+    });
+  });
+
   it("falls back to the old behaviour when the provider sends no call id at all", async () => {
     // No id on the start event or the item: nothing to correlate on. This is
     // the pre-existing shape and must not crash or drop the sources.

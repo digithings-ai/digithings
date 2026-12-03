@@ -754,6 +754,65 @@ describe("a settled row stays addressable by call id", () => {
   });
 });
 
+describe("later outputs for one row keep its documents", () => {
+  const search = (toolName: string, callId: string): ActivitySpan[] => [
+    { operation: "execute_tool", status: "started", label: toolName, toolName, callId },
+  ];
+  const sources = (toolName: string, callId: string, ...paths: string[]): ActivitySpan => ({
+    operation: "retrieve",
+    status: "completed",
+    label: "Sources",
+    toolName,
+    callId,
+    documents: paths.map((path) => ({ title: path, path })),
+  });
+  const lastOutput = (chunks: Record<string, unknown>[]) =>
+    chunks.filter((c) => c.type === "tool-output-available").at(-1)?.output as {
+      documents?: Array<{ path: string }>;
+      hitCount?: number;
+    };
+
+  it("appends a second citation set to the row instead of replacing the first", () => {
+    const chunks = collect([
+      ...search("file_search", "fs_1"),
+      sources("file_search", "fs_1", "a.md"),
+      sources("file_search", "fs_1", "b.md"),
+    ]);
+    expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md", "b.md"]);
+    expect(lastOutput(chunks).hitCount).toBe(2);
+  });
+
+  it("keeps documents attached before the completion when the completion lands", () => {
+    const chunks = collect([
+      ...search("file_search", "fs_1"),
+      sources("file_search", "fs_1", "a.md"),
+      { operation: "execute_tool", status: "completed", label: "file_search", toolName: "file_search", callId: "fs_1" },
+    ]);
+    expect(chunks.filter((c) => c.type === "tool-input-start")).toHaveLength(1);
+    expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md"]);
+  });
+
+  it("keeps azure_ai_search's duration measured at its output, not frozen at the call", () => {
+    const now = vi.spyOn(Date, "now");
+    try {
+      now.mockReturnValueOnce(1_000); // row start
+      now.mockReturnValueOnce(1_100); // call completion
+      now.mockReturnValue(2_500); // output item
+      const chunks = collect([
+        ...search("azure_ai_search", "az_1"),
+        { operation: "execute_tool", status: "completed", label: "azure_ai_search", toolName: "azure_ai_search", callId: "az_1" },
+        sources("azure_ai_search", "az_1", "a.md"),
+      ]);
+      const durations = chunks
+        .filter((c) => c.type === "tool-output-available")
+        .map((c) => (c.output as { durationMs?: number }).durationMs);
+      expect(durations).toEqual([100, 1500]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+});
+
 describe("writeStandardActivity sources (tenantb digisearch + digivault_get_note)", () => {
   it("writes each retrieved source once across repeated retrieve spans", () => {
     const docs = [
