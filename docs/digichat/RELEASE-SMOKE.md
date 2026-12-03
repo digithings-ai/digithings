@@ -4,8 +4,10 @@
 > the moving `0.1.0` release line (Chris, 2 Dec 2026): the branch is
 > `release/v0.1.0`, the tag is `digichat-v0.1.0`, and no new `digichat-v2.x` tag is
 > cut. Two caveats. The tag is **not signed yet**: the release signer
-> (`scripts/release/sign_tag.py` in digithings-stack) admits only the `r0` prefix
-> for this repo. And a moving image tag is overwritten by the next cut, so pin a
+> (`scripts/release/sign_tag.py` in digithings-stack) admits the `digichat`
+> prefix for this repo, but signing needs a session that holds the release
+> identity, so this cut ships marked **needs signing**. And a moving image tag is
+> overwritten by the next cut, so pin a
 > **digest**, not `v0.1.0`, if you need to stay on one build. The checklist below
 > is unchanged.
 
@@ -21,8 +23,8 @@
 
 | Artifact | Value |
 |---|---|
-| Git tag | `digichat-v0.1.0` (moving; re-cut at every release, not signed yet) |
-| Published image | `ghcr.io/digithings-ai/digichat:v0.1.0-<short sha>` (immutable, published once — the deploy pin) and `ghcr.io/digithings-ai/digichat:v0.1.0` (moving pointer, replaced by the next cut). `v0.1.0` is the one canonical digichat spelling; the bare `ghcr.io/digithings-ai/digichat:0.1.0` that `.github/workflows/publish-ghcr-images.yml` pushes for every module on `main` is **legacy** for digichat, kept only for parity with the other modules. Deploy the suffixed name or the digest recorded in `docs/release/v0.1.0.md`, never the moving pointer; the earlier `v2.x` images stay in GHCR for clients already pinned to them — or build locally, or import to your own registry |
+| Git tag | `digichat-v0.1.0` (moving; re-cut at every release; needs signing) |
+| Published image | `ghcr.io/digithings-ai/digichat:v0.1.0-<short sha>` (immutable, published once — the deploy pin) and `ghcr.io/digithings-ai/digichat:v0.1.0` (moving pointer, replaced by the next cut). `v0.1.0` is the one canonical digichat spelling; the bare `ghcr.io/digithings-ai/digichat:0.1.0` — the raw tag `.github/workflows/publish-ghcr-images.yml` pushes for every module on `main` — is **legacy** for digichat, but it is still what the self-host compose pulls (`infra/self-host/compose.ghcr.yml`, `pull_policy: always`, pinned to `:0.1.0` by `tests/config/test_compose_ghcr_publish.py`); moving that file onto the suffixed name is a separate change. Deploy the suffixed name or the digest recorded in `docs/release/v0.1.0.md`, never the moving pointer; the earlier `v2.x` images stay in GHCR for clients already pinned to them — or build locally, or import to your own registry |
 | Changelog | `apps/digichat/CHANGELOG.md` |
 | Install unit | **a built image** — not npm (`private: true`) |
 | Current app version | `0.1.0` (`apps/digichat/package.json` on `develop`) |
