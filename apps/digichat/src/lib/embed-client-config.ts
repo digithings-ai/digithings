@@ -198,7 +198,9 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     accent: cfg.accent ?? null,
     colors: cfg.colors ?? null,
     attribution: cfg.attribution,
-    ...(cfg.loading ? { loading: cfg.loading } : {}),
+    // `banner` is the default; leaving it out keeps the payload of every
+    // existing tenant byte-identical.
+    ...(cfg.loading && cfg.loading !== "banner" ? { loading: cfg.loading } : {}),
     title: cfg.title,
     welcome: cfg.welcome,
     welcomeBody: cfg.welcomeBody?.length ? cfg.welcomeBody : undefined,

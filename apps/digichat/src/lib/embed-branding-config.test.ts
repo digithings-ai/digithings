@@ -90,6 +90,11 @@ describe("embed boot loading", () => {
     expect(embed(null, record()).client.chrome.loading).toBe("banner");
     expect(embed(yamlHost("{}"), record()).client.chrome.loading).toBe("banner");
   });
+  it("keeps the client payload unchanged for the default and carries a non-default", () => {
+    expect("loading" in embed(null, record()).tenant).toBe(false);
+    expect("loading" in embed(yamlHost("{loading: banner}"), record()).tenant).toBe(false);
+    expect(embed(yamlHost("{loading: none}"), record()).tenant.loading).toBe("none");
+  });
   it("rejects an unknown record loading value", () => {
     expect(() => parseEmbedTenants(record({ loading: "sparkles" }))).toThrow(/loading/);
   });
