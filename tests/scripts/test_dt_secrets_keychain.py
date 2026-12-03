@@ -6,8 +6,6 @@ Tests never touch the real macOS Keychain.
 
 from __future__ import annotations
 
-import importlib.machinery
-import importlib.util
 import os
 import subprocess
 import sys
@@ -16,15 +14,15 @@ from pathlib import Path
 import pytest
 
 from tests.scripts.test_dt_secrets_token_files import (
-    _VALUE,
+    _REPO_ROOT,
     _REVIEWER,
     _REVIEWER_REL,
+    _SCRIPT,
+    _VALUE,
     _captured,
     _install_fake_security,
     _load,
     _write,
-    _SCRIPT,
-    _REPO_ROOT,
 )
 
 pytestmark = pytest.mark.unit
