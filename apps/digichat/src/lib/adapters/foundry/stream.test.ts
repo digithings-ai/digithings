@@ -2789,6 +2789,41 @@ describe("native file_search late citations", () => {
   });
 
   const rowStarts = (chunks: Chunk[]) => chunks.filter((c) => c.type === "tool-input-start");
+
+  it("counts unseen file citations past the display cap without counting replays", async () => {
+    const first = Array.from({ length: 20 }, (_, i) => ({ filename: `file-${i}.md` }));
+    const next = [...first, { filename: "file-20.md" }];
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "fixture"),
+      citationMessage(...first),
+      citationMessage(...next),
+      citationMessage(...next),
+      { type: "response.completed" },
+    ]);
+    const outputs = chunks
+      .filter((c) => c.type === "tool-output-available")
+      .map((c) => c.output as { documents?: unknown[]; hitCount?: number });
+    expect(outputs.slice(1).map((output) => output.hitCount)).toEqual([20, 21, 21]);
+    expect(outputs.slice(1).map((output) => output.documents?.length)).toEqual([20, 20, 20]);
+  });
+
+  it("keeps counting distinct files past 500 and ignores a replayed batch", async () => {
+    const batches = Array.from({ length: 26 }, (_, batch) =>
+      citationMessage(...Array.from({ length: 20 }, (_, file) => ({
+        filename: `file-${batch * 20 + file}.md`,
+      }))),
+    );
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "fixture"),
+      ...batches,
+      batches[25],
+      { type: "response.completed" },
+    ]);
+    const counts = chunks.filter((c) => c.type === "tool-output-available")
+      .map((c) => (c.output as { hitCount?: number }).hitCount);
+    expect(counts.slice(-2)).toEqual([520, 520]);
+  });
+
   /** Documents the final `tool-output-available` for one row carries. */
   function rowDocuments(chunks: Chunk[], toolCallId: unknown): string[] {
     const outputs = chunks.filter(
@@ -2950,6 +2985,13 @@ describe("native file_search late citations", () => {
     const rowFor = (chunks: Chunk[], toolName: string) =>
       rowStarts(chunks).find((c) => c.toolName === toolName);
 
+    it("keeps completion-only Azure search and its output on separate rows", async () => {
+      const chunks = await chunksOf([...azureSearch, { type: "response.completed" }]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual([
+        "azure_ai_search", "azure_ai_search",
+      ]);
+    });
+
     it("keeps a file citation on its file_search row when a web search ran after it", async () => {
       const chunks = await chunksOf([
         ...searchCall("fs_1", "datatap"),
@@ -2999,6 +3041,10 @@ describe("native file_search late citations", () => {
 
     it("does not drop the file citation because an Azure AI Search output already streamed", async () => {
       const chunks = await chunksOf([
+        {
+          type: "response.output_item.added",
+          item: { type: "azure_ai_search_call", call_id: "az_1" },
+        },
         ...azureSearch,
         ...searchCall("fs_1", "datatap"),
         answer("Answer."),
@@ -3344,6 +3390,18 @@ describe("inline citation markers in the answer text", () => {
         { type: "response.completed" },
       ]);
       expect(texts).toEqual([" Done."]);
+    });
+
+    it("strips a split marker when an existing tool row completes between its deltas", async () => {
+      const { chunks, texts } = await textPartsOf([
+        mcpEvent("added", "c1", "tool_a"),
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `Before ${S}filecite` },
+        mcpEvent("done", "c1", "tool_a"),
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `${SEP}turn0file1${E} After.` },
+        { type: "response.completed" },
+      ]);
+      expect(chunks.filter((c) => c.type === "tool-input-start")).toHaveLength(1);
+      expect(texts).toEqual(["Before  After."]);
     });
 
     it("a candidate held when the tool cap ends the response is not lost", async () => {

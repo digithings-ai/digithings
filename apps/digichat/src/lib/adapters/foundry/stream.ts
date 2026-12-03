@@ -1526,7 +1526,12 @@ function takeNativeFileCitations(
       const key = `${owner}\0${path}`;
       if (seen.has(key)) continue;
       seen.add(key);
-      documentsByCall.set(owner, [...(documentsByCall.get(owner) ?? []), { title: path, path }]);
+      let documents = documentsByCall.get(owner);
+      if (!documents) {
+        documents = [];
+        documentsByCall.set(owner, documents);
+      }
+      documents.push({ title: path, path });
     }
   }
   if (!documentsByCall.size) return { spans: [], rest: item };
@@ -2218,17 +2223,28 @@ export async function createFoundryStreamResponse(opts: {
                 ) as typeof detailed.toolResult,
               }
             : detailed;
-        if (span) {
-          // Text already streamed sits above the row this span may open, even
-          // when all of it is a marker prefix still waiting for its end.
-          writeText(textFilter.releaseMarkerPrefix());
-          // A tool or reasoning row opens a new UI part within the same
-          // provider item. Keep the tool-leak parser alive across that row.
-          if (span.reasoningDelta || (span.operation === "execute_tool" && span.status === "started")) {
-            closeText();
-          }
-          writeStandardActivity(writer, span, activityCtx);
-        }
+        if (!span) return;
+        writeStandardActivity(
+          {
+            write(chunk) {
+              if (chunk.type === "tool-input-start" || chunk.type === "reasoning-start") {
+                // Preserve text order when a visible row opens. Updates to an
+                // existing row leave both streaming filters intact.
+                writeText(textFilter.releaseMarkerPrefix());
+                if (
+                  chunk.type === "reasoning-start" ||
+                  (span.operation === "execute_tool" && span.status === "started")
+                ) {
+                  closeText();
+                }
+              }
+              writer.write(chunk);
+            },
+          },
+          span,
+          activityCtx,
+          span.toolName === "file_search" ? raw.documents : undefined,
+        );
       };
       const openText = () => {
         if (!textOpen) {

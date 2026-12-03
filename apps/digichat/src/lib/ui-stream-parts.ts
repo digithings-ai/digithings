@@ -166,15 +166,12 @@ export type StandardActivityContext = {
  */
 const NATIVE_FILE_SEARCH = "file_search";
 
-/** Identity keys remembered per native row, so a replayed batch adds nothing. */
-const MAX_TRACKED_IDENTITIES = 500;
-
 /** What a native file_search row has reported so far. */
 type NativeSearchRow = {
   /** Shown documents, at most `MAX_DOCUMENTS`. */
   documents: ActivityDocument[];
   hitCount: number;
-  /** Identity keys of every distinct document seen (bounded). */
+  /** Identity keys seen during this turn, including documents past the display cap. */
   seen: Set<string>;
   /** Distinct documents seen: the count that survives the display cap. */
   distinct: number;
@@ -183,19 +180,28 @@ type NativeSearchRow = {
 /** Fold one output's documents and hit count into a native row. */
 function absorbNativeOutput(
   row: NativeSearchRow,
-  docs: ActivityDocument[],
+  docs: readonly ActivityDocument[],
   reportedCount: number,
+  documentsBeforeCap: readonly ActivityDocument[],
 ): void {
-  for (const doc of docs) {
+  for (const doc of documentsBeforeCap) {
     const keys = documentIdentityKeys(doc);
     if (keys.some((key) => row.seen.has(key))) continue;
-    if (row.seen.size >= MAX_TRACKED_IDENTITIES) continue;
     for (const key of keys) row.seen.add(key);
     row.distinct += 1;
-    if (row.documents.length < MAX_DOCUMENTS) row.documents.push(doc);
   }
   // Never lowered by a later output, including one with no documents.
   row.hitCount = Math.max(row.hitCount, reportedCount, row.distinct);
+
+  if (row.documents.length >= MAX_DOCUMENTS) return;
+  const displayed = new Set(row.documents.flatMap(documentIdentityKeys));
+  for (const doc of docs) {
+    const keys = documentIdentityKeys(doc);
+    if (keys.some((key) => displayed.has(key))) continue;
+    for (const key of keys) displayed.add(key);
+    row.documents.push(doc);
+    if (row.documents.length === MAX_DOCUMENTS) break;
+  }
 }
 
 export function createActivityWriteContext(): StandardActivityContext {
@@ -315,9 +321,9 @@ function completeToolCall(
   }
   const q = ctx.pendingByName.get(name);
   const id = q && q.length ? (q.shift() as string) : writeToolStart(writer, ctx, name, title);
-  // The id may first arrive on the completion (the start event carried none).
-  // Keep it addressable so a later span for the same call updates this row.
-  if (callId) ctx.rowByCallId.set(callId, id);
+  // Native file citations can arrive after a completion that introduced the
+  // call id. Keep that row addressable for those citations.
+  if (callId && name === NATIVE_FILE_SEARCH) ctx.rowByCallId.set(callId, id);
   return id;
 }
 
@@ -522,6 +528,7 @@ export function writeStandardActivity(
   writer: UiStreamWriter,
   span: ActivitySpan,
   ctx: StandardActivityContext,
+  nativeDocumentsBeforeCap?: readonly ActivityDocument[],
 ): void {
   if (span.reasoningDelta) {
     if (!ctx.reasoningId) {
@@ -585,7 +592,9 @@ export function writeStandardActivity(
       const rows = (ctx.retrievedById ??= new Map());
       const row = rows.get(id) ?? { documents: [], hitCount: 0, seen: new Set(), distinct: 0 };
       rows.set(id, row);
-      absorbNativeOutput(row, withheld ? [] : docs, reported);
+      // Only the gated docs can be displayed. Count the original native
+      // results so the display cap does not hide unseen identities.
+      absorbNativeOutput(row, withheld ? [] : docs, reported, nativeDocumentsBeforeCap ?? docs);
       extra.hitCount = row.hitCount;
       if (extra.documents && row.documents.length) extra.documents = [...row.documents];
     }
