@@ -10,7 +10,7 @@ Approved 2026-11-21. The plan behind it is held outside this repository; this pa
 | [`.forgejo/workflows/image-build-check.yml`](../../.forgejo/workflows/image-build-check.yml) | Forgejo | every PR (unfiltered; `affected` decides), push to `develop` touching an image or its build inputs | **required on develop**: `Image build check / dockerfile-static (pull_request)`, `Image build check / affected (pull_request)` |
 | [`.github/workflows/public-ci.yml`](../../.github/workflows/public-ci.yml) | GitHub | PRs into `main` (sync/promotion), push to `main` | `Public CI / gate` (full) |
 
-Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of the protected check on develop ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
+Forgejo reads only `.forgejo/workflows/` when that directory exists and hides `.github/workflows/` entirely, so the light workflow is the only producer of `Public CI / gate` on develop; the two required image-build contexts come from the second Forgejo workflow ([Forgejo docs](https://forgejo.org/docs/latest/user/actions/overview/), Codeberg forgejo#14244).
 
 ## Old job → new location
 
@@ -148,5 +148,5 @@ this change needs it, and the arm64 check above works with the runner as it is.
 
 ## Admin / DigiDev (out of this PR)
 
-- Admin: **no protection change** — Forgejo `develop` keeps requiring `Public CI / gate`, which the light workflow now reports. Runner capacity 2 + cgroups still pending.
+- Admin: **(2026-11-21, superseded 2026-12-03)** no protection change at the time — Forgejo `develop` kept requiring `Public CI / gate`, which the light workflow now reports. `develop` now also requires the two image-build contexts (see the table above); runner capacity 2 + cgroups still pending.
 - DigiDev: preflight keeps waiting on `Public CI / gate` (context matching ignores the `(event)` suffix); there is no `gate-light` context to read.
