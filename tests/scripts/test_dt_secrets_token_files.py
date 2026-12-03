@@ -33,6 +33,43 @@ def _load():
     return module
 
 
+def _install_fake_security(monkeypatch, tmp_path, *, vault: Path | None = None, script: str | None = None) -> Path:
+    """A helper that only answers exact -s/-a lookups. Default: item missing (44)."""
+    vault = vault or (tmp_path / "fake-keychain")
+    vault.mkdir(exist_ok=True)
+    helper = tmp_path / "fake-security"
+    body = script or """#!/usr/bin/env python3
+import os, sys
+from pathlib import Path
+vault = Path(os.environ["DT_SECRETS_FAKE_VAULT"])
+args = sys.argv[1:]
+if not args or args[0] != "find-generic-password":
+    sys.exit(2)
+service = account = None
+want_value = False
+for i, arg in enumerate(args):
+    if arg == "-s" and i + 1 < len(args):
+        service = args[i + 1]
+    elif arg == "-a" and i + 1 < len(args):
+        account = args[i + 1]
+    elif arg == "-w":
+        want_value = True
+if not service or not account:
+    sys.exit(2)
+path = vault / f"{service}::{account}"
+if not path.is_file():
+    sys.exit(44)
+if want_value:
+    sys.stdout.write(path.read_text(encoding="utf-8"))
+sys.exit(0)
+"""
+    helper.write_text(body, encoding="utf-8")
+    helper.chmod(0o755)
+    monkeypatch.setenv("DT_SECRETS_SECURITY_BIN", str(helper))
+    monkeypatch.setenv("DT_SECRETS_FAKE_VAULT", str(vault))
+    return vault
+
+
 @pytest.fixture
 def tokens(monkeypatch, tmp_path):
     home = tmp_path / "home"
@@ -40,6 +77,8 @@ def tokens(monkeypatch, tmp_path):
     root.mkdir(parents=True)
     root.chmod(0o700)
     monkeypatch.setenv("HOME", str(home))
+    # Never talk to the real Keychain in tests.
+    _install_fake_security(monkeypatch, tmp_path)
     return _load(), home, root
 
 
@@ -134,7 +173,7 @@ def test_check_tokens_reports_status_by_name_and_path_only(tokens):
         check=False,
     )
     combined = proc.stdout + proc.stderr
-    assert f"present: {_REVIEWER} ({_REVIEWER_REL})" in proc.stdout
+    assert f"file: {_REVIEWER} ({_REVIEWER_REL})" in proc.stdout
     assert "missing: FORGEJO_RUNNERS_READ_TOKEN " in proc.stdout
     assert "missing: FORGEJO_PAPERCLIP_WEBHOOK_SECRET " in proc.stdout
     assert "missing: MISTRAL_USAGE_API_KEY (secrets/MISTRAL_USAGE_API_KEY.env)" in proc.stdout
@@ -143,10 +182,13 @@ def test_check_tokens_reports_status_by_name_and_path_only(tokens):
     assert "find-generic-password" not in mod.TOKEN_FILES["FORGEJO_RUNNERS_READ_TOKEN"]
 
 
-def test_helper_source_has_no_keychain_command():
+def test_helper_keychain_lookups_are_exact_name_only():
     text = _SCRIPT.read_text(encoding="utf-8")
-    assert "find-generic-password" not in text
-    assert "security" not in text
+    assert "dump-keychain" not in text
+    assert "find-generic-password" in text
+    assert "list-keychains" not in text
+    # Lookups must pass both -s and -a; never a bare find.
+    assert '"find-generic-password", "-s", service, "-a", account' in text
 
 
 def test_mode_bits_ignore_the_file_type(tokens, capsys):
