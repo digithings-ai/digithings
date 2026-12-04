@@ -34,6 +34,9 @@ Every UI brief names its source components; every UI PR body carries a
 | touch colour, type, spacing, radius | [`tokens.md`](./tokens.md) | you know which token, not which hex |
 | add motion or an arrival | [`motion.md`](./motion.md) | you are inside the budget |
 | review a visual change | [`checklist.md`](./checklist.md) | every box has evidence |
+| build or test a keyboard-complete table, grid or toolbar | [`keyboard-navigation.md`](./keyboard-navigation.md) | every box in its §1–§3 is an assertion |
+| lay out the ops view (agents, sessions, roster) | [`ops-view-ia.md`](./ops-view-ia.md) | you know the five borrowings and what is deferred |
+| start a surface and want a first-party example | [`gallery/INDEX.md`](./gallery/INDEX.md) | you have a code path and a screenshot |
 | go deeper on a reference | [`refs/INDEX.md`](./refs/INDEX.md), then `refs/north-star/<site>/SOURCE.md` (provenance; the text is in the private design kit) | you have the traits, not the pixels |
 
 ## Layout
@@ -48,6 +51,9 @@ packages/ui/design-library/
   tokens.md                     where the shipped values live; never hardcode them
   motion.md                     motion budget and the film system
   checklist.md                  the visual review gate, including the sourcing block
+  keyboard-navigation.md        grid focus, cell ranges and the one shortcut registry
+  ops-view-ia.md                the ops view's sidebar and session model
+  gallery/INDEX.md              approved first-party sections (code + screenshot), examples only
   refs/
     INDEX.md                    the four north-star references and what to borrow
     north-star/<site>/          SOURCE.md (repo, commit, SHA256) — the DESIGN.md text is private, not vendored
