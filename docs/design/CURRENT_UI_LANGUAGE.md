@@ -36,7 +36,8 @@ Ports: `.claude/launch.json:44-107`. All six are npm workspaces
 
 The **current generation** is a pixel-terminal one: a 7×10 square-pixel wordmark font
 (`packages/hero-banner/src/font.ts:4-8`), 1px hairlines instead of shadows, zero radius,
-mono everywhere. Its markers are `PIXEL_7X10` (`font.ts:68`), `.pixel-hero` /
+digimono (OpenMono) for chrome and Geist Sans for body text (§2.2, locked 2 Dec). Its
+markers are `PIXEL_7X10` (`font.ts:68`), `.pixel-hero` /
 `.pixel-word` (`apps/digithings-web/app/globals.css:886-924`), the desk rail and tiles
 (`apps/digiquant-web/app/globals.css:602-700`), and the hero-banner definition table
 (`packages/hero-banner/src/definitions/index.ts:498-514`).
@@ -111,18 +112,32 @@ The boundary, enforced in review:
 The light theme gained the three overrides it was missing (`--accent-digillm`, `-digichat`,
 `-digibot`), picked for ≥4.5:1 on white rather than reusing the dark hex.
 
-32 third-party palettes override the whole role set via `data-palette`
-(`packages/ui/design/palettes.css`, generated — header says 32 palettes, `:1-2`; file is
+33 third-party palettes override the whole role set via `data-palette`
+(`packages/ui/design/palettes.css`, generated — header says 33 palettes, `:1-2`; file is
 imported first by `tokens.css:1`). The script that generates it also retargets
 `.digichat-thread` / `.dc-embed-shell` because those set their own tokens
 (`palettes.css:3-6`), and states "Dashboard never sets `data-palette`" (`:6`).
 
 ### 2.2 Type
 
-**One voice.** `--font-stack-sans`, `-mono` and `-display` all resolve to the mono face
-(`tokens.css:29-31`), and `[data-theme]` makes it explicit: `--font-sans: var(--font-stack-mono)`
-(`tokens.css:181-185`). "Sans" is a token name, not a face. Fallback chain: Geist Mono →
-`ui-monospace` → SF Mono → Menlo → Consolas → DejaVu Sans Mono.
+**Two faces, locked: digimono = OpenMono, body = Geist Sans** (Chris, 2 Dec 2026 00:49
+Europe/Rome; jobs #104 and #123 — this records that decision, it does not reopen it).
+
+- **digimono is OpenMono.** `--font-stack-mono` and `--font-stack-display` both resolve to
+  `var(--font-mono-face, "OpenMono")` (`tokens.css:32-33`), with `ui-monospace` → SF Mono →
+  Menlo → Consolas → DejaVu Sans Mono as the fallback chain. The Nerd build
+  (`packages/digifonts/fonts/openmono-nerd`) is the terminal face: TUIs cannot load a font,
+  so the operator sets the terminal to OpenMono Nerd (`clients/digichat-tui/README.md:26`).
+  Geist Mono is no longer the mono face.
+- **Geist Sans is the body face.** Prose, ledes, table/paragraph text and form values are
+  Geist Sans; mono is chrome — micro-caps meta, code, tabular numbers, terminal motifs.
+- **What ships today is one face.** The shared ladder still aliases sans to mono —
+  `--font-stack-sans: var(--font-stack-mono)` (`tokens.css:31`) and
+  `--font-sans: var(--font-stack-mono)` (`tokens.css:209`). digichat's app bridges paint the
+  same single face (`--font-sans: var(--font-mono-face, "OpenMono")`,
+  `apps/digichat/src/styles/site-chat.css:29`). So the body-as-Geist-Sans half of the
+  decision is **not yet in the tokens**; the gap is contradiction row 18 (§6) and the next
+  type change on the shared ladder, not a new decision.
 
 Two scales coexist:
 
@@ -535,6 +550,7 @@ Claims in the old docs that the live code no longer supports. Both sides cited.
 | 15 | `COPY_GUIDE.md:60` — "Keep `// section` mono eyebrows on marketing" | `SectionHead` renders title + lede only, no kicker (`SectionHead.tsx:20-32`); `DESIGN.md:211` explicitly says "no eyebrow kickers" — the docs also contradict each other | double contradiction |
 | 16 | `DESIGN.md:193,329` — five glyphs, "never invent a sixth or reuse one across registers" | more than five ship, and `▸` is reused: as the open-thread marker (`dq globals:1004`, `components/desk/chat-threads.tsx:7`) and as a collapse indicator (`apps/dashboard/components/overview/today-actions-panel.tsx:187`); the TUI adds `◆` example, `↑` send, `■` stop (`digichat-tui/src/theme.ts:17-26`) | rule already exceeded |
 | 17 | `ROLLOUT.md:48` — heroes "keep the existing mesh composition" | heroes are a canvas pixel field, no mesh (`LandingPage.tsx:51`; `.pixel-field`, `dt globals:893-902`) | superseded |
+| 18 | The locked pair says Geist Sans is the body face (§2.2; Chris 2 Dec, jobs #104/#123) | the shared ladder still aliases sans to mono — `--font-stack-sans: var(--font-stack-mono)` (`tokens.css:31`), `--font-sans: var(--font-stack-mono)` (`tokens.css:209`); digichat bridges the same single face (`apps/digichat/src/styles/site-chat.css:29`) | decision not yet in the tokens |
 
 Two more, from code comments rather than docs, worth fixing when touched:
 
@@ -590,8 +606,11 @@ Two more, from code comments rather than docs, worth fixing when touched:
 ### Always preserve
 
 1. **Hairline + tonal step as the only depth cue**, zero radius on all chrome.
-2. **One mono voice** — including keeping "sans" tokens resolving to mono
-   (`tokens.css:181`). The moment a real sans face appears, the system is a different one.
+2. **One mono chrome voice, one body face** — digimono is OpenMono and stays the only mono
+   face (code, micro-caps meta, tabular numbers, terminal motifs); Geist Sans is the body
+   face (§2.2, Chris 2 Dec). No third family, no display sans, no serif. The tokens still
+   alias sans to mono (`tokens.css:31,209`), so anything that paints sans-as-body today is
+   pre-decision drift, not a licence for a third face.
 3. **Ink/paper as the loud control, ink as state** — the base theme carries no accent
    (Chris, 2026-11-23); module colour is scoped, never chrome. Realized in
    `HERO_ACTION` ghost styling, `LandingPage.tsx:38-39`.
@@ -625,7 +644,7 @@ Two more, from code comments rather than docs, worth fixing when touched:
 | House easing + `linear()` upgrade | `tokens.css:196`, `:242-246` |
 | Four named durations + three document durations | `tokens.css:202-205`, `:237-239` |
 | Frame ticks and reduced-motion contract | `packages/ui/design/motion.json:1-6` |
-| 32 generated palettes, dashboard excluded | `palettes.css:1-6` |
+| 33 generated palettes, dashboard excluded | `palettes.css:1-6` |
 | No shadow token exists | `grep -n shadow tokens.css` → none |
 | One overlay shadow, dashboard only | `apps/dashboard/app/globals.css:135,142` |
 | Focus is an outline, not a ring shadow | `apps/digithings-web/app/globals.css:1051-1053`; `site.css:37`; `dq globals:595-599` |
@@ -679,7 +698,7 @@ Recorded rather than guessed, so the next slice does not inherit an invented rul
 - **Dashboard structure beyond the page loader.** I read `app/page.tsx:27-31` and its
   `globals.css`; I did not open `BriefDesk`'s panes, so the "command band then ledger"
   shape in `DESIGN.md:201` is unverified for the current panes.
-- **Which of the 32 palettes each surface exposes.** `palettes.css` is global, but the only
+- **Which of the 33 palettes each surface exposes.** `palettes.css` is global, but the only
   switcher evidence I saw is digichat's `/theme` (commit `40729ef8c3`). digiquant-web may
   or may not expose it.
 - **`tabular-nums` coverage.** `DESIGN.md:186` claims tabular numerals "wherever a digit
@@ -687,3 +706,129 @@ Recorded rather than guessed, so the next slice does not inherit an invented rul
 - **`packages/hero-banner/README.md` does not exist**, although the brief lists it. The
   package's `package.json:12` points at `docs/architecture/hero-banner-spec.md` — I did
   not open that spec, so any rule it states is not reflected here.
+
+---
+
+## 10. Rules adopted from the 2–3 Dec design verdicts
+
+Each rule below is the material outcome of a Web verdict on the X-saves thread (#122),
+recorded as a rule rather than a bookmark. Chris's rule (3 Dec): a like is an invitation to
+investigate and carry it to a material adopted outcome.
+
+### 10.1 Ops and founder views are approvals-first (#122 #263)
+
+Applies to any ops or founder surface: the desk, the jobs view, the bot roster.
+
+1. **Approvals queue first.** One row per decision, with the owner and exactly one next
+   action. Not a card grid.
+2. **"What is blocked" is a query, not a page.** One command-palette query answers inline
+   from the board.
+3. **Cash is one runway number with a status word** (months left, then healthy / tight),
+   never a chart. The pixel-digit rendering matches the 7×10 grid.
+4. **A bot roster is rows**, one status chip each: working / needs you / done.
+5. **A Now line on any timeline.**
+
+Not adopted from the same reference: pastel multi-colour chips, glass cards, rounded
+tiles, gradient tiles, soft shadows, voice-assistant pills. Each breaks zero radius,
+hairlines, or the single accent (§7). The sidebar arrangement for this view is in
+[`packages/ui/design-library/ops-view-ia.md`](../../packages/ui/design-library/ops-view-ia.md).
+
+### 10.2 One accent, for the state that needs a human (#122 #265)
+
+1. **Remove gradient, glow and glass first** when a surface reads as generated.
+2. **No "AI" badge.** The interface states the capability; a label does not.
+3. **No exclamation marks; state numbers plainly** ("Passed in 8.4s", "0.96 confidence").
+4. **Pick one spacing scale and measure it.** The 4px scale in §2.3 is the scale; drift
+   comes from eyeballed rem values, which §2.3 already records on the landing.
+5. **One accent, reserved for the state that needs a human.** Not a CTA fill, not a hover
+   state — the one row waiting on a person.
+6. **Quiet secondary text by weight, not by tiny size**, and never below 4.5:1.
+7. **Real, specific content in every row** — a name, an amount, a timestamp; no filler.
+
+### 10.3 Composer and toolbar spacing (#122 #262)
+
+Five rules for the chat composer and any icon-plus-label toolbar:
+
+1. **Icon size equals the text line height.**
+2. **Centre icons in their caps** — optically, not only by padding.
+3. **Align the label and its caption with the first glyph** of the icon.
+4. **One tighter gap step** between grouped controls, not three ad-hoc gaps.
+5. **Quieter caption, but never below 4.5:1.**
+
+Not adopted: shadows instead of borders, rounded or smoothed corners, glow, softened
+dark-mode shadows. Each breaks the zero-radius, 1px-hairline language (§2.4, §2.5).
+
+### 10.4 Design skills and detectors: advisory only (#122 #264)
+
+- **Impeccable — advisory detector only.** `npx impeccable detect` runs deterministic rules
+  with no model and no key; exit 2 means findings. It is a terminal/CI check, not a design
+  authority. Do not install its skill, hooks or engine binary (the installer writes into
+  agent hook configs and downloads an engine that runs with the agent's network access),
+  and do not enable its telemetry. The free tier is enough; Pro is not recommended.
+  Expected noise on our language: Geist on its overused-font list (ignore with a reason),
+  11px meta tripping tiny-text, banner and terminal motifs needing per-file ignores. A
+  `DESIGN.md` with radius 0 lets it enforce zero radius rather than flag it.
+- **Anthropic frontend-design — cherry-pick, no install.** Apache-2.0; any copied text
+  carries the licence and a change notice. Take the five "AI default clusters" and the
+  plan / review-against-brief / build / critique loop. Its hairline, zero-radius and
+  tracked-caps defaults are already ours; its rule is that a brief pinning a direction wins,
+  which is what this document and `packages/ui/DESIGN.md` are for.
+- **Hallmark — skip the tool, take the tells** (§10.6).
+- **Skipped:** affectUI Pro, Uizze MCP and Impeccable Pro (paid), and the 10-design-skills
+  list (#390). Stageshow belongs to Studio.
+- **No second design authority.** This document and `DESIGN.md` stay canon; a detector, a
+  gallery or a swipe file is input, never the arbiter.
+
+### 10.5 The review step: scored loop plus a first-party gallery (#122 #333/#354, job #410)
+
+One review step with two halves. This is the qualitative half of the Impeccable trial in
+§10.4: no skill or hook install, no paid tier.
+
+**Scored loop.**
+
+1. **A fresh reviewer, never the author**, scores five axes 1–10: **type, spacing, colour,
+   layout, motion**, and lists the default-AI patterns it can see.
+2. **Fix the lowest axis each round**, then re-score.
+3. **Pass only at every axis ≥ 8 *and* an empty pattern list.** A high score with one
+   remaining pattern is a fail.
+4. **Cap at 8 rounds**, then escalate to a human with the score history.
+5. **The score history ships with the review** (PR body or the review record), not only the
+   verdict.
+
+**First-party gallery** — [`packages/ui/design-library/gallery/INDEX.md`](../../packages/ui/design-library/gallery/INDEX.md).
+
+- **Approved first-party sections only**, each with its code path and a screenshot.
+- **Searched first as examples** when starting a surface. It is not a second design
+  authority; this document and `DESIGN.md` remain canon.
+- **No scraped or third-party shots.** Kargul's swipe file is a browse-only craft benchmark
+  (#122 #356): never copy a shot, never scrape the gallery.
+- Starts when the Impeccable detector trial lands; until then the index lists only what is
+  already live.
+
+### 10.6 Do-not list: costume tells (#122 #264, #356)
+
+In addition to §7's never-introduce list:
+
+- An eyebrow or kicker before every heading; tracked-caps labels used as costume.
+- One coloured or italic word inside an otherwise plain headline.
+- An email sign-up as the page's closing section.
+- Purple or cyan gradients, gradient text, glow, aurora washes, cream plus serif plus
+  terracotta.
+- Inter, Roboto or Poppins as a display face.
+- An icon inside a rounded tile; three equal cards; hero plus three features plus CTA.
+- Template punctuation used as design: middle dots between words, an arrow on every link,
+  status dots before labels, `01 / 04` counters.
+- Invented metrics, logo walls, a fake "sent" state.
+- Copying a shot from a swipe file or a client gallery into any digithings surface.
+
+Hallmark's "mono as costume" gate does not apply here: mono is the system, not a costume.
+
+### 10.7 Keyboard navigation is specified, not improvised (#122 #355, job #409)
+
+The digiquant dashboard and paper-book tables are keyboard-complete against one checklist:
+[`packages/ui/design-library/keyboard-navigation.md`](../../packages/ui/design-library/keyboard-navigation.md).
+It covers grid focus (one tab stop, arrows, Home/End, mod+Home/End), cell range selection
+(drag or Shift+arrows, Shift+Space rows, Control+Space columns, Control+A, Escape) and one
+page-wide shortcut registry (scope, allowInInput, repeat). The behaviour spec is the
+ui-sdk behaviour docs, referenced only: `packages/ui` stays on base-ui, radix and cmdk, and
+`@ui-sdk/core` is beta until 1.0.
