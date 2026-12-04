@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import type { UIMessage } from "ai";
+import { readUIMessageStream, type UIMessage, type UIMessageChunk } from "ai";
 import {
   mapFoundryEvent,
   createFoundryStreamResponse,
@@ -2729,5 +2729,779 @@ describe("createFoundryStreamResponse tool-call cap", () => {
     });
     expect(out).toContain("Answer at the default level.");
     expect(out).not.toContain('"type":"error"');
+  });
+});
+
+// Foundry's native file_search annotates the FINAL message item, after the
+// answer has streamed. Those late citations must settle the file_search row
+// that is already on screen, not open a second row below the answer.
+describe("native file_search late citations", () => {
+  type Chunk = Record<string, unknown> & { type: string };
+
+  async function chunksOf(events: FoundryStreamEvent[]): Promise<Chunk[]> {
+    const { client } = fakeClient(events);
+    const res = await createFoundryStreamResponse({
+      projectEndpoint: "https://proj.example.com",
+      agentName: "digichat",
+      messages: [userMessage("What is DataTap?")],
+      conversationId: null,
+      responseHeaders: {},
+      activityDetail: "full",
+      openAIClientFactory: () => client,
+    });
+    return (await drain(res))
+      .split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .map((line) => JSON.parse(line.slice(6)) as Chunk);
+  }
+
+  const searchCall = (id: string, query: string): FoundryStreamEvent[] => [
+    { type: "response.output_item.added", item: { type: "file_search_call", id } },
+    { type: "response.file_search_call.in_progress", item_id: id },
+    { type: "response.file_search_call.searching", item_id: id },
+    {
+      type: "response.output_item.done",
+      item: { type: "file_search_call", id, status: "completed", queries: [query] },
+    },
+  ];
+  const answer = (text: string): FoundryStreamEvent => ({
+    type: "response.output_text.delta",
+    item_id: "msg_answer",
+    delta: text,
+  });
+  const citationMessage = (
+    ...files: Array<{ filename: string; call_id?: string }>
+  ): FoundryStreamEvent => ({
+    type: "response.output_item.done",
+    item: {
+      type: "message",
+      id: "msg_answer",
+      content: [
+        {
+          annotations: files.map((file, index) => ({
+            type: "file_citation",
+            file_id: `file_${index}`,
+            ...file,
+          })),
+        },
+      ],
+    },
+  });
+
+  const rowStarts = (chunks: Chunk[]) => chunks.filter((c) => c.type === "tool-input-start");
+
+  it("counts unseen file citations past the display cap without counting replays", async () => {
+    const first = Array.from({ length: 20 }, (_, i) => ({ filename: `file-${i}.md` }));
+    const next = [...first, { filename: "file-20.md" }];
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "fixture"),
+      citationMessage(...first),
+      citationMessage(...next),
+      citationMessage(...next),
+      { type: "response.completed" },
+    ]);
+    const outputs = chunks
+      .filter((c) => c.type === "tool-output-available")
+      .map((c) => c.output as { documents?: unknown[]; hitCount?: number });
+    expect(outputs.slice(1).map((output) => output.hitCount)).toEqual([20, 21, 21]);
+    expect(outputs.slice(1).map((output) => output.documents?.length)).toEqual([20, 20, 20]);
+  });
+
+  it("keeps counting distinct files past 500 and ignores a replayed batch", async () => {
+    const batches = Array.from({ length: 26 }, (_, batch) =>
+      citationMessage(...Array.from({ length: 20 }, (_, file) => ({
+        filename: `file-${batch * 20 + file}.md`,
+      }))),
+    );
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "fixture"),
+      ...batches,
+      batches[25],
+      { type: "response.completed" },
+    ]);
+    const counts = chunks.filter((c) => c.type === "tool-output-available")
+      .map((c) => (c.output as { hitCount?: number }).hitCount);
+    expect(counts.slice(-2)).toEqual([520, 520]);
+  });
+
+  /** Documents the final `tool-output-available` for one row carries. */
+  function rowDocuments(chunks: Chunk[], toolCallId: unknown): string[] {
+    const outputs = chunks.filter(
+      (c) => c.type === "tool-output-available" && c.toolCallId === toolCallId,
+    );
+    const output = outputs[outputs.length - 1]?.output as
+      | { documents?: Array<{ path: string }> }
+      | undefined;
+    return (output?.documents ?? []).map((doc) => doc.path);
+  }
+
+  it("settles the one search row instead of opening a second row after the answer", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "what is datatap"),
+      answer("DataTap is a data platform."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    // The investigation saw tool-input-start → text-start → tool-input-start.
+    expect(
+      chunks.map((c) => c.type).filter((t) => t === "tool-input-start" || t === "text-start"),
+    ).toEqual(["tool-input-start", "text-start"]);
+    const [row] = rowStarts(chunks);
+    expect(rowDocuments(chunks, row.toolCallId)).toEqual(["datatap-overview.md"]);
+    // Nothing is left running: the row ends settled, not errored or abandoned.
+    expect(chunks.some((c) => c.type === "tool-output-error")).toBe(false);
+  });
+
+  it("keeps the saved message in order: one tool part holding the sources, then the answer", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "what is datatap"),
+      answer("DataTap is a data platform."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const stream = new ReadableStream<UIMessageChunk>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk as unknown as UIMessageChunk);
+        controller.close();
+      },
+    });
+    let saved: UIMessage | undefined;
+    for await (const next of readUIMessageStream({ stream })) saved = next;
+    const kinds = (saved?.parts ?? [])
+      .map((part) => part.type)
+      .filter((type) => type === "text" || type.startsWith("tool-") || type === "dynamic-tool");
+    expect(kinds).toEqual([kinds[0], "text"]);
+    expect(kinds[0]).not.toBe("text");
+    const tool = saved?.parts.find((part) => part.type !== "text" && "toolCallId" in part) as
+      | { state: string; output?: { documents?: Array<{ path: string }> } }
+      | undefined;
+    expect(tool?.state).toBe("output-available");
+    expect(tool?.output?.documents?.map((doc) => doc.path)).toEqual(["datatap-overview.md"]);
+  });
+
+  it("attaches citations that name their call to that call's row", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "pricing"),
+      ...searchCall("fs_2", "security"),
+      answer("Answer."),
+      citationMessage(
+        { filename: "security.md", call_id: "fs_2" },
+        { filename: "pricing.md", call_id: "fs_1" },
+      ),
+      { type: "response.completed" },
+    ]);
+    const [first, second] = rowStarts(chunks);
+    expect(rowStarts(chunks)).toHaveLength(2);
+    expect(rowDocuments(chunks, first.toolCallId)).toEqual(["pricing.md"]);
+    expect(rowDocuments(chunks, second.toolCallId)).toEqual(["security.md"]);
+  });
+
+  it("gives citations that name no call to the turn's last file_search row, and opens no extra row", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "pricing"),
+      ...searchCall("fs_2", "security"),
+      answer("Answer."),
+      citationMessage({ filename: "pricing.md" }, { filename: "security.md" }),
+      { type: "response.completed" },
+    ]);
+    const [first, second] = rowStarts(chunks);
+    expect(rowStarts(chunks)).toHaveLength(2);
+    expect(rowDocuments(chunks, first.toolCallId)).toEqual([]);
+    expect(rowDocuments(chunks, second.toolCallId)).toEqual(["pricing.md", "security.md"]);
+  });
+
+  it("shows one sources row for a response whose citations had no file_search call", async () => {
+    const chunks = await chunksOf([
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    // Nothing to enrich, and the answer is already out: exactly one Sources
+    // row, never one per annotation or per message item.
+    const starts = rowStarts(chunks);
+    expect(starts).toHaveLength(1);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+  });
+
+  it("still settles an in-progress-only search row (no item.done) with the citations", async () => {
+    const chunks = await chunksOf([
+      { type: "response.file_search_call.in_progress", item_id: "fs_1" },
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const starts = rowStarts(chunks);
+    expect(starts).toHaveLength(1);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+  });
+
+  it("still finds the row when only the finished item (not the start event) carries the id", async () => {
+    const chunks = await chunksOf([
+      { type: "response.file_search_call.in_progress" },
+      {
+        type: "response.output_item.done",
+        item: { type: "file_search_call", id: "fs_1", queries: ["q"] },
+      },
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const starts = rowStarts(chunks);
+    expect(starts).toHaveLength(1);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+  });
+
+  describe("in a turn that also used another search tool", () => {
+    const webSearch = (id: string): FoundryStreamEvent[] => [
+      { type: "response.output_item.added", item: { type: "web_search_call", id } },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "web_search_call",
+          id,
+          status: "completed",
+          action: { type: "search", query: "datatap" },
+        },
+      },
+    ];
+    const azureSearch: FoundryStreamEvent[] = [
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "azure_ai_search_call",
+          call_id: "az_1",
+          arguments: JSON.stringify({ query: "datatap" }),
+        },
+      },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "azure_ai_search_call_output",
+          call_id: "az_1",
+          output: JSON.stringify({ documents: [{ id: "chunk-1", content: "DataTap docs." }] }),
+        },
+      },
+    ];
+    const rowFor = (chunks: Chunk[], toolName: string) =>
+      rowStarts(chunks).find((c) => c.toolName === toolName);
+
+    it("keeps completion-only Azure search and its output on separate rows", async () => {
+      const chunks = await chunksOf([...azureSearch, { type: "response.completed" }]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual([
+        "azure_ai_search", "azure_ai_search",
+      ]);
+    });
+
+    it("keeps a file citation on its file_search row when a web search ran after it", async () => {
+      const chunks = await chunksOf([
+        ...searchCall("fs_1", "datatap"),
+        ...webSearch("ws_1"),
+        answer("Answer."),
+        citationMessage({ filename: "datatap-overview.md" }),
+        { type: "response.completed" },
+      ]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["file_search", "web_search"]);
+      expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
+        "datatap-overview.md",
+      ]);
+    });
+
+    it("does not let a web url citation swallow the file citation in the same message", async () => {
+      const message: FoundryStreamEvent = {
+        type: "response.output_item.done",
+        item: {
+          type: "message",
+          id: "msg_answer",
+          content: [
+            {
+              annotations: [
+                { type: "url_citation", url: "https://datatap.stream/docs", title: "Docs" },
+                { type: "file_citation", file_id: "file_0", filename: "datatap-overview.md" },
+              ],
+            },
+          ],
+        },
+      };
+      const chunks = await chunksOf([
+        ...searchCall("fs_1", "datatap"),
+        ...webSearch("ws_1"),
+        answer("Answer."),
+        message,
+        { type: "response.completed" },
+      ]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["file_search", "web_search"]);
+      expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
+        "datatap-overview.md",
+      ]);
+      // The web row keeps the url citation under its own handling.
+      expect(rowDocuments(chunks, rowFor(chunks, "web_search")?.toolCallId)).toEqual([
+        "https://datatap.stream/docs",
+      ]);
+    });
+
+    it("does not drop the file citation because an Azure AI Search output already streamed", async () => {
+      const chunks = await chunksOf([
+        {
+          type: "response.output_item.added",
+          item: { type: "azure_ai_search_call", call_id: "az_1" },
+        },
+        ...azureSearch,
+        ...searchCall("fs_1", "datatap"),
+        answer("Answer."),
+        citationMessage({ filename: "datatap-overview.md" }),
+        { type: "response.completed" },
+      ]);
+      expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["azure_ai_search", "file_search"]);
+      expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
+        "datatap-overview.md",
+      ]);
+    });
+  });
+
+  it("gives a file that one message attributes to two searches to both rows", async () => {
+    const chunks = await chunksOf([
+      ...searchCall("fs_1", "pricing"),
+      ...searchCall("fs_2", "security"),
+      answer("Answer."),
+      citationMessage(
+        { filename: "shared.md", call_id: "fs_1" },
+        { filename: "shared.md", call_id: "fs_2" },
+      ),
+      { type: "response.completed" },
+    ]);
+    const [first, second] = rowStarts(chunks);
+    expect(rowDocuments(chunks, first.toolCallId)).toEqual(["shared.md"]);
+    expect(rowDocuments(chunks, second.toolCallId)).toEqual(["shared.md"]);
+  });
+
+  it("falls back to the old behaviour when the provider sends no call id at all", async () => {
+    // No id on the start event or the item: nothing to correlate on. This is
+    // the pre-existing shape and must not crash or drop the sources.
+    const chunks = await chunksOf([
+      { type: "response.file_search_call.in_progress" },
+      { type: "response.output_item.done", item: { type: "file_search_call", queries: ["q"] } },
+      answer("Answer."),
+      citationMessage({ filename: "datatap-overview.md" }),
+      { type: "response.completed" },
+    ]);
+    const all = rowStarts(chunks).flatMap((start) => rowDocuments(chunks, start.toolCallId));
+    expect(all).toEqual(["datatap-overview.md"]);
+  });
+});
+
+// Foundry's file search embeds citation markers in the answer text itself,
+// fenced by private-use characters (U+E200 start, U+E202 separator, U+E201 end)
+// that render invisibly, so a reader sees `fileciteturn0file2turn0file10`.
+// The citations already arrive as annotations; the markers are noise.
+describe("inline citation markers in the answer text", () => {
+  const S = "\uE200";
+  const SEP = "\uE202";
+  const E = "\uE201";
+  const marker = `${S}filecite${SEP}turn0file2${SEP}turn0file10${E}`;
+  const searchMarker = `${S}cite${SEP}turn0search0${E}`;
+
+  /** Push the deltas through the filter the stream uses, then drain it. */
+  function through(deltas: string[]): string {
+    const filter = new FoundryToolLeakFilter();
+    let out = "";
+    for (const delta of deltas) out += filter.push(delta) ?? "";
+    return out + (filter.flush() ?? "");
+  }
+  function chop(text: string, ...cuts: number[]): string[] {
+    const points = [0, ...cuts, text.length];
+    return points.slice(1).map((end, i) => text.slice(points[i], end));
+  }
+
+  const answer = `DataTap is a data platform.${marker} It ingests streams.${searchMarker}`;
+  const clean = "DataTap is a data platform. It ingests streams.";
+
+  it("removes a marker that arrives whole in one delta", () => {
+    expect(through([answer])).toBe(clean);
+  });
+
+  it("removes a marker split at every possible position across two deltas", () => {
+    for (let i = 1; i < answer.length; i++) {
+      expect(through(chop(answer, i)), `split at ${i}`).toBe(clean);
+    }
+  });
+
+  it("removes a marker split across three deltas, including at the delimiters", () => {
+    const start = answer.indexOf(S);
+    const first = answer.indexOf(SEP);
+    for (const cuts of [
+      [start, start + 1],
+      [start + 1, first],
+      [first, first + 1],
+      [answer.indexOf(E), answer.indexOf(E) + 1],
+    ]) {
+      expect(through(chop(answer, ...cuts)), `cuts ${cuts}`).toBe(clean);
+    }
+  });
+
+  it("removes a marker one character at a time", () => {
+    expect(through([...answer])).toBe(clean);
+  });
+
+  it("removes the legacy 【n:m†source】 form, split at 【 and at †", () => {
+    const legacy = "Key facts.【4:0†source】 More.【4:12†datatap.md】";
+    const expected = "Key facts. More.";
+    expect(through([legacy])).toBe(expected);
+    for (let i = 1; i < legacy.length; i++) {
+      expect(through(chop(legacy, i)), `split at ${i}`).toBe(expected);
+    }
+    expect(through([...legacy])).toBe(expected);
+  });
+
+  it("keeps ordinary 【】 text that carries no citation", () => {
+    expect(through(["【注意】 read this"])).toBe("【注意】 read this");
+  });
+
+  it("returns an unclosed marker intact when the stream ends", () => {
+    const unclosed = `Answer so far ${S}filecite${SEP}turn0fi`;
+    expect(through(chop(unclosed, 20))).toBe(unclosed);
+    expect(through(["See 【4:0†sour"])).toBe("See 【4:0†sour");
+  });
+
+  it("releases an unclosed start delimiter as text once it is too long to be a marker", () => {
+    const filter = new FoundryToolLeakFilter();
+    const tail = "【4:0†" + "x".repeat(250);
+    expect(through([tail + "】"])).toBe("");
+    expect(filter.push(tail)).toBeNull();
+    expect(filter.push("x")).toBe(tail + "x");
+    expect(filter.push("】")).toBe("】");
+  });
+
+  it("does not hold or alter text that merely resembles a marker", () => {
+    expect(through(["cite turn0file2 and file cite"])).toBe("cite turn0file2 and file cite");
+  });
+
+  it("streams the reproduced turn with one tool row before marker-free text and sources on the row", async () => {
+    const { client } = fakeClient([
+      { type: "response.output_item.added", item: { type: "file_search_call", id: "fs_1" } },
+      { type: "response.file_search_call.in_progress", item_id: "fs_1" },
+      {
+        type: "response.output_item.done",
+        item: { type: "file_search_call", id: "fs_1", status: "completed", queries: ["datatap"] },
+      },
+      { type: "response.output_text.delta", item_id: "msg_1", delta: `DataTap is a platform.${S}filecite${SEP}turn0` },
+      { type: "response.output_text.delta", item_id: "msg_1", delta: `file2${SEP}turn0file10${E} Done.` },
+      {
+        type: "response.output_item.done",
+        item: {
+          type: "message",
+          id: "msg_1",
+          // The finished message repeats the marked text; the adapter must not read it.
+          content: [
+            {
+              text: `DataTap is a platform.${marker} Done.`,
+              annotations: [{ type: "file_citation", file_id: "file_0", filename: "datatap-overview.md" }],
+            },
+          ],
+        },
+      },
+      { type: "response.completed" },
+    ]);
+    const res = await createFoundryStreamResponse({
+      projectEndpoint: "https://proj.example.com",
+      agentName: "digichat",
+      messages: [userMessage("What is DataTap?")],
+      conversationId: null,
+      responseHeaders: {},
+      activityDetail: "full",
+      openAIClientFactory: () => client,
+    });
+    const chunks = (await drain(res))
+      .split("\n")
+      .filter((line) => line.startsWith("data: {"))
+      .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown> & { type: string });
+
+    expect(
+      chunks.map((c) => c.type).filter((t) => t === "tool-input-start" || t === "text-start"),
+    ).toEqual(["tool-input-start", "text-start"]);
+    const text = chunks
+      .filter((c) => c.type === "text-delta")
+      .map((c) => c.delta as string)
+      .join("");
+    expect(text).toBe("DataTap is a platform. Done.");
+    const row = chunks.find((c) => c.type === "tool-input-start");
+    const output = chunks
+      .filter((c) => c.type === "tool-output-available" && c.toolCallId === row?.toolCallId)
+      .at(-1)?.output as { documents?: Array<{ path: string }> };
+    expect(output.documents?.map((d) => d.path)).toEqual(["datatap-overview.md"]);
+
+    // What is persisted (the replayed message parts) is marker-free too.
+    const stream = new ReadableStream<UIMessageChunk>({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(chunk as unknown as UIMessageChunk);
+        controller.close();
+      },
+    });
+    let saved: UIMessage | undefined;
+    for await (const next of readUIMessageStream({ stream })) saved = next;
+    const savedText = (saved?.parts ?? [])
+      .filter((part): part is { type: "text"; text: string } => part.type === "text")
+      .map((part) => part.text)
+      .join("");
+    expect(savedText).toBe("DataTap is a platform. Done.");
+    expect(savedText).not.toMatch(/[\uE200-\uE202]|turn0file/);
+  });
+
+  describe("only real markers are removed", () => {
+    it("removes the exact marker seen live on DataTap DEV at every split point", () => {
+      const live = `${S}filecite${SEP}turn0file1${SEP}turn0file3${E}`;
+      const text = `Answer text. ${live}\n\nNext paragraph.`;
+      const expected = "Answer text. \n\nNext paragraph.";
+      expect(through([text])).toBe(expected);
+      for (let i = 1; i < text.length; i++) {
+        expect(through(chop(text, i)), `split at ${i}`).toBe(expected);
+      }
+      expect(through([...text])).toBe(expected);
+    });
+
+    it("keeps 【】 text with a † that is not an n:m citation", () => {
+      expect(through(["see 【a†b】 and 【x†】 end"])).toBe("see 【a†b】 and 【x†】 end");
+      expect(through(["see 【12:3†notes.md】 end"])).toBe("see  end");
+    });
+
+    it("keeps the prose between an orphan start delimiter and a real marker", () => {
+      const text = `A ${S} prose that is not cited ${searchMarker} B`;
+      expect(through([text])).toBe(`A ${S} prose that is not cited  B`);
+      expect(through([...text])).toBe(`A ${S} prose that is not cited  B`);
+    });
+
+    it("removes a marker inside brackets without eating the brackets", () => {
+      expect(through([`【注意${marker}】 done`])).toBe("【注意】 done");
+    });
+
+    it("leaves a start delimiter followed by something else alone", () => {
+      expect(through([`${S}something else${E}`])).toBe(`${S}something else`);
+    });
+  });
+
+  describe("cost", () => {
+    it("scans a delta of unmatched start delimiters in linear time", () => {
+      const text = S.repeat(100_000);
+      const started = performance.now();
+      const out = through([text]);
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(out).toBe(text);
+    });
+
+    it("scans start delimiters that each almost match in linear time", () => {
+      const text = `${S}cite${SEP}${"a".repeat(40)}`.repeat(10_000) + "!";
+      const started = performance.now();
+      const out = through([text]);
+      expect(performance.now() - started).toBeLessThan(500);
+      // Nothing is a marker; only the lone separators (never text) are dropped.
+      expect(out).toBe(text.replaceAll(SEP, ""));
+    });
+
+    it("scans a delta of unmatched 【 in linear time", () => {
+      const text = "【12:3†".repeat(20_000);
+      const started = performance.now();
+      const out = through([text]);
+      expect(performance.now() - started).toBeLessThan(500);
+      expect(out).toBe(text);
+    });
+  });
+
+  describe("held text at a boundary stays in the part it came from", () => {
+    const candidate = "【4:0†appendix";
+
+    function clientForAttempts(...attempts: FoundryStreamEvent[][]) {
+      return {
+        conversations: { async create() { return { id: "conv" }; } },
+        responses: {
+          async create() {
+            const events = attempts.shift();
+            if (!events) throw new Error("Unexpected Foundry request");
+            return { async *[Symbol.asyncIterator]() { yield* events; } };
+          },
+        },
+      } as unknown as OpenAIResponsesClientLike;
+    }
+
+    async function textPartsOf(
+      events: FoundryStreamEvent[],
+      extra: Partial<Parameters<typeof createFoundryStreamResponse>[0]> = {},
+      client = fakeClient(events).client,
+    ) {
+      const res = await createFoundryStreamResponse({
+        projectEndpoint: "https://proj.example.com",
+        agentName: "digichat",
+        messages: [userMessage("hi")],
+        conversationId: null,
+        responseHeaders: {},
+        activityDetail: "full",
+        openAIClientFactory: () => client,
+        ...extra,
+      });
+      const chunks = (await drain(res))
+        .split("\n")
+        .filter((line) => line.startsWith("data: {"))
+        .map((line) => JSON.parse(line.slice(6)) as Record<string, unknown> & { type: string });
+      const parts = new Map<string, string>();
+      const order: string[] = [];
+      for (const c of chunks) {
+        if (c.type === "text-delta") {
+          const id = c.id as string;
+          if (!parts.has(id)) order.push(id);
+          parts.set(id, (parts.get(id) ?? "") + (c.delta as string));
+        }
+      }
+      return { chunks, texts: order.map((id) => parts.get(id) as string) };
+    }
+
+    it("a message item ending on an open candidate keeps it; the next item starts clean", async () => {
+      const { texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "One【" },
+        { type: "response.output_text.delta", item_id: "msg_2", delta: "two】End" },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual(["One【", "two】End"]);
+    });
+
+    it.each([
+      [mcpEvent("added", "c1", "tool_a"), "tool-input-start"],
+      [{
+        type: "response.output_item.done",
+        item: { type: "reasoning", summary: [{ type: "summary_text", text: "Thinking." }] },
+      }, "reasoning-start"],
+    ] as Array<[FoundryStreamEvent, string]>)("drains the held candidate before %j", async (event, start) => {
+      const { chunks, texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `See ${candidate}` },
+        event,
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "】Done." },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual([`See ${candidate}`, "】Done."]);
+      const rowAt = chunks.findIndex((c) => c.type === start);
+      const heldAt = chunks.findIndex((c) => c.type === "text-delta" && c.delta === candidate);
+      expect(heldAt).toBeGreaterThan(-1);
+      expect(heldAt).toBeLessThan(rowAt);
+    });
+
+    it("filters a fragmented tool call even when a tool row opens within the same message item", async () => {
+      const { texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: "remote_functions.azure_ai_search(" },
+        mcpEvent("added", "c1", "tool_a"),
+        mcpEvent("done", "c1", "tool_a"),
+        { type: "response.output_text.delta", item_id: "msg_1", delta: '{"query":"Fixture"}) Done.' },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual([" Done."]);
+    });
+
+    it("strips a split marker when an existing tool row completes between its deltas", async () => {
+      const { chunks, texts } = await textPartsOf([
+        mcpEvent("added", "c1", "tool_a"),
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `Before ${S}filecite` },
+        mcpEvent("done", "c1", "tool_a"),
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `${SEP}turn0file1${E} After.` },
+        { type: "response.completed" },
+      ]);
+      expect(chunks.filter((c) => c.type === "tool-input-start")).toHaveLength(1);
+      expect(texts).toEqual(["Before  After."]);
+    });
+
+    it("a candidate held when the tool cap ends the response is not lost", async () => {
+      const client = clientForAttempts(
+        [
+          mcpEvent("added", "c1", "tool_a"),
+          mcpEvent("done", "c1", "tool_a"),
+          { type: "response.output_text.delta", item_id: "msg_1", delta: `See ${candidate}` },
+          mcpEvent("added", "c2", "tool_b"),
+        ],
+        [
+          { type: "response.output_text.delta", delta: "】Final." },
+          { type: "response.completed" },
+        ],
+      );
+      const { texts } = await textPartsOf([], { maxToolCalls: 1 }, client);
+      expect(texts).toEqual([`See ${candidate}\n\n】Final.`]);
+    });
+
+    it.each([
+      [`See ${candidate}`, "】Final.", `See ${candidate}\n\n】Final.`],
+      ["Checking.", "【", "Checking.\n\n【"],
+    ])("preserves text and the paragraph break across a rate-limit retry (%s)", async (first, next, expected) => {
+      const client = clientForAttempts(
+        [
+          { type: "response.output_text.delta", delta: first },
+          {
+            type: "response.failed",
+            response: { status: "failed", error: { code: "rate_limit_exceeded", message: "token rate limit" } },
+          },
+        ],
+        [
+          { type: "response.output_text.delta", delta: next },
+          { type: "response.completed" },
+        ],
+      );
+      const { texts } = await textPartsOf([], { rateLimitResumeDelaysMs: [1] }, client);
+      expect(texts).toEqual([expected]);
+    });
+
+    it("a candidate held when the stream fails is shown before the error", async () => {
+      const { chunks, texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: `See ${candidate}` },
+        { type: "response.error", message: "boom" },
+      ]);
+      expect(texts).toEqual([`See ${candidate}`]);
+      const textAt = chunks.findIndex((c) => c.type === "text-delta" && c.delta === candidate);
+      expect(textAt).toBeGreaterThan(-1);
+      const errorAt = chunks.findIndex((c) => c.type === "error");
+      expect(errorAt).toBeGreaterThan(textAt);
+    });
+
+    it.each([
+      [
+        "a citation-only Sources row",
+        [
+          {
+            type: "response.output_item.done",
+            item: {
+              type: "message",
+              id: "msg_1",
+              content: [{ annotations: [{ type: "file_citation", file_id: "f", filename: "a.md" }] }],
+            },
+          },
+        ],
+      ],
+      [
+        "a completion-only native search",
+        [
+          {
+            type: "response.output_item.done",
+            item: { type: "file_search_call", id: "fs_1", queries: ["q"] },
+          },
+        ],
+      ],
+    ] as Array<[string, FoundryStreamEvent[]]>)(
+      "opens the text part before %s when the delta so far is only a marker prefix",
+      async (_name, rowEvents) => {
+        const { chunks } = await textPartsOf([
+          { type: "response.output_text.delta", item_id: "msg_1", delta: S },
+          ...rowEvents,
+          { type: "response.completed" },
+        ]);
+        // Same order as before marker filtering: text first, then the row.
+        expect(
+          chunks.map((c) => c.type).filter((t) => t === "text-start" || t === "tool-input-start"),
+        ).toEqual(["text-start", "tool-input-start"]);
+        expect(
+          chunks.filter((c) => c.type === "text-delta").map((c) => c.delta),
+        ).toEqual([S]);
+      },
+    );
+
+    it("a candidate held at the end of the stream is shown", async () => {
+      const tail = `See ${S}filecite${SEP}turn0file1`;
+      const { texts } = await textPartsOf([
+        { type: "response.output_text.delta", item_id: "msg_1", delta: tail },
+        { type: "response.completed" },
+      ]);
+      expect(texts).toEqual([tail]);
+    });
   });
 });

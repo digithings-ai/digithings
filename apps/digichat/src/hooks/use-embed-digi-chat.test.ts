@@ -174,7 +174,7 @@ describe("isEmbedTrialUnlockedAtSend", () => {
 
   it("reads unlock written after the frozen transport was created", () => {
     // Simulates: transport closed over trialUnlocked=false, then parent posted
-    // tenanta:unlocked which called writeTrialUnlocked.
+    // <namespace>:unlocked which called writeTrialUnlocked.
     expect(isEmbedTrialUnlockedAtSend("https://tenanta.stream", false)).toBe(false);
     writeTrialUnlocked("https://tenanta.stream", true);
     expect(isEmbedTrialUnlockedAtSend("https://tenanta.stream", false)).toBe(true);

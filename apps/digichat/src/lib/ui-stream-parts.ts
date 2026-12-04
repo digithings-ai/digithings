@@ -7,7 +7,7 @@
  * runs before this mapper (callers pass an already-gated span).
  */
 import type { UIMessage, UIMessageChunk } from "ai";
-import type { ActivityDocument, ActivitySpan } from "@/lib/chat-activity";
+import { MAX_DOCUMENTS, type ActivityDocument, type ActivitySpan } from "@/lib/chat-activity";
 import { documentIdentityKeys } from "@/lib/document-identity";
 import { expandPageContextFileParts } from "@/lib/embed-page-context-messages";
 import { toolRowTitle } from "@digithings-ai/ui/chat/stock";
@@ -143,7 +143,66 @@ export type StandardActivityContext = {
    * that merely share a title are both written.
    */
   seenSources?: Set<string>;
+  /**
+   * `durationMs` first reported per native `file_search` row. A later output
+   * for that row (a citation that arrives after the answer streamed) re-sends
+   * the output, and re-measuring would stamp the row with the whole turn's
+   * elapsed time. Other tools keep re-measuring: azure_ai_search's output
+   * item legitimately lands after its call settled.
+   */
+  durationById?: Map<string, number>;
+  /**
+   * Documents already attached to a row. A later output for the same row
+   * (a second citation set, or the call's own completion landing after its
+   * citations) merges with these instead of replacing them.
+   */
+  retrievedById?: Map<string, NativeSearchRow>;
 };
+
+/**
+ * Foundry's native file search, whose citations arrive after the answer. Only
+ * its rows accumulate documents across updates; every other tool keeps the
+ * replace-on-each-output behaviour.
+ */
+const NATIVE_FILE_SEARCH = "file_search";
+
+/** What a native file_search row has reported so far. */
+type NativeSearchRow = {
+  /** Shown documents, at most `MAX_DOCUMENTS`. */
+  documents: ActivityDocument[];
+  hitCount: number;
+  /** Identity keys seen during this turn, including documents past the display cap. */
+  seen: Set<string>;
+  /** Distinct documents seen: the count that survives the display cap. */
+  distinct: number;
+};
+
+/** Fold one output's documents and hit count into a native row. */
+function absorbNativeOutput(
+  row: NativeSearchRow,
+  docs: readonly ActivityDocument[],
+  reportedCount: number,
+  documentsBeforeCap: readonly ActivityDocument[],
+): void {
+  for (const doc of documentsBeforeCap) {
+    const keys = documentIdentityKeys(doc);
+    if (keys.some((key) => row.seen.has(key))) continue;
+    for (const key of keys) row.seen.add(key);
+    row.distinct += 1;
+  }
+  // Never lowered by a later output, including one with no documents.
+  row.hitCount = Math.max(row.hitCount, reportedCount, row.distinct);
+
+  if (row.documents.length >= MAX_DOCUMENTS) return;
+  const displayed = new Set(row.documents.flatMap(documentIdentityKeys));
+  for (const doc of docs) {
+    const keys = documentIdentityKeys(doc);
+    if (keys.some((key) => displayed.has(key))) continue;
+    for (const key of keys) displayed.add(key);
+    row.documents.push(doc);
+    if (row.documents.length === MAX_DOCUMENTS) break;
+  }
+}
 
 export function createActivityWriteContext(): StandardActivityContext {
   return {
@@ -261,8 +320,11 @@ function completeToolCall(
     }
   }
   const q = ctx.pendingByName.get(name);
-  if (q && q.length) return q.shift() as string;
-  return writeToolStart(writer, ctx, name, title);
+  const id = q && q.length ? (q.shift() as string) : writeToolStart(writer, ctx, name, title);
+  // Native file citations can arrive after a completion that introduced the
+  // call id. Keep that row addressable for those citations.
+  if (callId && name === NATIVE_FILE_SEARCH) ctx.rowByCallId.set(callId, id);
+  return id;
 }
 
 function writeJsonInputDelta(
@@ -341,12 +403,24 @@ function writeToolOutput(
     ...rememberInput(ctx, id, span),
     ...extra,
   };
+  // Keep what was already attached to the row when its completion lands later.
+  const held = span.toolName === NATIVE_FILE_SEARCH ? ctx.retrievedById?.get(id) : undefined;
+  if (held) {
+    if (held.documents.length && output.documents === undefined) output.documents = [...held.documents];
+    output.hitCount ??= held.hitCount;
+  }
   // Generic tool result (e.g. MCP payload): the row's Result pane renders
   // this as JSON, and its arrival is what flips the row to completed.
   if (span.toolResult !== undefined) output.result = span.toolResult;
   const started = ctx.startedAt.get(id);
   if (started !== undefined) {
-    output.durationMs = Math.max(0, Date.now() - started);
+    let durationMs = Math.max(0, Date.now() - started);
+    if (span.toolName === NATIVE_FILE_SEARCH) {
+      const durations = (ctx.durationById ??= new Map());
+      durationMs = durations.get(id) ?? durationMs;
+      durations.set(id, durationMs);
+    }
+    output.durationMs = durationMs;
   }
   writer.write({
     type: "tool-output-available",
@@ -454,6 +528,7 @@ export function writeStandardActivity(
   writer: UiStreamWriter,
   span: ActivitySpan,
   ctx: StandardActivityContext,
+  nativeDocumentsBeforeCap?: readonly ActivityDocument[],
 ): void {
   if (span.reasoningDelta) {
     if (!ctx.reasoningId) {
@@ -507,10 +582,22 @@ export function writeStandardActivity(
     ensureToolInput(writer, ctx, id, name, span);
     const docs = span.documents ?? [];
     const withheld = span.documentsWithheld === true;
-    const hitCount = typeof span.hitCount === "number" ? span.hitCount : docs.length;
-    const extra: Record<string, unknown> = { hitCount };
+    const reported = typeof span.hitCount === "number" ? span.hitCount : docs.length;
+    const extra: Record<string, unknown> = { hitCount: reported };
     if (withheld) extra.documentsWithheld = true;
     else if (docs.length) extra.documents = docs;
+    if (span.toolName === NATIVE_FILE_SEARCH) {
+      // Citations can arrive in several outputs, after the answer: the row
+      // keeps what it has already shown instead of being replaced.
+      const rows = (ctx.retrievedById ??= new Map());
+      const row = rows.get(id) ?? { documents: [], hitCount: 0, seen: new Set(), distinct: 0 };
+      rows.set(id, row);
+      // Only the gated docs can be displayed. Count the original native
+      // results so the display cap does not hide unseen identities.
+      absorbNativeOutput(row, withheld ? [] : docs, reported, nativeDocumentsBeforeCap ?? docs);
+      extra.hitCount = row.hitCount;
+      if (extra.documents && row.documents.length) extra.documents = [...row.documents];
+    }
     writeToolOutput(writer, ctx, id, span, extra);
     if (!withheld) {
       for (const doc of docs) writeSource(writer, ctx, doc);

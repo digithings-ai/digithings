@@ -548,7 +548,14 @@ interface OutputItemDoneEvent extends FoundryStreamEvent {
      */
     action?: FoundryWebSearchAction;
     content?: Array<{
-      annotations?: Array<{ type?: string; filename?: string; url?: string; title?: string }>;
+      annotations?: Array<{
+        type?: string;
+        filename?: string;
+        url?: string;
+        title?: string;
+        /** Not sent today; when a provider names the search call, honour it. */
+        call_id?: string;
+      }>;
     }>;
   };
 }
@@ -723,15 +730,148 @@ function extractTextDelta(value: unknown): string | null {
   return null;
 }
 
+/** Foundry file-search citation markers: U+E200 start, U+E202 separator, U+E201 end. */
+const MARKER_START = "\uE200";
+const MARKER_SEPARATOR = "\uE202";
+const MARKER_END = "\uE201";
+/** Legacy assistant-style markers: `【4:0†source】`. */
+const LEGACY_START = "【";
+const LEGACY_END = "】";
 /**
- * Strip Foundry's opaque inline citation markers (e.g. `【9:0†source】`) that
- * otherwise land in the assistant bubble as raw protocol noise.
- *
- * Markers have been observed arriving in a single delta; if a marker ever
- * spans deltas, the unmatched open is left alone rather than eating real text.
+ * A real marker is ~30-60 characters. A candidate that has not closed within
+ * this many (opener included) is ordinary text and is released, not held.
  */
+export const MAX_CITATION_MARKER_LENGTH = 256;
+
+type MarkerMatch = { kind: "match"; end: number } | { kind: "partial" } | { kind: "none" };
+const NO_MARKER: MarkerMatch = { kind: "none" };
+const OPEN_MARKER: MarkerMatch = { kind: "partial" };
+
+const isTokenChar = (c: string) => /[A-Za-z0-9_.:-]/.test(c);
+const isDigit = (c: string) => c >= "0" && c <= "9";
+
+/** Out of cap (can never match) or out of text (could still match); null while neither. */
+function ranOut(text: string, at: number, i: number): MarkerMatch | null {
+  if (i >= at + MAX_CITATION_MARKER_LENGTH) return NO_MARKER;
+  return i >= text.length ? OPEN_MARKER : null;
+}
+
+/** `text[at..]` against `word`: complete, a prefix that ran out of text, or different. */
+function matchWord(text: string, at: number, word: string): "match" | "partial" | "none" {
+  for (let k = 0; k < word.length; k++) {
+    if (at + k >= text.length) return "partial";
+    if (text[at + k] !== word[k]) return "none";
+  }
+  return "match";
+}
+
+/**
+ * `U+E200 (file)cite (U+E202 token)+ U+E201`, the live shape being
+ * `\uE200filecite\uE202turn0file1\uE202turn0file3\uE201`. `at` is the opener.
+ * Reads at most `MAX_CITATION_MARKER_LENGTH` characters from it.
+ */
+function matchDelimitedMarker(text: string, at: number): MarkerMatch {
+  let i = at + 1;
+  const file = matchWord(text, i, "filecite");
+  if (file === "partial") return OPEN_MARKER;
+  if (file === "match") i += "filecite".length;
+  else {
+    const bare = matchWord(text, i, "cite");
+    if (bare !== "match") return bare === "partial" ? OPEN_MARKER : NO_MARKER;
+    i += "cite".length;
+  }
+  let segments = 0;
+  for (;;) {
+    const out = ranOut(text, at, i);
+    if (out) return out;
+    if (text[i] === MARKER_END) return segments ? { kind: "match", end: i + 1 } : NO_MARKER;
+    if (text[i] !== MARKER_SEPARATOR) return NO_MARKER;
+    i++;
+    const from = i;
+    while (i < text.length && i < at + MAX_CITATION_MARKER_LENGTH && isTokenChar(text[i])) i++;
+    if (i === from) return ranOut(text, at, i) ?? NO_MARKER;
+    segments++;
+  }
+}
+
+/** `【12:3†source】`: digits, colon, digits, †, anything but 】, then 】. */
+function matchLegacyMarker(text: string, at: number): MarkerMatch {
+  let i = at + 1;
+  for (const stop of [":", "†"]) {
+    const from = i;
+    while (i < text.length && i < at + MAX_CITATION_MARKER_LENGTH && isDigit(text[i])) i++;
+    const out = ranOut(text, at, i);
+    if (out) return out;
+    if (i === from || text[i] !== stop) return NO_MARKER;
+    i++;
+  }
+  while (i < text.length && i < at + MAX_CITATION_MARKER_LENGTH && text[i] !== LEGACY_END) i++;
+  const out = ranOut(text, at, i);
+  return out ?? { kind: "match", end: i + 1 };
+}
+
+/**
+ * Removes Foundry's inline citation markers from streamed answer text. The
+ * citations themselves arrive as annotations; the markers are noise that
+ * renders as `fileciteturn0file1turn0file3` because their delimiters are
+ * invisible private-use characters.
+ *
+ * Only the exact grammars above are removed (confirmed live on DataTap DEV);
+ * any other use of those characters, including `【a†b】`, is ordinary text.
+ *
+ * Stateful, because a marker can span deltas (even a lone U+E200 at the end of
+ * one). One forward scan: a candidate that could still complete is held until
+ * the next delta (at most `MAX_CITATION_MARKER_LENGTH` characters); one that
+ * cannot is released as text and scanning continues right after its opener,
+ * so the cost is linear. `flush()` returns whatever is still held, intact. A
+ * lone U+E201 / U+E202 outside a marker is dropped.
+ *
+ * Not handled: the same words with the delimiters already gone
+ * (`citeturn0search0`), which are indistinguishable from ordinary text.
+ */
+export class FoundryCitationMarkerFilter {
+  private held = "";
+
+  /** @returns the text that is safe to stream ("" while it is all held). */
+  push(delta: string): string {
+    const text = this.held + delta;
+    this.held = "";
+    let out = "";
+    let plainFrom = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c !== MARKER_START && c !== LEGACY_START) continue;
+      const found = c === MARKER_START ? matchDelimitedMarker(text, i) : matchLegacyMarker(text, i);
+      if (found.kind === "none") continue;
+      out += dropStrayDelimiters(text.slice(plainFrom, i));
+      if (found.kind === "partial") {
+        this.held = text.slice(i);
+        return out;
+      }
+      i = found.end - 1;
+      plainFrom = found.end;
+    }
+    return out + dropStrayDelimiters(text.slice(plainFrom));
+  }
+
+  /** Whatever a marker candidate is still holding, intact. */
+  flush(): string {
+    const held = this.held;
+    this.held = "";
+    return held;
+  }
+}
+
+function dropStrayDelimiters(text: string): string {
+  return text.includes(MARKER_END) || text.includes(MARKER_SEPARATOR)
+    ? text.replaceAll(MARKER_END, "").replaceAll(MARKER_SEPARATOR, "")
+    : text;
+}
+
+/** One-shot form of `FoundryCitationMarkerFilter` for a complete text. */
 export function stripFoundryCitationMarkers(text: string): string {
-  return text.replace(/【[^】]*】/g, "");
+  const filter = new FoundryCitationMarkerFilter();
+  return filter.push(text) + filter.flush();
 }
 
 /**
@@ -745,6 +885,7 @@ export function stripFoundryCitationMarkers(text: string): string {
  */
 export class FoundryToolLeakFilter {
   private buf = "";
+  private readonly markers = new FoundryCitationMarkerFilter();
   /** Resume point for an open call. The bytes before it are not scanned again. */
   private hold: CallHold | null = null;
 
@@ -753,7 +894,10 @@ export class FoundryToolLeakFilter {
    * discarded as tool-leak noise.
    */
   push(delta: string): string | null {
-    const cleaned = stripFoundryCitationMarkers(delta);
+    return this.pushCleaned(this.markers.push(delta));
+  }
+
+  private pushCleaned(cleaned: string): string | null {
     if (!cleaned && !this.buf) return null;
 
     const held = this.hold;
@@ -785,6 +929,24 @@ export class FoundryToolLeakFilter {
    * @returns the held text, or `null` if nothing was buffered or it was a leak.
    */
   flush(): string | null {
+    // A citation marker still open at the end is ordinary text: let it through
+    // the leak check like any other tail.
+    const lead = this.releaseMarkerPrefix();
+    const rest = this.flushHeld();
+    return (lead ?? "") + (rest ?? "") || null;
+  }
+
+  /**
+   * Release a marker candidate still waiting for its end as ordinary text,
+   * leaving any held leak-prefix alone. For the point where a tool row is about
+   * to appear: the text so far belongs above it.
+   */
+  releaseMarkerPrefix(): string | null {
+    const pending = this.markers.flush();
+    return pending ? this.pushCleaned(pending) : null;
+  }
+
+  private flushHeld(): string | null {
     if (!this.buf) return null;
     const held = this.buf;
     this.buf = "";
@@ -1053,8 +1215,11 @@ function callIdOf(item: { call_id?: string }): string | undefined {
   return typeof item.call_id === "string" && item.call_id.trim() ? item.call_id.trim() : undefined;
 }
 
-/** `web_search_call` correlates on its item `id` (`ws_…`); `call_id` is often absent. */
-function webSearchCallId(item: { id?: string; call_id?: string }): string | undefined {
+/**
+ * `web_search_call` / `file_search_call` correlate on their item `id`
+ * (`ws_…` / `fs_…`); `call_id` is often absent.
+ */
+function itemCallId(item: { id?: string; call_id?: string }): string | undefined {
   return (
     callIdOf(item) ?? (typeof item.id === "string" && item.id.trim() ? item.id.trim() : undefined)
   );
@@ -1249,6 +1414,13 @@ export interface FoundryMapState {
    * shape of that.
    */
   webSearches?: FoundryWebSearchPending[];
+  /**
+   * Native `file_search` call ids this turn, in order. The citations arrive
+   * on the final message, after the answer, and name no call: they settle the
+   * rows these ids opened (see `fileSearchCitationSpans`) rather than opening
+   * a new one below the answer.
+   */
+  fileSearchCallIds?: string[];
 }
 
 interface FoundryWebSearchPending {
@@ -1304,6 +1476,89 @@ function takeStreamedMcpArguments(
   const entry = state.mcpArguments.get(itemId);
   state.mcpArguments.delete(itemId);
   return entry ? parseJsonObject(entry.text) : null;
+}
+
+function rememberFileSearch(state: FoundryMapState | undefined, callId: string | undefined): void {
+  if (!state || !callId) return;
+  const ids = (state.fileSearchCallIds ??= []);
+  if (!ids.includes(callId)) ids.push(callId);
+}
+
+type FoundryMessageItem = NonNullable<OutputItemDoneEvent["item"]>;
+
+/** A native file citation names a file; `url_citation` is web / azure grounding. */
+function isFileCitation(annotation: { type?: string; filename?: string }): boolean {
+  return annotation.type !== "url_citation" && Boolean(cleanText(annotation.filename));
+}
+
+/**
+ * Native `file_search` citations land on the message item, after the answer
+ * text, with no call id of their own. They are settled here, before and apart
+ * from the web / azure handling below, so those paths neither swallow them nor
+ * are swallowed by them. They enrich the search row(s) already on screen so
+ * the writer never opens a second tool row below the answer:
+ *
+ * - an annotation naming a known call (`call_id`) goes to that call's row;
+ * - every other annotation goes to the turn's LAST file_search call (the same
+ *   rule web search uses for unattributed citations);
+ * - with no file_search call recorded this turn (a citation-only response, or
+ *   a provider that sends no ids) nothing is taken: the annotations fall
+ *   through to the single id-less "Sources" row below.
+ *
+ * Returns the spans plus the message with those annotations removed.
+ */
+function takeNativeFileCitations(
+  item: FoundryMessageItem,
+  state: FoundryMapState | undefined,
+): { spans: ActivitySpan[]; rest: FoundryMessageItem } {
+  const searchIds = state?.fileSearchCallIds;
+  const lastSearch = searchIds?.[searchIds.length - 1];
+  if (!lastSearch) return { spans: [], rest: item };
+  const documentsByCall = new Map<string, ActivityDocument[]>();
+  const seen = new Set<string>();
+  for (const content of item.content ?? []) {
+    for (const annotation of content.annotations ?? []) {
+      if (!isFileCitation(annotation)) continue;
+      const path = cleanText(annotation.filename) as string;
+      const named = cleanText(annotation.call_id);
+      const owner = named && searchIds.includes(named) ? named : lastSearch;
+      // One file may be cited for several searches: dedupe per row, not overall.
+      const key = `${owner}\0${path}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      let documents = documentsByCall.get(owner);
+      if (!documents) {
+        documents = [];
+        documentsByCall.set(owner, documents);
+      }
+      documents.push({ title: path, path });
+    }
+  }
+  if (!documentsByCall.size) return { spans: [], rest: item };
+  const spans = [...documentsByCall].map(([callId, documents]) => ({
+    operation: "retrieve" as const,
+    toolName: "file_search",
+    status: "completed" as const,
+    label: "Sources",
+    documents,
+    callId,
+  }));
+  const rest = {
+    ...item,
+    content: (item.content ?? []).map((content) => ({
+      ...content,
+      annotations: (content.annotations ?? []).filter((a) => !isFileCitation(a)),
+    })),
+  };
+  return { spans, rest };
+}
+
+/** One activity event for a list of spans (none → null). */
+function activityEvent(spans: ActivitySpan[]): FoundryServerEvent | null {
+  if (!spans.length) return null;
+  return spans.length === 1
+    ? { type: "activity", span: spans[0] }
+    : { type: "activities", spans };
 }
 
 function mapOutputItemDone(
@@ -1411,7 +1666,7 @@ function mapOutputItemDone(
   if (item?.type === "web_search_call") {
     const query = webSearchQuery(item.action);
     const pending: FoundryWebSearchPending = {
-      callId: webSearchCallId(item),
+      callId: itemCallId(item),
       query,
       toolInput: webSearchToolInput(item.action, query),
       sources: webSearchSourceDocuments(item.action),
@@ -1439,6 +1694,8 @@ function mapOutputItemDone(
     const label = query
       ? `Searched for: ${queries.map((q) => `"${q}"`).join(", ")}`
       : FILE_SEARCH_LABEL;
+    const callId = itemCallId(item);
+    rememberFileSearch(state, callId);
     return {
       type: "activity",
       span: {
@@ -1446,79 +1703,93 @@ function mapOutputItemDone(
         toolName: "file_search",
         status: "completed",
         ...(query ? { query } : {}),
+        ...(callId ? { callId } : {}),
         label,
       },
     };
   }
   if (item?.type === "message") {
-    if (state?.webSearches?.length) {
-      const settled = webSearchMessageSpan(item, state);
-      if (settled) return settled;
-      // The web search already owns this turn's url citations. A second
-      // file_search row would be the same pages under the wrong tool.
-      if (state.sawSearchOutput) return null;
-      const files: ActivityDocument[] = [];
-      const seenFiles = new Set<string>();
-      for (const content of item.content ?? []) {
-        for (const annotation of content.annotations ?? []) {
-          if (annotation.type === "url_citation") continue;
-          const path = annotation.filename;
-          if (!path || seenFiles.has(path)) continue;
-          seenFiles.add(path);
-          files.push({ title: annotation.filename || path, path });
-        }
-      }
-      if (!files.length) return null;
-      return {
-        type: "activity",
-        span: {
-          operation: "retrieve",
-          toolName: "file_search",
-          status: "completed",
-          label: "Sources",
-          documents: files,
-        },
-      };
-    }
-    // Two citation shapes share this event: Foundry's native file_search tool
-    // annotates with `filename`, while the azure_ai_search tool emits
-    // `{type: "url_citation", url, title}` with no filename at all. Handle both
-    // so sources show up regardless of which grounding tool an agent uses.
-    //
-    // Skip the opaque azure_ai_search citation shape: title `doc_0`/`doc_3`
-    // and url `*.search.windows.net/` — no chunk body, nothing a reader can
-    // open. Real chunks already arrived on `azure_ai_search_call_output` with
-    // id + content (see searchOutputDocuments). Surfacing these as a second
-    // `file_search` row was the empty `doc_0` + search-service-root hit.
-    const documents: ActivityDocument[] = [];
-    const seen = new Set<string>();
+    const native = takeNativeFileCitations(item, state);
+    const other = mapMessageSources(native.rest, state);
+    const otherSpans =
+      other?.type === "activity" ? [other.span] : other?.type === "activities" ? other.spans : [];
+    return activityEvent([...native.spans, ...otherSpans]);
+  }
+  return null;
+}
+
+/** Web, azure and (with no file_search call to enrich) file citations. */
+function mapMessageSources(
+  item: FoundryMessageItem,
+  state: FoundryMapState | undefined,
+): FoundryServerEvent | null {
+  if (state?.webSearches?.length) {
+    const settled = webSearchMessageSpan(item, state);
+    if (settled) return settled;
+    // The web search already owns this turn's url citations. A second
+    // file_search row would be the same pages under the wrong tool.
+    if (state.sawSearchOutput) return null;
+    const files: ActivityDocument[] = [];
+    const seenFiles = new Set<string>();
     for (const content of item.content ?? []) {
       for (const annotation of content.annotations ?? []) {
-        const path = annotation.type === "url_citation" ? annotation.url : annotation.filename;
-        if (!path || seen.has(path)) continue;
-        const title =
-          (annotation.type === "url_citation" ? annotation.title : annotation.filename) || path;
-        if (isOpaqueSearchCitation(title, path)) continue;
-        seen.add(path);
-        documents.push({ title, path });
+        if (annotation.type === "url_citation") continue;
+        const path = annotation.filename;
+        if (!path || seenFiles.has(path)) continue;
+        seenFiles.add(path);
+        files.push({ title: annotation.filename || path, path });
       }
     }
-    if (documents.length > 0) {
-      // The message item is the turn's LAST event. When the search output item
-      // already streamed these chunks into the search row's result, emitting a
-      // second `file_search` row here appended it after the answer; suppress.
-      if (state?.sawSearchOutput) return null;
-      return {
-        type: "activity",
-        span: {
-          operation: "retrieve",
-          toolName: "file_search",
-          status: "completed",
-          label: "Sources",
-          documents,
-        },
-      };
+    if (!files.length) return null;
+    return {
+      type: "activity",
+      span: {
+        operation: "retrieve",
+        toolName: "file_search",
+        status: "completed",
+        label: "Sources",
+        documents: files,
+      },
+    };
+  }
+  // Two citation shapes share this event: Foundry's native file_search tool
+  // annotates with `filename`, while the azure_ai_search tool emits
+  // `{type: "url_citation", url, title}` with no filename at all. Handle both
+  // so sources show up regardless of which grounding tool an agent uses.
+  //
+  // Skip the opaque azure_ai_search citation shape: title `doc_0`/`doc_3`
+  // and url `*.search.windows.net/` — no chunk body, nothing a reader can
+  // open. Real chunks already arrived on `azure_ai_search_call_output` with
+  // id + content (see searchOutputDocuments). Surfacing these as a second
+  // `file_search` row was the empty `doc_0` + search-service-root hit.
+  const documents: ActivityDocument[] = [];
+  const seen = new Set<string>();
+  for (const content of item.content ?? []) {
+    for (const annotation of content.annotations ?? []) {
+      const path = annotation.type === "url_citation" ? annotation.url : annotation.filename;
+      if (!path || seen.has(path)) continue;
+      const title =
+        (annotation.type === "url_citation" ? annotation.title : annotation.filename) || path;
+      if (isOpaqueSearchCitation(title, path)) continue;
+      seen.add(path);
+      documents.push({ title, path });
     }
+  }
+  if (documents.length > 0) {
+    // The message item is the turn's LAST event. When the search output item
+    // already streamed these chunks into the search row's result, emitting a
+    // second `file_search` row here appended it after the answer; suppress.
+    if (state?.sawSearchOutput) return null;
+    return {
+      type: "activity",
+      span: {
+        operation: "retrieve",
+        toolName: "file_search",
+        status: "completed",
+        label: "Sources",
+        documents,
+      },
+    };
   }
   return null;
 }
@@ -1545,16 +1816,20 @@ export function mapFoundryEvent(
         ...(typeof rawItemId === "string" && rawItemId ? { itemId: rawItemId } : {}),
       };
     }
-    case "response.file_search_call.in_progress":
+    case "response.file_search_call.in_progress": {
+      const callId = cleanText((event as { item_id?: unknown }).item_id);
+      rememberFileSearch(state, callId);
       return {
         type: "activity",
         span: {
           operation: "execute_tool",
           toolName: "file_search",
           status: "started",
+          ...(callId ? { callId } : {}),
           label: FILE_SEARCH_LABEL,
         },
       };
+    }
     // The live half. At `.added` the call exists but `arguments` is still ""
     // (observed), so a started span can name the tool but not yet the query —
     // which is precisely the contract toDigiChatActivity's `pendingRow`
@@ -1594,7 +1869,7 @@ export function mapFoundryEvent(
         };
       }
       if (item?.type === "web_search_call") {
-        return webSearchToolSpan("started", { callId: webSearchCallId(item) });
+        return webSearchToolSpan("started", { callId: itemCallId(item) });
       }
       // Reasoning is deliberately NOT opened here. At `.added` its text is
       // never present (it is not present at `.done` either, today), and an
@@ -1925,6 +2200,9 @@ export async function createFoundryStreamResponse(opts: {
       let textSequence = 0;
       let textItemId: string | undefined;
       let textOpen = false;
+      const textFilter = new FoundryToolLeakFilter();
+      let wroteText = false;
+      let resumeSeparatorPending = false;
       const activityCtx = createActivityWriteContext();
       // Foundry's own event carries unbounded upstream strings (a query
       // list, citation titles/urls); the digigraph and relay providers
@@ -1945,14 +2223,28 @@ export async function createFoundryStreamResponse(opts: {
                 ) as typeof detailed.toolResult,
               }
             : detailed;
-        if (span) {
-          // Activity may arrive between deltas without a provider item id.
-          // Completion updates the existing tool row in place.
-          if (span.reasoningDelta || (span.operation === "execute_tool" && span.status === "started")) {
-            closeText();
-          }
-          writeStandardActivity(writer, span, activityCtx);
-        }
+        if (!span) return;
+        writeStandardActivity(
+          {
+            write(chunk) {
+              if (chunk.type === "tool-input-start" || chunk.type === "reasoning-start") {
+                // Preserve text order when a visible row opens. Updates to an
+                // existing row leave both streaming filters intact.
+                writeText(textFilter.releaseMarkerPrefix());
+                if (
+                  chunk.type === "reasoning-start" ||
+                  (span.operation === "execute_tool" && span.status === "started")
+                ) {
+                  closeText();
+                }
+              }
+              writer.write(chunk);
+            },
+          },
+          span,
+          activityCtx,
+          span.toolName === "file_search" ? raw.documents : undefined,
+        );
       };
       const openText = () => {
         if (!textOpen) {
@@ -1966,6 +2258,22 @@ export async function createFoundryStreamResponse(opts: {
           writer.write({ type: "text-end", id: textId });
           textOpen = false;
         }
+      };
+      const writeText = (text: string | null) => {
+        if (!text) return;
+        // A resumed turn continues below what was already shown, even if its
+        // first visible text comes from draining a filter.
+        const delta = resumeSeparatorPending ? `\n\n${text}` : text;
+        resumeSeparatorPending = false;
+        openText();
+        writer.write({ type: "text-delta", id: textId, delta });
+        wroteText = true;
+      };
+      // Finalize both filters at the end of a provider item or response.
+      const drainHeldText = () => writeText(textFilter.flush());
+      const settleText = () => {
+        drainHeldText();
+        closeText();
       };
 
       if (opts.signal?.aborted) return;
@@ -2151,13 +2459,10 @@ export async function createFoundryStreamResponse(opts: {
           }
         };
 
-        const textFilter = new FoundryToolLeakFilter();
         const mapState: FoundryMapState = { sawSearchOutput: false };
         const resumeSchedule = opts.rateLimitResumeDelaysMs ?? DEFAULT_RATE_LIMIT_RESUME_DELAYS_MS;
         const toolCalls = new FoundryToolCallCounter();
         let params = createParams;
-        let wroteText = false;
-        let resumeSeparatorPending = false;
         let hitToolCap = false;
 
         const pump = async (
@@ -2192,17 +2497,12 @@ export async function createFoundryStreamResponse(opts: {
             const mapped = mapFoundryEvent(event, mapState);
             if (!mapped) continue;
             if (mapped.type === "text-delta") {
+              // A new Foundry message needs a new UI part at its own position;
+              // what the filter still holds belongs to the part being closed.
+              if (textItemId && mapped.itemId && textItemId !== mapped.itemId) settleText();
               const pushed = textFilter.push(mapped.delta);
-              if (!pushed) continue;
-              // A new Foundry message needs a new UI part at its own position.
-              if (textItemId && mapped.itemId && textItemId !== mapped.itemId) closeText();
               textItemId = mapped.itemId ?? textItemId;
-              // A resumed turn continues below what was already shown.
-              const delta = resumeSeparatorPending ? `\n\n${pushed}` : pushed;
-              resumeSeparatorPending = false;
-              wroteText = true;
-              openText();
-              writer.write({ type: "text-delta", id: textId, delta });
+              writeText(pushed);
             } else if (mapped.type === "activity") {
               writeActivity(mapped.span);
             } else if (mapped.type === "activities") {
@@ -2280,13 +2580,19 @@ export async function createFoundryStreamResponse(opts: {
           }
           try {
             const outcome = await pump(responseStream, "capped", () => child.abort());
-            if (outcome === "cap") break resumeLoop;
+            if (outcome === "cap") {
+              drainHeldText();
+              break resumeLoop;
+            }
           } catch (err) {
             if (opts.signal?.aborted) throw err;
             // The cap abort is ours. SDK abort errors do not set `name`, so
             // matching AbortError / APIUserAbortError misses them and the
             // turn becomes the generic outage line. The flag is enough.
-            if (hitToolCap) break resumeLoop;
+            if (hitToolCap) {
+              drainHeldText();
+              break resumeLoop;
+            }
             if (!isRateLimitFailure(err)) throw err;
             const delay = rateLimitResumeDelayMs(err, resume, resumeSchedule);
             if (delay === null) {
@@ -2299,12 +2605,7 @@ export async function createFoundryStreamResponse(opts: {
             await waitOutRateLimit(writer, delay, resume + 1, resumeSchedule.length, opts.signal);
             if (opts.signal?.aborted) throw err;
             // Keep any held leak-prefix text from the failed attempt.
-            const held = textFilter.flush();
-            if (held) {
-              openText();
-              writer.write({ type: "text-delta", id: textId, delta: held });
-              wroteText = true;
-            }
+            drainHeldText();
             resumeSeparatorPending = wroteText;
             // Foundry keeps the failed response's items (the user message and
             // every completed tool call) in the conversation, so a create with
@@ -2354,13 +2655,11 @@ export async function createFoundryStreamResponse(opts: {
         // that ends while still ambiguous never sends one. Drain it here so a
         // legitimate reply that happens to end on leak-shaped text is never
         // silently dropped.
-        const tail = textFilter.flush();
-        if (tail) {
-          openText();
-          writer.write({ type: "text-delta", id: textId, delta: tail });
-        }
+        drainHeldText();
       } catch (err) {
         if (opts.signal?.aborted) return;
+        // Whatever was streamed before the failure is shown, then the error.
+        drainHeldText();
         failure = isRateLimitFailure(err)
           ? null
           : extractToolInvocationFailure(err instanceof Error ? err.message : String(err));

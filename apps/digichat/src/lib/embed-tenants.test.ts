@@ -856,6 +856,29 @@ describe("parseEmbedTenants", () => {
     expect(resolveEmbedTenantByHost("example.com")?.lockedContact).toBe("info@example.com");
   });
 
+  it("accepts only an https full-trial URL, with no client value baked in", () => {
+    const registry = (fullTrialUrl: unknown) =>
+      parseEmbedTenants(
+        JSON.stringify({
+          "example.com": {
+            slug: "example",
+            backend: { type: "digigraph" },
+            gateMode: "trial_form",
+            token: "t",
+            fullTrialUrl,
+          },
+        }),
+      );
+    expect(registry("https://example.com/full-trial").get("example.com")?.fullTrialUrl).toBe(
+      "https://example.com/full-trial",
+    );
+    expect(() => registry("http://example.com/full-trial")).toThrow(/fullTrialUrl/);
+    expect(() => registry("javascript:alert(1)")).toThrow(/fullTrialUrl/);
+    expect(() => registry("not a url")).toThrow(/fullTrialUrl/);
+    expect(() => registry(42)).toThrow(/fullTrialUrl/);
+    expect(() => registry(`https://example.com/${"a".repeat(2048)}`)).toThrow(/fullTrialUrl/);
+  });
+
   describe("activityDetail", () => {
     const entry = (extra: Record<string, unknown> = {}) =>
       JSON.stringify({

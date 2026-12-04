@@ -66,6 +66,8 @@ import { isPaletteId, PALETTE_IDS, type PaletteId } from "@digithings-ai/ui/them
 
 const PAGE_CONTEXT_MODES: readonly PageContextMode[] = ["off", "silent", "visible"];
 const LANGUAGE_CODES = new Set(LANGUAGES.map((l) => l.code));
+/** Long enough for a trial link with a query string, short enough not to be a blob. */
+const MAX_FULL_TRIAL_URL_CHARS = 2048;
 
 /**
  * digichat Node backends: digigraph (digithings stack) or foundry (client Azure).
@@ -234,6 +236,21 @@ export type EmbedTenantConfig = {
    * rather route capped visitors to sales than offer BYOK.
    */
   lockedContact?: string;
+  /**
+   * postMessage namespace for the trial-form gate. The embed posts
+   * `<trialGateNamespace>:gated` and accepts `<trialGateNamespace>:unlocked`
+   * from the embedding page, so a deployment names its own site here without
+   * this public repo carrying any client's brand. Defaults to "digichat".
+   */
+  trialGateNamespace?: string;
+  /**
+   * Full trial page for the trial-form gate notice. The short form is not a
+   * trial: this is the separate, full trial page the embedding site owns.
+   * Retained so an existing tenant secret still parses; the notice no longer
+   * renders a link from it (Chris's final copy correction). HTTPS-only, no
+   * default, and no client URL in this public repository.
+   */
+  fullTrialUrl?: string;
   /**
    * How much of the agent's thinking chain this tenant's visitors see.
    * "off" emits nothing, "labels" emits step labels only, "full" adds the
@@ -771,6 +788,29 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
   if (v.lockedContact !== undefined && typeof v.lockedContact !== "string") {
     throw new Error(`${ctx}: lockedContact must be a string`);
   }
+  if (
+    v.trialGateNamespace !== undefined &&
+    (typeof v.trialGateNamespace !== "string" ||
+      !/^[a-z][a-z0-9_-]{0,31}$/.test(v.trialGateNamespace))
+  ) {
+    throw new Error(
+      `${ctx}: trialGateNamespace must be a lowercase namespace such as "digichat" (letters, digits, "_" or "-", no colon)`,
+    );
+  }
+  if (v.fullTrialUrl !== undefined) {
+    if (typeof v.fullTrialUrl !== "string" || v.fullTrialUrl.length > MAX_FULL_TRIAL_URL_CHARS) {
+      throw new Error(`${ctx}: fullTrialUrl must be an https URL under ${MAX_FULL_TRIAL_URL_CHARS} characters`);
+    }
+    let parsed: URL;
+    try {
+      parsed = new URL(v.fullTrialUrl);
+    } catch {
+      throw new Error(`${ctx}: fullTrialUrl must be an https URL`);
+    }
+    if (parsed.protocol !== "https:") {
+      throw new Error(`${ctx}: fullTrialUrl must be an https URL`);
+    }
+  }
 
   if (
     v.activityDetail !== undefined &&
@@ -1122,6 +1162,9 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     placeholder: typeof v.placeholder === "string" ? v.placeholder : undefined,
     ...(locales ? { locales } : {}),
     lockedContact: typeof v.lockedContact === "string" ? v.lockedContact : undefined,
+    trialGateNamespace:
+      typeof v.trialGateNamespace === "string" ? v.trialGateNamespace : undefined,
+    fullTrialUrl: typeof v.fullTrialUrl === "string" ? v.fullTrialUrl : undefined,
     activityDetail: (v.activityDetail as ActivityDetail | undefined) ?? "labels",
     showByok: typeof v.showByok === "boolean" ? v.showByok : undefined,
     showLanguageSelector:

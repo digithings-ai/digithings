@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
-import type { ActivitySpan } from "@/lib/chat-activity";
+import { MAX_DOCUMENTS, type ActivitySpan } from "@/lib/chat-activity";
 import {
   CONVERSATION_PART_TYPE,
   conversationIdFromParts,
@@ -706,6 +706,202 @@ describe("callId row correlation", () => {
     expect(outputs[0]?.output).toMatchObject({
       documents: [{ title: "A", path: "a.md" }],
     });
+  });
+});
+
+describe("a settled row stays addressable by call id", () => {
+  const started: ActivitySpan = {
+    operation: "execute_tool",
+    status: "started",
+    label: "file_search",
+    toolName: "file_search",
+  };
+  const completed: ActivitySpan = { ...started, status: "completed", callId: "fs_1" };
+  const lateSources: ActivitySpan = {
+    operation: "retrieve",
+    status: "completed",
+    label: "Sources",
+    toolName: "file_search",
+    callId: "fs_1",
+    documents: [{ title: "A", path: "a.md" }],
+  };
+
+  it("lets a later span update a row the id first arrived on at completion", () => {
+    // The start carried no id; the completion did. Without remembering that,
+    // a citation arriving after the answer opened a second row.
+    const chunks = collect([started, completed, lateSources]);
+    const starts = chunks.filter((c) => c.type === "tool-input-start");
+    const outputs = chunks.filter((c) => c.type === "tool-output-available");
+    expect(starts).toHaveLength(1);
+    expect(outputs.map((c) => c.toolCallId)).toEqual([starts[0]?.toolCallId, starts[0]?.toolCallId]);
+    expect(outputs[1]?.output).toMatchObject({ documents: [{ title: "A", path: "a.md" }] });
+  });
+
+  it("keeps the duration measured at completion when a late update lands", () => {
+    const now = vi.spyOn(Date, "now");
+    try {
+      now.mockReturnValueOnce(1_000); // row start
+      now.mockReturnValueOnce(1_250); // completion
+      now.mockReturnValue(9_000); // late citation, after the answer streamed
+      const chunks = collect([started, completed, lateSources]);
+      const durations = chunks
+        .filter((c) => c.type === "tool-output-available")
+        .map((c) => (c.output as { durationMs?: number }).durationMs);
+      expect(durations).toEqual([250, 250]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+});
+
+describe("later outputs for one row keep its documents", () => {
+  const search = (toolName: string, callId: string): ActivitySpan[] => [
+    { operation: "execute_tool", status: "started", label: toolName, toolName, callId },
+  ];
+  const sources = (toolName: string, callId: string, ...paths: string[]): ActivitySpan => ({
+    operation: "retrieve",
+    status: "completed",
+    label: "Sources",
+    toolName,
+    callId,
+    documents: paths.map((path) => ({ title: path, path })),
+  });
+  const lastOutput = (chunks: Record<string, unknown>[]) =>
+    chunks.filter((c) => c.type === "tool-output-available").at(-1)?.output as {
+      documents?: Array<{ path: string }>;
+      hitCount?: number;
+    };
+
+  it("appends a second citation set to the row instead of replacing the first", () => {
+    const chunks = collect([
+      ...search("file_search", "fs_1"),
+      sources("file_search", "fs_1", "a.md"),
+      sources("file_search", "fs_1", "b.md"),
+    ]);
+    expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md", "b.md"]);
+    expect(lastOutput(chunks).hitCount).toBe(2);
+  });
+
+  it("keeps documents attached before the completion when the completion lands", () => {
+    const chunks = collect([
+      ...search("file_search", "fs_1"),
+      sources("file_search", "fs_1", "a.md"),
+      { operation: "execute_tool", status: "completed", label: "file_search", toolName: "file_search", callId: "fs_1" },
+    ]);
+    expect(chunks.filter((c) => c.type === "tool-input-start")).toHaveLength(1);
+    expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md"]);
+  });
+
+  const batch = (from: number) =>
+    Array.from({ length: MAX_DOCUMENTS }, (_, i) => `doc-${from + i}.md`);
+
+  it("bounds a native file_search row to the document cap across updates and keeps the total", () => {
+    const chunks = collect([
+      ...search("file_search", "c_1"),
+      sources("file_search", "c_1", ...batch(0)),
+      sources("file_search", "c_1", ...batch(MAX_DOCUMENTS)),
+    ]);
+    const out = lastOutput(chunks);
+    expect(out.documents?.length).toBeLessThanOrEqual(MAX_DOCUMENTS);
+    expect(out.hitCount).toBe(MAX_DOCUMENTS * 2);
+  });
+
+  it("counts distinct documents on a native row: replaying a batch adds nothing", () => {
+    const chunks = collect([
+      ...search("file_search", "c_1"),
+      sources("file_search", "c_1", ...batch(0)),
+      sources("file_search", "c_1", ...batch(MAX_DOCUMENTS)),
+      sources("file_search", "c_1", ...batch(MAX_DOCUMENTS)),
+      sources("file_search", "c_1", ...batch(0)),
+    ]);
+    expect(lastOutput(chunks).hitCount).toBe(MAX_DOCUMENTS * 2);
+  });
+
+  it("keeps a native row's labels-only hit count when an empty output follows", () => {
+    const labelsOnly: ActivitySpan = {
+      operation: "retrieve",
+      status: "completed",
+      label: "Sources",
+      toolName: "file_search",
+      callId: "fs_1",
+      documentsWithheld: true,
+      hitCount: 20,
+    };
+    const empty: ActivitySpan = { ...labelsOnly, documentsWithheld: undefined, hitCount: undefined };
+    const chunks = collect([...search("file_search", "fs_1"), labelsOnly, empty]);
+    expect(lastOutput(chunks).hitCount).toBe(20);
+  });
+
+  describe("non-native rows keep the pre-existing replace semantics", () => {
+    it("shows an azure_ai_search row's latest output only", () => {
+      const chunks = collect([
+        ...search("azure_ai_search", "az_1"),
+        sources("azure_ai_search", "az_1", ...batch(0)),
+        sources("azure_ai_search", "az_1", ...batch(MAX_DOCUMENTS)),
+      ]);
+      const out = lastOutput(chunks);
+      expect(out.documents?.map((d) => d.path)).toEqual(batch(MAX_DOCUMENTS));
+      expect(out.hitCount).toBe(MAX_DOCUMENTS);
+    });
+
+    it("lets an empty azure_ai_search output reset the count, as before", () => {
+      const empty: ActivitySpan = {
+        operation: "retrieve",
+        status: "completed",
+        label: "Sources",
+        toolName: "azure_ai_search",
+        callId: "az_1",
+      };
+      const chunks = collect([
+        ...search("azure_ai_search", "az_1"),
+        { ...sources("azure_ai_search", "az_1", "a.md"), hitCount: 7 },
+        empty,
+      ]);
+      expect(lastOutput(chunks).hitCount).toBe(0);
+    });
+
+    it("does not re-attach documents to an azure_ai_search completion", () => {
+      const chunks = collect([
+        ...search("azure_ai_search", "az_1"),
+        sources("azure_ai_search", "az_1", "a.md"),
+        { operation: "execute_tool", status: "completed", label: "x", toolName: "azure_ai_search", callId: "az_1" },
+      ]);
+      expect(lastOutput(chunks).documents).toBeUndefined();
+    });
+  });
+
+  it("keeps the earlier hit count when a later output for the call has no documents", () => {
+    const first: ActivitySpan = { ...sources("file_search", "fs_1", "a.md"), hitCount: 7 };
+    const empty: ActivitySpan = {
+      operation: "retrieve",
+      status: "completed",
+      label: "Sources",
+      toolName: "file_search",
+      callId: "fs_1",
+    };
+    const chunks = collect([...search("file_search", "fs_1"), first, empty]);
+    expect(lastOutput(chunks).hitCount).toBe(7);
+    expect(lastOutput(chunks).documents?.map((d) => d.path)).toEqual(["a.md"]);
+  });
+
+  it("keeps azure_ai_search's duration measured at its output, not frozen at the call", () => {
+    const now = vi.spyOn(Date, "now");
+    try {
+      now.mockReturnValueOnce(1_000); // row start
+      now.mockReturnValueOnce(1_100); // call completion
+      now.mockReturnValue(2_500); // output item
+      const chunks = collect([
+        ...search("azure_ai_search", "az_1"),
+        { operation: "execute_tool", status: "completed", label: "azure_ai_search", toolName: "azure_ai_search", callId: "az_1" },
+        sources("azure_ai_search", "az_1", "a.md"),
+      ]);
+      const durations = chunks
+        .filter((c) => c.type === "tool-output-available")
+        .map((c) => (c.output as { durationMs?: number }).durationMs);
+      expect(durations).toEqual([100, 1500]);
+    } finally {
+      now.mockRestore();
+    }
   });
 });
 
