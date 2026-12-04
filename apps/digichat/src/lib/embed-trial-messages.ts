@@ -126,8 +126,9 @@ export type GateFallbackCard = "paywall" | "placeholder";
  * Which formReplacement card a locked trial-form embed should render.
  * "paywall" is the lockedContact mailto card — a real, actionable fallback
  * when there is no parent to talk to at all. "placeholder" is the notice left
- * under the host's form: "Open the form again to keep chatting" and a link to
- * the full trial page. Those are its only two actions (Chris, 4 Dec 2026).
+ * under the host's form: two lines — "You've reached your 3 free questions."
+ * and "Fill out the form to continue chatting." — with one action, the form
+ * reopen (Chris's final copy correction, 4 Dec 2026). No trial link.
  *
  * A parent that has not answered yet stays on "placeholder". The old rule
  * downgraded it to the mailto card after 8s, which removed the only control

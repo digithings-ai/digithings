@@ -718,14 +718,14 @@ describe("a reload with the free turns already spent", () => {
 
       // The restored gate covers the composer and announces at mount.
       expect(container.textContent ?? "").toMatch(
-        new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
+        new RegExp(`reached your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
       );
       expect(gatedPosts()).toHaveLength(1);
       expect(gatedPosts()[0][0]).toMatchObject({ type: gatedMessageType() });
       expect(gatedPosts()[0][1]).toBe(HOST);
 
       const openControl = Array.from(container.querySelectorAll("button")).find(
-        (el) => (el.textContent ?? "").trim() === "Open the form again",
+        (el) => (el.textContent ?? "").trim() === "Fill out the form",
       );
       expect(openControl).toBeTruthy();
       await act(async () => {
@@ -741,7 +741,7 @@ describe("a reload with the free turns already spent", () => {
     }
   });
 
-  it("leaves exactly two actions on the notice and takes the full-trial link from tenant config", async () => {
+  it("shows Chris's two-line notice with one action and no trial link", async () => {
     const parentDescriptor = Object.getOwnPropertyDescriptor(window, "parent");
     Object.defineProperty(window, "parent", {
       configurable: true,
@@ -763,16 +763,17 @@ describe("a reload with the free turns already spent", () => {
       });
 
       const text = container.textContent ?? "";
-      expect(text).not.toMatch(/the trial form|Retry|get in touch at/i);
+      expect(text).not.toMatch(/the trial form|Retry|get in touch at|sign up for a trial/i);
       const buttons = Array.from(container.querySelectorAll("button"));
       expect(buttons.map((el) => (el.textContent ?? "").trim())).toEqual([
-        "Open the form again",
+        "Fill out the form",
       ]);
-      const links = Array.from(container.querySelectorAll("a"));
-      expect(links).toHaveLength(1);
-      expect(links[0].getAttribute("href")).toBe("https://example.com/full-trial");
-      expect(links[0].getAttribute("rel")).toContain("noopener");
-      expect(links[0].textContent).toContain("See the full trial page (opens in a new tab)");
+      // Chris's latest copy: no trial link at all, even when the tenant sets
+      // fullTrialUrl. The key stays in config; the notice has one action.
+      expect(container.querySelectorAll("a")).toHaveLength(0);
+      expect(text).toMatch(
+        new RegExp(`reached your ${EMBED_FREE_TURN_LIMIT} free questions[\\s\\S]*Fill out the form to continue chatting\\.`),
+      );
     } finally {
       await act(async () => {
         root.unmount();

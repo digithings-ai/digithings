@@ -245,9 +245,10 @@ export type EmbedTenantConfig = {
   trialGateNamespace?: string;
   /**
    * Full trial page for the trial-form gate notice. The short form is not a
-   * trial: this is the separate, full trial page the embedding site owns, and
-   * the gate notice links here as its second action. Optional and HTTPS-only;
-   * this public repository carries no client URL.
+   * trial: this is the separate, full trial page the embedding site owns.
+   * Retained so an existing tenant secret still parses; the notice no longer
+   * renders a link from it (Chris's final copy correction). HTTPS-only, no
+   * default, and no client URL in this public repository.
    */
   fullTrialUrl?: string;
   /**

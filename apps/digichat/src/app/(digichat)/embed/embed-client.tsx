@@ -606,10 +606,10 @@ function EmbedChat({
   // The embedding page's own gate namespace, from deployment config; the
   // repository carries only the generic default. See embed-trial-messages.ts.
   const gateNamespace = tenantCfg.trialGateNamespace ?? DEFAULT_GATE_NAMESPACE;
-  // The full trial page belongs to the embedding site, so its URL is tenant
-  // config too. No default: a deployment that wants the notice's second action
-  // sets it, and this public repository carries no client link.
-  const fullTrialUrl = tenantCfg.fullTrialUrl;
+  // `fullTrialUrl` is still accepted in tenant config (deployments already set
+  // it), but Chris's latest copy drops the trial link from the notice, so the
+  // embed no longer reads it. Keep the config key: removing it would make a
+  // strict deploy-config parse reject an existing tenant's secret.
   const llmAccess = tenantCfg.llmAccess;
   const uiFlags = resolveEmbedUiFlags(tenantCfg);
   const stockClient = useMemo(
@@ -908,8 +908,8 @@ function EmbedChat({
    * way back after dismissing the overlay. `nonce` exists because the repost
    * effect dedupes on payload: re-opening produces a byte-identical gated
    * message, so without a changing input the parent would never be told
-   * again — the exact dead end where the visitor is left with the notice, an
-   * "Open the form again" control, and no form.
+   * again — the exact dead end where the visitor is left with the notice, a
+   * "Fill out the form" control, and no form.
    */
   const [gateRequest, setGateRequest] = useState({ requested: false, nonce: 0 });
   /** The question that arrived after the free turns were spent, and the one
@@ -1785,7 +1785,7 @@ function EmbedChat({
           initialModel={byokModel}
         />
       ) : (
-        <TrialGatePlaceholder onOpen={reopenTrialForm} fullTrialUrl={fullTrialUrl} />
+        <TrialGatePlaceholder onOpen={reopenTrialForm} />
       )
     ) : gate.locked && !ungated && !isTrialForm && gateRequest.requested ? (
       <PaywallCard
@@ -2013,21 +2013,17 @@ function PaywallCard({
 /**
  * The notice left under the host's form after the free turns are spent. Chris's
  * ruling: at 3/3 the form opens itself, including on load; closing it leaves
- * this notice with exactly two actions — reopen the form to keep chatting, and
- * the full trial page. The short form is never called "the trial", and "Retry"
- * is gone: there is nothing to retry when the form opens on its own.
+ * two short lines with one action — "Fill out the form" reopens the short form.
+ * No trial link and no "Retry": the short form is not called "the trial", and
+ * there is nothing to retry when the form opens on its own.
  */
-function TrialGatePlaceholder({
-  onOpen,
-  fullTrialUrl,
-}: {
-  onOpen: () => void;
-  fullTrialUrl?: string;
-}) {
+function TrialGatePlaceholder({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="border-t border-border bg-muted/40 p-4">
       <p className="text-sm font-medium">
-        You&rsquo;ve used your {EMBED_FREE_TURN_LIMIT} free questions.{" "}
+        You&rsquo;ve reached your {EMBED_FREE_TURN_LIMIT} free questions.
+      </p>
+      <p className="mt-2 text-sm text-muted-foreground">
         <Button
           type="button"
           variant="link"
@@ -2036,23 +2032,10 @@ function TrialGatePlaceholder({
           className="h-auto px-0 text-inherit font-medium underline underline-offset-2 hover:opacity-80"
           style={{ color: "var(--accent)" }}
         >
-          Open the form again
+          Fill out the form
         </Button>{" "}
-        to keep chatting.
+        to continue chatting.
       </p>
-      {fullTrialUrl ? (
-        <p className="mt-2 text-xs text-muted-foreground">
-          <a
-            href={fullTrialUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="font-medium underline underline-offset-2 hover:opacity-80"
-            style={{ color: "var(--accent)" }}
-          >
-            See the full trial page (opens in a new tab)
-          </a>
-        </p>
-      ) : null}
     </div>
   );
 }
