@@ -186,6 +186,55 @@ export function shouldChargeGateOnSettle(hasError: boolean): boolean {
 }
 
 /**
+ * Whether a trial_form embed must raise the gate on a fresh mount.
+ *
+ * The free-turn counter is persisted per host, so a page load that starts
+ * already at (or past) the limit belongs to a visitor who has been through the
+ * gate in an earlier load. Without restoring it, a reload hands back the
+ * composer and the visitor only discovers the gate after typing a fourth
+ * question and submitting it — the server 402 is the first signal, which is
+ * exactly the "let them send one more, then gate them" behaviour this is here
+ * to stop.
+ *
+ * Deliberately a mount-time decision, not a render-time `turns >= limit` check:
+ * inside a live session the form must still wait for the fourth question, or it
+ * covers the third answer while it is still streaming (see embed-client.tsx).
+ * BYOK and a completed trial both keep the gate down.
+ */
+export function shouldRestoreTrialGate(input: {
+  turns: number;
+  limit: number;
+  trialUnlocked: boolean;
+  byokUnlocked: boolean;
+}): boolean {
+  if (input.trialUnlocked || input.byokUnlocked) return false;
+  return input.turns >= input.limit;
+}
+
+/**
+ * `shouldRestoreTrialGate` for one host, reading both persisted inputs for
+ * that host itself.
+ *
+ * Callers pass the host they are deciding FOR instead of reading the counter
+ * off the `useEmbedGate` snapshot. When the embed's host changes, that
+ * snapshot still holds the previous host's counter for the very render that
+ * notices the change (all of `turnsFor`, `trialUnlockedFor` and this
+ * decision adjust state during that render), so a decision built from it is
+ * one host behind: switching to an already-spent host would show the
+ * composer, and switching to a fresh host could gate a visitor who still has
+ * turns. The limit is the free one — a persisted trial unlock short-circuits
+ * before it matters.
+ */
+export function shouldRestoreTrialGateForHost(host: string, byokUnlocked: boolean): boolean {
+  return shouldRestoreTrialGate({
+    turns: readTurns(host),
+    limit: EMBED_FREE_TURN_LIMIT,
+    trialUnlocked: readTrialUnlocked(host),
+    byokUnlocked,
+  });
+}
+
+/**
  * Hook: free-tier gate counter.
  *
  * @param byokUnlocked - when true, `locked` is always false regardless of count.

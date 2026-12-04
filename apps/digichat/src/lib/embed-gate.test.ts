@@ -7,6 +7,8 @@ import {
   resetLiveTrialUnlockedForTests,
   resolveEmbedHost,
   shouldChargeGateOnSettle,
+  shouldRestoreTrialGate,
+  shouldRestoreTrialGateForHost,
   writeTrialUnlocked,
   writeTurns,
   writeChatAccessToken,
@@ -209,5 +211,88 @@ describe("shouldChargeGateOnSettle", () => {
 
   it("never charges a turn that settled with an error — a failed/errored send must not spend a free turn", () => {
     expect(shouldChargeGateOnSettle(true)).toBe(false);
+  });
+});
+
+describe("shouldRestoreTrialGate", () => {
+  const base = { turns: EMBED_FREE_TURN_LIMIT, limit: EMBED_FREE_TURN_LIMIT } as const;
+
+  it("restores the gate when a reload starts with the free turns already spent", () => {
+    expect(
+      shouldRestoreTrialGate({ ...base, trialUnlocked: false, byokUnlocked: false }),
+    ).toBe(true);
+  });
+
+  it("keeps the gate down while free turns remain", () => {
+    expect(
+      shouldRestoreTrialGate({
+        turns: EMBED_FREE_TURN_LIMIT - 1,
+        limit: EMBED_FREE_TURN_LIMIT,
+        trialUnlocked: false,
+        byokUnlocked: false,
+      }),
+    ).toBe(false);
+  });
+
+  it("stays down for a visitor through the short form", () => {
+    expect(
+      shouldRestoreTrialGate({ ...base, trialUnlocked: true, byokUnlocked: false }),
+    ).toBe(false);
+  });
+
+  it("stays down for a visitor with their own key", () => {
+    expect(
+      shouldRestoreTrialGate({ ...base, trialUnlocked: false, byokUnlocked: true }),
+    ).toBe(false);
+  });
+
+  it("restores for a counter past the limit (an old build that charged one extra)", () => {
+    expect(
+      shouldRestoreTrialGate({
+        turns: EMBED_FREE_TURN_LIMIT + 2,
+        limit: EMBED_FREE_TURN_LIMIT,
+        trialUnlocked: false,
+        byokUnlocked: false,
+      }),
+    ).toBe(true);
+  });
+});
+
+describe("shouldRestoreTrialGateForHost", () => {
+  beforeEach(() => {
+    installLocalStorage();
+    resetLiveTrialUnlockedForTests();
+  });
+
+  /**
+   * The embed's host can change after mount. The caller notices that on a
+   * render where `useEmbedGate` still reports the previous host's counter, so
+   * the decision must be taken from the host it is FOR, not from that
+   * snapshot — otherwise a switch to an already-spent host hands back the
+   * composer and a switch to a fresh host gates a visitor with turns left.
+   */
+  it("reads the counter of the host it is deciding for, not another's", () => {
+    writeTurns("https://spent.example", EMBED_FREE_TURN_LIMIT);
+    writeTurns("https://fresh.example", 0);
+
+    expect(shouldRestoreTrialGateForHost("https://spent.example", false)).toBe(true);
+    expect(shouldRestoreTrialGateForHost("https://fresh.example", false)).toBe(false);
+  });
+
+  it("keeps the gate down for a host whose trial is already unlocked", () => {
+    writeTurns("https://spent.example", EMBED_FREE_TURN_LIMIT + 1);
+    writeTrialUnlocked("https://spent.example", true);
+
+    expect(shouldRestoreTrialGateForHost("https://spent.example", false)).toBe(false);
+  });
+
+  it("keeps the gate down when the visitor has their own key", () => {
+    writeTurns("https://spent.example", EMBED_FREE_TURN_LIMIT);
+
+    expect(shouldRestoreTrialGateForHost("https://spent.example", true)).toBe(false);
+  });
+
+  it("restores nothing for a host that has never been used", () => {
+    expect(shouldRestoreTrialGateForHost("https://unused.example", false)).toBe(false);
   });
 });

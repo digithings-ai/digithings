@@ -6,6 +6,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { UIMessage } from "ai";
 import type { EmbedTenantClientConfig } from "@/lib/embed-client-config";
+import { EMBED_FREE_TURN_LIMIT, resolveEmbedHost, writeTurns } from "@/lib/embed-gate";
+import { DEFAULT_GATE_NAMESPACE, gatedMessageType } from "@/lib/embed-trial-messages";
 import EmbedClient, {
   embedParentOrigin,
   readTrialProofMessage,
@@ -558,5 +560,248 @@ describe("trial proof is held in memory only", () => {
 
   it("uses a message type that names no client", () => {
     expect(TRIAL_PROOF_MESSAGE_TYPE).toBe("trial:proof");
+  });
+});
+
+/**
+ * A reload after the free questions are spent must not hand back a composer
+ * that only discovers the gate on the next submit: the counter is persisted
+ * per host, so the gate is restored as soon as the tenant resolves.
+ */
+describe("a reload with the free turns already spent", () => {
+  const HOST = "dev.datatap.stream";
+  const TRIAL_FORM_TENANT: EmbedTenantClientConfig = {
+    ...HOUSE_TENANT,
+    gateMode: "trial_form",
+    attribution: false,
+    fullTrialUrl: "https://example.com/full-trial",
+  };
+
+  /**
+   * Node 22 defines its own `localStorage` getter that resolves to undefined
+   * without `--localstorage-file`, and it shadows happy-dom's, so a
+   * Map-backed global is the only reliable store for the gate helpers.
+   */
+  function stubLocalStorage() {
+    const store = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        store.set(key, String(value));
+      },
+      removeItem: (key: string) => {
+        store.delete(key);
+      },
+      clear: () => store.clear(),
+      key: (index: number) => Array.from(store.keys())[index] ?? null,
+      get length() {
+        return store.size;
+      },
+    });
+  }
+
+  beforeEach(() => {
+    stubLocalStorage();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the free-question notice on mount, with no send and no click", async () => {
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT);
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        createElement(EmbedClient, {
+          initialTenantCfg: TRIAL_FORM_TENANT,
+          initialHost: HOST,
+        }),
+      );
+    });
+    try {
+      // happy-dom has no parent frame, so the unlocked-channel fallback is the
+      // contact/BYOK card — both gate cards open with the same free-turn line,
+      // which is the thing that has to be on screen before any interaction.
+      expect(container.textContent ?? "").toMatch(
+        new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  it("leaves the chat open while free turns remain", async () => {
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT - 1);
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    await act(async () => {
+      root.render(
+        createElement(EmbedClient, {
+          initialTenantCfg: TRIAL_FORM_TENANT,
+          initialHost: HOST,
+        }),
+      );
+    });
+    try {
+      expect(container.textContent ?? "").not.toMatch(
+        new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
+      );
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+    }
+  });
+
+  /**
+   * The host can change after mount, and the render that notices it still has
+   * the previous host's counter in `gate.turns`. The decision therefore has to
+   * be taken per host from storage; a regression to the snapshot would pass
+   * every test above and only show up as a composer that gates the wrong host.
+   */
+  it("decides the restored gate from the host being decided for, not the gate snapshot", () => {
+    const code = codeOnly(embedClientSrc);
+    expect(code).toMatch(
+      /shouldRestoreTrialGateForHost\(forHost, byokIsSet \|\| ungated\)/,
+    );
+    expect(code).not.toMatch(/shouldRestoreTrialGate\(\{[^}]*turns:\s*gate\.turns/);
+    // A key saved after the snapshot lowers the gate; the snapshot itself must
+    // not be the only place BYOK is consulted.
+    expect(code).toMatch(/restoredGateFor\.active && !byokIsSet && !ungated/);
+  });
+
+  /**
+   * Chris's ruling (4 Dec 2026): at 3/3 the host form opens itself, including
+   * on a reload that restores the gate at mount. The notice stays underneath so
+   * closing the form is not a dead end, and its one remaining control posts the
+   * gate again.
+   */
+  it("posts the gate on mount at 3/3 and reopens from the notice's one control", async () => {
+    const parentPost = vi.fn();
+    // happy-dom reports a document as top-level (`parent === self`), which the
+    // client correctly treats as standalone. Give it a parent browsing context
+    // so the embedded path — the one that posts and shows the notice — is tested.
+    const parentDescriptor = Object.getOwnPropertyDescriptor(window, "parent");
+    Object.defineProperty(window, "parent", {
+      configurable: true,
+      get: () => ({ postMessage: parentPost }),
+    });
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT);
+
+    const gatedPosts = () =>
+      parentPost.mock.calls.filter(
+        ([message]) => (message as { type?: string }).type === gatedMessageType(),
+      );
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          createElement(EmbedClient, {
+            initialTenantCfg: TRIAL_FORM_TENANT,
+            initialHost: HOST,
+          }),
+        );
+      });
+
+      // The restored gate covers the composer and announces at mount.
+      expect(container.textContent ?? "").toMatch(
+        new RegExp(`used your ${EMBED_FREE_TURN_LIMIT} free questions`, "i"),
+      );
+      expect(gatedPosts()).toHaveLength(1);
+      expect(gatedPosts()[0][0]).toMatchObject({ type: gatedMessageType() });
+      expect(gatedPosts()[0][1]).toBe(HOST);
+
+      const openControl = Array.from(container.querySelectorAll("button")).find(
+        (el) => (el.textContent ?? "").trim() === "Open the form again",
+      );
+      expect(openControl).toBeTruthy();
+      await act(async () => {
+        openControl!.click();
+      });
+      expect(gatedPosts()).toHaveLength(2);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      if (parentDescriptor) Object.defineProperty(window, "parent", parentDescriptor);
+    }
+  });
+
+  it("leaves exactly two actions on the notice and takes the full-trial link from tenant config", async () => {
+    const parentDescriptor = Object.getOwnPropertyDescriptor(window, "parent");
+    Object.defineProperty(window, "parent", {
+      configurable: true,
+      get: () => ({ postMessage: vi.fn() }),
+    });
+    writeTurns(resolveEmbedHost(HOST), EMBED_FREE_TURN_LIMIT);
+
+    const container = document.createElement("div");
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(
+          createElement(EmbedClient, {
+            initialTenantCfg: TRIAL_FORM_TENANT,
+            initialHost: HOST,
+          }),
+        );
+      });
+
+      const text = container.textContent ?? "";
+      expect(text).not.toMatch(/the trial form|Retry|get in touch at/i);
+      const buttons = Array.from(container.querySelectorAll("button"));
+      expect(buttons.map((el) => (el.textContent ?? "").trim())).toEqual([
+        "Open the form again",
+      ]);
+      const links = Array.from(container.querySelectorAll("a"));
+      expect(links).toHaveLength(1);
+      expect(links[0].getAttribute("href")).toBe("https://example.com/full-trial");
+      expect(links[0].getAttribute("rel")).toContain("noopener");
+      expect(links[0].textContent).toContain("See the full trial page (opens in a new tab)");
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      container.remove();
+      if (parentDescriptor) Object.defineProperty(window, "parent", parentDescriptor);
+    }
+  });
+});
+
+/**
+ * The gate's postMessage namespace belongs to the embedding site, not to this
+ * public repository: hard-coding a client's name here is how the live DEV
+ * mismatch happened in the first place. The wire pair is derived from
+ * `gate.trialGateNamespace` (deployment config) with the product's own name as
+ * the default, in one place, so a deployment can never silently drift again.
+ */
+describe("the gate namespace comes from deployment config", () => {
+  it("derives the namespace from the tenant config and threads it into both directions", () => {
+    const code = codeOnly(embedClientSrc);
+    expect(code).toMatch(
+      /const gateNamespace = tenantCfg\.trialGateNamespace \?\? DEFAULT_GATE_NAMESPACE;/,
+    );
+    expect(code).toMatch(/buildGatedMessage\([\s\S]{0,160}?gateNamespace,/);
+    expect(code).toMatch(/isUnlockedMessage\(event, host, gateNamespace\)/);
+    expect(code).toMatch(/\[isTrialForm, host, unlockTrial, gateNamespace\]/);
+  });
+
+  it("carries no client brand as the default namespace", () => {
+    expect(DEFAULT_GATE_NAMESPACE).toBe("digichat");
   });
 });

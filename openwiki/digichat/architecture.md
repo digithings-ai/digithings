@@ -334,7 +334,7 @@ Anonymous `/embed` requests never call conversation persistence — `/api/conver
 - `?host=` on iframe src must be the embedding page's own origin
 - `X-Embed-Host` alone is never sufficient authorization
 - CSP `frame-ancestors` served at request time from `DIGICHAT_EMBED_HOSTS`
-- postMessage channels: `digichat:ready`, `digichat:seed`, `digichat:theme`, `digichat:page-context`, `tenanta:gated`/`tenanta:unlocked`
+- postMessage channels: `digichat:ready`, `digichat:seed`, `digichat:theme`, `digichat:page-context`, `datatap:gated`/`datatap:unlocked`
 
 ## Representative tests
 

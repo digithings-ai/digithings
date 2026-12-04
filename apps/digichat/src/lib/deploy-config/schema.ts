@@ -912,6 +912,30 @@ export const GateSchema = z
       .refine((u) => u.startsWith("https:"), "consumeUrl must be https")
       .optional(),
     lockedContact: z.string().optional(),
+    /**
+     * postMessage namespace for the trial-form gate. The embed posts
+     * `<trialGateNamespace>:gated` and accepts `<trialGateNamespace>:unlocked`
+     * from the embedding page. Defaults to "digichat" so this public repository
+     * carries no client's brand; a deployment that owns the embedding page sets
+     * its own name.
+     */
+    trialGateNamespace: z
+      .string()
+      .regex(
+        /^[a-z][a-z0-9_-]{0,31}$/,
+        "trialGateNamespace must be lowercase letters, digits, '_' or '-' (no colon)",
+      )
+      .optional(),
+    /**
+     * Full trial page linked from the trial-form notice. HTTPS-only and optional:
+     * the embedding site owns the URL, so this repository carries no client link.
+     */
+    fullTrialUrl: z
+      .string()
+      .max(2048)
+      .url()
+      .refine((u) => /^https:\/\//i.test(u), "fullTrialUrl must be https")
+      .optional(),
     showByok: z.boolean().optional(),
     showLanguageSelector: z.boolean().optional(),
     /**
