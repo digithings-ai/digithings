@@ -927,8 +927,9 @@ export const GateSchema = z
       )
       .optional(),
     /**
-     * Full trial page linked from the trial-form notice. HTTPS-only and optional:
-     * the embedding site owns the URL, so this repository carries no client link.
+     * Full trial page URL, accepted for existing deployment configs. The notice
+     * no longer renders a link; HTTPS-only and optional, and the embedding site
+     * owns the URL, so this repository carries no client link.
      */
     fullTrialUrl: z
       .string()
