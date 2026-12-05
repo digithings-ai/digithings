@@ -58,6 +58,9 @@ for (const dir of SCAN_DIRS) {
   for (const file of walk(join(root, dir))) {
     const rel = relative(root, file);
     const low = rel.toLowerCase();
+    // Test files are not copied into the image; they carry the negative-control
+    // marker on purpose.
+    if (/\.(?:test|spec)\.[^/]+$/.test(low)) continue;
     for (const marker of markers) {
       if (low.includes(marker)) problems.push(`marker in shipped path: ${rel}`);
     }
