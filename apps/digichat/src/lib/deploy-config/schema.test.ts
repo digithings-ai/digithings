@@ -1185,7 +1185,7 @@ describe("schema_version: the document format marker (one-config S1)", () => {
  */
 describe("Foundry per-trial agent routing (DigiChat 2.7.1)", () => {
   const PROJECT_ENDPOINT =
-    "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/datatap-trial-chat";
+    "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/synthetic-oem-trial-chat";
   const sharedConfig = resolve(__dirname, "../../../config/fixtures/synthetic-oem-trial.yaml");
 
   function doc(agent: Record<string, unknown>) {
@@ -1248,7 +1248,7 @@ describe("Foundry per-trial agent routing (DigiChat 2.7.1)", () => {
     });
     expect(cfg.deployment?.chrome.accent).toBeUndefined();
     expect(cfg.deployment?.chrome.mode).toBe("app");
-    // The DataTap status bar names the backend, so the trial configures no
+    // A hosted trial status bar names the backend, so the trial configures no
     // labels of its own; the meter is opted in and no digichat credit renders.
     expect(cfg.deployment?.chrome.agentLabel).toBeUndefined();
     expect(cfg.deployment?.chrome.providerLabel).toBeUndefined();

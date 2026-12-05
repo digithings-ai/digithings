@@ -344,10 +344,10 @@ describe("chrome.loading client projection", () => {
     const dep = depWithCatalog([]);
     const chosen = {
       ...dep,
-      chrome: { ...dep.chrome, loading: "brand" as const, favicon: "/icons/datatap.svg" },
+      chrome: { ...dep.chrome, loading: "brand" as const, favicon: "/icons/synthetic-oem.svg" },
     } as DigichatDeployment;
     const projected = toDigichatClientConfig(chosen);
     expect(projected.chrome.loading).toBe("brand");
-    expect(projected.chrome.favicon).toBe("/icons/datatap.svg");
+    expect(projected.chrome.favicon).toBe("/icons/synthetic-oem.svg");
   });
 });

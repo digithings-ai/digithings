@@ -9,7 +9,7 @@
  * mode (baseline) arrives in a later step.
  */
 
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { isPrivateMode, subscribePrivateMode } from "@/lib/product-slash-commands";
 
 import type {
@@ -41,9 +41,8 @@ import {
   type BootLabVariant,
 } from "@digithings-ai/ui/chat/boot-lab";
 import { DigichatBootLoader } from "@digithings-ai/ui/chat/boot-loader";
-import { ConfiguredBootAsset } from "./configured-boot-asset";
+import { ConfiguredBootAsset, usePaintedTheme } from "./configured-boot-asset";
 import { resolveMarkSrc } from "@/lib/boot-asset";
-import { readPaintedTheme } from "@digithings-ai/ui/theme";
 import type { DigichatHandoff } from "@digithings-ai/ui/chat/boot-signal";
 import { useDigichatWarmupPhase } from "@digithings-ai/ui/chat/use-warmup-phase";
 import type {
@@ -190,10 +189,7 @@ export function DigiChatHost({
   composerLayout,
 }: DigiChatHostProps) {
   const wakePhase = useDigichatWarmupPhase();
-  const [paintedTheme, setPaintedTheme] = useState<"light" | "dark">("dark");
-  useEffect(() => {
-    setPaintedTheme(readPaintedTheme().resolved);
-  }, []);
+  const paintedTheme = usePaintedTheme();
   // The session flag lives in the slash-command store: the embed seeds it from
   // `?private=1` and `/private` flips it. It has to arrive as a prop so the
   // work surfaces unmount, rather than as a CSS hide over mounted content.

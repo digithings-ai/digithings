@@ -255,7 +255,7 @@ hosts:
   });
 
   /**
-   * The embedding site's gate namespace is deployment config, and DataTap's
+   * The embedding site's gate namespace is deployment config, and a hosted trial's
    * trial tenant is a `DIGICHAT_EMBED_TENANTS` row, not a YAML host. A
    * namespace the row declares must survive the registry→deployment fold, or
    * the embed posts the generic default and the host page never listens.

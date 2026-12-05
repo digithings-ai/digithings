@@ -276,7 +276,7 @@ export type EmbedTenantConfig = {
   /**
    * Gates the composer context meter. Omitted, it is on for the house slugs
    * `digithings` and `digithings-ai` only; any tenant may opt in or out
-   * explicitly (DataTap sets `true`).
+   * explicitly (a hosted trial sets `true`).
    */
   showContextMeter?: boolean;
   /**

@@ -72,7 +72,7 @@ if [ "$IMAGE" = "digichat" ]; then
     # it, so a deploy that names it can neither prove its image is new nor roll
     # back to the previous cut. Every cut therefore also takes an immutable name
     # built from the commit it was cut from, and a deploy pins that name or a
-    # digest (Chris via DataTap's deploy review, 2 Dec 2026).
+    # digest (Chris via the deploy review, 2 Dec 2026).
     IMMUTABLE="$REPO:v$VERSION-${COMMIT:0:12}"
   else
     COMMIT="$(git rev-parse HEAD)"

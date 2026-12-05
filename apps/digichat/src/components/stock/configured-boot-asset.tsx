@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useSyncExternalStore, useState, type ReactNode } from "react";
 import { readPaintedTheme } from "@digithings-ai/ui/theme";
 import { bootAssetSrc, resolveMarkSrc, type BootAssetTheme } from "@/lib/boot-asset";
 
@@ -11,6 +11,25 @@ import { bootAssetSrc, resolveMarkSrc, type BootAssetTheme } from "@/lib/boot-as
  * so a missing asset never blocks boot. The asset's own CSS owns reduced
  * motion.
  */
+function subscribeTheme(onChange: () => void): () => void {
+  if (typeof document === "undefined") return () => undefined;
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme"],
+  });
+  return () => observer.disconnect();
+}
+
+/** Painted surface without a setState-in-effect: SSR reads the dark snapshot. */
+export function usePaintedTheme(): BootAssetTheme {
+  return useSyncExternalStore(
+    subscribeTheme,
+    () => readPaintedTheme().resolved,
+    () => "dark",
+  );
+}
+
 export function ConfiguredBootAsset({
   url,
   alt = "",
@@ -20,12 +39,8 @@ export function ConfiguredBootAsset({
   alt?: string;
   children: ReactNode;
 }) {
-  const [theme, setTheme] = useState<BootAssetTheme>("dark");
+  const theme = usePaintedTheme();
   const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    setTheme(readPaintedTheme().resolved);
-  }, []);
 
   if (!url || failed) return <>{children}</>;
 
@@ -51,10 +66,7 @@ export function ThemeMark({
   alt?: string;
   className?: string;
 }) {
-  const [theme, setTheme] = useState<BootAssetTheme>("dark");
-  useEffect(() => {
-    setTheme(readPaintedTheme().resolved);
-  }, []);
+  const theme = usePaintedTheme();
   const src = resolveMarkSrc(urls, theme);
   if (!src) return null;
   return (

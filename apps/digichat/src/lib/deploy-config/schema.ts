@@ -336,7 +336,7 @@ export const ChromeSchema = z
     /**
      * Name shown in the composer toolbar for the running backend. Omitted
      * keeps the house label; an empty string hides the badge (white-label
-     * deployments, e.g. the DataTap trial container).
+     * deployments, e.g. a hosted trial container).
      */
     providerLabel: z.string().optional(),
     /**
@@ -987,7 +987,7 @@ export const GateSchema = z
     showLanguageSelector: z.boolean().optional(),
     /**
      * Gates the composer context meter. Omitted, it is on for the house slugs
-     * only; any deployment may set it (the DataTap trial opts in).
+     * only; any deployment may set it (a hosted trial opts in).
      */
     showContextMeter: z.boolean().optional(),
     lockSessionControls: z.boolean().optional(),
