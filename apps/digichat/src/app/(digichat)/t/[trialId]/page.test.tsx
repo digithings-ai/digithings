@@ -45,7 +45,7 @@ function trialConfig(backend: Record<string, unknown> = {}) {
       backend: {
         type: "foundry",
         projectEndpoint:
-          "https://dg-agentic-trials-shared.services.ai.azure.com/projects/datatap-trial-chat",
+          "https://dg-agentic-trials-shared.services.ai.azure.com/projects/synthetic-oem-trial-chat",
         agentNameTemplate: "trial-{trialId}",
         ...backend,
       },
@@ -106,18 +106,18 @@ describe("/t/[trialId]", () => {
         version: 1,
         deployment: {
           slug: "trial",
-          chrome: { mode: "app", title: "DataTap trial" },
+          chrome: { mode: "app", title: "synthetic-oem trial" },
           backend: {
             type: "foundry",
             projectEndpoint:
-              "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/datatap-trial-chat",
+              "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/synthetic-oem-trial-chat",
             agentNameTemplate: "trial-{trialId}",
           },
         },
       }),
     );
     const metadata = await generateMetadata();
-    expect(metadata.title).toBe("DataTap trial");
+    expect(metadata.title).toBe("synthetic-oem trial");
   });
 
   it("falls back to the neutral 'digichat trial' title when chrome.title is unset", async () => {

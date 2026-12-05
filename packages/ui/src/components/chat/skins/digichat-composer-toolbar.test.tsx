@@ -309,7 +309,7 @@ describe("DigichatComposerToolbar tool count (#tool-contract)", () => {
   });
 });
 
-describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
+describe("DigichatComposerToolbar agent surface (synthetic-oem chat surface)", () => {
   // The facts left of the spacer, as a reader sees them (the gap is CSS).
   const row = (container: HTMLElement) => {
     const inner = container.querySelector('[data-slot="aui_composer-toolbar-inner"]');
@@ -326,7 +326,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     model: "gpt-5-mini",
     tools: [
       { kind: "azure_ai_search", label: "azure_ai_search" },
-      { kind: "web_search", label: "web_search", detail: "datatap.stream" },
+      { kind: "web_search", label: "web_search", detail: "synthetic-oem.stream" },
     ],
     mcp: [],
   };
@@ -340,8 +340,8 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     ...chatOnly,
     mcp: [
       {
-        label: "datatap",
-        host: "datatap-dev-mcp.azurewebsites.net",
+        label: "synthetic-oem",
+        host: "synthetic-oem-dev-mcp.azurewebsites.net",
         tools: ["list_connections", "search_content", "get_item"],
       },
     ],
@@ -367,7 +367,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     const agent = screen.getByText("digichat-dev");
     expect(agent.tagName).toBe("SPAN");
     expect(screen.queryByLabelText("Open models")).toBeNull();
-    // The provider is a label too: DataTap has no BYOK.
+    // The provider is a label too: synthetic-oem has no BYOK.
     expect(screen.getByText("foundry").tagName).toBe("SPAN");
     expect(screen.queryByLabelText("Open provider menu")).toBeNull();
   });
@@ -400,7 +400,7 @@ describe("DigichatComposerToolbar agent surface (DataTap chat surface)", () => {
     const { container } = render(
       <DigichatComposerToolbar
         prefs={foundry({
-          agentSurface: { ...chatOnly, mcp: [{ label: "datatap", tools: [] }] },
+          agentSurface: { ...chatOnly, mcp: [{ label: "synthetic-oem", tools: [] }] },
         })}
       />,
     );

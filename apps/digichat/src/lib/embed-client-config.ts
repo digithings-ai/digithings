@@ -50,6 +50,9 @@ export type EmbedTenantClientConfig = {
   attribution: boolean;
   /** Boot animation variant; omit keeps the deployment default (`banner`). */
   loading?: BootLoading;
+  loadingAssetUrl?: string;
+  markLight?: string;
+  markDark?: string;
   title?: string;
   welcome?: string;
   welcomeBody?: string[];
@@ -214,6 +217,9 @@ export function toEmbedClientConfig(cfg: EmbedTenantConfig): EmbedTenantClientCo
     lockedContact: cfg.lockedContact,
     trialGateNamespace: cfg.trialGateNamespace,
     fullTrialUrl: cfg.fullTrialUrl,
+    loadingAssetUrl: cfg.loadingAssetUrl,
+    markLight: cfg.markLight,
+    markDark: cfg.markDark,
     attachments: cfg.attachments === true,
     dictation: cfg.dictation === true ? true : undefined,
     speech: cfg.speech === true ? true : undefined,

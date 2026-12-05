@@ -21,7 +21,6 @@ PALETTE_IDS: tuple[str, ...] = (
     "catppuccin-macchiato",
     "cobalt2",
     "cursor",
-    "datatap",
     "dracula",
     "everforest",
     "flexoki",

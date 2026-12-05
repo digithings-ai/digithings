@@ -93,6 +93,11 @@ export type DigichatClientChrome = {
   title?: string;
   contactEmail?: string;
   favicon?: string;
+  /** Hosted light/dark page marks; light falls back to favicon. */
+  markLight?: string;
+  markDark?: string;
+  /** Hosted HTTPS SVG used instead of the built-in boot animation. */
+  loadingAssetUrl?: string;
   themes?: string[];
   /** Omitted keeps the house backend label; empty string hides the badge. */
   providerLabel?: string;
@@ -181,6 +186,10 @@ export type DigichatClientConfig = {
     trialGateNamespace?: string;
     /** Full trial page linked from the trial-form notice; no default. */
     fullTrialUrl?: string;
+    /** Hosted boot asset and page marks projected for embed consumers. */
+    loadingAssetUrl?: string;
+    markLight?: string;
+    markDark?: string;
     showByok?: boolean;
     showLanguageSelector?: boolean;
     showContextMeter?: boolean;
@@ -313,6 +322,9 @@ export function toDigichatClientConfig(dep: DigichatDeployment): DigichatClientC
       title: dep.chrome.title,
       ...(dep.chrome.contactEmail ? { contactEmail: dep.chrome.contactEmail } : {}),
       ...(dep.chrome.favicon ? { favicon: dep.chrome.favicon } : {}),
+      ...(dep.chrome.markLight ? { markLight: dep.chrome.markLight } : {}),
+      ...(dep.chrome.markDark ? { markDark: dep.chrome.markDark } : {}),
+      ...(dep.chrome.loadingAssetUrl ? { loadingAssetUrl: dep.chrome.loadingAssetUrl } : {}),
       ...(dep.chrome.themes ? { themes: dep.chrome.themes } : {}),
       providerLabel: dep.chrome.providerLabel,
       ...(dep.chrome.agentLabel !== undefined ? { agentLabel: dep.chrome.agentLabel } : {}),

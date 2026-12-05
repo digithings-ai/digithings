@@ -3,7 +3,7 @@
 
 /**
  * The boot cover follows `chrome.loading` on both the product path and the
- * verified `/embed` path. DataTap is white-label: its trial and website embed
+ * verified `/embed` path. A white-label OEM tenant's trial and website embed
  * must never mount the DIGICHAT hero banner, and a configured `none` is not
  * reversible by the `?boot=` lab knob.
  */
@@ -43,25 +43,25 @@ import { resolveRouteClientConfig } from "@/lib/route-client-config";
 import { toEmbedClientConfig, type EmbedTenantClientConfig } from "@/lib/embed-client-config";
 import { parseEmbedTenants } from "@/lib/embed-tenants";
 
-const TRIAL_YAML = readFileSync(resolve(__dirname, "../../../config/datatap-trial-shared.yaml"), "utf8");
+const TRIAL_YAML = readFileSync(resolve(__dirname, "../../../config/fixtures/synthetic-oem-trial.yaml"), "utf8");
 
-/** The DataTap website tenant as ops configure it: a record, loading opted out. */
-function datatapEmbed(extra: Record<string, unknown> = {}): EmbedTenantClientConfig {
+/** The OEM website tenant as ops configure it: a record, loading opted out. */
+function oemEmbed(extra: Record<string, unknown> = {}): EmbedTenantClientConfig {
   const tenant = parseEmbedTenants(
     JSON.stringify({
-      "dev.datatap.stream": {
-        slug: "datatap-dev",
+      "dev.synthetic-oem.stream": {
+        slug: "synthetic-oem-dev",
         token: "website-token",
         skin: "digichat",
-        palette: "datatap",
-        title: "DataTap Chat",
+        palette: "github",
+        title: "synthetic-oem Chat",
         attribution: false,
         gateMode: "trial_form",
         backend: { type: "digigraph" },
         ...extra,
       },
     }),
-  ).get("dev.datatap.stream");
+  ).get("dev.synthetic-oem.stream");
   if (!tenant) throw new Error("fixture tenant missing");
   return toEmbedClientConfig(tenant);
 }
@@ -89,12 +89,12 @@ const bannerMarkup = (c: HTMLElement) =>
   c.querySelector('[data-variant="banner"]') !== null || c.querySelector('[aria-label="digichat"]') !== null;
 
 describe("boot cover on the product path", () => {
-  it("DataTap trial config mounts the DataTap brand cover, no DIGICHAT banner", () => {
+  it("synthetic-oem trial config mounts the synthetic-oem brand cover, no DIGICHAT banner", () => {
     const deployment = loadDigichatConfig({ fileContents: TRIAL_YAML, env: {} }).deployment;
     const container = mount(resolveRouteClientConfig({ mode: "product", deployment }));
     expect(container.querySelector('[data-variant="brand"]')).toBeTruthy();
     expect(bannerMarkup(container)).toBe(false);
-    expect(container.textContent).toContain("DataTap Chat");
+    expect(container.textContent).toContain("synthetic-oem Chat");
   });
 
   it("the trial config with loading none mounts no boot cover at all", () => {
@@ -108,27 +108,27 @@ describe("boot cover on the product path", () => {
 });
 
 describe("boot cover on /embed", () => {
-  it("a DataTap embed record with loading none mounts no boot cover", () => {
-    const client = resolveRouteClientConfig({ mode: "embed", tenant: datatapEmbed({ loading: "none" }) });
+  it("a synthetic-oem embed record with loading none mounts no boot cover", () => {
+    const client = resolveRouteClientConfig({ mode: "embed", tenant: oemEmbed({ loading: "none" }) });
     const container = mount(client);
     expect(container.querySelector("[data-variant]")).toBeNull();
     expect(bannerMarkup(container)).toBe(false);
   });
 
-  it("a DataTap embed record with loading brand mounts the brand cover, not the banner", () => {
-    const client = resolveRouteClientConfig({ mode: "embed", tenant: datatapEmbed({ loading: "brand" }) });
+  it("a synthetic-oem embed record with loading brand mounts the brand cover, not the banner", () => {
+    const client = resolveRouteClientConfig({ mode: "embed", tenant: oemEmbed({ loading: "brand" }) });
     const container = mount(client);
     expect(container.querySelector('[data-variant="brand"]')).toBeTruthy();
     expect(bannerMarkup(container)).toBe(false);
   });
 
   it("an embed record that omits loading keeps the default banner", () => {
-    const client = resolveRouteClientConfig({ mode: "embed", tenant: datatapEmbed() });
+    const client = resolveRouteClientConfig({ mode: "embed", tenant: oemEmbed() });
     expect(mount(client).querySelector('[data-variant="banner"]')).toBeTruthy();
   });
 
   it("a configured none is not reversed by the ?boot= lab variant", () => {
-    const client = resolveRouteClientConfig({ mode: "embed", tenant: datatapEmbed({ loading: "none" }) });
+    const client = resolveRouteClientConfig({ mode: "embed", tenant: oemEmbed({ loading: "none" }) });
     expect(mount(client, "banner").querySelector("[data-variant]")).toBeNull();
   });
 });

@@ -394,21 +394,21 @@ describe("palette frame", () => {
       label: `/${palette}-${mode}`,
       aliases: [`${palette}-${mode}`, mode, palette],
     });
-    const rows = [theme("datatap", "light"), theme("datatap", "dark")];
-    // `datatap` names both modes: filter, no preselected exact row.
-    const shared = submenuRows(rows, "datatap");
-    expect(shared.rows.map((row) => row.id)).toEqual(["datatap-light", "datatap-dark"]);
+    const rows = [theme("github", "light"), theme("github", "dark")];
+    // `github` names both modes: filter, no preselected exact row.
+    const shared = submenuRows(rows, "github");
+    expect(shared.rows.map((row) => row.id)).toEqual(["github-light", "github-dark"]);
     expect(shared.cursor).toBe(0);
     // The default position is flagged so Enter cannot commit it unasked.
     expect(shared.ambiguous).toBe(true);
-    expect(submenuRows(rows, "datatap-dark").ambiguous).toBeUndefined();
+    expect(submenuRows(rows, "github-dark").ambiguous).toBeUndefined();
     expect(submenuRows(rows, "dat").ambiguous).toBeUndefined();
     // A unique id still keeps the full list and highlights its own row.
-    expect(submenuRows(rows, "datatap-dark")).toEqual({ rows, cursor: 1 });
-    expect(submenuRows(rows, "datatap dark")).toEqual({ rows, cursor: 1 });
+    expect(submenuRows(rows, "github-dark")).toEqual({ rows, cursor: 1 });
+    expect(submenuRows(rows, "github dark")).toEqual({ rows, cursor: 1 });
     // A mode shared by two palettes is also a filter.
     const many = [...rows, theme("default", "light"), theme("default", "dark")];
-    expect(submenuRows(many, "dark").rows.map((row) => row.id)).toEqual(["datatap-dark", "default-dark"]);
+    expect(submenuRows(many, "dark").rows.map((row) => row.id)).toEqual(["github-dark", "default-dark"]);
   });
 
   it("matches model rows anywhere in the name or full id, case-insensitively, with contains", () => {

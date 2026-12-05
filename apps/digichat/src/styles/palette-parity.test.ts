@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PALETTE_IDS, PALETTES } from "@digithings-ai/ui/theme";
+import { PALETTE_IDS } from "@digithings-ai/ui/theme";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -762,52 +762,13 @@ function declaredAccentForTheme(id: string, theme: "light" | "dark"): string | n
   );
 }
 
-function pinnedEmbedColumnTokens(
-  id: string,
-  theme: "light" | "dark",
-): { root: Record<string, string>; thread: Record<string, string>; footer: Record<string, string> } {
-  document.documentElement.setAttribute("data-theme", theme);
-  document.documentElement.setAttribute("data-theme-pin", "1");
-  document.documentElement.setAttribute("data-palette", id);
-  document.documentElement.classList.remove("light", "dark");
-  document.documentElement.classList.add(theme);
-  document.body.innerHTML = `<div class="dc-embed-shell" data-skin-canvas="1"><div class="${theme}"><div data-stock-product data-thread-skin="digichat" data-chrome-mode="embed"><div class="digichat-thread"><div class="digichat-thread__footer bg-surface"><div class="aui-composer-root"></div></div></div></div></div></div>`;
-  const shell = document.querySelector(".dc-embed-shell")!;
-  const stock = document.querySelector("[data-stock-product]")!;
-  const thread = document.querySelector(".digichat-thread")!;
-  const footer = document.querySelector(".digichat-thread__footer")!;
-  const maps = cascade(chatRules, [document.documentElement, document.body, shell, stock, thread, footer]);
-  return { root: maps[0], thread: maps[maps.length - 2], footer: maps[maps.length - 1] };
-}
-
-describe("datatap pinned embed column matches trial app", () => {
-  const SURFACE_KEYS = ["--bg", "--surface", "--composer-bg", "--card", "--muted", "--background"] as const;
-
-  it.each([
-    ["light"] as const,
-    ["dark"] as const,
-  ])("%s: thread/composer tokens match app mode", (theme) => {
-    const trial = paint(theme, "datatap", "app");
-    const trialThread = trial[trial.length - 1];
-    const { root, thread, footer } = pinnedEmbedColumnTokens("datatap", theme);
-    const declared = declaredBg("datatap", theme)!.toLowerCase();
-    expect((root["--bg"] ?? "").toLowerCase()).toBe(declared);
-    for (const key of SURFACE_KEYS) {
-      const trialVal = (trialThread[key] ?? "").toLowerCase();
-      expect((thread[key] ?? "").toLowerCase(), `thread ${key}`).toBe(trialVal);
-    }
-    expect(footer["--bg"]).toBe("transparent");
-    expect(footer["--surface"]).toBe("transparent");
-  });
-});
-
 describe("pinned embed document keeps palette --accent", () => {
   it.each([
-    ["datatap", "light"] as const,
-    ["datatap", "dark"] as const,
-  ])("%s %s: :root --accent matches palettes.css", (id, theme) => {
+    ["github", "light", "#0969da"] as const,
+    ["github", "dark", "#58a6ff"] as const,
+  ])("%s %s: :root --accent matches palettes.css", (id, theme, accent) => {
     const declared = declaredAccentForTheme(id, theme);
-    expect(declared, `${id} ${theme} has no --accent`).toBe("#b5562b");
+    expect(declared, `${id} ${theme} has no --accent`).toBe(accent);
     expect(pinnedEmbedRootAccent(id, theme)).toBe(declared);
   });
 });
@@ -827,9 +788,9 @@ describe("digichat pinned embed shell canvas", () => {
     return (maps[0]["--embed-canvas"] ?? "").toLowerCase();
   }
 
-  it("datatap light and dark: --embed-canvas resolves to the palette --bg", () => {
-    expect(embedShellCanvas("datatap", "light")).toBe(declaredBg("datatap", "light")!.toLowerCase());
-    expect(embedShellCanvas("datatap", "dark")).toBe(declaredBg("datatap", "dark")!.toLowerCase());
+  it("a named palette light and dark: --embed-canvas resolves to the palette --bg", () => {
+    expect(embedShellCanvas("github", "light")).toBe(declaredBg("github", "light")!.toLowerCase());
+    expect(embedShellCanvas("github", "dark")).toBe(declaredBg("github", "dark")!.toLowerCase());
   });
 
   it("embed-route-shell keeps the palette canvas rule for digichat", () => {
@@ -841,38 +802,3 @@ describe("digichat pinned embed shell canvas", () => {
   });
 });
 
-/** datatap.stream editorial light tokens (app/shell.module.css). */
-const DATATAP_WEBSITE_LIGHT = {
-  bg: "#ffffff",
-  ink: "#14161a",
-  inkSoft: "#5a6068",
-  inkMute: "#8a9099",
-  hair: "#e3e5e8",
-  surface: "#f6f4f1",
-  accent: "#b5562b",
-  onAccent: "#ffffff",
-} as const;
-
-describe("datatap light palette matches datatap.stream website tokens", () => {
-  it("registry resolved hexes match the editorial site", () => {
-    const light = PALETTES.datatap.light;
-    for (const [key, hex] of Object.entries(DATATAP_WEBSITE_LIGHT)) {
-      expect(light[key as keyof typeof light].toLowerCase(), key).toBe(hex.toLowerCase());
-    }
-  });
-
-  it("palettes.css declares the same light tokens on :root", () => {
-    document.documentElement.setAttribute("data-palette", "datatap");
-    document.documentElement.setAttribute("data-theme", "light");
-    const maps = cascade(chatRules, [document.documentElement]);
-    const root = maps[0];
-    expect(root["--bg"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.bg);
-    expect(root["--ink"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.ink);
-    expect(root["--ink-soft"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.inkSoft);
-    expect(root["--ink-mute"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.inkMute);
-    expect(root["--hair"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.hair);
-    expect(root["--surface"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.surface);
-    expect(root["--accent"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.accent);
-    expect(root["--on-accent"]?.toLowerCase()).toBe(DATATAP_WEBSITE_LIGHT.onAccent);
-  });
-});

@@ -202,8 +202,8 @@ export function ProductStockShell({
   // Boot animation lifecycle: sweep, park after BOOT_MIN_MS, fade, unmount.
   // A document that already settled (soft navigation, warm container) starts
   // skipped: replaying the boot would flash the loader over a live chat.
-  // A configured `none` is an opt-out (white-label deployments such as
-  // DataTap): the `?boot=` lab knob must not bring a cover back over it.
+  // A configured `none` is an opt-out (white-label deployments): the
+  // `?boot=` lab knob must not bring a cover back over it.
   const requestedBoot =
     cfg.chrome.loading === "none" ? "none" : (bootLabVariant ?? cfg.chrome.loading ?? null);
   const bootSuppressed = bootRequestSuppressed(requestedBoot);

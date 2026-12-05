@@ -17,6 +17,7 @@ import { parseTenantLocales, type TenantLocales } from "@/lib/tenant-locales";
 import { parseTenantColors, type TenantColors } from "@/lib/tenant-colors";
 import {
   BootLoadingSchema,
+  ChromeSchema,
   GuardrailsSchema,
   SEARCH_ENGINES,
   productChatTpmIssue,
@@ -205,6 +206,11 @@ export type EmbedTenantConfig = {
    * defaults to `banner`. Config-only: no image variant changes it.
    */
   loading?: BootLoading;
+  /** Optional deployment-hosted HTTPS SVG shown instead of the built-in boot animation. */
+  loadingAssetUrl?: string;
+  /** Optional HTTPS or legacy local mark URLs for the painted light/dark surfaces. */
+  markLight?: string;
+  markDark?: string;
   /** Branded embed header title (e.g. "Chat for Help"). */
   title?: string;
   /** Default welcome intro when the iframe URL has no ?welcome= */
@@ -881,6 +887,15 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     }
     loading = parsedLoading.data;
   }
+  // One validator for the hosted presentation fields, shared with YAML config.
+  const hostedAssets = ChromeSchema.safeParse({
+    ...(v.loadingAssetUrl !== undefined ? { loadingAssetUrl: v.loadingAssetUrl } : {}),
+    ...(v.markLight !== undefined ? { markLight: v.markLight } : {}),
+    ...(v.markDark !== undefined ? { markDark: v.markDark } : {}),
+  });
+  if (!hostedAssets.success) {
+    throw new Error(`${ctx}: invalid hosted presentation asset: ${hostedAssets.error.message}`);
+  }
   const scrollMode = (v.scroll as { mode?: unknown } | undefined)?.mode;
   if (v.scroll !== undefined && scrollMode !== "follow" && scrollMode !== "free") {
     throw new Error(`${ctx}: scroll.mode must be "follow" or "free"`);
@@ -1151,6 +1166,11 @@ function validateEntry(hostKey: string, value: unknown): EmbedTenantConfig {
     ...(colors ? { colors } : {}),
     attribution: v.attribution !== false,
     ...(loading ? { loading } : {}),
+    ...(hostedAssets.data.loadingAssetUrl
+      ? { loadingAssetUrl: hostedAssets.data.loadingAssetUrl }
+      : {}),
+    ...(hostedAssets.data.markLight ? { markLight: hostedAssets.data.markLight } : {}),
+    ...(hostedAssets.data.markDark ? { markDark: hostedAssets.data.markDark } : {}),
     token: v.token,
     title: typeof v.title === "string" ? v.title : undefined,
     welcome: typeof v.welcome === "string" ? v.welcome : undefined,

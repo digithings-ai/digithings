@@ -24,12 +24,12 @@ describe("BootLabOverlay — white-label brand loader", () => {
         ready={false}
         onSettled={() => {}}
         accent="#b5562b"
-        brand={{ logoSrc: "/icons/datatap.svg", title: "DataTap Chat" }}
+        brand={{ logoSrc: "/icons/synthetic-oem.svg", title: "synthetic-oem Chat" }}
       />,
     );
     expect(html).toContain('data-variant="brand"');
-    expect(html).toContain('src="/icons/datatap.svg"');
-    expect(html).toContain("DataTap Chat");
+    expect(html).toContain('src="/icons/synthetic-oem.svg"');
+    expect(html).toContain("synthetic-oem Chat");
     expect(html).toContain("Loading…");
     expect(html).not.toContain('aria-label="digichat"');
     expect(html).not.toContain("dboot-lab-tools");

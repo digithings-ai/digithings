@@ -71,14 +71,14 @@ describe("embed site theme pin", () => {
   it("paints a pinned iframe from a tenant default when the URL has no palette", () => {
     window.history.replaceState(null, "", "/embed?theme=light&host=localhost");
     document.documentElement.setAttribute("data-theme-pin", "1");
-    run(embedPalettePinScript("datatap"));
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    run(embedPalettePinScript("github"));
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
   });
 
   it("lets ?palette= beat a tenant default", () => {
     window.history.replaceState(null, "", "/embed?theme=light&palette=dracula");
     document.documentElement.setAttribute("data-theme-pin", "1");
-    run(embedPalettePinScript("datatap"));
+    run(embedPalettePinScript("github"));
     expect(document.documentElement.getAttribute("data-palette")).toBe("dracula");
   });
 

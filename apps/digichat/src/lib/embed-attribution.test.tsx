@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * DataTap surfaces carry no "powered by digichat" or "by digichat" text: the
+ * synthetic-oem surfaces carry no "powered by digichat" or "by digichat" text: the
  * website `/embed` tenant and the `/t/{id}` trial both resolve
  * `attribution: false`, and every credit node the two paths can mount reads
  * that value.
@@ -25,25 +25,25 @@ const read = (path: string) => readFileSync(resolve(__dirname, path), "utf8");
 
 const WEBSITE = parseEmbedTenants(
   JSON.stringify({
-    "dev.datatap.stream": {
-      slug: "datatap-dev",
+    "dev.synthetic-oem.stream": {
+      slug: "synthetic-oem-dev",
       token: "website-token",
       skin: "digichat",
-      palette: "datatap",
+      palette: "github",
       theme: "light",
       attribution: false,
       gateMode: "trial_form",
       backend: {
         type: "foundry",
-        projectEndpoint: "https://dg-agentic-datatap.services.ai.azure.com/api/projects/p",
+        projectEndpoint: "https://dg-agentic-synthetic-oem.services.ai.azure.com/api/projects/p",
         agentName: "digichat-dev",
       },
     },
   }),
-).get("dev.datatap.stream");
+).get("dev.synthetic-oem.stream");
 
 const TRIAL = loadDigichatConfig({
-  fileContents: read("../../config/datatap-trial-shared.yaml"),
+  fileContents: read("../../config/fixtures/synthetic-oem-trial.yaml"),
   env: {},
 }).deployment;
 
@@ -56,7 +56,7 @@ function credit(attribution: boolean, explicit?: boolean) {
   ).container;
 }
 
-describe("no digichat credit on DataTap surfaces", () => {
+describe("no digichat credit on synthetic-oem surfaces", () => {
   it("resolves attribution off for the website tenant and the trial", () => {
     if (!WEBSITE || !TRIAL) throw new Error("fixture did not parse");
     const embed = toEmbedClientConfig(WEBSITE);
@@ -70,14 +70,14 @@ describe("no digichat credit on DataTap surfaces", () => {
   it("/embed: the gate and paywall footer slot and the brand header carry no credit", () => {
     if (!WEBSITE) throw new Error("fixture did not parse");
     const embed = toEmbedClientConfig(WEBSITE);
-    for (const headerTitle of [null, "DataTap"]) {
+    for (const headerTitle of [null, "synthetic-oem"]) {
       expect(
         resolveAttributionPlacement({ attribution: embed.attribution, headerTitle }),
       ).not.toBe("footer");
     }
     // The header form "(by digichat)" only mounts with the brand header,
     // which the digichat skin never renders.
-    expect(shouldRenderEmbedBrandHeader({ skin: embed.skin ?? "", headerTitle: "DataTap" })).toBe(
+    expect(shouldRenderEmbedBrandHeader({ skin: embed.skin ?? "", headerTitle: "synthetic-oem" })).toBe(
       false,
     );
     // The footer slot is the gate branch's only credit, and it is gated.

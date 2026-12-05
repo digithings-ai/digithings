@@ -1284,8 +1284,8 @@ describe("mapFoundryEvent activity spans", () => {
 });
 
 describe("foundry web_search_call in the thread chain", () => {
-  const query = "DataTap Docs";
-  const page = "https://datatap.stream/docs";
+  const query = "synthetic-oem Docs";
+  const page = "https://synthetic-oem.stream/docs";
 
   function chunksFor(spans: ActivitySpan[]): Record<string, unknown>[] {
     const chunks: Record<string, unknown>[] = [];
@@ -1473,14 +1473,14 @@ describe("foundry web_search_call in the thread chain", () => {
   async function replay(events: FoundryStreamEvent[]): Promise<Record<string, unknown>[]> {
     const { client, createSpy } = fakeClient([
       ...events,
-      { type: "response.output_text.delta", delta: "See https://datatap.stream/." },
+      { type: "response.output_text.delta", delta: "See https://synthetic-oem.stream/." },
       { type: "response.completed" },
     ]);
     const res = await createFoundryStreamResponse({
       projectEndpoint: "https://proj.example.com",
       agentName: "digichat-dev",
       readAgentSurface: async () => ({ tools: [{ kind: "web_search", label: "web_search" }], mcp: [] }),
-      messages: [userMessage("What is on the public datatap.stream pricing page? Give a URL.")],
+      messages: [userMessage("What is on the public synthetic-oem.stream pricing page? Give a URL.")],
       conversationId: null,
       responseHeaders: {},
       activityDetail: "full",
@@ -1505,17 +1505,17 @@ describe("foundry web_search_call in the thread chain", () => {
     return toDigiChatActivity(spans) as Array<Record<string, unknown>>;
   }
 
-  const home = { url: "https://datatap.stream/", title: "DataTap — OEM Cloud DataTap Collection Engine" };
-  const buildVsBuy = "https://datatap.stream/build-vs-buy/";
+  const home = { url: "https://synthetic-oem.stream/", title: "synthetic-oem — OEM Cloud synthetic-oem Collection Engine" };
+  const buildVsBuy = "https://synthetic-oem.stream/build-vs-buy/";
 
   it("replays a live web search turn with per-search sources: every search settles with its own pages", async () => {
     const events = recorded("foundry-web-search.events.json");
     const queries = recordedQueries(events);
     expect(queries).toEqual([
       undefined,
-      "site:datatap.stream pricing",
-      "pricing site:datatap.stream",
-      "https://datatap.stream/pricing",
+      "site:synthetic-oem.stream pricing",
+      "pricing site:synthetic-oem.stream",
+      "https://synthetic-oem.stream/pricing",
     ]);
 
     const chunks = await replay(events);
@@ -1538,9 +1538,9 @@ describe("foundry web_search_call in the thread chain", () => {
     const rows = threadRows(events).filter((row) => row.name === "web_search");
     expect(rows.map((row) => [row.kind, row.query, row.count])).toEqual([
       ["tool_result", "", 0],
-      ["tool_result", "site:datatap.stream pricing", 2],
-      ["tool_result", "pricing site:datatap.stream", 2],
-      ["tool_result", "https://datatap.stream/pricing", 2],
+      ["tool_result", "site:synthetic-oem.stream pricing", 2],
+      ["tool_result", "pricing site:synthetic-oem.stream", 2],
+      ["tool_result", "https://synthetic-oem.stream/pricing", 2],
     ]);
     expect((rows[1].hits as Array<{ title: string }>).map((hit) => hit.title)).toEqual([
       home.title,
@@ -1567,7 +1567,7 @@ describe("foundry web_search_call in the thread chain", () => {
       chunks
         .filter((c) => c.type === "source-url")
         .map((c) => ({ url: c.url, title: c.title })),
-    ).toEqual([home, { url: buildVsBuy, title: "Build vs Buy — DataTap" }]);
+    ).toEqual([home, { url: buildVsBuy, title: "Build vs Buy — synthetic-oem" }]);
     expect(chunks.some((c) => c.toolName === "file_search")).toBe(false);
 
     const rows = threadRows(events).filter((row) => row.name === "web_search");
@@ -2743,7 +2743,7 @@ describe("native file_search late citations", () => {
     const res = await createFoundryStreamResponse({
       projectEndpoint: "https://proj.example.com",
       agentName: "digichat",
-      messages: [userMessage("What is DataTap?")],
+      messages: [userMessage("What is synthetic-oem?")],
       conversationId: null,
       responseHeaders: {},
       activityDetail: "full",
@@ -2837,9 +2837,9 @@ describe("native file_search late citations", () => {
 
   it("settles the one search row instead of opening a second row after the answer", async () => {
     const chunks = await chunksOf([
-      ...searchCall("fs_1", "what is datatap"),
-      answer("DataTap is a data platform."),
-      citationMessage({ filename: "datatap-overview.md" }),
+      ...searchCall("fs_1", "what is synthetic-oem"),
+      answer("synthetic-oem is a data platform."),
+      citationMessage({ filename: "synthetic-oem-overview.md" }),
       { type: "response.completed" },
     ]);
     // The investigation saw tool-input-start → text-start → tool-input-start.
@@ -2847,16 +2847,16 @@ describe("native file_search late citations", () => {
       chunks.map((c) => c.type).filter((t) => t === "tool-input-start" || t === "text-start"),
     ).toEqual(["tool-input-start", "text-start"]);
     const [row] = rowStarts(chunks);
-    expect(rowDocuments(chunks, row.toolCallId)).toEqual(["datatap-overview.md"]);
+    expect(rowDocuments(chunks, row.toolCallId)).toEqual(["synthetic-oem-overview.md"]);
     // Nothing is left running: the row ends settled, not errored or abandoned.
     expect(chunks.some((c) => c.type === "tool-output-error")).toBe(false);
   });
 
   it("keeps the saved message in order: one tool part holding the sources, then the answer", async () => {
     const chunks = await chunksOf([
-      ...searchCall("fs_1", "what is datatap"),
-      answer("DataTap is a data platform."),
-      citationMessage({ filename: "datatap-overview.md" }),
+      ...searchCall("fs_1", "what is synthetic-oem"),
+      answer("synthetic-oem is a data platform."),
+      citationMessage({ filename: "synthetic-oem-overview.md" }),
       { type: "response.completed" },
     ]);
     const stream = new ReadableStream<UIMessageChunk>({
@@ -2876,7 +2876,7 @@ describe("native file_search late citations", () => {
       | { state: string; output?: { documents?: Array<{ path: string }> } }
       | undefined;
     expect(tool?.state).toBe("output-available");
-    expect(tool?.output?.documents?.map((doc) => doc.path)).toEqual(["datatap-overview.md"]);
+    expect(tool?.output?.documents?.map((doc) => doc.path)).toEqual(["synthetic-oem-overview.md"]);
   });
 
   it("attaches citations that name their call to that call's row", async () => {
@@ -2913,26 +2913,26 @@ describe("native file_search late citations", () => {
   it("shows one sources row for a response whose citations had no file_search call", async () => {
     const chunks = await chunksOf([
       answer("Answer."),
-      citationMessage({ filename: "datatap-overview.md" }),
+      citationMessage({ filename: "synthetic-oem-overview.md" }),
       { type: "response.completed" },
     ]);
     // Nothing to enrich, and the answer is already out: exactly one Sources
     // row, never one per annotation or per message item.
     const starts = rowStarts(chunks);
     expect(starts).toHaveLength(1);
-    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["synthetic-oem-overview.md"]);
   });
 
   it("still settles an in-progress-only search row (no item.done) with the citations", async () => {
     const chunks = await chunksOf([
       { type: "response.file_search_call.in_progress", item_id: "fs_1" },
       answer("Answer."),
-      citationMessage({ filename: "datatap-overview.md" }),
+      citationMessage({ filename: "synthetic-oem-overview.md" }),
       { type: "response.completed" },
     ]);
     const starts = rowStarts(chunks);
     expect(starts).toHaveLength(1);
-    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["synthetic-oem-overview.md"]);
   });
 
   it("still finds the row when only the finished item (not the start event) carries the id", async () => {
@@ -2943,12 +2943,12 @@ describe("native file_search late citations", () => {
         item: { type: "file_search_call", id: "fs_1", queries: ["q"] },
       },
       answer("Answer."),
-      citationMessage({ filename: "datatap-overview.md" }),
+      citationMessage({ filename: "synthetic-oem-overview.md" }),
       { type: "response.completed" },
     ]);
     const starts = rowStarts(chunks);
     expect(starts).toHaveLength(1);
-    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["datatap-overview.md"]);
+    expect(rowDocuments(chunks, starts[0].toolCallId)).toEqual(["synthetic-oem-overview.md"]);
   });
 
   describe("in a turn that also used another search tool", () => {
@@ -2960,7 +2960,7 @@ describe("native file_search late citations", () => {
           type: "web_search_call",
           id,
           status: "completed",
-          action: { type: "search", query: "datatap" },
+          action: { type: "search", query: "synthetic-oem" },
         },
       },
     ];
@@ -2970,7 +2970,7 @@ describe("native file_search late citations", () => {
         item: {
           type: "azure_ai_search_call",
           call_id: "az_1",
-          arguments: JSON.stringify({ query: "datatap" }),
+          arguments: JSON.stringify({ query: "synthetic-oem" }),
         },
       },
       {
@@ -2978,7 +2978,7 @@ describe("native file_search late citations", () => {
         item: {
           type: "azure_ai_search_call_output",
           call_id: "az_1",
-          output: JSON.stringify({ documents: [{ id: "chunk-1", content: "DataTap docs." }] }),
+          output: JSON.stringify({ documents: [{ id: "chunk-1", content: "synthetic-oem docs." }] }),
         },
       },
     ];
@@ -2994,15 +2994,15 @@ describe("native file_search late citations", () => {
 
     it("keeps a file citation on its file_search row when a web search ran after it", async () => {
       const chunks = await chunksOf([
-        ...searchCall("fs_1", "datatap"),
+        ...searchCall("fs_1", "synthetic-oem"),
         ...webSearch("ws_1"),
         answer("Answer."),
-        citationMessage({ filename: "datatap-overview.md" }),
+        citationMessage({ filename: "synthetic-oem-overview.md" }),
         { type: "response.completed" },
       ]);
       expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["file_search", "web_search"]);
       expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
-        "datatap-overview.md",
+        "synthetic-oem-overview.md",
       ]);
     });
 
@@ -3015,15 +3015,15 @@ describe("native file_search late citations", () => {
           content: [
             {
               annotations: [
-                { type: "url_citation", url: "https://datatap.stream/docs", title: "Docs" },
-                { type: "file_citation", file_id: "file_0", filename: "datatap-overview.md" },
+                { type: "url_citation", url: "https://synthetic-oem.stream/docs", title: "Docs" },
+                { type: "file_citation", file_id: "file_0", filename: "synthetic-oem-overview.md" },
               ],
             },
           ],
         },
       };
       const chunks = await chunksOf([
-        ...searchCall("fs_1", "datatap"),
+        ...searchCall("fs_1", "synthetic-oem"),
         ...webSearch("ws_1"),
         answer("Answer."),
         message,
@@ -3031,11 +3031,11 @@ describe("native file_search late citations", () => {
       ]);
       expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["file_search", "web_search"]);
       expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
-        "datatap-overview.md",
+        "synthetic-oem-overview.md",
       ]);
       // The web row keeps the url citation under its own handling.
       expect(rowDocuments(chunks, rowFor(chunks, "web_search")?.toolCallId)).toEqual([
-        "https://datatap.stream/docs",
+        "https://synthetic-oem.stream/docs",
       ]);
     });
 
@@ -3046,14 +3046,14 @@ describe("native file_search late citations", () => {
           item: { type: "azure_ai_search_call", call_id: "az_1" },
         },
         ...azureSearch,
-        ...searchCall("fs_1", "datatap"),
+        ...searchCall("fs_1", "synthetic-oem"),
         answer("Answer."),
-        citationMessage({ filename: "datatap-overview.md" }),
+        citationMessage({ filename: "synthetic-oem-overview.md" }),
         { type: "response.completed" },
       ]);
       expect(rowStarts(chunks).map((c) => c.toolName)).toEqual(["azure_ai_search", "file_search"]);
       expect(rowDocuments(chunks, rowFor(chunks, "file_search")?.toolCallId)).toEqual([
-        "datatap-overview.md",
+        "synthetic-oem-overview.md",
       ]);
     });
   });
@@ -3081,11 +3081,11 @@ describe("native file_search late citations", () => {
       { type: "response.file_search_call.in_progress" },
       { type: "response.output_item.done", item: { type: "file_search_call", queries: ["q"] } },
       answer("Answer."),
-      citationMessage({ filename: "datatap-overview.md" }),
+      citationMessage({ filename: "synthetic-oem-overview.md" }),
       { type: "response.completed" },
     ]);
     const all = rowStarts(chunks).flatMap((start) => rowDocuments(chunks, start.toolCallId));
-    expect(all).toEqual(["datatap-overview.md"]);
+    expect(all).toEqual(["synthetic-oem-overview.md"]);
   });
 });
 
@@ -3112,8 +3112,8 @@ describe("inline citation markers in the answer text", () => {
     return points.slice(1).map((end, i) => text.slice(points[i], end));
   }
 
-  const answer = `DataTap is a data platform.${marker} It ingests streams.${searchMarker}`;
-  const clean = "DataTap is a data platform. It ingests streams.";
+  const answer = `synthetic-oem is a data platform.${marker} It ingests streams.${searchMarker}`;
+  const clean = "synthetic-oem is a data platform. It ingests streams.";
 
   it("removes a marker that arrives whole in one delta", () => {
     expect(through([answer])).toBe(clean);
@@ -3143,7 +3143,7 @@ describe("inline citation markers in the answer text", () => {
   });
 
   it("removes the legacy 【n:m†source】 form, split at 【 and at †", () => {
-    const legacy = "Key facts.【4:0†source】 More.【4:12†datatap.md】";
+    const legacy = "Key facts.【4:0†source】 More.【4:12†synthetic-oem.md】";
     const expected = "Key facts. More.";
     expect(through([legacy])).toBe(expected);
     for (let i = 1; i < legacy.length; i++) {
@@ -3181,9 +3181,9 @@ describe("inline citation markers in the answer text", () => {
       { type: "response.file_search_call.in_progress", item_id: "fs_1" },
       {
         type: "response.output_item.done",
-        item: { type: "file_search_call", id: "fs_1", status: "completed", queries: ["datatap"] },
+        item: { type: "file_search_call", id: "fs_1", status: "completed", queries: ["synthetic-oem"] },
       },
-      { type: "response.output_text.delta", item_id: "msg_1", delta: `DataTap is a platform.${S}filecite${SEP}turn0` },
+      { type: "response.output_text.delta", item_id: "msg_1", delta: `synthetic-oem is a platform.${S}filecite${SEP}turn0` },
       { type: "response.output_text.delta", item_id: "msg_1", delta: `file2${SEP}turn0file10${E} Done.` },
       {
         type: "response.output_item.done",
@@ -3193,8 +3193,8 @@ describe("inline citation markers in the answer text", () => {
           // The finished message repeats the marked text; the adapter must not read it.
           content: [
             {
-              text: `DataTap is a platform.${marker} Done.`,
-              annotations: [{ type: "file_citation", file_id: "file_0", filename: "datatap-overview.md" }],
+              text: `synthetic-oem is a platform.${marker} Done.`,
+              annotations: [{ type: "file_citation", file_id: "file_0", filename: "synthetic-oem-overview.md" }],
             },
           ],
         },
@@ -3204,7 +3204,7 @@ describe("inline citation markers in the answer text", () => {
     const res = await createFoundryStreamResponse({
       projectEndpoint: "https://proj.example.com",
       agentName: "digichat",
-      messages: [userMessage("What is DataTap?")],
+      messages: [userMessage("What is synthetic-oem?")],
       conversationId: null,
       responseHeaders: {},
       activityDetail: "full",
@@ -3222,12 +3222,12 @@ describe("inline citation markers in the answer text", () => {
       .filter((c) => c.type === "text-delta")
       .map((c) => c.delta as string)
       .join("");
-    expect(text).toBe("DataTap is a platform. Done.");
+    expect(text).toBe("synthetic-oem is a platform. Done.");
     const row = chunks.find((c) => c.type === "tool-input-start");
     const output = chunks
       .filter((c) => c.type === "tool-output-available" && c.toolCallId === row?.toolCallId)
       .at(-1)?.output as { documents?: Array<{ path: string }> };
-    expect(output.documents?.map((d) => d.path)).toEqual(["datatap-overview.md"]);
+    expect(output.documents?.map((d) => d.path)).toEqual(["synthetic-oem-overview.md"]);
 
     // What is persisted (the replayed message parts) is marker-free too.
     const stream = new ReadableStream<UIMessageChunk>({
@@ -3242,12 +3242,12 @@ describe("inline citation markers in the answer text", () => {
       .filter((part): part is { type: "text"; text: string } => part.type === "text")
       .map((part) => part.text)
       .join("");
-    expect(savedText).toBe("DataTap is a platform. Done.");
+    expect(savedText).toBe("synthetic-oem is a platform. Done.");
     expect(savedText).not.toMatch(/[\uE200-\uE202]|turn0file/);
   });
 
   describe("only real markers are removed", () => {
-    it("removes the exact marker seen live on DataTap DEV at every split point", () => {
+    it("removes the exact marker seen live on synthetic-oem DEV at every split point", () => {
       const live = `${S}filecite${SEP}turn0file1${SEP}turn0file3${E}`;
       const text = `Answer text. ${live}\n\nNext paragraph.`;
       const expected = "Answer text. \n\nNext paragraph.";

@@ -1,5 +1,5 @@
 /**
- * What a Foundry agent can call, read from its live definition (DataTap chat
+ * What a Foundry agent can call, read from its live definition (chat
  * surface §3.1).
  *
  * The composer toolbar used to count only the MCP servers digichat's own

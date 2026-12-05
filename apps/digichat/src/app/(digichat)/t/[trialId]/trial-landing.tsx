@@ -10,6 +10,9 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { p } from "@/lib/base-path";
+import { ConfiguredBootAsset } from "@/components/stock/configured-boot-asset";
+import { resolveMarkSrc } from "@/lib/boot-asset";
+import { readPaintedTheme } from "@digithings-ai/ui/theme";
 import type { DigichatClientConfig } from "@/lib/deploy-config";
 import {
   LANDING_COPY,
@@ -196,7 +199,11 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
 
   const copy = view === "ready" ? null : LANDING_COPY[view];
   const title = clientConfig.chrome?.title;
-  const logoSrc = clientConfig.chrome?.favicon;
+  const [paintedTheme, setPaintedTheme] = useState<"light" | "dark">("dark");
+  useEffect(() => {
+    setPaintedTheme(readPaintedTheme().resolved);
+  }, []);
+  const logoSrc = resolveMarkSrc(clientConfig.chrome, paintedTheme);
 
   return (
     <>
@@ -210,6 +217,7 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
           tabIndex={-1}
           className="trial-landing"
         >
+          <ConfiguredBootAsset url={clientConfig.chrome?.loadingAssetUrl}>
           <div className="dboot-brand">
             {logoSrc ? (
               // eslint-disable-next-line @next/next/no-img-element -- deployment mark, same markup as the boot loader
@@ -236,6 +244,7 @@ export function TrialLanding({ clientConfig, trialId }: Props) {
               </button>
             ) : null}
           </div>
+          </ConfiguredBootAsset>
         </main>
       ) : null}
     </>

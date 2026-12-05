@@ -53,19 +53,19 @@
    "action": {
     "type": "search",
     "queries": [
-     "site:datatap.stream pricing",
-     "datatap pricing page",
-     "datatap.stream pricing"
+     "site:synthetic-oem.stream pricing",
+     "synthetic-oem pricing page",
+     "synthetic-oem.stream pricing"
     ],
-    "query": "site:datatap.stream pricing",
+    "query": "site:synthetic-oem.stream pricing",
     "sources": [
      {
       "type": "url",
-      "url": "https://datatap.stream/"
+      "url": "https://synthetic-oem.stream/"
      },
      {
       "type": "url",
-      "url": "https://datatap.stream/build-vs-buy/"
+      "url": "https://synthetic-oem.stream/build-vs-buy/"
      }
     ]
    }
@@ -98,18 +98,18 @@
    "action": {
     "type": "search",
     "queries": [
-     "pricing site:datatap.stream",
-     "datatap pricing site:datatap.stream"
+     "pricing site:synthetic-oem.stream",
+     "synthetic-oem pricing site:synthetic-oem.stream"
     ],
-    "query": "pricing site:datatap.stream",
+    "query": "pricing site:synthetic-oem.stream",
     "sources": [
      {
       "type": "url",
-      "url": "https://datatap.stream/"
+      "url": "https://synthetic-oem.stream/"
      },
      {
       "type": "url",
-      "url": "https://datatap.stream/build-vs-buy/"
+      "url": "https://synthetic-oem.stream/build-vs-buy/"
      }
     ]
    }
@@ -142,18 +142,18 @@
    "action": {
     "type": "search",
     "queries": [
-     "https://datatap.stream/pricing",
-     "datatap.stream pricing page"
+     "https://synthetic-oem.stream/pricing",
+     "synthetic-oem.stream pricing page"
     ],
-    "query": "https://datatap.stream/pricing",
+    "query": "https://synthetic-oem.stream/pricing",
     "sources": [
      {
       "type": "url",
-      "url": "https://datatap.stream/"
+      "url": "https://synthetic-oem.stream/"
      },
      {
       "type": "url",
-      "url": "https://datatap.stream/build-vs-buy/"
+      "url": "https://synthetic-oem.stream/build-vs-buy/"
      }
     ]
    }
@@ -168,18 +168,18 @@
      "annotations": [
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       },
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       },
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       }
      ]
     }

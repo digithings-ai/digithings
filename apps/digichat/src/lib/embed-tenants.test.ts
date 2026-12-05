@@ -46,8 +46,8 @@ describe("parseEmbedTenants", () => {
   it("parses a registry palette id on an embed tenant", () => {
     const base = JSON.parse(VALID) as Record<string, Record<string, unknown>>;
     const [host] = Object.keys(base);
-    base[host].palette = "datatap";
-    expect(parseEmbedTenants(JSON.stringify(base)).get(host)?.palette).toBe("datatap");
+    base[host].palette = "github";
+    expect(parseEmbedTenants(JSON.stringify(base)).get(host)?.palette).toBe("github");
   });
 
   it("accepts palette default and rejects an unknown id", () => {
@@ -1085,11 +1085,11 @@ describe("parseEmbedTenants", () => {
       }),
     );
     expect(off.get("www.digithings.ai")?.showContextMeter).toBe(false);
-    // Any tenant may opt in explicitly: DataTap is not a house slug.
-    const datatap = parseEmbedTenants(
+    // Any tenant may opt in explicitly: synthetic-oem is not a house slug.
+    const oemTenant = parseEmbedTenants(
       JSON.stringify({
-        "dev.datatap.stream": {
-          slug: "datatap-dev",
+        "dev.synthetic-oem.stream": {
+          slug: "synthetic-oem-dev",
           backend: { type: "digigraph" },
           gateMode: "ungated",
           token: "t",
@@ -1097,7 +1097,7 @@ describe("parseEmbedTenants", () => {
         },
       }),
     );
-    expect(datatap.get("dev.datatap.stream")?.showContextMeter).toBe(true);
+    expect(oemTenant.get("dev.synthetic-oem.stream")?.showContextMeter).toBe(true);
     expect(() =>
       parseEmbedTenants(
         JSON.stringify({
@@ -1129,24 +1129,24 @@ describe("parseEmbedTenants", () => {
   it("reads the composer providerLabel and agentLabel as strings", () => {
     const registry = parseEmbedTenants(
       JSON.stringify({
-        "dev.datatap.stream": {
-          slug: "datatap-dev",
+        "dev.synthetic-oem.stream": {
+          slug: "synthetic-oem-dev",
           backend: { type: "digigraph" },
           gateMode: "ungated",
           token: "t",
           providerLabel: "azure-openai",
-          agentLabel: "datatap-docs",
+          agentLabel: "synthetic-oem-docs",
         },
       }),
     );
-    expect(registry.get("dev.datatap.stream")?.providerLabel).toBe("azure-openai");
-    expect(registry.get("dev.datatap.stream")?.agentLabel).toBe("datatap-docs");
+    expect(registry.get("dev.synthetic-oem.stream")?.providerLabel).toBe("azure-openai");
+    expect(registry.get("dev.synthetic-oem.stream")?.agentLabel).toBe("synthetic-oem-docs");
     for (const key of ["providerLabel", "agentLabel"]) {
       expect(() =>
         parseEmbedTenants(
           JSON.stringify({
-            "dev.datatap.stream": {
-              slug: "datatap-dev",
+            "dev.synthetic-oem.stream": {
+              slug: "synthetic-oem-dev",
               backend: { type: "digigraph" },
               gateMode: "ungated",
               token: "t",
@@ -1547,7 +1547,7 @@ describe("DIGICHAT_EMBED_TENANTS foundry agentNameTemplate", () => {
         slug: "trial",
         backend: {
           type: "foundry",
-          projectEndpoint: "https://dg-agentic-trials-shared.services.ai.azure.com/projects/datatap-trial-chat",
+          projectEndpoint: "https://dg-agentic-trials-shared.services.ai.azure.com/projects/synthetic-oem-trial-chat",
           ...backend,
         },
         gateMode: "ungated",
@@ -1560,7 +1560,7 @@ describe("DIGICHAT_EMBED_TENANTS foundry agentNameTemplate", () => {
     const reg = parseEmbedTenants(registry({ agentNameTemplate: "trial-{trialId}" }));
     expect(reg.get("trial.example.com")?.backend).toEqual({
       type: "foundry",
-      projectEndpoint: "https://dg-agentic-trials-shared.services.ai.azure.com/projects/datatap-trial-chat",
+      projectEndpoint: "https://dg-agentic-trials-shared.services.ai.azure.com/projects/synthetic-oem-trial-chat",
       agentNameTemplate: "trial-{trialId}",
     });
   });

@@ -324,14 +324,14 @@ describe("embed /theme pick (2.6.6)", () => {
       resolveEmbedPalette({ pick: null, parent: null, url: "dracula", site: "nord" }),
     ).toBe("dracula");
     expect(
-      resolveEmbedPalette({ pick: null, parent: null, url: null, tenant: "datatap", site: "nord" }),
-    ).toBe("datatap");
+      resolveEmbedPalette({ pick: null, parent: null, url: null, tenant: "github", site: "nord" }),
+    ).toBe("github");
     expect(
       resolveEmbedPalette({
         pick: null,
         parent: null,
         url: "dracula",
-        tenant: "datatap",
+        tenant: "github",
         site: "nord",
       }),
     ).toBe("dracula");
@@ -352,10 +352,10 @@ describe("embed /theme pick (2.6.6)", () => {
         parent: null,
         parentSeen: true,
         url: null,
-        tenant: "datatap",
+        tenant: "github",
         site: "nord",
       }),
-    ).toBe("datatap");
+    ).toBe("github");
   });
 
   it("keeps tenant palette after parent theme-only sync (hydration parity)", () => {
@@ -364,9 +364,9 @@ describe("embed /theme pick (2.6.6)", () => {
       parent: null,
       parentSeen: true,
       url: null,
-      tenant: "datatap",
+      tenant: "github",
     });
-    expect(palette).toBe("datatap");
+    expect(palette).toBe("github");
     const attrs = new Map<string, string>();
     const doc = {
       documentElement: {
@@ -377,7 +377,7 @@ describe("embed /theme pick (2.6.6)", () => {
       querySelector: () => null,
     } as unknown as Document;
     applyEmbedPalette(palette, "light", doc);
-    expect(attrs.get("data-palette")).toBe("datatap");
+    expect(attrs.get("data-palette")).toBe("github");
   });
 
   it("paints the palette and keeps theme-color in step", () => {

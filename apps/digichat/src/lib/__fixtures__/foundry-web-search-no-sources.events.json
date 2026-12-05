@@ -26,11 +26,11 @@
    "action": {
     "type": "search",
     "queries": [
-     "site:datatap.stream pricing datatap pricing page",
-     "datatap.stream pricing page",
-     "DataTap pricing datatap.stream pricing"
+     "site:synthetic-oem.stream pricing synthetic-oem pricing page",
+     "synthetic-oem.stream pricing page",
+     "synthetic-oem pricing synthetic-oem.stream pricing"
     ],
-    "query": "site:datatap.stream pricing datatap pricing page"
+    "query": "site:synthetic-oem.stream pricing synthetic-oem pricing page"
    }
   }
  },
@@ -61,10 +61,10 @@
    "action": {
     "type": "search",
     "queries": [
-     "site:datatap.stream \"pricing\"",
-     "datatap.stream \"pricing\""
+     "site:synthetic-oem.stream \"pricing\"",
+     "synthetic-oem.stream \"pricing\""
     ],
-    "query": "site:datatap.stream \"pricing\""
+    "query": "site:synthetic-oem.stream \"pricing\""
    }
   }
  },
@@ -95,10 +95,10 @@
    "action": {
     "type": "search",
     "queries": [
-     "datatap stream pricing page site:datatap.stream",
-     "datatap.stream pricing"
+     "synthetic-oem stream pricing page site:synthetic-oem.stream",
+     "synthetic-oem.stream pricing"
     ],
-    "query": "datatap stream pricing page site:datatap.stream"
+    "query": "synthetic-oem stream pricing page site:synthetic-oem.stream"
    }
   }
  },
@@ -129,10 +129,10 @@
    "action": {
     "type": "search",
     "queries": [
-     "pricing page site:datatap.stream",
-     "pricing datatap.stream"
+     "pricing page site:synthetic-oem.stream",
+     "pricing synthetic-oem.stream"
     ],
-    "query": "pricing page site:datatap.stream"
+    "query": "pricing page site:synthetic-oem.stream"
    }
   }
  },
@@ -163,10 +163,10 @@
    "action": {
     "type": "search",
     "queries": [
-     "pricing datatap.stream",
-     "datatap pricing page"
+     "pricing synthetic-oem.stream",
+     "synthetic-oem pricing page"
     ],
-    "query": "pricing datatap.stream"
+    "query": "pricing synthetic-oem.stream"
    }
   }
  },
@@ -197,10 +197,10 @@
    "action": {
     "type": "search",
     "queries": [
-     "pricing page datatap.stream",
-     "site:datatap.stream \"pricing\""
+     "pricing page synthetic-oem.stream",
+     "site:synthetic-oem.stream \"pricing\""
     ],
-    "query": "pricing page datatap.stream"
+    "query": "pricing page synthetic-oem.stream"
    }
   }
  },
@@ -213,33 +213,33 @@
      "annotations": [
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       },
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       },
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       },
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/build-vs-buy/",
-       "title": "Build vs Buy — DataTap"
+       "url": "https://synthetic-oem.stream/build-vs-buy/",
+       "title": "Build vs Buy — synthetic-oem"
       },
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       },
       {
        "type": "url_citation",
-       "url": "https://datatap.stream/",
-       "title": "DataTap — OEM Cloud DataTap Collection Engine"
+       "url": "https://synthetic-oem.stream/",
+       "title": "synthetic-oem — OEM Cloud synthetic-oem Collection Engine"
       }
      ]
     }

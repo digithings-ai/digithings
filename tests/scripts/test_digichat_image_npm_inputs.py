@@ -1,6 +1,6 @@
 """Every ``@digithings-ai/*`` package ``packages/ui`` imports must ship in the image.
 
-2026-11-19 (A6 run, merge 1ddf3f2b): DataTap's ACR build of the digichat image
+2026-11-19 (A6 run, merge 1ddf3f2b): the OEM's ACR build of the digichat image
 died inside ``next build`` with ``Module not found: Can't resolve
 '@digithings-ai/perf-math/live-performance-kpis'``. ``packages/ui`` had taken a
 runtime dependency on ``perf-math`` (``components/finance-tearsheet/index.ts``

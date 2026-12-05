@@ -54,7 +54,7 @@ describe("backendLabel (#4597)", () => {
   });
 });
 
-describe("configured labels (DataTap chat surface)", () => {
+describe("configured labels (synthetic-oem chat surface)", () => {
   it("keeps the backend string when a tenant label is set; a label may not rename it", () => {
     expect(backendLabel(null, "foundry", "azure-openai")).toBe("foundry");
     expect(backendLabel(null, "digigraph", "azure-openai")).toBe(HOUSE_BACKEND_ID);
@@ -82,12 +82,12 @@ describe("configured labels (DataTap chat surface)", () => {
   });
 
   it("keeps the agent's own name when a tenant label is set; empty hides the slot", () => {
-    expect(agentSlotLabel("foundry", "datatap-docs", "digichat-dev")).toBe("digichat-dev");
+    expect(agentSlotLabel("foundry", "synthetic-oem-docs", "digichat-dev")).toBe("digichat-dev");
     expect(agentSlotLabel("foundry", "", "digichat-dev")).toBe("");
   });
 
   it("prints the backend value unchanged, including a name with a space and a capital", () => {
     expect(backendLabel(null, "foundry", "Azure OpenAI")).toBe("foundry");
-    expect(agentSlotLabel("foundry", "Datatap Docs", "DigiChat Dev")).toBe("DigiChat Dev");
+    expect(agentSlotLabel("foundry", "synthetic-oem Docs", "DigiChat Dev")).toBe("DigiChat Dev");
   });
 });

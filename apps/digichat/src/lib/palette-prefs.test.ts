@@ -135,8 +135,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     store.set("dt-palette", "stale-unknown-palette");
     const policy: DeploymentThemePolicy = {
       defaultMode: "light",
-      defaultPalette: "datatap",
-      allowedThemes: ["datatap-light", "datatap-dark"],
+      defaultPalette: "github",
+      allowedThemes: ["github-light", "github-dark"],
       fixedDefaultMode: true,
     };
 
@@ -147,8 +147,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     });
     expect(expected).toEqual({
       mode: "light",
-      palette: "datatap",
-      themeColor: themeColorFor("datatap", "light"),
+      palette: "github",
+      themeColor: themeColorFor("github", "light"),
     });
 
     const prePaint = runPrePaint(policy);
@@ -157,16 +157,16 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     document.documentElement.removeAttribute("data-palette");
     applyDeploymentThemePolicy(policy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
-    expect(meta.getAttribute("content")).toBe(themeColorFor("datatap", "light"));
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
+    expect(meta.getAttribute("content")).toBe(themeColorFor("github", "light"));
   });
 
   it("honors a stored 'default' palette when the allowlist includes default, in both pre-paint and shell", () => {
     store.set("dt-palette", "default");
     const policy: DeploymentThemePolicy = {
       defaultMode: "light",
-      defaultPalette: "datatap",
-      allowedThemes: ["default-light", "default-dark", "datatap-light", "datatap-dark"],
+      defaultPalette: "github",
+      allowedThemes: ["default-light", "default-dark", "github-light", "github-dark"],
       fixedDefaultMode: true,
     };
 
@@ -182,12 +182,12 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     });
 
     // Simulate pre-existing data-palette attribute being cleared for 'default'
-    document.documentElement.setAttribute("data-palette", "datatap");
+    document.documentElement.setAttribute("data-palette", "github");
     const prePaint = runPrePaint(policy);
     expect(prePaint).toEqual(expected);
     expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
 
-    document.documentElement.setAttribute("data-palette", "datatap");
+    document.documentElement.setAttribute("data-palette", "github");
     applyDeploymentThemePolicy(policy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(document.documentElement.hasAttribute("data-palette")).toBe(false);
@@ -198,8 +198,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     store.set("dt-palette", "default");
     const policy: DeploymentThemePolicy = {
       defaultMode: "light",
-      defaultPalette: "datatap",
-      allowedThemes: ["datatap-light", "datatap-dark"],
+      defaultPalette: "github",
+      allowedThemes: ["github-light", "github-dark"],
       fixedDefaultMode: true,
     };
 
@@ -210,8 +210,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     });
     expect(expected).toEqual({
       mode: "light",
-      palette: "datatap",
-      themeColor: themeColorFor("datatap", "light"),
+      palette: "github",
+      themeColor: themeColorFor("github", "light"),
     });
 
     const prePaint = runPrePaint(policy);
@@ -219,8 +219,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
 
     document.documentElement.removeAttribute("data-palette");
     applyDeploymentThemePolicy(policy);
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
-    expect(meta.getAttribute("content")).toBe(themeColorFor("datatap", "light"));
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
+    expect(meta.getAttribute("content")).toBe(themeColorFor("github", "light"));
   });
 
   it("computes theme-color from the resolved allowed palette, not blindly from the configured default", () => {
@@ -228,8 +228,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     store.set("dt-palette", "dracula");
     const policy: DeploymentThemePolicy = {
       defaultMode: "light",
-      defaultPalette: "datatap",
-      allowedThemes: ["datatap-light", "datatap-dark", "dracula-light", "dracula-dark"],
+      defaultPalette: "github",
+      allowedThemes: ["github-light", "github-dark", "dracula-light", "dracula-dark"],
       fixedDefaultMode: true,
     };
 
@@ -251,15 +251,15 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     stubMedia(false); // dark OS
     const trialPolicy: DeploymentThemePolicy = {
       defaultMode: "light",
-      defaultPalette: "datatap",
-      allowedThemes: ["datatap-light", "datatap-dark"],
+      defaultPalette: "github",
+      allowedThemes: ["github-light", "github-dark"],
       fixedDefaultMode: true,
     };
 
     expect(runPrePaint(trialPolicy)).toEqual({
       mode: "light",
-      palette: "datatap",
-      themeColor: themeColorFor("datatap", "light"),
+      palette: "github",
+      themeColor: themeColorFor("github", "light"),
     });
     applyDeploymentThemePolicy(trialPolicy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
@@ -269,8 +269,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     store.set("dt-theme", "dark");
     expect(runPrePaint(trialPolicy)).toEqual({
       mode: "dark",
-      palette: "datatap",
-      themeColor: themeColorFor("datatap", "dark"),
+      palette: "github",
+      themeColor: themeColorFor("github", "dark"),
     });
     applyDeploymentThemePolicy(trialPolicy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
@@ -279,16 +279,16 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
   it("follows OS on a deployment with an allowlist when fixedDefaultMode is omitted, while explicit stored choice wins", () => {
     const allowlistOnlyPolicy: DeploymentThemePolicy = {
       defaultMode: "light",
-      defaultPalette: "datatap",
-      allowedThemes: ["datatap-light", "datatap-dark"],
+      defaultPalette: "github",
+      allowedThemes: ["github-light", "github-dark"],
     };
 
     // Dark OS -> follows OS (dark), does not set data-theme-default.
     stubMedia(false);
     expect(runPrePaint(allowlistOnlyPolicy)).toEqual({
       mode: "dark",
-      palette: "datatap",
-      themeColor: themeColorFor("datatap", "dark"),
+      palette: "github",
+      themeColor: themeColorFor("github", "dark"),
     });
     applyDeploymentThemePolicy(allowlistOnlyPolicy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
@@ -298,8 +298,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     stubMedia(true);
     expect(runPrePaint(allowlistOnlyPolicy)).toEqual({
       mode: "light",
-      palette: "datatap",
-      themeColor: themeColorFor("datatap", "light"),
+      palette: "github",
+      themeColor: themeColorFor("github", "light"),
     });
     applyDeploymentThemePolicy(allowlistOnlyPolicy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
@@ -309,8 +309,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     store.set("dt-theme", "light");
     expect(runPrePaint(allowlistOnlyPolicy)).toEqual({
       mode: "light",
-      palette: "datatap",
-      themeColor: themeColorFor("datatap", "light"),
+      palette: "github",
+      themeColor: themeColorFor("github", "light"),
     });
     applyDeploymentThemePolicy(allowlistOnlyPolicy);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
@@ -330,8 +330,8 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     });
     const policy: DeploymentThemePolicy = {
       defaultMode: "light",
-      defaultPalette: "datatap",
-      allowedThemes: ["datatap-light", "datatap-dark"],
+      defaultPalette: "github",
+      allowedThemes: ["github-light", "github-dark"],
       fixedDefaultMode: true,
     };
 
@@ -341,16 +341,16 @@ describe("unified deployment theme policy (pre-paint script + shell parity)", ()
     new Function(buildDeploymentThemeScript(policy))();
     const createdByScript = document.querySelector('meta[name="theme-color"]');
     expect(createdByScript).not.toBeNull();
-    expect(createdByScript?.getAttribute("content")).toBe(themeColorFor("datatap", "light"));
+    expect(createdByScript?.getAttribute("content")).toBe(themeColorFor("github", "light"));
 
     // Hydration fast path (attributes already match resolved mode/palette) with meta missing.
     document.querySelectorAll('meta[name="theme-color"]').forEach((el) => el.remove());
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     applyDeploymentThemePolicy(policy);
     const createdByHydration = document.querySelector('meta[name="theme-color"]');
     expect(createdByHydration).not.toBeNull();
-    expect(createdByHydration?.getAttribute("content")).toBe(themeColorFor("datatap", "light"));
+    expect(createdByHydration?.getAttribute("content")).toBe(themeColorFor("github", "light"));
   });
 
   it("normalizes defaultPalette without writing storage and notifies ThemeProvider", () => {

@@ -12,16 +12,16 @@ import { resetDigichatConfigForTests } from "@/lib/deploy-config/loader";
 import { TRIAL_TOKEN_HEADER, setTrialReadinessClientForTests } from "@/lib/trial-gate";
 import { createFixtureReadinessClient, type FixtureOutcome } from "@/lib/trial-readiness";
 
-const TRIAL_CONFIG = resolve(__dirname, "../../../../config/datatap-trial-shared.yaml");
+const TRIAL_CONFIG = resolve(__dirname, "../../../../config/fixtures/synthetic-oem-trial.yaml");
 const TRIALS_PROJECT =
-  "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/datatap-trial-chat";
+  "https://dg-agentic-trials-shared.services.ai.azure.com/api/projects/synthetic-oem-trial-chat";
 const WEBSITE_PROJECT =
-  "https://dg-agentic-datatap.services.ai.azure.com/api/projects/datatap-digichat";
+  "https://dg-agentic-synthetic-oem.services.ai.azure.com/api/projects/synthetic-oem-digichat";
 const TRIAL_ID = "b8a589749b7d462fac20d17242be2db7";
 
 const REGISTRY = JSON.stringify({
-  "dev.datatap.stream": {
-    slug: "datatap-dev",
+  "dev.synthetic-oem.stream": {
+    slug: "synthetic-oem-dev",
     backend: { type: "foundry", projectEndpoint: WEBSITE_PROJECT, agentName: "digichat-dev" },
     gateMode: "trial_form",
     attribution: false,
@@ -76,7 +76,7 @@ afterEach(() => {
 describe("GET /api/agent-surface", () => {
   it("reads the embed tenant's own agent, named server-side", async () => {
     const res = await GET(
-      embedRequest({ "x-embed-host": "https://dev.datatap.stream", "x-embed-token": "website-token" }),
+      embedRequest({ "x-embed-host": "https://dev.synthetic-oem.stream", "x-embed-token": "website-token" }),
     );
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
@@ -130,7 +130,7 @@ describe("GET /api/agent-surface", () => {
     it("does not gate embed tenants", async () => {
       setTrialReadinessClientForTests(null);
       const res = await GET(
-        embedRequest({ "x-embed-host": "https://dev.datatap.stream", "x-embed-token": "website-token" }),
+        embedRequest({ "x-embed-host": "https://dev.synthetic-oem.stream", "x-embed-token": "website-token" }),
       );
       expect(res.status).toBe(200);
     });
@@ -148,7 +148,7 @@ describe("GET /api/agent-surface", () => {
 
   it("refuses an embed host without its token, and a non-Foundry tenant", async () => {
     const wrong = await GET(
-      embedRequest({ "x-embed-host": "https://dev.datatap.stream", "x-embed-token": "nope" }),
+      embedRequest({ "x-embed-host": "https://dev.synthetic-oem.stream", "x-embed-token": "nope" }),
     );
     expect(wrong.status).toBe(404);
     const digigraph = await GET(
@@ -164,7 +164,7 @@ describe("GET /api/agent-surface", () => {
   it("fails soft with a bare 503 that names nothing", async () => {
     readAgentSurface.mockResolvedValue(null);
     const res = await GET(
-      embedRequest({ "x-embed-host": "https://dev.datatap.stream", "x-embed-token": "website-token" }),
+      embedRequest({ "x-embed-host": "https://dev.synthetic-oem.stream", "x-embed-token": "website-token" }),
     );
     expect(res.status).toBe(503);
     const body = await res.text();
@@ -175,7 +175,7 @@ describe("GET /api/agent-surface", () => {
   // design; the project endpoint and the embed token never are.
   it("never echoes the endpoint or token", async () => {
     const res = await GET(
-      embedRequest({ "x-embed-host": "https://dev.datatap.stream", "x-embed-token": "website-token" }),
+      embedRequest({ "x-embed-host": "https://dev.synthetic-oem.stream", "x-embed-token": "website-token" }),
     );
     const wire = await res.text();
     for (const secret of ["website-token", WEBSITE_PROJECT, "services.ai.azure.com"]) {

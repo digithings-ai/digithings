@@ -159,7 +159,7 @@ describe("agent toolbar tool count", () => {
   it("counts an Everything MCP with no allowlist as one tool, even after discovery", () => {
     expect(countAgentSurface({
       tools,
-      mcp: [{ label: "DataTap MCP", tools: [], functions: [{ name: "search_content" }, { name: "list_connections" }] }],
+      mcp: [{ label: "synthetic-oem MCP", tools: [], functions: [{ name: "search_content" }, { name: "list_connections" }] }],
     })).toEqual({ tools: 3, servers: 1 });
   });
 });

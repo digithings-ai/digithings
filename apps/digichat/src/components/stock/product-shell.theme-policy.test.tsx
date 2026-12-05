@@ -110,8 +110,8 @@ describe("ProductStockShell deployment theme policy under external events", () =
             chrome: {
               ...DEFAULT_CLIENT_CONFIG.chrome,
               theme: "light",
-              palette: "datatap",
-              themes: ["datatap-light", "datatap-dark"],
+              palette: "github",
+              themes: ["github-light", "github-dark"],
               fixedDefaultMode: true,
             },
           }}
@@ -120,18 +120,18 @@ describe("ProductStockShell deployment theme policy under external events", () =
     );
 
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
 
     // Another tab writes an excluded palette.
     store.set("dt-palette", "dracula");
     act(() => {
       window.dispatchEvent(new StorageEvent("storage", { key: "dt-palette" }));
     });
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
     expect(
       document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-    ).toBe(themeColorFor("datatap", "light"));
+    ).toBe(themeColorFor("github", "light"));
 
     // Another tab writes an allowed mode alongside an excluded palette.
     store.set("dt-theme", "dark");
@@ -140,10 +140,10 @@ describe("ProductStockShell deployment theme policy under external events", () =
       window.dispatchEvent(new StorageEvent("storage", { key: "dt-theme" }));
     });
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     expect(
       document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-    ).toBe(themeColorFor("datatap", "dark"));
+    ).toBe(themeColorFor("github", "dark"));
   });
 
   it("enforces a light-only allowlist when the OS flips to dark on a non-fixed deployment", () => {
@@ -158,8 +158,8 @@ describe("ProductStockShell deployment theme policy under external events", () =
             chrome: {
               ...DEFAULT_CLIENT_CONFIG.chrome,
               theme: "light",
-              palette: "datatap",
-              themes: ["datatap-light"],
+              palette: "github",
+              themes: ["github-light"],
               fixedDefaultMode: false,
             },
           }}
@@ -168,7 +168,7 @@ describe("ProductStockShell deployment theme policy under external events", () =
     );
 
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     expect(document.documentElement.hasAttribute("data-theme-default")).toBe(false);
 
     // OS switches to dark: must remain light because dark is not in allowedThemes.
@@ -176,10 +176,10 @@ describe("ProductStockShell deployment theme policy under external events", () =
       media.dispatch(false);
     });
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     expect(
       document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-    ).toBe(themeColorFor("datatap", "light"));
+    ).toBe(themeColorFor("github", "light"));
   });
 
   it("follows OS dark mode when a non-fixed allowlist includes dark", () => {
@@ -194,8 +194,8 @@ describe("ProductStockShell deployment theme policy under external events", () =
             chrome: {
               ...DEFAULT_CLIENT_CONFIG.chrome,
               theme: "light",
-              palette: "datatap",
-              themes: ["datatap-light", "datatap-dark"],
+              palette: "github",
+              themes: ["github-light", "github-dark"],
               fixedDefaultMode: false,
             },
           }}
@@ -208,9 +208,9 @@ describe("ProductStockShell deployment theme policy under external events", () =
       media.dispatch(false);
     });
     expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     expect(
       document.querySelector('meta[name="theme-color"]')?.getAttribute("content"),
-    ).toBe(themeColorFor("datatap", "dark"));
+    ).toBe(themeColorFor("github", "dark"));
   });
 });

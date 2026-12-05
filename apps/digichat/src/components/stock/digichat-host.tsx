@@ -9,7 +9,7 @@
  * mode (baseline) arrives in a later step.
  */
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { isPrivateMode, subscribePrivateMode } from "@/lib/product-slash-commands";
 
 import type {
@@ -41,6 +41,9 @@ import {
   type BootLabVariant,
 } from "@digithings-ai/ui/chat/boot-lab";
 import { DigichatBootLoader } from "@digithings-ai/ui/chat/boot-loader";
+import { ConfiguredBootAsset } from "./configured-boot-asset";
+import { resolveMarkSrc } from "@/lib/boot-asset";
+import { readPaintedTheme } from "@digithings-ai/ui/theme";
 import type { DigichatHandoff } from "@digithings-ai/ui/chat/boot-signal";
 import { useDigichatWarmupPhase } from "@digithings-ai/ui/chat/use-warmup-phase";
 import type {
@@ -53,7 +56,6 @@ import {
   formatEmbedChatError,
 } from "@/lib/embed-chat-error";
 import { DIGICHAT_SKIN_OPTIONS } from "@/lib/digichat-skin-options";
-import { p } from "@/lib/base-path";
 import { cn } from "@/lib/utils";
 import { SessionPrefsToolBridge } from "@/components/stock/session-prefs-tool-bridge";
 import type { ProductRuntimeAdapters } from "./product-shell";
@@ -188,6 +190,10 @@ export function DigiChatHost({
   composerLayout,
 }: DigiChatHostProps) {
   const wakePhase = useDigichatWarmupPhase();
+  const [paintedTheme, setPaintedTheme] = useState<"light" | "dark">("dark");
+  useEffect(() => {
+    setPaintedTheme(readPaintedTheme().resolved);
+  }, []);
   // The session flag lives in the slash-command store: the embed seeds it from
   // `?private=1` and `/private` flips it. It has to arrive as a prop so the
   // work surfaces unmount, rather than as a CSS hide over mounted content.
@@ -243,6 +249,7 @@ export function DigiChatHost({
                   data-instant={bootVariant && !handoffLive ? "true" : "false"}
                   data-drift={handoff?.drift ? "true" : "false"}
                 >
+                  <ConfiguredBootAsset url={clientConfig.chrome.loadingAssetUrl}>
                   {bootVariant ? (
                     <BootLabOverlay
                       variant={bootVariant}
@@ -251,9 +258,7 @@ export function DigiChatHost({
                       accent={clientConfig.chrome.accent?.color}
                       facts={bootFacts}
                       brand={{
-                        logoSrc: clientConfig.chrome.favicon
-                          ? p(clientConfig.chrome.favicon)
-                          : undefined,
+                        logoSrc: resolveMarkSrc(clientConfig.chrome, paintedTheme),
                         title: clientConfig.chrome.title,
                       }}
                     />
@@ -276,6 +281,7 @@ export function DigiChatHost({
                       showAttachment={features.attachments}
                     />
                   )}
+                  </ConfiguredBootAsset>
                 </div>
               )}
               {ownsPage ? null : sideSlot}

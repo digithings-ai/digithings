@@ -237,6 +237,24 @@ export const TranscriptSchema = z
   })
   .strict();
 
+/**
+ * Hosted presentation assets are HTTPS URLs with an image media type. Local
+ * `/icons/…` paths stay valid for the in-image generic marks and legacy
+ * installs; only hosted URLs gain the new cross-deployment fields.
+ */
+const LOCAL_ICON = /^\/icons\/[a-z0-9][a-z0-9._-]*\.(?:svg|ico|png)$/i;
+const MAX_ASSET_URL_CHARS = 2048;
+
+function isHttpsImageUrl(value: string, extensions: RegExp): boolean {
+  if (!value || value.length > MAX_ASSET_URL_CHARS) return false;
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === "https:" && extensions.test(parsed.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export const ChromeSchema = z
   .object({
     mode: ChromeModeSchema.default("embed"),
@@ -282,7 +300,35 @@ export const ChromeSchema = z
     launcher: LauncherSchema.optional(),
     title: z.string().optional(),
     contactEmail: z.string().email().optional(),
-    favicon: z.string().regex(/^\/icons\/[a-z0-9][a-z0-9._-]*\.(?:svg|ico|png)$/i).optional(),
+    favicon: z.string().refine(
+      (value) => LOCAL_ICON.test(value) || isHttpsImageUrl(value, /\.(?:svg|ico|png)$/i),
+      "favicon must be a local icon path or an HTTPS image URL",
+    ).optional(),
+    /** Optional deployment-hosted page mark for light surfaces; falls back to favicon. */
+    markLight: z
+      .string()
+      .refine(
+        (value) => LOCAL_ICON.test(value) || isHttpsImageUrl(value, /\.(?:svg|ico|png)$/i),
+        "markLight must be a local icon path or an HTTPS image URL",
+      )
+      .optional(),
+    /** Optional dark-surface twin of `markLight`; omitted keeps the light mark. */
+    markDark: z
+      .string()
+      .refine(
+        (value) => LOCAL_ICON.test(value) || isHttpsImageUrl(value, /\.(?:svg|ico|png)$/i),
+        "markDark must be a local icon path or an HTTPS image URL",
+      )
+      .optional(),
+    /**
+     * Optional HTTPS SVG shown instead of the built-in boot animation. The
+     * renderer appends `#light` or `#dark` from the painted surface; a load
+     * failure falls back to the generic loader. No asset bytes ship here.
+     */
+    loadingAssetUrl: z
+      .string()
+      .refine((value) => isHttpsImageUrl(value, /\.svg$/i), "loadingAssetUrl must be an HTTPS SVG URL")
+      .optional(),
     themes: z.array(z.string().refine((value) => {
       const match = /^(.*)-(light|dark)$/.exec(value);
       return !!match && (match[1] === "default" || isPaletteId(match[1]));

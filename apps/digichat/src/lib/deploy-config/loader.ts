@@ -192,6 +192,9 @@ export function embedTenantToDeployment(cfg: EmbedTenantConfig): DigichatDeploym
       toolbar: cfg.toolbar !== false,
       scrollbars: cfg.scrollbars ?? "always",
       loading: cfg.loading ?? "banner",
+      ...(cfg.loadingAssetUrl ? { loadingAssetUrl: cfg.loadingAssetUrl } : {}),
+      ...(cfg.markLight ? { markLight: cfg.markLight } : {}),
+      ...(cfg.markDark ? { markDark: cfg.markDark } : {}),
       scroll: cfg.scroll ?? { mode: "follow" },
       transcript: { userAlign: "right" },
     },
@@ -312,6 +315,9 @@ export function deploymentToEmbedTenant(dep: DigichatDeployment): EmbedTenantCon
     ...(dep.chrome.colors ? { colors: dep.chrome.colors } : {}),
     attribution: dep.chrome.attribution !== false,
     ...(dep.chrome.loading ? { loading: dep.chrome.loading } : {}),
+    ...(dep.chrome.loadingAssetUrl ? { loadingAssetUrl: dep.chrome.loadingAssetUrl } : {}),
+    ...(dep.chrome.markLight ? { markLight: dep.chrome.markLight } : {}),
+    ...(dep.chrome.markDark ? { markDark: dep.chrome.markDark } : {}),
     title: dep.chrome.title,
     ...(typeof dep.chrome.providerLabel === "string"
       ? { providerLabel: dep.chrome.providerLabel }
@@ -574,6 +580,9 @@ function mergeEmbedTenantIntoDeployment(
       ? { attribution: false }
       : {}),
     ...(cfg.loading ? { loading: cfg.loading } : {}),
+    ...(cfg.loadingAssetUrl ? { loadingAssetUrl: cfg.loadingAssetUrl } : {}),
+    ...(cfg.markLight ? { markLight: cfg.markLight } : {}),
+    ...(cfg.markDark ? { markDark: cfg.markDark } : {}),
   };
 
   return {

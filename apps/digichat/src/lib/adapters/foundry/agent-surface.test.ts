@@ -50,14 +50,14 @@ const CHAT_ONLY = agent([{ type: "web_search", filters: { allowed_domains: ["dig
 const EVERYTHING = agent([
   {
     type: "mcp",
-    server_label: "datatap",
-    server_url: "https://datatap-dev-mcp.azurewebsites.net/",
+    server_label: "synthetic-oem",
+    server_url: "https://synthetic-oem-dev-mcp.azurewebsites.net/",
     require_approval: "never",
     project_connection_id: "trial-b8a589749b7d462fac20d17242be2db7-mcp",
     headers: { "x-api-key": "SECRET-KEY" },
     authorization: "Bearer SECRET-TOKEN",
   },
-  { type: "web_search", filters: { allowed_domains: ["datatap.stream"] } },
+  { type: "web_search", filters: { allowed_domains: ["synthetic-oem.stream"] } },
 ]);
 
 /** Every value an agent body carries that the browser must never see. */
@@ -86,11 +86,11 @@ describe("verbatim backend names", () => {
     const body = agent(
       [
         { type: "azure_ai_search" },
-        { type: "web_search", filters: { allowed_domains: ["datatap.stream"] } },
+        { type: "web_search", filters: { allowed_domains: ["synthetic-oem.stream"] } },
         { type: "web_search_preview" },
         { type: "code_interpreter" },
         { type: "file_search" },
-        { type: "mcp", server_label: "datatap", allowed_tools: ["list_connections", "search_content"] },
+        { type: "mcp", server_label: "synthetic-oem", allowed_tools: ["list_connections", "search_content"] },
       ],
     );
     const surface = summarizeFoundryAgent(body);
@@ -115,8 +115,8 @@ describe("verbatim backend names", () => {
       "code_interpreter",
       "file_search",
       "file_search",
-      "datatap.stream",
-      "datatap",
+      "synthetic-oem.stream",
+      "synthetic-oem",
       "list_connections",
       "search_content",
     ]);
@@ -147,34 +147,34 @@ describe("summarizeFoundryAgent", () => {
   it("reads an Everything trial's MCP as its label and host, never its URL or connection", () => {
     const surface = summarizeFoundryAgent(EVERYTHING);
     expect(surface?.mcp).toEqual([
-      { label: "datatap", host: "datatap-dev-mcp.azurewebsites.net", tools: [] },
+      { label: "synthetic-oem", host: "synthetic-oem-dev-mcp.azurewebsites.net", tools: [] },
     ]);
     expect(surface?.tools).toEqual([
-      { kind: "web_search", label: "web_search", detail: "datatap.stream" },
+      { kind: "web_search", label: "web_search", detail: "synthetic-oem.stream" },
     ]);
     expectNoLeak(surface);
   });
 
   it("names MCP tools from the agent's allowed_tools, in either shape", () => {
     const listed = agent([
-      { type: "mcp", server_label: "datatap", allowed_tools: ["list_connections", "get_item"] },
+      { type: "mcp", server_label: "synthetic-oem", allowed_tools: ["list_connections", "get_item"] },
     ]);
     expect(summarizeFoundryAgent(listed)?.mcp[0]?.tools).toEqual(["list_connections", "get_item"]);
     const filtered = agent([
-      { type: "mcp", server_label: "datatap", allowed_tools: { tool_names: ["search_content"] } },
+      { type: "mcp", server_label: "synthetic-oem", allowed_tools: { tool_names: ["search_content"] } },
     ]);
     expect(summarizeFoundryAgent(filtered)?.mcp[0]?.tools).toEqual(["search_content"]);
   });
 
   it("falls back to the manifest's tool names when the agent lists none", () => {
     const surface = summarizeFoundryAgent(EVERYTHING, {
-      manifestMcpTools: { datatap: ["list_connections", "search_content"] },
+      manifestMcpTools: { "synthetic-oem": ["list_connections", "search_content"] },
     });
     expect(surface?.mcp[0]?.tools).toEqual(["list_connections", "search_content"]);
     // The agent's own list wins over the manifest.
-    const own = agent([{ type: "mcp", server_label: "datatap", allowed_tools: ["get_item"] }]);
+    const own = agent([{ type: "mcp", server_label: "synthetic-oem", allowed_tools: ["get_item"] }]);
     expect(
-      summarizeFoundryAgent(own, { manifestMcpTools: { datatap: ["list_connections"] } })?.mcp[0]
+      summarizeFoundryAgent(own, { manifestMcpTools: { "synthetic-oem": ["list_connections"] } })?.mcp[0]
         ?.tools,
     ).toEqual(["get_item"]);
   });
@@ -217,8 +217,8 @@ describe("summarizeFoundryAgent", () => {
               },
               {
                 type: "mcp",
-                server_label: "DataTap MCP",
-                server_url: "https://datatap-dev-mcp.azurewebsites.net/secret-path",
+                server_label: "synthetic-oem MCP",
+                server_url: "https://synthetic-oem-dev-mcp.azurewebsites.net/secret-path",
                 headers: { "x-api-key": "SECRET-KEY" },
                 project_connection_id: CONNECTION,
                 allowed_tools: ["list jobs", "导出"],
@@ -234,8 +234,8 @@ describe("summarizeFoundryAgent", () => {
       tools: [{ kind: "Azure AI Search", label: "Azure AI Search" }],
       mcp: [
         {
-          label: "DataTap MCP",
-          host: "datatap-dev-mcp.azurewebsites.net",
+          label: "synthetic-oem MCP",
+          host: "synthetic-oem-dev-mcp.azurewebsites.net",
           tools: ["list jobs", "导出"],
         },
       ],
@@ -252,8 +252,8 @@ describe("summarizeFoundryAgent", () => {
         [
           {
             type: "mcp",
-            server_label: "DataTap MCP",
-            server_url: "https://datatap-dev-mcp.azurewebsites.net/",
+            server_label: "synthetic-oem MCP",
+            server_url: "https://synthetic-oem-dev-mcp.azurewebsites.net/",
             allowed_tools: ["ok_tool", "a b", "recherché", "https://evil.example/tool"],
           },
           {
@@ -269,8 +269,8 @@ describe("summarizeFoundryAgent", () => {
     expect(surface?.model).toBe("gpt 5 <b>");
     expect(surface?.mcp).toEqual([
       {
-        label: "DataTap MCP",
-        host: "datatap-dev-mcp.azurewebsites.net",
+        label: "synthetic-oem MCP",
+        host: "synthetic-oem-dev-mcp.azurewebsites.net",
         tools: ["ok_tool", "a b", "recherché", "https://evil.example/tool"],
       },
       { label: "<script>", tools: ["x"] },
@@ -303,7 +303,7 @@ describe("createAgentSurfaceReader", () => {
     const trial = { ...target, discoverMcp: true };
     const value = await read(trial);
     expect(value?.mcp[0]).toMatchObject({
-      label: "datatap",
+      label: "synthetic-oem",
       description: "Search backup sources",
       tools: [],
       functions: [{ name: "Search.Content", description: "Find a matching item" }],
@@ -311,7 +311,7 @@ describe("createAgentSurfaceReader", () => {
     expectNoLeak(value);
     expect(await read(trial)).toEqual(value);
     expect(getMcpMetadata).toHaveBeenCalledOnce();
-    expect(getMcpMetadata).toHaveBeenCalledWith("https://datatap-dev-mcp.azurewebsites.net/", trial);
+    expect(getMcpMetadata).toHaveBeenCalledWith("https://synthetic-oem-dev-mcp.azurewebsites.net/", trial);
   });
 
   it("retries failed MCP discovery after 20 seconds while caching the fallback briefly", async () => {
@@ -433,7 +433,7 @@ describe("devAgentFixture", () => {
     vi.stubEnv("DIGICHAT_FOUNDRY_MCP_METADATA_URLS", "");
     expect((await readAgentSurface(target))?.mcp[0]?.functions).toBeUndefined();
     expect(rememberFoundryMcpListing(target, {
-      type: "mcp_list_tools", server_label: "datatap",
+      type: "mcp_list_tools", server_label: "synthetic-oem",
       tools: [{ name: "List.Items", description: "List items", input_schema: { private: "SECRET" } }],
     })).toBe(true);
     const value = await readAgentSurface(target);

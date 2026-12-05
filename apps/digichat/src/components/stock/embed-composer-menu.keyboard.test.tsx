@@ -463,31 +463,31 @@ describe("ambiguous /theme alias needs a deliberate choice", () => {
     document.body.replaceChildren();
   });
 
-  const themes = ["datatap-light", "datatap-dark"];
+  const themes = ["github-light", "github-dark"];
 
-  it("Enter on `/theme datatap` keeps the picker open and picks nothing; arrow then Enter picks", async () => {
+  it("Enter on `/theme github` keeps the picker open and picks nothing; arrow then Enter picks", async () => {
     const user = userEvent.setup();
-    trialHost("/theme datatap", { themes });
+    trialHost("/theme github", { themes });
     expect(menuTitle()).toBe("/theme");
     expect(rowEls()).toHaveLength(2);
     expect(cursorIndex()).toBe(-1);
 
     await user.keyboard("{Enter}");
     expect(menuTitle()).toBe("/theme");
-    expect(draftValue()).toBe("/theme datatap");
+    expect(draftValue()).toBe("/theme github");
     expect(cursorIndex()).toBe(-1);
 
     await user.keyboard("{ArrowDown}");
     expect(cursorIndex()).toBe(0);
     await user.keyboard("{Enter}");
     // The arrow echoes the highlighted option into the draft; Enter commits it.
-    expect(draftValue()).toMatch(/^\/theme datatap (light|dark)$/);
+    expect(draftValue()).toMatch(/^\/theme github (light|dark)$/);
   });
 
   it("a unique exact id still selects its own row immediately", async () => {
-    trialHost("/theme datatap-dark", { themes });
+    trialHost("/theme github-dark", { themes });
     expect(menuTitle()).toBe("/theme");
-    expect(cursorLabel()).toMatch(/datatap-dark/);
+    expect(cursorLabel()).toMatch(/github-dark/);
   });
 });
 

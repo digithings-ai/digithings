@@ -62,7 +62,7 @@ def test_init_script_parses_and_quotes_hyphenated_keys() -> None:
 
 def test_derived_tokens_clear_contrast_floors() -> None:
     derived = gen.derive_all()
-    assert len(derived) == 33
+    assert len(derived) == 32
     floors = {
         "ink": gen.INK_MIN,
         "soft": gen.SOFT_MIN,
@@ -101,34 +101,8 @@ def test_derived_tokens_clear_contrast_floors() -> None:
 def test_every_palette_block_retargets_each_token_surface(surface: str) -> None:
     css, _, _ = gen.render()
     palettes = len(json.loads(gen.REGISTRY.read_text(encoding="utf-8"))["palettes"])
-    assert palettes == 33
+    assert palettes == 32
     for theme in ("dark", "light"):
         # Exactly one block per palette in this mode lists the surface.
         assert css.count(f'"][data-theme="{theme}"] {surface}') == palettes, (surface, theme)
 
-
-DATATAP_WEBSITE_LIGHT = {
-    "bg": "#ffffff",
-    "ink": "#14161a",
-    "inkSoft": "#5a6068",
-    "inkMute": "#8a9099",
-    "hair": "#e3e5e8",
-    "surface": "#f6f4f1",
-    "accent": "#b5562b",
-    "onAccent": "#ffffff",
-}
-
-
-def test_datatap_light_matches_datatap_stream_website() -> None:
-    derived = gen.derive_all()
-    _name, modes = next(row for row in derived if row[0] == "datatap")
-    light = modes["light"]
-    registry = gen.hex_of
-    assert registry(light["bg"]) == DATATAP_WEBSITE_LIGHT["bg"]
-    assert registry(light["ink"]) == DATATAP_WEBSITE_LIGHT["ink"]
-    assert registry(light["soft"]) == DATATAP_WEBSITE_LIGHT["inkSoft"]
-    assert registry(light["mute"]) == DATATAP_WEBSITE_LIGHT["inkMute"]
-    assert registry(light["hair"]) == DATATAP_WEBSITE_LIGHT["hair"]
-    assert registry(light["surface"]) == DATATAP_WEBSITE_LIGHT["surface"]
-    assert registry(light["accent"]) == DATATAP_WEBSITE_LIGHT["accent"]
-    assert registry(light["on_accent"]) == DATATAP_WEBSITE_LIGHT["onAccent"]

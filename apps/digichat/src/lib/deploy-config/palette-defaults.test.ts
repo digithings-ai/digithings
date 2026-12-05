@@ -22,15 +22,11 @@ const SHIPPED = [
   "examples/digithings-ai-embed.yaml",
 ];
 
-// The DataTap trial shell is the one shipped deployment that names a palette on
-// purpose (the white-label look) and opts into a fixed default mode. Every
-// other shipped config must stay unnamed and follow the visitor's OS scheme.
-const NAMED_PALETTE: Record<string, string> = {
-  "datatap-trial-shared.yaml": "datatap",
-};
-const FIXED_DEFAULT_MODE: Record<string, boolean> = {
-  "datatap-trial-shared.yaml": true,
-};
+// No shipped deployment names a palette on purpose or opts into a fixed
+// default mode any more; every shipped config must stay unnamed and follow
+// the visitor's OS scheme.
+const NAMED_PALETTE: Record<string, string> = {};
+const FIXED_DEFAULT_MODE: Record<string, boolean> = {};
 
 function deployments(doc: unknown, name: string): DigichatDeployment[] {
   const cfg = materializeDigichatConfig(doc, name);

@@ -286,12 +286,12 @@ describe("ThemeProvider", () => {
 
   it("routes storage and OS events through onExternalThemeChange when provided", () => {
     document.documentElement.setAttribute("data-theme", "light");
-    document.documentElement.setAttribute("data-palette", "datatap");
+    document.documentElement.setAttribute("data-palette", "github");
     const sources: ExternalThemeChangeSource[] = [];
     const onExternal = vi.fn((source: ExternalThemeChangeSource) => {
       sources.push(source);
-      // Enforce a light-only datatap policy regardless of storage or OS.
-      applyDocumentTheme("light", "datatap", document, { persist: false });
+      // Enforce a light-only github policy regardless of storage or OS.
+      applyDocumentTheme("light", "github", document, { persist: false });
     });
     render(
       <ThemeProvider onExternalThemeChange={onExternal}>
@@ -305,9 +305,9 @@ describe("ThemeProvider", () => {
     });
     expect(sources).toEqual(["storage"]);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     expect(screen.getByTestId("theme").textContent).toBe("light");
-    expect(screen.getByTestId("pal").textContent).toBe("datatap");
+    expect(screen.getByTestId("pal").textContent).toBe("github");
 
     localStorage.clear();
     act(() => {
@@ -315,17 +315,17 @@ describe("ThemeProvider", () => {
     });
     expect(sources).toEqual(["storage", "os"]);
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
   });
 
   it("allows a mounted descendant to own storage and OS updates via useExternalThemeHandler", () => {
     document.documentElement.setAttribute("data-theme", "light");
-    document.documentElement.setAttribute("data-palette", "datatap");
+    document.documentElement.setAttribute("data-palette", "github");
     const sources: ExternalThemeChangeSource[] = [];
     function PolicyOwner() {
       useExternalThemeHandler((source) => {
         sources.push(source);
-        applyDocumentTheme("light", "datatap", document, { persist: false });
+        applyDocumentTheme("light", "github", document, { persist: false });
       });
       return null;
     }
@@ -343,7 +343,7 @@ describe("ThemeProvider", () => {
       media.dispatch(false);
     });
     expect(sources).toEqual(["storage", "os"]);
-    expect(document.documentElement.getAttribute("data-palette")).toBe("datatap");
+    expect(document.documentElement.getAttribute("data-palette")).toBe("github");
     expect(document.documentElement.getAttribute("data-theme")).toBe("light");
 
     // Once the policy owner unmounts, default ThemeProvider behaviour resumes.

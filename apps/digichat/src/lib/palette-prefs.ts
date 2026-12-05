@@ -69,7 +69,7 @@ export type DeploymentThemePolicy = {
   defaultMode: ResolvedTheme;
   /** Configured default palette (`chrome.palette`). */
   defaultPalette?: string | null;
-  /** Optional allowlist (`chrome.themes`, e.g. `["datatap-light", "datatap-dark"]`). */
+  /** Optional allowlist (`chrome.themes`, e.g. `["github-light", "github-dark"]`). */
   allowedThemes?: readonly string[];
   /**
    * When true, `defaultMode` overrides the OS color scheme if no `dt-theme` is

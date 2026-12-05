@@ -1,6 +1,6 @@
 /**
  * The landing's only control must stay readable: `--ink-mute` on white fails
- * WCAG AA for small text (3.22:1 on the DataTap light palette), so the
+ * WCAG AA for small text (3.22:1 on the light palette), so the
  * retry label uses the status line's `--ink-soft` (6.35:1 light, passes dark).
  */
 import { readFileSync } from "node:fs";

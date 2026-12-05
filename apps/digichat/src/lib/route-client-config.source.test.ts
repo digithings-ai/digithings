@@ -91,7 +91,7 @@ const staticSurfaces = [
  * surfaces that have no session of their own), the embed surface, which
  * names the backend that serves its own chat, and the embed tenant config
  * (registry entry, its client projection and the two deployment bridges),
- * which lets a tenant such as DataTap set the label without a release.
+ * which lets a tenant such as synthetic-oem set the label without a release.
  */
 const labelHomes = [
   "app/(digichat)/embed/embed-client.tsx",

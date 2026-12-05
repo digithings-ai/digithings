@@ -28,7 +28,7 @@ function registry(): string {
       gateMode: "ungated",
       theme: "light",
       skin: "digichat",
-      palette: "datatap",
+      palette: "github",
       accent: { color: "#b5562b", foreground: "#fff7f2" },
       attribution: false,
       token: TOKEN,
@@ -84,14 +84,14 @@ afterEach(() => {
 describe("embed tenant palette first paint", () => {
   it("projects palette into the client config and strips redundant accent", async () => {
     const { props } = await renderHtml();
-    expect(props.palette).toBe("datatap");
+    expect(props.palette).toBe("github");
     expect(props.accent).toBeNull();
   });
 
   it("inlines tenant palette pin and palette-aware digichat canvas CSS", async () => {
     const { html } = await renderHtml();
-    expect(html).toContain('"datatap"');
-    expect(html).toMatch(/var t="datatap"/);
+    expect(html).toContain('"github"');
+    expect(html).toMatch(/var t="github"/);
     expect(html).toContain(":root[data-palette]{--embed-canvas:var(--bg)}");
   });
 
@@ -109,7 +109,7 @@ describe("embed tenant palette first paint", () => {
   it("keeps ?palette= ahead of the tenant default in the pin script", async () => {
     const { html } = await renderHtml({ palette: "dracula" });
     expect(html).toContain("get('palette')");
-    expect(html).toContain('"datatap"');
-    expect(html).toMatch(/var t="datatap"/);
+    expect(html).toContain('"github"');
+    expect(html).toMatch(/var t="github"/);
   });
 });

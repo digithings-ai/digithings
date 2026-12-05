@@ -569,7 +569,7 @@ describe("trial proof is held in memory only", () => {
  * per host, so the gate is restored as soon as the tenant resolves.
  */
 describe("a reload with the free turns already spent", () => {
-  const HOST = "dev.datatap.stream";
+  const HOST = "dev.synthetic-oem.stream";
   const TRIAL_FORM_TENANT: EmbedTenantClientConfig = {
     ...HOUSE_TENANT,
     gateMode: "trial_form",

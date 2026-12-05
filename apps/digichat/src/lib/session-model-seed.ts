@@ -2,7 +2,7 @@ import { contextWindowFor } from "@digithings-ai/ui/chat/context-meter";
 
 /**
  * Product hosts for digithings.ai. `contextMeterEnabled` is the toolbar
- * render gate: an explicit flag wins on any slug (DataTap opts in with
+ * render gate: an explicit flag wins on any slug (a deployment opts in with
  * `showContextMeter: true`), and an omitted flag is on for slugs
  * `digithings` and `digithings-ai` only. The live house tenant publishes no
  * models, so this release shows no house bar. Digigraph reporting the model

@@ -88,7 +88,7 @@ describe("composer palette sync", () => {
       agentSurface: {
         tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
         mcp: [{
-          label: "datatap_mcp",
+          label: "synthetic-oem_mcp",
           description: "Search backup sources",
           tools: [],
           functions: [{ name: "Search.Content", description: "Find a matching item" }],
@@ -101,7 +101,7 @@ describe("composer palette sync", () => {
         <EmbedComposerMenu kind="tools" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    const server = screen.getByRole("menuitem", { name: /datatap_mcp/ });
+    const server = screen.getByRole("menuitem", { name: /synthetic-oem_mcp/ });
     expect(server.hasAttribute("aria-expanded")).toBe(false);
     const fnRow = screen.getByRole("menuitem", { name: /Search.Content/ });
     await user.hover(fnRow);
@@ -132,15 +132,15 @@ describe("composer palette sync", () => {
   });
 
   it("shows short /value labels without parent command across theme, view, and tools submenus (B3/B4)", () => {
-    const themeApi = prefs({ themes: ["datatap-light", "datatap-dark"] });
+    const themeApi = prefs({ themes: ["github-light", "github-dark"] });
     const { unmount: unmountTheme } = render(
       <EmbedChatPrefsProvider value={themeApi}>
         <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
       </EmbedChatPrefsProvider>,
     );
-    const darkRow = screen.getByRole("menuitemradio", { name: /\/datatap-dark/i });
-    expect(darkRow.querySelector("span.flex-1")?.textContent).toBe("/datatap-dark");
-    expect(darkRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("datatap · dark");
+    const darkRow = screen.getByRole("menuitemradio", { name: /\/github-dark/i });
+    expect(darkRow.querySelector("span.flex-1")?.textContent).toBe("/github-dark");
+    expect(darkRow.querySelector("[data-slot='palette-value']")?.textContent).toBe("github · dark");
     unmountTheme();
 
     const viewApi = prefs({ trialCommands: true });
@@ -159,7 +159,7 @@ describe("composer palette sync", () => {
       trialCommands: true,
       agentSurface: {
         tools: [{ kind: "web_search_preview", label: "web_search_preview" }],
-        mcp: [{ label: "datatap_mcp", tools: ["list_connections"] }],
+        mcp: [{ label: "synthetic-oem_mcp", tools: ["list_connections"] }],
       },
     });
     render(
@@ -189,7 +189,7 @@ describe("composer palette sync", () => {
   });
 
   it("lists only the deployment themes when an allowlist is configured", () => {
-    const api = prefs({ themes: ["datatap-light", "datatap-dark"] });
+    const api = prefs({ themes: ["github-light", "github-dark"] });
     render(
       <EmbedChatPrefsProvider value={api}>
         <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
@@ -197,13 +197,13 @@ describe("composer palette sync", () => {
     );
     const rows = screen.getAllByRole("menuitemradio");
     expect(rows).toHaveLength(2);
-    expect(screen.getByRole("menuitemradio", { name: /datatap-light/i })).toBeTruthy();
-    expect(screen.getByRole("menuitemradio", { name: /datatap-dark/i })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /github-light/i })).toBeTruthy();
+    expect(screen.getByRole("menuitemradio", { name: /github-dark/i })).toBeTruthy();
   });
 
-  it("filters /theme datatap to both modes without preselecting one, and keeps unique ids exact", () => {
+  it("filters /theme github to both modes without preselecting one, and keeps unique ids exact", () => {
     const show = (paletteQuery: string) => {
-      const api = prefs({ themes: ["datatap-light", "datatap-dark"], paletteQuery: "" });
+      const api = prefs({ themes: ["github-light", "github-dark"], paletteQuery: "" });
       const tree = (
         <EmbedChatPrefsProvider value={api}>
           <EmbedComposerMenu kind="theme" onClose={vi.fn()} />
@@ -222,14 +222,14 @@ describe("composer palette sync", () => {
       return { count: rows.length, cursor: cursor.map((row) => row.textContent ?? "") };
     };
     // A shared palette alias filters; both modes stay, the first is only the default cursor.
-    expect(show("datatap").count).toBe(2);
+    expect(show("github").count).toBe(2);
     // A unique id keeps the full list and highlights exactly its own row.
-    const exact = show("datatap-dark");
+    const exact = show("github-dark");
     expect(exact.count).toBe(2);
     expect(exact.cursor).toHaveLength(1);
-    expect(exact.cursor[0]).toMatch(/datatap-dark/);
-    const light = show("datatap-light");
-    expect(light.cursor[0]).toMatch(/datatap-light/);
+    expect(exact.cursor[0]).toMatch(/github-dark/);
+    const light = show("github-light");
+    expect(light.cursor[0]).toMatch(/github-light/);
   });
 
   it("flips scroll follow/free from the main palette, naming the state it switches to", async () => {

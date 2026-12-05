@@ -49,7 +49,7 @@ const ID = "b8a589749b7d462fac20d17242be2db7";
 const TOKEN = "tok_secret_value";
 const URL_PATH = `/t/${ID}`;
 const config = {
-  chrome: { title: "DataTap Chat", favicon: "/icons/datatap.svg" },
+  chrome: { title: "synthetic-oem Chat", favicon: "/icons/synthetic-oem.svg" },
 } as unknown as DigichatClientConfig;
 
 type Step = { state: string } | { status: number } | "network";
@@ -207,11 +207,11 @@ describe("states (direct visit, then reload)", () => {
     },
   );
 
-  it("shows the DataTap mark and a polite, atomic status line", async () => {
+  it("shows the synthetic-oem mark and a polite, atomic status line", async () => {
     await open();
     const logo = document.querySelector("img.dboot-brand-logo") as HTMLImageElement;
-    expect(logo.getAttribute("src")).toBe("/icons/datatap.svg");
-    expect(logo.getAttribute("alt")).toBe("DataTap Chat");
+    expect(logo.getAttribute("src")).toBe("/icons/synthetic-oem.svg");
+    expect(logo.getAttribute("alt")).toBe("synthetic-oem Chat");
     const live = screen.getByRole("status");
     expect(live.getAttribute("aria-live")).toBe("polite");
     expect(live.getAttribute("aria-atomic")).toBe("true");

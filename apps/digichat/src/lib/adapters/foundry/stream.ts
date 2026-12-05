@@ -816,7 +816,7 @@ function matchLegacyMarker(text: string, at: number): MarkerMatch {
  * renders as `fileciteturn0file1turn0file3` because their delimiters are
  * invisible private-use characters.
  *
- * Only the exact grammars above are removed (confirmed live on DataTap DEV);
+ * Only the exact grammars above are removed (confirmed live on a Foundry trial);
  * any other use of those characters, including `【a†b】`, is ordinary text.
  *
  * Stateful, because a marker can span deltas (even a lone U+E200 at the end of

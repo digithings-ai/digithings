@@ -93,8 +93,8 @@ const MIXED_SURFACE: AgentSurface = {
   ],
   mcp: [
     {
-      label: "datatap_mcp",
-      host: "datatap-dev-mcp.azurewebsites.net",
+      label: "synthetic-oem_mcp",
+      host: "synthetic-oem-dev-mcp.azurewebsites.net",
       description: "Query backup catalogs and search indexed content.",
       tools: [],
       functions: [
@@ -185,7 +185,7 @@ describe("read-only tools / MCP rows — Req 1 (no empty dropdown) & Req 3 (full
     );
 
     // All MCP functions are visible immediately, with no chevron on the server row
-    const server = screen.getByRole("menuitem", { name: /datatap_mcp/ });
+    const server = screen.getByRole("menuitem", { name: /synthetic-oem_mcp/ });
     expect(server.hasAttribute("aria-expanded")).toBe(false);
     expect(server.textContent).not.toMatch(/[▸▾]/);
     expect(screen.getByRole("menuitem", { name: /list_connections/ })).toBeTruthy();
@@ -453,7 +453,7 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
         "[data-embed-composer-menu] [data-slot='composer-menu-row']:not([data-composer-menu-back])",
       ),
     );
-    // Order: [0] azure_ai_search (plain), [1] web_search_preview (desc), [2] datatap_mcp (desc), [3] list_connections (desc), ...
+    // Order: [0] azure_ai_search (plain), [1] web_search_preview (desc), [2] synthetic-oem_mcp (desc), [3] list_connections (desc), ...
     expect(rows[0]?.getAttribute("data-cursor")).toBe("true");
 
     // 1. Navigating while composer is focused keeps DOM focus in the composer.
@@ -466,7 +466,7 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
 
     // 2. Tab into a described tool row: activeElement, cursor, description, aria-describedby all align.
     const webSearch = screen.getByRole("menuitem", { name: /web_search_preview/ });
-    const datatapMcp = screen.getByRole("menuitem", { name: /datatap_mcp/ });
+    const oemMcp = screen.getByRole("menuitem", { name: /synthetic-oem_mcp/ });
     await user.tab();
     // Skip Back button if it's the first tabbable inside the menu.
     if (document.activeElement?.hasAttribute("data-composer-menu-back")) {
@@ -479,12 +479,12 @@ describe("read-only tools / MCP rows — Req 2 (hover & focus descriptions, touc
 
     // 3. ArrowDown from focused tool row moves DOM focus, cursor, and description to the next row.
     await user.keyboard("{ArrowDown}");
-    expect(document.activeElement).toBe(datatapMcp);
-    expect(datatapMcp.getAttribute("data-cursor")).toBe("true");
+    expect(document.activeElement).toBe(oemMcp);
+    expect(oemMcp.getAttribute("data-cursor")).toBe("true");
     expect(webSearch.getAttribute("data-cursor")).toBeNull();
     expect(screen.queryByText("Search public web pages for current facts.")).toBeNull();
     const mcpDesc = screen.getByText("Query backup catalogs and search indexed content.");
-    expect(datatapMcp.getAttribute("aria-describedby")).toBe(mcpDesc.id);
+    expect(oemMcp.getAttribute("aria-describedby")).toBe(mcpDesc.id);
 
     // 4. ArrowUp moves DOM focus, cursor, and description back to web_search_preview.
     await user.keyboard("{ArrowUp}");

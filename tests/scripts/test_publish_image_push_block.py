@@ -7,7 +7,7 @@ cut replaces the ``v0.1.0`` tag instead of bumping a number. The script used to
 refuse any name that was already published ("cut a new patch version"), which
 was right for numbered releases and wrong for a moving one — and it had no
 immutable name at all, so a deploy could not pin a build or roll back to the
-previous cut (DataTap's deploy review, 2 Dec 2026).
+previous cut (the OEM deploy review, 2 Dec 2026).
 
 So the push half has these rules, and a wrong one is silent: the registry keeps
 serving whatever it last accepted.

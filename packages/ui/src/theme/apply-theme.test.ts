@@ -76,17 +76,17 @@ describe("applyDocumentTheme", () => {
     expect(resolveTheme("auto", false)).toBe("dark");
     expect(readThemeState(localStorage, false).resolved).toBe("dark");
 
-    // With data-theme-default="light" (e.g. DataTap trial), light wins over dark OS.
+    // With data-theme-default="light" (e.g. synthetic-oem trial), light wins over dark OS.
     document.documentElement.setAttribute("data-theme-default", "light");
     expect(resolveTheme("auto", false, "light")).toBe("light");
     expect(readThemeState(localStorage, false).resolved).toBe("light");
-    expect(applyDocumentTheme("auto", "datatap", document, { persist: false })).toBe("light");
-    expect(readPaintedTheme()).toEqual({ resolved: "light", palette: "datatap" });
+    expect(applyDocumentTheme("auto", "github", document, { persist: false })).toBe("light");
+    expect(readPaintedTheme()).toEqual({ resolved: "light", palette: "github" });
 
     // An explicit user choice of dark persists and wins over data-theme-default.
-    expect(applyDocumentTheme("dark", "datatap", document)).toBe("dark");
+    expect(applyDocumentTheme("dark", "github", document)).toBe("dark");
     expect(localStorage.getItem("dt-theme")).toBe("dark");
-    expect(localStorage.getItem("dt-palette")).toBe("datatap");
+    expect(localStorage.getItem("dt-palette")).toBe("github");
     expect(readThemeState(localStorage, false).resolved).toBe("dark");
   });
 });

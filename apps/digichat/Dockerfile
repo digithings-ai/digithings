@@ -79,6 +79,11 @@ COPY --from=builder --chown=nextjs:nodejs /app/apps/digichat/scripts/trusted-pro
 COPY --from=builder --chown=nextjs:nodejs /app/apps/digichat/drizzle ./apps/digichat/drizzle
 # Operator deploy YAML examples (DIGICHAT_CONFIG_PATH=/app/config/examples/skins/<id>.yaml)
 COPY --from=builder --chown=nextjs:nodejs /app/apps/digichat/config /app/config
+# Generic-image boundary. This runs in every build path, including a manual
+# `az acr build`: an unexpected client asset, config or bundled string fails the
+# build instead of reaching a registry.
+COPY scripts/check_digichat_image_boundary.mjs ./scripts/check_digichat_image_boundary.mjs
+RUN node scripts/check_digichat_image_boundary.mjs --root /app
 COPY --from=builder /tmp/digichat-version /etc/digichat-version
 ARG DIGICHAT_VERSION
 ENV DIGICHAT_VERSION=$DIGICHAT_VERSION

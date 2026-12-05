@@ -12,11 +12,11 @@ const WEBSITE: AgentSurface = {
 
 const EVERYTHING: AgentSurface = {
   model: "gpt-5-mini",
-  tools: [{ kind: "web_search", label: "web_search", detail: "datatap.stream" }],
+  tools: [{ kind: "web_search", label: "web_search", detail: "synthetic-oem.stream" }],
   mcp: [
     {
-      label: "datatap",
-      host: "datatap-dev-mcp.azurewebsites.net",
+      label: "synthetic-oem",
+      host: "synthetic-oem-dev-mcp.azurewebsites.net",
       tools: ["list_connections", "search_content"],
     },
   ],
@@ -42,13 +42,13 @@ describe("agent surface menu rows", () => {
 
   it("lists an Everything trial's tools, then each MCP server with its tool tree", () => {
     expect(shape(agentSurfaceToolRows(EVERYTHING))).toEqual([
-      { label: "web_search", value: "datatap.stream" },
-      { label: "datatap", value: "2 tools" },
+      { label: "web_search", value: "synthetic-oem.stream" },
+      { label: "synthetic-oem", value: "2 tools" },
       { label: "list_connections", value: "", branch: "mid" },
       { label: "search_content", value: "", branch: "last" },
     ]);
     expect(shape(agentSurfaceMcpRows(EVERYTHING))).toEqual([
-      { label: "datatap", value: "datatap-dev-mcp.azurewebsites.net" },
+      { label: "synthetic-oem", value: "synthetic-oem-dev-mcp.azurewebsites.net" },
       { label: "list_connections", value: "", branch: "mid" },
       { label: "search_content", value: "", branch: "last" },
     ]);
@@ -57,9 +57,9 @@ describe("agent surface menu rows", () => {
   it("reads an MCP server with no named tools as just MCP", () => {
     const rows = agentSurfaceToolRows({
       tools: [],
-      mcp: [{ label: "datatap", tools: [] }],
+      mcp: [{ label: "synthetic-oem", tools: [] }],
     });
-    expect(shape(rows)).toEqual([{ label: "datatap", value: "" }]);
+    expect(shape(rows)).toEqual([{ label: "synthetic-oem", value: "" }]);
   });
 
   it("is display only: no row toggles, so none renders as a checkbox", () => {
@@ -75,12 +75,12 @@ describe("parseAgentSurface", () => {
     const surface = parseAgentSurface({
       tools: [],
       mcp: [{
-        label: "datatap", tools: [],
+        label: "synthetic-oem", tools: [],
         functions: [{ name: "List.Items", description: "List items", inputSchema: { type: "object" } }],
       }],
     });
     expect(surface?.mcp).toEqual([{
-      label: "datatap", tools: [],
+      label: "synthetic-oem", tools: [],
       functions: [{ name: "List.Items", description: "List items" }],
     }]);
   });
@@ -95,12 +95,12 @@ describe("parseAgentSurface", () => {
         agent: "digichat-dev",
         endpoint: "https://x.services.ai.azure.com",
         tools: [{ kind: "azure_ai_search", label: "azure_ai_search", connection: "c" }, { kind: 1 }],
-        mcp: [{ label: "datatap", url: "https://mcp", tools: ["a", 2] }, { host: "h" }],
+        mcp: [{ label: "synthetic-oem", url: "https://mcp", tools: ["a", 2] }, { host: "h" }],
       }),
     ).toEqual({
       agent: "digichat-dev",
       tools: [{ kind: "azure_ai_search", label: "azure_ai_search" }],
-      mcp: [{ label: "datatap", tools: ["a"] }],
+      mcp: [{ label: "synthetic-oem", tools: ["a"] }],
     });
   });
 
